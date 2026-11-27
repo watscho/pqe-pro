@@ -1,0 +1,48 @@
+✔ generic execution supports root only and four independently terminal groups (21.383833ms)
+✔ initial remains visible while optional groups are blocked (4.639125ms)
+✔ settlement precedes publication and a logical timeout cannot release physical capacity (4.914166ms)
+✔ missing transport acknowledgement retains bounded ownership and acknowledgement is idempotent (1.475458ms)
+✔ early iterator return cancels unfinished groups and observes the original promise (1.572ms)
+✔ invalid batches are atomic and resolve as a terminal error without hiding duplicate IDs (1.966166ms)
+✔ source debt is charged and readiness fails closed (0.696125ms)
+✔ preparation admission happens before envelope and identity I/O (0.856834ms)
+✔ admission preserves reserved root capacity and expires queued tasks before granting (0.2595ms)
+✔ tenant round robin chooses EDF within each tenant (0.924125ms)
+✔ memory transfer is atomic and release is idempotent (0.097333ms)
+✔ preparation memory exhaustion rejects before identity or authorization I/O (0.389792ms)
+✔ execution retains cardinality-aware plan memory until the blocked source settles (1.508167ms)
+✔ protocol validates every subset/order and all ready/unavailable/error/skipped combinations for four groups (589.883417ms)
+✔ a corrupt patch leaves the previous public snapshot intact (0.629833ms)
+✔ optional queue time belongs to the group deadline and expired groups get no source grant (2.1295ms)
+✔ independent enrichment owns preparation and transport but performs no second root call (1.783583ms)
+✔ direct SSR returns only a completed snapshot after all source and transport ownership releases (0.777125ms)
+✔ cancelled SSR observes the original source cleanup before returning its failure (1.576708ms)
+✔ SSR cleanup cutoff rejects without returning a partial snapshot and retains quarantine until settlement (1.020458ms)
+✔ phase observations preserve initial-first and original physical ownership even when every observer throws (19.364292ms)
+✔ local-only unknown outcome increments once from original settlement without manufacturing physical debt (8.414667ms)
+✔ cleanup phase records quarantine and later release without changing missing-ack admission ownership (2.77975ms)
+✔ writer acceptance and observed buffered bytes cannot turn an observer throw into a failed write (1.872208ms)
+✔ breaker admits one half-open physical probe and keeps it owned after local cancellation (20.604792ms)
+✔ local cancellation and business rejection do not open the provider-health breaker (15.681875ms)
+✔ a failed half-open probe reopens the circuit without replaying the source operation (1.807584ms)
+✔ feature disable after persisted intent prevents dispatch and settles the known no-I/O intent (4.088542ms)
+✔ a late failure from the previous breaker epoch cannot poison the recovered window (1.940291ms)
+✔ telemetry rejects unknown fields, invalid enum pairs and out-of-bound terminal fields (3.393875ms)
+✔ telemetry never invokes accessor fields and contains exotic-object failures (0.307ms)
+✔ bounded copied rings retain correlation without identifiers entering metric labels (17.618667ms)
+✔ telemetry registry and event cardinality are fixed and snapshots cannot mutate retained records (0.682541ms)
+✔ duration histograms use cumulative frozen buckets in seconds with exact boundary inclusion (0.185375ms)
+✔ resource metrics fail closed on missing, duplicate or foreign sources and preserve declared scope (1.513958ms)
+✔ maximum registry and adversarial correlation IDs preserve bounded aggregate output (12.53875ms)
+✔ observability assets retain fixed safety limits and explicit measurement boundaries (15.81725ms)
+✔ phase schema rejects getters, unknown keys and inconsistent cell reasons without retaining raw input (0.996458ms)
+✔ resource sample validation rejects nested getters/prototypes and exports only observed optional costs (0.424167ms)
+✔ all legal fixed phase combinations and a maximal query registry remain bounded in text and rings (11.6085ms)
+ℹ tests 40
+ℹ suites 0
+ℹ pass 40
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 850.949958

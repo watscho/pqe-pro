@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "kind": "independent-static-current-source-coverage",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "sourceManifest": "docs/evidence/pro/2026-10-27-rc1-failure-observation-integration/review-delta/source-manifest.json",
+  "reconstruction": "Complete assessed 0e7825e2 source plus exactly three frozen diagnostic inputs",
+  "manifestAggregateIndependentlyRecomputed": true,
+  "integrationAndDeltaManifestsByteIdentical": true,
+  "completeVerificationSnapshot": {
+    "sourceRoot": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/source",
+    "sourceManifest": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/source-manifest.json",
+    "aggregateIndependentlyRecomputed": true,
+    "all606ManifestEntriesMatchAssessedDelta": true,
+    "threeChangedFrozenFilesByteIdenticalToReadVersions": true,
+    "whole606FileHashSweepRepeated": false
+  },
+  "staticSourceInspectionComplete": true,
+  "candidateClearance": false,
+  "selectedReceiptUpdated": false,
+  "currentPackageAndImagesBound": false,
+  "baseline": {
+    "sourceSha256": "0e7825e220fa8a26c98508bc7b18b7359dd269b6325faa744b060c761ff553f6",
+    "assessmentBySameIndependentReviewer": true,
+    "totalInputs": 606,
+    "unchangedInputs": 603,
+    "modifiedInputs": 1,
+    "addedInputs": 2,
+    "removedInputs": 0,
+    "declaredDeltaEqualsActualManifestDelta": true,
+    "targetedChangedFileHashMatches": 3,
+    "wholeSourceOrImageTreeRepeatHashSweepPerformed": false,
+    "productionInputsChanged": false
+  },
+  "changedFiles": {
+    "tests/pro/performance/failure-observation.ts": "00b70c58a9a69ffe193534cefbb9cf61d64255ee5869123088a4350414cd10af",
+    "tests/pro/performance/run.ts": "0a18154892715bb6c09cfa307349b7e7ad7fb37f7a9b055862d3877a571fa856",
+    "tests/qualification/performance-failure-observation.test.mjs": "c53d3fef0504d4c1bc323563386fe078953bab0858d375a40633906ac7360673"
+  },
+  "reviewedSurfaces": [
+    "complete-earlier-source-runtime-authorization-resource-protocol-browser-and-artifact-boundary-coverage",
+    "all-210-new-observer-lines-and-320-test-lines",
+    "one-synchronous-claim-per-campaign-before-first-await",
+    "unchanged-unexpected-classification-and-no-read-for-expected-outcomes",
+    "exact-existing-worker-protected-origin-credential-and-1000ms-call-deadline",
+    "plain-data-descriptor-and-bounded-tree-checks-before-strict-runtime-schemas",
+    "actual-public-request-ids-and-fixed-task-operation-correlation",
+    "separate-worker-aggregate-resource-facts-without-per-request-settlement-claim",
+    "fixed-missing-capture-validation-correlation-eviction-and-size-statuses",
+    "maximum32-phases32-spans16-source-facts-and65536-byte-record",
+    "actual-attempt-journaled-before-cohort-rejection",
+    "same-active-promise-journal-quiescence-and-final-acceptance-ownership",
+    "all-eight-controlled-sanitation-bounds-concurrency-tests",
+    "exact-source-integration-receipt-and-retained-short-smoke-outcomes"
+  ],
+  "behavior": {
+    "maximumDiagnosticReadsPerCampaign": 1,
+    "callSiteDeadlineMs": 1000,
+    "successfulExpectedPathsAddIO": false,
+    "successfulEvidenceVersionChanged": false,
+    "successfulRecordFieldsChanged": false,
+    "scheduleThresholdsOrOutcomesChanged": false,
+    "productionCodeChanged": false,
+    "diagnosticQueryRetried": false,
+    "journalRecordCapBytes": 65536,
+    "journalQueueCapBytes": 1048576
+  },
+  "evidenceRead": [
+    "docs/evidence/pro/2026-10-27-rc1-failure-observation-integration/checks.json",
+    "docs/evidence/pro/2026-10-27T07-19-42.882Z-performance-pg17-smoke/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-20-09.458Z-performance-pg18-smoke/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-37-46.555Z-performance-pg18-smoke/manifest.json",
+    "docs/evidence/pro/2026-10-27T07-37-46.555Z-performance-pg18-smoke/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-37-46.555Z-performance-pg18-smoke/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-37-46.555Z-performance-pg18-smoke/performance.jsonl",
+    "docs/evidence/pro/2026-10-27T07-37-46.555Z-performance-pg18-smoke/cleanup-5d85f8f8-2322-4923-bd45-9899638c03dc.json"
+  ],
+  "newPg18Preflight": {
+    "retainedOutcomePassed": true,
+    "attempts": 72,
+    "full": 50,
+    "cancelled": 22,
+    "intendedAndFiredCancellations": 22,
+    "drops": 0,
+    "activeSeconds": 12.007890500000002,
+    "diagnosticRecords": 0,
+    "nativeFailingCaptureExercised": false,
+    "cleanupFailures": [],
+    "workersFencedAndRetired": 3,
+    "finalOtherSourceBackends": 0,
+    "finalOtherSourceTransactions": 0
+  },
+  "qualificationLimits": {
+    "parentReports59StepReleaseProgramStarted": true,
+    "verificationRunId": "21dddcf1-d97c-4de7-997f-95c18a41e988",
+    "plannedActiveSoakSecondsEach": 7200,
+    "soaksStartedAtLatestParentUpdate": false,
+    "earlierOwnershipFailureExplained": false,
+    "earlierPartialDeliveryFailureExplained": false,
+    "historicalFailuresReclassified": false,
+    "fullPipelineOrTwoHourSoakAccepted": false,
+    "historicalDebtReleased": false
+  },
+  "reviewerExecution": {
+    "testsProjectScriptsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsParentEvidenceOrLedgersChanged": false,
+    "priorReportsOrReceiptsChanged": false,
+    "otherAgentsOrChatsContacted": false
+  }
+}

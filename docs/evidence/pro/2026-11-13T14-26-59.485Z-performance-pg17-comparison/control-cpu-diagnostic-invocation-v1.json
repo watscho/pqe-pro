@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "claimedAt": "2026-11-13T15:35:05.054Z",
+  "planSha256": "05eeae5dcb74b618cf86bde17d24935a41e38735b36690af3ea664c714d665c3",
+  "sourceSha256": "878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805",
+  "maximumInvocations": 1,
+  "invocation": 1,
+  "command": [
+    "node",
+    "tests/pro/run.mjs",
+    "performance-pg17-comparison"
+  ],
+  "diagnosticOnly": true,
+  "automaticRepeat": false
+}

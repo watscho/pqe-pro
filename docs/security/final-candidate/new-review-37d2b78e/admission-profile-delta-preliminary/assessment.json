@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-admission-profile-delta-review",
+  "baselineSourceSha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+  "subsetManifest": "docs/evidence/pro/2026-10-27-admission-profile-delta/delta-manifest.json",
+  "subsetCapturedAt": "2026-10-27T06:07:04.266125+00:00",
+  "subsetInputsReviewed": 13,
+  "wholeCandidateFrozen": false,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "securityFindings": [],
+  "qualificationIssues": [
+    {
+      "id": "Q1",
+      "priority": 2,
+      "classification": "fail-closed-qualification-blocker-not-security-vulnerability",
+      "path": "tests/pro/postgres-restore-watchdog.mjs",
+      "line": 25,
+      "frozenSha256": "17aff8dc82e58021b8150024f259da7fecbc3117b50c76cd9a9ae4e3912c7325",
+      "description": "The new active namespace requires source ports 56632/57632, but the watchdog asserts 56532/57532 and rejects both valid active manifests before arming.",
+      "status": "open-in-supplied-frozen-subset"
+    },
+    {
+      "id": "Q2",
+      "priority": 3,
+      "classification": "runner-contract-consistency-defect-not-security-vulnerability",
+      "path": "ops/ci/runner-contract.json",
+      "line": 10,
+      "frozenSha256": "abd51cde53495b5c4e291adb47d15c716ac0f9e629b481bae999c1fc625b2c4b",
+      "description": "The contract selects candidate-20261027 but retains old ports [56532,57532,58532] rather than active [56632,57632,58632]. No inspected baseline runtime consumer of this array was found.",
+      "status": "open-in-supplied-frozen-subset"
+    }
+  ],
+  "sourceBackedControlsReviewed": [
+    "pre-RPC admission is definitive not_started while post-dispatch lookup/uncertainty remains unchanged",
+    "original admission cause and acquired lease ownership are preserved",
+    "exact three-name own-property allowlist with separate fixed directories and port offsets",
+    "unchanged manifest/container/database identity, TLS and ambient override guards",
+    "explicit retained debt with no old-ledger reset or cross-server reservation release",
+    "current verifier/gate/CI/terminal namespace changes with Q1/Q2 exceptions",
+    "cold full grouped warmup then preserved six concurrent full root warmups",
+    "zero-resource and independently observed SQL/transaction precondition before unchanged cancellation assertions"
+  ],
+  "authoredTestsReadNotExecuted": {
+    "admissionRegressions": 2,
+    "namespaceGuardTests": 3,
+    "warmupAndQuiescencePreconditions": true
+  },
+  "targetedFileHashesMatched": 4,
+  "wholeSourceOrImageHashSweepPerformed": false,
+  "testsOrProjectCodeExecuted": false,
+  "formalScannerExecuted": false,
+  "dockerDatabaseBrowserOrNetworkUsed": false,
+  "unfinishedPerformanceSourcesInspected": false,
+  "runtimeFixOrRcAcceptanceClaimed": false,
+  "maintainedInputsOrRuntimeStateChanged": false,
+  "pending": [
+    "new immutable corrections for Q1/Q2",
+    "completed separately owned performance/collector work",
+    "whole final source snapshot and exact actual package/image binding",
+    "parent-owned native, quality, fault and measurement acceptance"
+  ]
+}

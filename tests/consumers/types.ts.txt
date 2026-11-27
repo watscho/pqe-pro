@@ -1,0 +1,9 @@
+import { z } from "zod";
+import { defineContract } from "progressive-query-engine/protocol";
+import { createQueryStore, fetchTransport } from "progressive-query-engine/browser";
+import { useOwnedQuery, useQueryStore } from "progressive-query-engine/react";
+export const contract = defineContract({ id: "notes.list.v1", input: z.strictObject({ size: z.number() }), base: z.strictObject({ id: z.string(), text: z.string() }), groups: { owner: z.strictObject({ name: z.string() }) } });
+export const store = createQueryStore({ contract, groups: ["owner"], transport: fetchTransport(contract, { endpoint: "https://pqe.example/v1/query/ndjson", format: "ndjson" }), clientBudgetMs: 3000 });
+export function Subscription() { return useQueryStore(store); }
+export function Owned() { return useOwnedQuery(() => store); }
+store.run({ size: 1 });

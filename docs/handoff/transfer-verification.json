@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-27",
+  "scope": "Offline transfer validation on source Mac",
+  "groups": {
+    "chromium-build": {
+      "archiveMembers": 1377763,
+      "compressedBytes": 17932030893,
+      "authenticatedChunks": 268,
+      "manifestSha256": "fe7204240db36e47c44b6d1037a32897af1d12644c319b0c05761be852bd020f",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        ".runtime/chromium-goaway-f842f52e/browser-bundle-seal.json",
+        ".runtime/chromium-goaway-f842f52e/src/out/PQEGoAway/Chromium.app/Contents/MacOS/Chromium"
+      ]
+    },
+    "colima-pqe-pro-offline": {
+      "archiveMembers": 19,
+      "compressedBytes": 2227223566,
+      "authenticatedChunks": 34,
+      "manifestSha256": "9271883b73108b21ae599e82b17f5615ac074438113dfdfa7aded319f03ce15d",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        ".colima/_lima/_disks/colima-pqe-pro/datadisk",
+        ".colima/_lima/colima-pqe-pro/disk"
+      ]
+    },
+    "consumer-dependencies": {
+      "archiveMembers": 2282,
+      "compressedBytes": 6266727,
+      "authenticatedChunks": 1,
+      "manifestSha256": "256591416944b726d36f43e7f1d06d10e5e5b170f604ea6f83c66fab1aa80ef1",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        "tests/consumers/react18/node_modules/react/package.json",
+        "tests/consumers/react19/node_modules/react/package.json"
+      ]
+    },
+    "dependencies": {
+      "archiveMembers": 12498,
+      "compressedBytes": 402662472,
+      "authenticatedChunks": 7,
+      "manifestSha256": "fac659fe55dc950156806f44ce95f1bd30234d135816955b1718680d5163ba40",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        "node_modules/zod/package.json"
+      ]
+    },
+    "evidence-and-artifacts": {
+      "archiveMembers": 397332,
+      "compressedBytes": 1237565472,
+      "authenticatedChunks": 19,
+      "manifestSha256": "d73a7291fe798ebafa8f5cf42dcdda01378d10680b04a015dafb0106e0d7ea9f",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz",
+        "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json",
+        "docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/performance.jsonl"
+      ]
+    },
+    "project-runtime": {
+      "archiveMembers": 83341,
+      "compressedBytes": 2227880326,
+      "authenticatedChunks": 34,
+      "manifestSha256": "8d7241cbc5325145f0e6ddd1b82085f2be6f887d7995e55a9de9e1a4274f824a",
+      "allPartsDecryptedAndArchiveRead": true,
+      "checkedMembers": [
+        ".runtime/candidate-20261112-m5-rc12/legacy-postgres/physical-seal.json"
+      ]
+    }
+  },
+  "sealedBrowserMembersChecked": 683,
+  "sourceMembersChecked": 863,
+  "coordinatorProfilesChecked": 18,
+  "sourceOnlyCheckout": "pqe-pro",
+  "restoredPrivateNpmPackageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+  "destinationRuntimeTested": false
+}

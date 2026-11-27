@@ -1,0 +1,52 @@
+{
+  "status": "checkpoint; scan remains running for actual image binding",
+  "scanId": "d8446bec-620d-4aae-a6a3-053ae9ef10bb",
+  "archiveSha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+  "snapshotDigest": "codex-security-snapshot/v1:sha256:00a3d69f7bd23dd79a93dbec050d12028d8b953a030f519e62bd687bed054174",
+  "sourceModules": 97,
+  "changedProductionPathsReviewed": 23,
+  "packedEntries": 200,
+  "runtimeLockPackages": 16,
+  "browserModules": 14,
+  "roleModules": {
+    "worker": 57,
+    "control": 23,
+    "provider": 25
+  },
+  "snapshotHashMismatches": 0,
+  "currentProductionHashMismatchesAtCheckpoint": 0,
+  "testRuns": [
+    {
+      "cwd": "/Users/wwatsch/Documents/development/pqe/.runtime/security-review/20261026T192333Z/source",
+      "command": "node --test --test-concurrency=1 --test-name-pattern='^(?!observability assets)' tests/pro-telemetry.test.ts tests/pro-identity-cursor.test.ts tests/pro-wire.test.ts tests/pro-public-structure.test.ts tests/pro-browser-store.test.ts tests/qualification/contracts.test.mjs tests/qualification/base-inventory.test.mjs",
+      "exitCode": 1,
+      "passed": 34,
+      "failed": 3,
+      "durationMs": 6768.062208,
+      "failureClassification": "Review workspace capture omitted tests/helpers.ts and operation Markdown fixtures. Negative name pattern did not exclude the top-level awaited asset test. No product failure inferred."
+    },
+    {
+      "cwd": "/Users/wwatsch/Documents/development/pqe/.runtime/security-review/20261026T192333Z/pure-workspace",
+      "command": "node --test --test-concurrency=1 tests/pro-telemetry.test.ts tests/pro-identity-cursor.test.ts tests/pro-browser-store.test.ts tests/qualification/base-inventory.test.mjs",
+      "exitCode": 0,
+      "passed": 31,
+      "failed": 0,
+      "durationMs": 743.887334,
+      "scope": "Only missing-fixture affected groups and explicitly supplied updated inventory delta repeated; earlier passing wire/structure/archive contracts not repeated."
+    },
+    {
+      "cwd": "/Users/wwatsch/Documents/development/pqe/.runtime/security-review/20261026T192333Z/pure-workspace",
+      "command": "node ../reproduce-image-schema.mjs",
+      "exitCode": 0,
+      "scope": "Safe synthetic metadata reproduction confirms SEC-INTEGRATION-01 without native/network access."
+    }
+  ],
+  "uniqueFocusedTestsPassingAfterWorkspaceRepair": 44,
+  "nativeCommandsExecuted": false,
+  "runtimeMutations": false,
+  "pending": [
+    "Parent fix/revalidation for image-manifest baseInventorySha256 schema binding",
+    "Actual immutable image manifest/base inventory/SBOM/notices evidence",
+    "Final runtime/performance/soak/security acceptance remains distinct"
+  ]
+}

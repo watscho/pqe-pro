@@ -1,0 +1,85 @@
+{
+  "completeness": "partial",
+  "deferred": [
+    {
+      "id": "tf-01-cleanup-classification",
+      "paths": [
+        "tests/pro/postgres-interruption.test.ts",
+        "tests/pro/application-fixture.ts"
+      ],
+      "reason": "Qualification safety blocker TF-01: generic expected-debt error also wraps unrelated fixture teardown failures; parent must distinguish exact expected worker retirement refusal from fencing/provider/authority/probe/admin/coordination-close failures."
+    }
+  ],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [
+    {
+      "pattern": "src/**",
+      "reason": "Supporting fencing/settlement integration only; no fresh whole-runtime audit."
+    },
+    {
+      "pattern": "src/**",
+      "reason": "Supporting retirement/fencing imports only; no new whole-runtime assessment."
+    }
+  ],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "TF-01 must be fixed before actual native campaign acceptance."
+    },
+    {
+      "question": "Actual watchdog parent/IPC loss and3s/8s/12s source restoration timing are unexecuted native gates."
+    },
+    {
+      "question": "No complete candidate freeze or final RC security certification from this bounded delta."
+    }
+  ],
+  "scanId": "5491e117-9d1c-4849-972e-14b82b9c27c2",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-c6720386a49d74dd",
+      "label": "Owned source target and pre-signal guards",
+      "notes": "Candidate-only pg17/18 fixed loopbackprofiles and database; project/run/evidence/lock binding; immutable container/image/labels/volumes/SIGINT/PID1; verifiedTLS source marker/role/version/read-only; exact originalSQL PID/start and durableintent witnesses required before signal.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-37a53f8e06bbfea9",
+      "label": "Detached restoration, strict IPC and fallback failure taint",
+      "notes": "Owned8s/12s timers and boundedDocker calls; no SIGKILL/bootstrap/reset/alternate source; original failure recorded before restore-onlyfallback; original business promise allSettled no replay; static-only assurance, native timing unproven.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "needs_follow_up",
+      "id": "surface-075868210cc1b877",
+      "label": "TF-01: expected debt masks unrelated fixture cleanup failures",
+      "notes": "Qualification correctness/safety blocker, no production exploit established. postgres-interruption.test.ts:367-375 accepts generic APPLICATION_FIXTURE_DEBT_REMAINS_CHARGED then checks only workerledger; finally460-467 accepts samecode. application-fixture.ts:464-539 aggregates all close/fencing errors under samecode, including providerOwner.close() failure PROVIDER_FIXTURE_FENCING_UNCONFIRMED at provider-fixture.ts:308-332. Unknownworker13/6charge can remain correct while unrelatedteardown fails and campaign passes. Require structured exact-generation cleanup proof and pure negative classifier cases; see artifacts/handoff.md.",
+      "receiptRefs": [
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-ec664189c05aeade",
+      "label": "Unknown intent retention and independent settlement boundary",
+      "notes": "Exact unknownrows preserved, orphanworker source13/provider6charged, retirement failsclosed; knownretirement uses trustedfence and positivesourceprobe; independent originalbackend absence doesnotrelease unknownintent.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-8349fd776febe547",
+      "label": "LAST-only registry and release ordering",
+      "notes": "Only terminalselector registered, helper excluded; releaseplan finalPG17soak/PG18soak/terminal; component doesnotrunterminal. Sixpurecontracts pass, zero skips/failures; helper syntaxpass without import/execution.",
+      "receiptRefs": [
+        "artifacts/plan-tests.log",
+        "artifacts/syntax.log"
+      ]
+    }
+  ]
+}

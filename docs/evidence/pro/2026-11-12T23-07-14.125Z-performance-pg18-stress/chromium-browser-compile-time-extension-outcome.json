@@ -1,0 +1,51 @@
+{
+  "stage": "browser-compile-time-extension",
+  "command": [
+    "/usr/bin/sandbox-exec",
+    "-f",
+    "/Users/Vacho_Aivazov/Documents/pqe/.runtime/chromium-goaway-f842f52e/build-parent-node-isolation.sb",
+    "/Users/Vacho_Aivazov/Documents/pqe/.runtime/chromium-goaway-f842f52e/src/third_party/ninja/ninja",
+    "-C",
+    "src/out/PQEGoAway",
+    "-j",
+    "4",
+    "-k",
+    "1",
+    "chrome"
+  ],
+  "startedAt": "2026-11-13T11:09:25.400129+00:00",
+  "passed": true,
+  "extensionBoundSha256": "42dc330eb57628f4d9c18f822795ec6ece1c558a68a9f0b8e243b5642b87dd00",
+  "extensionAuthorizationSha256": "81709dff144eeae58c1da62d24968a763da9a0881b918ece00a19bbde27806ab",
+  "extensionActivationIntentSha256": "68c18422c5384fff0a553ef959f129341cee230d75b395d4654c9e746d3cab12",
+  "initialStorage": {
+    "hostFreeBytes": 333675515904,
+    "candidateBytes": 45540405248,
+    "observerSeconds": 5.679457999998704,
+    "ownedBuildSuspendedForMeasurement": false,
+    "partitionCount": 516,
+    "accounting": "complete du batches; cross-batch hard links conservatively overcount"
+  },
+  "bootSessionBindingSha256": "b07c518fbce753b9b11af0a7d4a94bddad8bdaa56d8a22b52739dc1cbf336d93",
+  "childPid": 1274,
+  "latestStorage": {
+    "hostFreeBytes": 333025873920,
+    "candidateBytes": 46453694464,
+    "observerSeconds": 7.107050999999046,
+    "ownedBuildSuspendedForMeasurement": true,
+    "partitionCount": 517,
+    "accounting": "complete du batches; cross-batch hard links conservatively overcount"
+  },
+  "exitCode": 0,
+  "finalStorage": {
+    "hostFreeBytes": 332857061376,
+    "candidateBytes": 48689418240,
+    "observerSeconds": 6.975696999928914,
+    "ownedBuildSuspendedForMeasurement": false,
+    "partitionCount": 517,
+    "accounting": "complete du batches; cross-batch hard links conservatively overcount"
+  },
+  "finishedAt": "2026-11-13T12:17:25.687898+00:00",
+  "cleanupConfirmed": true,
+  "storageObserverCleanupConfirmed": true
+}

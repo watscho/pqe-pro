@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "checkpoint": "2026-11-27",
+  "manifestSha256": {
+    "chromium-build": "fe7204240db36e47c44b6d1037a32897af1d12644c319b0c05761be852bd020f",
+    "colima-pqe-pro-offline": "9271883b73108b21ae599e82b17f5615ac074438113dfdfa7aded319f03ce15d",
+    "consumer-dependencies": "256591416944b726d36f43e7f1d06d10e5e5b170f604ea6f83c66fab1aa80ef1",
+    "dependencies": "fac659fe55dc950156806f44ce95f1bd30234d135816955b1718680d5163ba40",
+    "evidence-and-artifacts": "d73a7291fe798ebafa8f5cf42dcdda01378d10680b04a015dafb0106e0d7ea9f",
+    "project-runtime": "8d7241cbc5325145f0e6ddd1b82085f2be6f887d7995e55a9de9e1a4274f824a"
+  }
+}

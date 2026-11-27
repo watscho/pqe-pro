@@ -1,0 +1,18 @@
+{
+  "capturedAt": "2026-10-26T19:26:08.114245+00:00",
+  "files": [
+    {
+      "path": "scripts/qualification/build-images.mjs",
+      "sha256": "a6c0fb7eb0a458344881e52682a4c8c2c2a435b2d8b880e733aa8d7769980649"
+    },
+    {
+      "path": "ops/containers/inventory.mjs",
+      "sha256": "1e3ad455d1561b8dc2371d48a1a865ee619d0de8483e99490164c4769f296e5f"
+    },
+    {
+      "path": "tests/qualification/base-inventory.test.mjs",
+      "sha256": "2e9729ccc4ba827e2a86d68b74eecfd4608e85e11bf61464568fe0385858aa0e"
+    }
+  ],
+  "reason": "Explicit parent-announced image-tooling delta; original scan source snapshot unchanged."
+}

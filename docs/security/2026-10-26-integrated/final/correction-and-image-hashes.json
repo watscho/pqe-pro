@@ -1,0 +1,69 @@
+{
+  "files": [
+    {
+      "path": "scripts/qualification/build-images.mjs",
+      "sha256": "f57233f5092b7756e97f2f5c13894cc0bc2ce8ca5a9c948615648fdabf5b2b6f"
+    },
+    {
+      "path": "tests/pro/runtime-artifacts.ts",
+      "sha256": "075783d8cbbba033c418e07b1511e4d6642a89f5f198237f316148f73d2c6daf"
+    },
+    {
+      "path": "tests/pro-image-manifest.test.ts",
+      "sha256": "b0008dd83111f08120a6bae1e610e6f2c9db6f41cdf533cfba7b53cdf4572fcb"
+    },
+    {
+      "path": "docs/release/images.md",
+      "sha256": "4ae19acd81ec9eeff3b5bb69bff258c8ac013175fe2318955afcb20e8fdcf08f"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/manifest.json",
+      "sha256": "3fd2701a723df8c1214649053875adaac40645c7d61e67125cff930da087f330"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/base-os-notices.json",
+      "sha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/worker.sbom.cdx.json",
+      "sha256": "cf817486ce11f5d64da23d3529e00e63d6b86909466574eaf32a95eedc125825"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/control.sbom.cdx.json",
+      "sha256": "31ff4b28d8baa8ac4ac735afac50140c41a792e23921ed59e8cf9f6e59651c48"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/provider.sbom.cdx.json",
+      "sha256": "c6db8d42660f17f3492b09a60ce6d366bcfa1fcbb1889de044c05a89cca5f781"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/SHA256SUMS",
+      "sha256": "5ad92913749e5a704f13ea6959122482f299f32f9eb356a282cf83629be6f43c"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/worker.iid",
+      "sha256": "a4e03c66b00df997618437cd35f568c8028be9469fcd0fc5d20e29351eef4330"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/worker-rebuild.iid",
+      "sha256": "a4e03c66b00df997618437cd35f568c8028be9469fcd0fc5d20e29351eef4330"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/control.iid",
+      "sha256": "acb54a6f40ce974d5dc9963115a1fe3d1ff5a246e2fc14d4c5164ad7cd3cda40"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/control-rebuild.iid",
+      "sha256": "acb54a6f40ce974d5dc9963115a1fe3d1ff5a246e2fc14d4c5164ad7cd3cda40"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/provider.iid",
+      "sha256": "9486c7115dc2d2bb744aa31ced220d76dd7714518259a57de7a12c403797ec8f"
+    },
+    {
+      "path": "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/provider-rebuild.iid",
+      "sha256": "9486c7115dc2d2bb744aa31ced220d76dd7714518259a57de7a12c403797ec8f"
+    }
+  ],
+  "scope": "Explicitly supplied final tooling/consumer changes and actual construction artifacts; original scan target unchanged."
+}

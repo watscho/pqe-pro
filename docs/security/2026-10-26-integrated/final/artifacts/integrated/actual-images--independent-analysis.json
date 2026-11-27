@@ -1,0 +1,55 @@
+{
+  "selectedPayloadBindingsPassed": true,
+  "completeOutputChecksumGatePassed": false,
+  "reason": "Two recorded .DS_Store hashes drifted and two context metadata files are unrecorded; see checksum-audit.json/context-check.json. These are retained failures, not ignored files.",
+  "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+  "osPackages": 88,
+  "embeddedBasePackages": 146,
+  "embeddedBundles": 10,
+  "baseReviewPassed": false,
+  "roles": [
+    {
+      "role": "worker",
+      "imageId": "sha256:105108e1991f1cd570ffcbb81fe09cd99c95cfe754d82694b3c5f295fa8765fa",
+      "configId": "sha256:e290cb420412a5bf686f0d46f2eb5f4af60302cf4cbab01e93d35df84f330a5c",
+      "artifactHash": "ed32b0785330febe0bc4524ca8c7393fc89e948a9f18860bcfc58c50c1041a80",
+      "compiledModules": 57,
+      "lockedDependencies": 16,
+      "sbomComponents": 292,
+      "embeddedBasePackageComponents": 146,
+      "unknownNodeComponentVersions": [
+        "nghttp3",
+        "ngtcp2"
+      ]
+    },
+    {
+      "role": "control",
+      "imageId": "sha256:711f3d9d5924ae5608baabd985c86fd4a4dcb9955c323b3c71e261960d8a3466",
+      "configId": "sha256:a80ee6126a86af07b1d179eb3d82c1f4a2d47fe1f9ce853a723921d15c503d08",
+      "artifactHash": "f312731ad944afcab647ae1d3d14675b535e215d042399a817aefec21c61be53",
+      "compiledModules": 23,
+      "lockedDependencies": 16,
+      "sbomComponents": 292,
+      "embeddedBasePackageComponents": 146,
+      "unknownNodeComponentVersions": [
+        "nghttp3",
+        "ngtcp2"
+      ]
+    },
+    {
+      "role": "provider",
+      "imageId": "sha256:1d699b37dc530a79719ee07ae71e9dd2cfff8597a88dbdbd0f9edcb6933012fe",
+      "configId": "sha256:49e5104f4bf776465b292a765208b4e5e2f8d050a9bff598950044f323bd84ec",
+      "artifactHash": "690f335ec23a9a4075bf00b0000501baa866e3933295707a70b290cdb04a3a65",
+      "compiledModules": 25,
+      "lockedDependencies": 16,
+      "sbomComponents": 292,
+      "embeddedBasePackageComponents": 146,
+      "unknownNodeComponentVersions": [
+        "nghttp3",
+        "ngtcp2"
+      ]
+    }
+  ],
+  "scope": "Read-only independent context/archive/recipe/installed-lock/SBOM metadata checks. No Docker or image filesystem examination; no legal/advisory or final runtime acceptance."
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "independent-static-source-findings",
+  "sourceSha256": "0e7825e220fa8a26c98508bc7b18b7359dd269b6325faa744b060c761ff553f6",
+  "securityVulnerabilitiesEstablished": [],
+  "unresolvedSourceBlockers": [],
+  "gateWeakeningEstablished": false,
+  "previousIssueDisposition": {
+    "L1": "closed-in-exact-unchanged-runtime-source-static-verification",
+    "Q1": "closed-exact-unchanged-rc1-shared-watchdog-target",
+    "Q2": "closed-exact-unchanged-rc1-port-contract",
+    "ND1": "unchanged-nonblocking-old-adapter-case-count-wording"
+  },
+  "durationCorrection": {
+    "actualMonotonicBoundaryRechecked": true,
+    "actualEndTimestampClampedOrRounded": false,
+    "originalStrictDurationAssertionRetained": true,
+    "scheduleOfferedCountsAndThresholdsChanged": false,
+    "publicOrProductionInputsChanged": false,
+    "focusedInjectedClockCasesReviewed": 2
+  },
+  "qualificationDisposition": "Both earlier smoke failures remain failed. Earlier memory/source ownership cause remains unexplained; corrected-source native and final artifact qualification pending.",
+  "receiptDisposition": "Selected source-1069 receipt and all historical reports/receipts unchanged."
+}

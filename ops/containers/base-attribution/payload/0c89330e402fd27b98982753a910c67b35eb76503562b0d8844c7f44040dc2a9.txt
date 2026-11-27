@@ -1,0 +1,1 @@
+// Create a map of license text to manifest so that packages with exactly

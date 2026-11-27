@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "kind": "independent-static-current-source-coverage",
+  "sourceSha256": "6ff62541f4cefbeb3a677371365302e8dbe6c86fc774804097d30fc4472ed35f",
+  "sourceManifest": "docs/evidence/pro/2026-10-27-rc1-observer-integration/review-delta/source-manifest.json",
+  "deltaRoot": "docs/evidence/pro/2026-10-27-rc1-observer-integration/review-delta/source",
+  "manifestAggregateIndependentlyRecomputed": true,
+  "integrationAndDeltaManifestsByteIdentical": true,
+  "staticSourceInspectionComplete": true,
+  "candidateClearance": false,
+  "selectedReceiptUpdated": false,
+  "currentPackageAndImagesBound": false,
+  "baseline": {
+    "sourceSha256": "ebb9030aeeeb0a800fbcf7a697067e0c3710dc176307ee96b28626c68bfbd6bd",
+    "assessmentBySameIndependentReviewer": true,
+    "unchangedInputs": 601,
+    "modifiedInputs": 3,
+    "addedInputs": 0,
+    "removedInputs": 0,
+    "declaredDeltaEqualsActualManifestDelta": true,
+    "targetedChangedFileHashMatches": 3,
+    "whole604FileOrImageTreeRepeatHashSweepPerformed": false
+  },
+  "changedFiles": {
+    "tests/pro/performance/observer.ts": "f08a8170b328bc221f94b2a53548bafe0cb99b21d3ddbd80abcde46a79d21af6",
+    "tests/pro/performance/run.ts": "e73d49182078e33cf6de94800d88711c5778da18e930c93bbeda95d823b272e1",
+    "tests/pro/performance/pure.test.ts": "4f20710561c1f59b4a563327abb9f9f1d10511d8976baefceca507645b2d5aef"
+  },
+  "reviewedSurfaces": [
+    "complete-earlier-source-runtime-and-qualification-baseline-by-exact-manifest-continuity",
+    "all-fourteen-gate-predicates-and-original-boundary-equivalence",
+    "strict-fixed-key-safe-numeric-boolean-diagnostic-projection",
+    "source-array-max16-and-optional-worker-index0-through2",
+    "private-weakmap-error-registration-and-fresh-sanitizer-copy",
+    "arbitrary-error-field-getter-label-and-secret-exclusion-on-new-path",
+    "same-sampler-failure-and-bounded-journal-ownership",
+    "successful-v2-records-schedule-thresholds-and-outcomes-unchanged",
+    "all-three-new-pure-tests-and-supporting-fixture-helpers",
+    "retained-exact-source-checks-and-post-failure-owned-server-ownership-receipt"
+  ],
+  "gatePolicy": {
+    "predicateCount": 14,
+    "thresholdsRelaxed": false,
+    "successfulV2RawFormatChanged": false,
+    "scheduleChanged": false,
+    "outcomesReclassified": false,
+    "businessRetriesAdded": false,
+    "journalRecordCapBytes": 65536,
+    "journalQueueCapBytes": 1048576
+  },
+  "evidenceRead": [
+    "docs/evidence/pro/2026-10-27-rc1-observer-integration/checks.json",
+    "docs/evidence/pro/2026-10-27-rc1-native-preflight/post-failed-smoke-ownership.json"
+  ],
+  "unresolvedQualification": [
+    "earlier-rc1-pg17-smoke-remains-failed",
+    "new-instrumented-smoke-outcome-not-supplied",
+    "final-source-package-three-role-image-binding-pending",
+    "full-parent-pipeline-comparison-stress-skew-and-two-hour-soaks-unaccepted"
+  ],
+  "reviewerExecution": {
+    "testsProjectScriptsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsParentEvidenceOrLedgersChanged": false,
+    "priorReceiptsChanged": false,
+    "otherAgentsOrChatsContacted": false
+  }
+}

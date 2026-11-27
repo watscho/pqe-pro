@@ -1,0 +1,42 @@
+[
+  {
+    "path": "tests/helpers.ts",
+    "sha256": "e52cf79ef13f9fa11809ef0b9a56fecc44b2fb91ccdbbcf80e347ac7970f88fe",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/optional-containment.md",
+    "sha256": "078e8c6d577815a16593a2bebdc48fe4862b377acdf2ee55e73bc59e37fa2d21",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/exercises.md",
+    "sha256": "88824f9c2933a8c95ada5d5a68d6a79134a0afc4c1848d10dfb49fc4fd37235c",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/recovery.md",
+    "sha256": "e65e01fafcc91b2f2a04aa8a5e855f7433e07da76c1440f3ed93b1b792af50d2",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/handoff-phase.md",
+    "sha256": "d562be130100f75749c59ea61615c2d7818f58b491a144f9d7dfe8995aa42e60",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/telemetry.md",
+    "sha256": "43de50fad6c1737a6a0306ca1f4aee04b5da2b8ee14dd20651b2fb49359bb6a7",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/drain-and-rollback.md",
+    "sha256": "4ed6fa09b25410435bc36ab336803527bbf6bb74b09100b6e3a895d233cdcd91",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  },
+  {
+    "path": "docs/operations/handoff.md",
+    "sha256": "e06f1e4bea37b99222e873ad2ffe2f572f5c0af3a1704e081afe6905676aa48e",
+    "reason": "Test-only dependency absent from original immutable snapshot."
+  }
+]

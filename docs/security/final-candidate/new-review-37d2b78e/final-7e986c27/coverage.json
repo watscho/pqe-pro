@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "kind": "independent-static-complete-candidate-coverage",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "packageSha256": "0eac1be10eaf062cf0e205977fbfa347a1ff62290b64fd678476dc626daa8a3f",
+  "staticSourceInspectionComplete": true,
+  "coverage": "complete-frozen-candidate",
+  "unresolvedSecurityOrSourceBlockers": 0,
+  "actualPackageAndThreeRoleImagesBound": true,
+  "priorIndependentReviewChain": [
+    "final-1069c20f complete baseline and its complete source-78 baseline",
+    "cte-delta-20becb0e",
+    "admission-profile-delta-preliminary",
+    "admission-profile-port-correction",
+    "review-3aba74cf complete source assessment",
+    "postgres-cancel-5b3ea2f8 exact L1 correction",
+    "review-ebb9030a complete 21-file delta",
+    "review-6ff62541 complete observer delta",
+    "review-0e7825e2 complete interval delta",
+    "review-7e986c27 complete final diagnostics delta and exact verifier snapshot"
+  ],
+  "sourceSurfaces": [
+    "registered-domain-contracts-and-strict-boundary-validation",
+    "identity-authorization-server-only-context-and-second-request-access",
+    "bounded-preparation-execution-source-and-physical-resource-ownership",
+    "transactional-authority-admission-fencing-idempotency-and-uncertain-outcomes",
+    "postgres-fixed-sql-rls-transaction-scope-cancel-and-independent-debt-settlement",
+    "bounded-http-provider-local-and-remote-settlement",
+    "protocol-publication-backpressure-deadlines-and-cleanup",
+    "browser-react-ssr-generations-and-public-private-export-boundaries",
+    "loopback-owned-db-fleet-journal-recovery-and-fault-watchdogs",
+    "finite-physical-qualification-profile-isolation-and-historical-debt",
+    "balanced-evidence-v2-request-root-intent-counter-attribution-and-statistics",
+    "monotonic-measurement-interval-and-bounded-failure-diagnostics",
+    "package-role-image-build-collector-and-evidence-bindings"
+  ],
+  "artifactInspection": {
+    "sourceInputs": 606,
+    "manifestAggregateAndExactSourceMapChecked": true,
+    "sourceArchiveDigestChecked": true,
+    "package202RegularPathsAndActualDigestChecked": true,
+    "actualChangedCompiledMembersHashedAndDiffsRead": 4,
+    "imageRecipeDigestsRecomputed": 3,
+    "targetedActualImageContextFileHashes": 15,
+    "targetedActualMetadataFiles": 12,
+    "primaryRebuildRecordsAndVerifierBindingsCompared": true,
+    "ownerAttributionAuditReadAndBindingsChecked": true,
+    "fullSourceOrImageHashSweepsRepeated": false
+  },
+  "preservedLimitations": [
+    "historical-native-and-smoke-failures-remain-failed-and-preserved",
+    "earlier-ownership-and-partial-delivery-failure-causes-not-established",
+    "diagnostic-capture-is-local-retained-correlation-not-independent-provider-settlement-proof",
+    "native-passing-current-smoke-did-not-exercise-failing-capture",
+    "historical-unidentified-debt-remains-charged",
+    "parent-release-program-continuing-no-remaining-performance-soak-or-rc-gate-passed-by-this-review",
+    "bounded-attribution-with-upstream-omissions-not-human-legal-or-per-vendor-rights-clearance",
+    "no-fresh-advisory-intelligence-or-exhaustive-third-party-base-os-code-audit"
+  ],
+  "reviewerExecution": {
+    "projectCodeTestsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsParentEvidenceOrLedgersChanged": false,
+    "otherAgentsOrChatsContacted": false
+  },
+  "authorizedWrites": "New review/evidence copies, verified prior-selected backup, independent receipt and atomic selected-receipt replacement only"
+}

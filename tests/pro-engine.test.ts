@@ -1,0 +1,680 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { z } from "zod";
+import { FairAdmission, MemoryBudget } from "../src/execution/application/admission.ts";
+import {
+  defineContract,
+  defineQuery,
+  QueryRegistry,
+} from "../src/execution/application/query-definition.ts";
+import {
+  GenericQueryEngine,
+  referenceEngineLimits,
+  type ExecutionHandle,
+} from "../src/execution/application/generic-engine.ts";
+import type {
+  OperationAuthority,
+  SourceAdapter,
+  SourceSettlement,
+} from "../src/execution/application/generic-contracts.ts";
+import {
+  exactIds,
+  referencePolicy,
+  type LoaderResult,
+} from "../src/execution/domain/query-model.ts";
+import { ProgressiveReducer, summarize } from "../src/protocol/progressive.ts";
+import { deferred, flush, ManualClock } from "./helpers.ts";
+import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
+import { executeSsr } from "../src/execution/application/ssr.ts";
+import {
+  executionMemoryAllowance,
+  preparationMemoryAllowance,
+} from "../src/execution/application/memory-plan.ts";
+
+const valueSchema = z.strictObject({ count: z.number().int().nonnegative() });
+const baseSchema = z.strictObject({ id: z.string(), title: z.string() });
+const contract = defineContract({
+  id: "work.list.v1",
+  input: z.strictObject({ size: z.number().int().min(1).max(50) }),
+  base: baseSchema,
+  groups: { activity: valueSchema, labels: valueSchema, owners: valueSchema, audit: valueSchema },
+});
+const resultSchema = z.strictObject({
+  items: z.array(baseSchema),
+  pageInfo: z.strictObject({ endCursor: z.null(), hasNextPage: z.literal(false) }),
+});
+const sourceInput = z.strictObject({
+  kind: z.enum(["root", "activity", "labels", "owners", "audit"]),
+  ids: z.array(z.string()).optional(),
+});
+const batchSchema = z.array(
+  z.strictObject({
+    id: z.string(),
+    result: z.strictObject({ status: z.literal("ready"), value: valueSchema }),
+  }),
+);
+function query() {
+  const group = (name: "activity" | "labels" | "owners" | "audit") => ({
+    source: "data",
+    timeoutMs: 900,
+    maxBatchSize: 50,
+    maxBusinessCalls: 1 as const,
+    async load(
+      args: { readonly ids: readonly string[] },
+      context: {
+        call<T>(source: string, input: unknown, schema: { parse(value: unknown): T }): Promise<T>;
+      },
+    ) {
+      return await context.call("data", { kind: name, ids: args.ids }, batchSchema);
+    },
+  });
+  return defineQuery({
+    enrichment: true,
+    contract,
+    policy: referencePolicy,
+    identityContext: z.strictObject({ actor: z.string() }),
+    authorizationOutput: z.strictObject({ board: z.string() }),
+    authorizationSources: [],
+    authorizationMaxBusinessCalls: 0,
+    async authorize(_request, context) {
+      assert.equal(context.identity.tenantId, "tenant-a");
+      return { board: "board-a" };
+    },
+    pageSize: (input) => input.size,
+    root: {
+      source: "data",
+      timeoutMs: 700,
+      maxBusinessCalls: 1,
+      async load(_input, context) {
+        return await context.call("data", { kind: "root" }, resultSchema);
+      },
+    },
+    groups: {
+      activity: group("activity"),
+      labels: group("labels"),
+      owners: group("owners"),
+      audit: group("audit"),
+    },
+  });
+}
+const settled: SourceSettlement = { state: "settled", unknownRemoteOutcomes: 0 };
+function harness(
+  options: {
+    readonly settlement?: Promise<SourceSettlement>;
+    readonly group?: Promise<unknown>;
+    readonly root?: Promise<unknown>;
+    readonly memoryBytes?: number;
+  } = {},
+) {
+  const clock = new ManualClock();
+  const calls: string[] = [];
+  const intents: string[] = [];
+  const releases: string[] = [];
+  let identityCalls = 0;
+  const source: SourceAdapter = {
+    id: "data",
+    kind: "postgres",
+    capacityScope: "local_and_remote",
+    capacity: 6,
+    rootReserve: 2,
+    maxQueuedTasks: 16,
+    maxBatchSize: 50,
+    maxDurationMs: 1500,
+    start(raw, context) {
+      const input = sourceInput.parse(raw);
+      calls.push(input.kind);
+      const value =
+        input.kind === "root"
+          ? (options.root ??
+            Promise.resolve({
+              items: [{ id: "work:A-01", title: "A" }],
+              pageInfo: { endCursor: null, hasNextPage: false },
+            }))
+          : (options.group ??
+            Promise.resolve(
+              (input.ids ?? []).map((id) => ({
+                id,
+                result: { status: "ready", value: { count: 2 } },
+              })),
+            ));
+      return {
+        result: value,
+        settled:
+          options.settlement ??
+          value.then(
+            () => settled,
+            () => settled,
+          ),
+        cancel() {
+          assert.equal(context.signal.aborted, true);
+        },
+      };
+    },
+  };
+  const authority: OperationAuthority = {
+    healthy: () => true,
+    async acquired() {
+      /* Native adapters bind their resource before business dispatch. */
+    },
+    async begin(context, sourceId) {
+      intents.push(context.operationId);
+      return { operationId: context.operationId, sourceId, generation: "generation-1" };
+    },
+    async settle(receipt) {
+      releases.push(receipt.operationId);
+    },
+  };
+  const engine = new GenericQueryEngine({
+    encoder: ndjsonEncoder(),
+    registry: new QueryRegistry([query()]),
+    clock,
+    sources: [source],
+    authority,
+    identity: {
+      sources: [],
+      maxBusinessCalls: 0,
+      async resolve() {
+        identityCalls++;
+        return {
+          tenantId: "tenant-a",
+          principalId: "actor-a",
+          authScopeVersion: "v1",
+          context: { actor: "actor-a" },
+        };
+      },
+    },
+    telemetry: {
+      emit() {
+        /* Captured ownership is asserted independently below. */
+      },
+    },
+    limits: {
+      ...referenceEngineLimits,
+      preparations: 2,
+      executions: 2,
+      executionQueue: 2,
+      memoryBytes: options.memoryBytes ?? referenceEngineLimits.memoryBytes,
+    },
+  });
+  const execute = (groups: readonly string[] = []) =>
+    engine.execute({
+      requestId: `r-${intents.length}`,
+      async readRequest() {
+        return { protocolVersion: 1, query: contract.id, input: { size: 1 }, defer: groups };
+      },
+    });
+  return { engine, clock, calls, intents, releases, execute, identityCalls: () => identityCalls };
+}
+async function collect(handle: ExecutionHandle) {
+  const events = [];
+  for await (const row of handle.events) {
+    events.push(row.event);
+  }
+  handle.transportClosed();
+  return events;
+}
+
+void test("generic execution supports root only and four independently terminal groups", async () => {
+  for (const count of [0, 1, 2, 3, 4]) {
+    const run = harness();
+    const handle = run.execute(Object.keys(contract.groups).slice(0, count));
+    const events = await collect(handle);
+    assert.deepEqual(
+      events.map((event) => event.seq),
+      Array.from({ length: count + 2 }, (_, index) => index),
+    );
+    assert.equal(events[0]?.type, "initial");
+    assert.equal(events.at(-1)?.type, "complete");
+    assert.equal((await handle.finished).status, "full");
+    assert.equal((await handle.cleanupDone).disposition, "released");
+    assert.equal(run.calls.length, count + 1);
+    assert.equal(run.intents.length, count + 1);
+    assert.equal(run.releases.length, count + 1);
+    assert.equal(run.engine.memory.used, 0);
+    assert.equal(run.engine.owned, 0);
+  }
+});
+void test("initial remains visible while optional groups are blocked", async () => {
+  const gate = deferred<unknown>();
+  const run = harness({ group: gate.promise });
+  const handle = run.execute(["activity"]);
+  const iterator = handle.events[Symbol.asyncIterator]();
+  assert.equal((await iterator.next()).value?.event.type, "initial");
+  assert.deepEqual(run.calls, ["root"]);
+  await flush();
+  assert.deepEqual(run.calls, ["root", "activity"]);
+  gate.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 4 } } }]);
+  assert.equal((await iterator.next()).value?.event.type, "patch");
+  assert.equal((await iterator.next()).value?.event.type, "complete");
+  await iterator.next();
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+});
+void test("settlement precedes publication and a logical timeout cannot release physical capacity", async () => {
+  const physical = deferred<SourceSettlement>();
+  const run = harness({ settlement: physical.promise });
+  const handle = run.execute();
+  const reader = collect(handle);
+  const rejected = assert.rejects(reader, /DEADLINE_EXCEEDED/u);
+  await flush();
+  run.clock.advance(700);
+  await rejected;
+  handle.transportClosed();
+  assert.equal((await handle.finished).status, "preinitial_failed");
+  assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+  assert.equal(run.releases.length, 0);
+  run.clock.advance(1000);
+  await flush();
+  assert.equal((await handle.cleanupDone).disposition, "quarantined");
+  assert.equal(run.engine.executions.active, 1);
+  physical.resolve(settled);
+  await flush();
+  assert.equal(run.engine.sources.snapshot()[0]?.active, 0);
+  assert.equal(run.engine.memory.used, 0);
+  assert.equal(run.engine.quarantined, 0);
+});
+void test("missing transport acknowledgement retains bounded ownership and acknowledgement is idempotent", async () => {
+  const run = harness();
+  const handle = run.execute();
+  for await (const row of handle.events) {
+    assert.ok(row.bytes.byteLength);
+  }
+  await handle.finished;
+  run.clock.advance(1000);
+  await flush();
+  assert.equal((await handle.cleanupDone).transportAcknowledged, false);
+  assert.equal((await handle.cleanupDone).cancellationDebt, 0);
+  assert.equal(run.engine.owned, 1);
+  assert.equal(run.engine.quarantined, 1);
+  handle.transportClosed();
+  handle.transportClosed();
+  await flush();
+  assert.equal(run.engine.owned, 0);
+  assert.equal(run.engine.memory.used, 0);
+  assert.equal(run.engine.quarantined, 0);
+});
+void test("early iterator return cancels unfinished groups and observes the original promise", async () => {
+  const group = deferred<unknown>();
+  const run = harness({ group: group.promise });
+  const handle = run.execute(["activity"]);
+  const iterator = handle.events[Symbol.asyncIterator]();
+  await iterator.next();
+  await flush();
+  await iterator.return?.();
+  handle.transportClosed();
+  assert.equal((await handle.finished).status, "cancelled");
+  assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+  group.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 9 } } }]);
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.engine.memory.used, 0);
+});
+void test("invalid batches are atomic and resolve as a terminal error without hiding duplicate IDs", async () => {
+  const duplicate = [
+    { id: "work:A-01", result: { status: "ready", value: { count: 1 } } },
+    { id: "work:A-01", result: { status: "ready", value: { count: 2 } } },
+  ];
+  const run = harness({ group: Promise.resolve(duplicate) });
+  const handle = run.execute(["activity"]);
+  const events = await collect(handle);
+  const patch = events.find((event) => event.type === "patch");
+  assert.equal(patch?.items.length, 1);
+  assert.deepEqual(patch?.items[0]?.result, { status: "error", code: "INVALID_RESULT" });
+  assert.equal((await handle.finished).status, "partial");
+  await handle.cleanupDone;
+  assert.throws(() => exactIds(duplicate, ["work:A-01"]), /INVALID_BATCH_IDS/u);
+});
+void test("source debt is charged and readiness fails closed", async () => {
+  const run = harness({ settlement: Promise.resolve({ state: "debt", unknownRemoteOutcomes: 0 }) });
+  const handle = run.execute();
+  await assert.rejects(collect(handle), /SOURCE_DEBT/u);
+  handle.transportClosed();
+  const report = await handle.cleanupDone;
+  assert.equal(report.cancellationDebt, 1);
+  assert.equal(run.engine.ready, false);
+  assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+  assert.throws(() => run.execute(), /OVERLOADED/u);
+});
+void test("preparation admission happens before envelope and identity I/O", async () => {
+  const blocked = deferred<unknown>();
+  const run = harness();
+  let reads = 0;
+  const input = (id: string) => ({
+    requestId: id,
+    async readRequest() {
+      reads++;
+      return await blocked.promise;
+    },
+  });
+  const first = run.engine.execute(input("one"));
+  const second = run.engine.execute(input("two"));
+  const rejected = run.engine.execute(input("three"));
+  await flush();
+  assert.equal(reads, 2);
+  assert.equal((await rejected.finished).status, "preinitial_failed");
+  rejected.transportClosed();
+  first.cancel("consumer_closed");
+  second.cancel("consumer_closed");
+  first.transportClosed();
+  second.transportClosed();
+  blocked.resolve(null);
+  await Promise.all([first.cleanupDone, second.cleanupDone, rejected.cleanupDone]);
+  assert.equal(run.engine.memory.used, 0);
+});
+void test("admission preserves reserved root capacity and expires queued tasks before granting", async () => {
+  const clock = new ManualClock();
+  const gate = new FairAdmission(2, 8, 1, clock);
+  const signal = new AbortController().signal;
+  const optional = await gate.acquire({ tenant: "a", root: false, deadline: 100, signal });
+  const blocked = gate.acquire({ tenant: "b", root: false, deadline: 5, signal });
+  const rejected = assert.rejects(blocked, /DEADLINE_EXCEEDED/u);
+  const root = await gate.acquire({ tenant: "a", root: true, deadline: 100, signal });
+  assert.equal(gate.active, 2);
+  clock.advance(5);
+  await rejected;
+  optional.release();
+  root.release();
+  assert.equal(gate.active, 0);
+  assert.equal(gate.queued, 0);
+});
+void test("tenant round robin chooses EDF within each tenant", async () => {
+  const clock = new ManualClock();
+  const gate = new FairAdmission(1, 8, 0, clock);
+  const signal = new AbortController().signal;
+  let lease = await gate.acquire({ tenant: "seed", root: true, deadline: 100, signal });
+  const order: string[] = [];
+  const requests = [
+    ["a", 90, "a-late"],
+    ["a", 20, "a-early"],
+    ["b", 50, "b"],
+  ] as const;
+  const pending = requests.map(([tenant, deadline, label]) =>
+    gate.acquire({ tenant, root: true, deadline, signal }).then((value) => {
+      order.push(label);
+      lease = value;
+    }),
+  );
+  lease.release();
+  await flush();
+  lease.release();
+  await flush();
+  lease.release();
+  await flush();
+  lease.release();
+  await Promise.all(pending);
+  assert.deepEqual(order, ["a-early", "b", "a-late"]);
+  assert.equal(gate.active, 0);
+});
+void test("memory transfer is atomic and release is idempotent", () => {
+  const budget = new MemoryBudget(100);
+  const first = budget.reserve(40);
+  const second = budget.reserve(30);
+  assert.ok(first);
+  assert.ok(second);
+  assert.equal(first.transfer(80), false);
+  assert.equal(first.bytes, 40);
+  assert.equal(budget.used, 70);
+  assert.equal(first.transfer(60), true);
+  assert.equal(budget.used, 90);
+  first.release();
+  first.release();
+  second.release();
+  assert.equal(budget.used, 0);
+});
+void test("preparation memory exhaustion rejects before identity or authorization I/O", async () => {
+  const capacity = preparationMemoryAllowance(4, "envelope");
+  const run = harness({ memoryBytes: capacity });
+  const handle = run.execute(["activity"]);
+  await assert.rejects(collect(handle), /OVERLOADED/u);
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.identityCalls(), 0);
+  assert.deepEqual(run.calls, []);
+  assert.deepEqual(run.intents, []);
+  assert.equal(run.engine.memory.used, 0);
+});
+void test("execution retains cardinality-aware plan memory until the blocked source settles", async () => {
+  const group = deferred<unknown>();
+  const run = harness({ group: group.promise });
+  const handle = run.execute(["activity"]);
+  const iterator = handle.events[Symbol.asyncIterator]();
+  assert.equal((await iterator.next()).value?.event.type, "initial");
+  await flush();
+  assert.equal(run.engine.memory.used, executionMemoryAllowance(contract.limits, 1, 1, false, 4));
+  group.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 2 } } }]);
+  while (!(await iterator.next()).done) {
+    // Drain the accepted patch and complete before acknowledging transport closure.
+  }
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.engine.memory.used, 0);
+});
+function permutations<T>(values: readonly T[]): T[][] {
+  return values.length
+    ? values.flatMap((value, index) =>
+        permutations(values.filter((_entry, position) => position !== index)).map((rest) => [
+          value,
+          ...rest,
+        ]),
+      )
+    : [[]];
+}
+void test("protocol validates every subset/order and all ready/unavailable/error/skipped combinations for four groups", () => {
+  const names = Object.keys(contract.groups);
+  const outcomes: LoaderResult<unknown>[] = [
+    { status: "ready", value: { count: 1 } },
+    { status: "unavailable", reason: "not_found" },
+    { status: "error", code: "UPSTREAM_ERROR" },
+    { status: "skipped", reason: "overloaded" },
+  ];
+  let campaigns = 0;
+  for (let mask = 0; mask < 16; mask++) {
+    const selected = names.filter((_name, index) => mask & (1 << index));
+    for (const order of permutations(selected)) {
+      for (let combination = 0; combination < 4 ** selected.length; combination++) {
+        const reducer = new ProgressiveReducer(contract, selected, "protocol-run");
+        const initial = {
+          protocolVersion: 1,
+          requestId: "protocol-run",
+          seq: 0,
+          type: "initial",
+          query: contract.id,
+          page: {
+            items: [{ id: "item-1", title: "A" }],
+            pageInfo: { endCursor: null, hasNextPage: false },
+          },
+          pendingGroups: selected,
+        };
+        reducer.accept(initial);
+        let seq = 1;
+        const cells = [];
+        for (let index = 0; index < order.length; index++) {
+          const result = outcomes[Math.floor(combination / 4 ** index) % 4];
+          assert.ok(result);
+          cells.push(result);
+          reducer.accept({
+            protocolVersion: 1,
+            requestId: "protocol-run",
+            seq: seq++,
+            type: "patch",
+            group: order[index],
+            items: [{ id: "item-1", result }],
+          });
+        }
+        const summary = summarize(1, selected.length, cells);
+        reducer.accept({
+          protocolVersion: 1,
+          requestId: "protocol-run",
+          seq,
+          type: "complete",
+          status: summary.error + summary.skipped ? "partial" : "full",
+          reason: "finished",
+          pendingResolution: [],
+          summary,
+          elapsedMs: 1,
+        });
+        reducer.end();
+        campaigns++;
+      }
+    }
+  }
+  assert.equal(campaigns, 7889);
+});
+void test("a corrupt patch leaves the previous public snapshot intact", () => {
+  const reducer = new ProgressiveReducer(contract, ["activity"], "atomic");
+  reducer.accept({
+    protocolVersion: 1,
+    requestId: "atomic",
+    seq: 0,
+    type: "initial",
+    query: contract.id,
+    page: { items: [{ id: "x", title: "A" }], pageInfo: { endCursor: null, hasNextPage: false } },
+    pendingGroups: ["activity"],
+  });
+  const prior = reducer.snapshot;
+  assert.throws(() =>
+    reducer.accept({
+      protocolVersion: 1,
+      requestId: "atomic",
+      seq: 1,
+      type: "patch",
+      group: "activity",
+      items: [{ id: "x", result: { status: "ready", value: { count: "bad" } } }],
+    }),
+  );
+  assert.equal(reducer.snapshot, prior);
+  assert.throws(() => reducer.end(), /MISSING_COMPLETE/u);
+});
+
+void test("optional queue time belongs to the group deadline and expired groups get no source grant", async () => {
+  const gate = deferred<unknown>();
+  const run = harness({ group: gate.promise });
+  const handle = run.execute(Object.keys(contract.groups));
+  const iterator = handle.events[Symbol.asyncIterator]();
+  assert.equal((await iterator.next()).value?.event.type, "initial");
+  await flush();
+  assert.equal(run.calls.length, 3);
+  run.clock.advance(900);
+  await flush();
+  const tail = [];
+  for (;;) {
+    const next = await iterator.next();
+    if (next.done) {
+      break;
+    }
+    tail.push(next.value.event);
+  }
+  handle.transportClosed();
+  assert.equal(
+    run.calls.length,
+    3,
+    "Queued optional groups must not restart their timeout after 900 ms",
+  );
+  const complete = tail.at(-1);
+  assert.equal(complete?.type, "complete");
+  if (complete?.type !== "complete") {
+    assert.fail("Complete required");
+  }
+  assert.equal(complete.status, "partial");
+  assert.equal(complete.summary.error, 4);
+  gate.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 1 } } }]);
+  await flush();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+});
+void test("independent enrichment owns preparation and transport but performs no second root call", async () => {
+  const run = harness();
+  const handle = run.engine.enrich({
+    requestId: "d-second",
+    async readRequest() {
+      return {
+        protocolVersion: 1,
+        query: contract.id,
+        input: { size: 1 },
+        defer: ["activity", "audit"],
+        ids: ["work:A-01"],
+      };
+    },
+  });
+  const result = await handle.result;
+  assert.equal(result.status, "full");
+  assert.equal(result.summary.ready, 2);
+  assert.deepEqual(run.calls, ["activity", "audit"]);
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.engine.memory.used, 0);
+});
+
+void test("direct SSR returns only a completed snapshot after all source and transport ownership releases", async () => {
+  const run = harness();
+  const snapshot = await executeSsr(run.engine, contract, ["activity"], {
+    requestId: "ssr-complete",
+    async readRequest() {
+      return { protocolVersion: 1, query: contract.id, input: { size: 1 }, defer: ["activity"] };
+    },
+  });
+  assert.equal(snapshot.phase, "complete");
+  assert.equal(snapshot.completion?.summary.ready, 1);
+  assert.deepEqual(run.calls, ["root", "activity"]);
+  assert.equal(run.engine.owned, 0);
+  assert.equal(run.engine.memory.used, 0);
+});
+
+void test("cancelled SSR observes the original source cleanup before returning its failure", async () => {
+  const group = deferred<unknown>();
+  const run = harness({ group: group.promise });
+  const controller = new AbortController();
+  const request = executeSsr(run.engine, contract, ["activity"], {
+    requestId: "ssr-cancel",
+    signal: controller.signal,
+    async readRequest() {
+      return { protocolVersion: 1, query: contract.id, input: { size: 1 }, defer: ["activity"] };
+    },
+  });
+  let finished = false;
+  void request.then(
+    () => {
+      finished = true;
+    },
+    () => {
+      finished = true;
+    },
+  );
+  await flush();
+  assert.deepEqual(run.calls, ["root", "activity"]);
+  controller.abort();
+  await flush();
+  assert.equal(finished, false);
+  assert.equal(run.engine.owned, 1);
+  assert.ok(run.engine.memory.used > 0);
+  group.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 2 } } }]);
+  await assert.rejects(request, /CANCELLED/u);
+  assert.equal(run.engine.owned, 0);
+  assert.equal(run.engine.memory.used, 0);
+});
+
+void test("SSR cleanup cutoff rejects without returning a partial snapshot and retains quarantine until settlement", async () => {
+  const group = deferred<unknown>();
+  const run = harness({ group: group.promise });
+  const controller = new AbortController();
+  const request = executeSsr(run.engine, contract, ["activity"], {
+    requestId: "ssr-quarantine",
+    signal: controller.signal,
+    async readRequest() {
+      return { protocolVersion: 1, query: contract.id, input: { size: 1 }, defer: ["activity"] };
+    },
+  });
+  const failure = assert.rejects(request, /SSR_CLEANUP_UNCONFIRMED/u);
+  await flush();
+  assert.deepEqual(run.calls, ["root", "activity"]);
+  controller.abort();
+  await flush();
+  run.clock.advance(referencePolicy.cleanupGraceMs);
+  await failure;
+  assert.equal(run.engine.quarantined, 1);
+  assert.equal(run.engine.owned, 1);
+  assert.ok(run.engine.memory.used > 0);
+  group.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 2 } } }]);
+  await flush();
+  assert.equal(run.engine.quarantined, 0);
+  assert.equal(run.engine.owned, 0);
+  assert.equal(run.engine.memory.used, 0);
+});

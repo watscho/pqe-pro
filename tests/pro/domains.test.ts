@@ -1,0 +1,544 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { randomUUID, randomBytes } from "node:crypto";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Client } from "pg";
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+import { GenericQueryEngine } from "../../src/execution/application/generic-engine.ts";
+import { QueryRegistry } from "../../src/execution/application/query-definition.ts";
+import { executeSsr } from "../../src/execution/application/ssr.ts";
+import { serializePublicSnapshot } from "../../src/protocol/snapshot.ts";
+import type {
+  OperationAuthority,
+  SourceSettlement,
+} from "../../src/execution/application/generic-contracts.ts";
+import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
+import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
+import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
+import { OidcIdentityPort } from "../../src/execution/infrastructure/identity/oidc.ts";
+import { signedCursor } from "../../src/shared/infrastructure/signed-cursor.ts";
+import {
+  defineCatalogQuery,
+  catalogContract,
+} from "../../src/catalog/application/registered-query.ts";
+import {
+  catalogCursor,
+  catalogIdentityContext,
+} from "../../src/catalog/domain/registered-model.ts";
+import { catalogSqlVariants } from "../../src/catalog/infrastructure/registered-sql.ts";
+import { catalogDeliveryCodec } from "../../src/catalog/infrastructure/delivery-codec.ts";
+import {
+  defineWorkItemsQuery,
+  workItemsContract,
+} from "../../src/work-items/application/registered-query.ts";
+import { workCursor, workIdentity } from "../../src/work-items/domain/model.ts";
+import { workSqlVariants } from "../../src/work-items/infrastructure/sql.ts";
+import { ProgressiveReducer, type ProgressiveEvent } from "../../src/protocol/progressive.ts";
+import { sourceConfig } from "./config.ts";
+import { connectionConfig } from "./profiles.mjs";
+import { providerFixture } from "./provider-fixture.ts";
+import { qualifyCatalogPagination } from "./catalog-pagination.ts";
+
+void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D", async () => {
+  const fixture = await providerFixture({
+    destinations: [1, 2, 3, 4].map(
+      (tenant) =>
+        [
+          `private-destination-${tenant}`,
+          { version: "v1", days: tenant, feeMinor: "450", currency: "GEL" },
+        ] as const,
+    ),
+  });
+  const provider = await fixture.launch();
+  const pair = await generateKeyPair("ES256");
+  const publicKey = { ...(await exportJWK(pair.publicKey)), alg: "ES256", kid: "domain-key" };
+  const identity = new OidcIdentityPort({
+    issuer: "https://identity.pqe.test",
+    audience: "pqe-reference",
+    algorithms: ["ES256"],
+    jwks: { keys: [publicKey] },
+    projections: new Map([
+      [catalogContract.id, { claim: "catalog", schema: catalogIdentityContext }],
+      [workItemsContract.id, { claim: "work", schema: workIdentity }],
+    ]),
+    clockToleranceSeconds: 0,
+    maxTokenAgeSeconds: 300,
+    now: Date.now,
+  });
+  const token = async (tenant: number, overrides: Record<string, unknown> = {}) =>
+    "Bearer " +
+    (await new SignJWT({
+      tenant_id: `tenant-${tenant}`,
+      scope_version: "v1",
+      catalog: { priceListId: "retail", currency: "GEL" },
+      work: { workspaceRole: "editor" },
+      ...overrides,
+    })
+      .setProtectedHeader({ alg: "ES256", kid: "domain-key", typ: "JWT" })
+      .setSubject(`principal-${tenant}`)
+      .setIssuer("https://identity.pqe.test")
+      .setAudience("pqe-reference")
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(pair.privateKey));
+  try {
+    for (const profile of ["pg17", "pg18"] as const) {
+      const generation = randomUUID();
+      const intents = new Map<string, { readonly kind: string; report?: SourceSettlement }>();
+      // This component isolates domain/source behavior. Durable authority is qualified separately.
+      const authority: OperationAuthority = {
+        healthy: () => true,
+        async begin(context, sourceId) {
+          assert.equal(intents.has(context.operationId), false);
+          intents.set(context.operationId, { kind: context.kind });
+          return { generation, operationId: context.operationId, sourceId };
+        },
+        async acquired(receipt, resource) {
+          assert.ok(intents.has(receipt.operationId));
+          assert.ok(Object.keys(resource).length);
+        },
+        async settle(receipt, report) {
+          const intent = intents.get(receipt.operationId);
+          assert.ok(intent);
+          intent.report = report;
+        },
+      };
+      const physical = new PhysicalOperations(authority, systemClock, generation);
+      const postgresConfiguration = await sourceConfig(profile, "data", generation);
+      const postgres = new PostgresSource(
+        postgresConfiguration,
+        [...catalogSqlVariants, ...workSqlVariants],
+        physical,
+      );
+      const delivery = new HttpSource(
+        {
+          id: "delivery",
+          generation,
+          endpoint: provider.origin,
+          ca: fixture.ca,
+          token: fixture.credential,
+          capacity: 6,
+          rootReserve: 2,
+          maxQueuedTasks: 32,
+          maxDurationMs: 1500,
+          maxBodyBytes: 65536,
+          capacityScope: "local_and_remote",
+          providerId: fixture.providerId,
+          conformanceDigest: fixture.digest,
+          remoteDurationMs: 1000,
+          guardMs: 100,
+        },
+        systemClock,
+        catalogDeliveryCodec,
+      );
+      const keys = {
+        active: "domain-cursor",
+        keys: new Map([["domain-cursor", randomBytes(32)]]),
+        ttlMs: 60000,
+        now: Date.now,
+      };
+      const engine = new GenericQueryEngine({
+        registry: new QueryRegistry([
+          defineCatalogQuery(
+            { postgres: "data", delivery: "delivery" },
+            signedCursor(catalogCursor, keys),
+          ),
+          defineWorkItemsQuery("data", signedCursor(workCursor, keys)),
+        ]),
+        clock: systemClock,
+        sources: [postgres, delivery],
+        authority,
+        identity,
+        encoder: ndjsonEncoder(),
+        telemetry: {
+          emit() {
+            /* No external telemetry in native component qualification. */
+          },
+        },
+      });
+      const admin = new Client({
+        ...(await connectionConfig(profile, "pqe_pro_owner")),
+        query_timeout: postgresConfiguration.cleanupMs,
+        statement_timeout: postgresConfiguration.cleanupMs,
+      });
+      let adminConnected = false;
+      let revoked: string | undefined;
+      const run = async (
+        query: string,
+        input: unknown,
+        groups: readonly string[],
+        authorization: string,
+        aggregate = false,
+      ) => {
+        const id = randomUUID();
+        const handle = engine.execute({
+          requestId: id,
+          deliveryMode: aggregate ? "aggregate" : "stream",
+          async readRequest() {
+            return { protocolVersion: 1, query, input, defer: groups };
+          },
+          async readIdentity() {
+            return authorization;
+          },
+        });
+        const events: ProgressiveEvent[] = [];
+        try {
+          for await (const encoded of handle.events) {
+            events.push(encoded.event);
+          }
+        } finally {
+          handle.transportClosed();
+        }
+        assert.equal((await handle.finished).status, "full");
+        assert.equal((await handle.cleanupDone).disposition, "released");
+        return events;
+      };
+      const enrich = (
+        input: unknown,
+        ids: readonly string[],
+        groups: readonly string[],
+        authorization: string,
+      ) =>
+        engine.enrich({
+          requestId: randomUUID(),
+          async readRequest() {
+            return { protocolVersion: 1, query: catalogContract.id, input, ids, defer: groups };
+          },
+          async readIdentity() {
+            return authorization;
+          },
+        });
+      try {
+        await admin.connect();
+        adminConnected = true;
+
+        const version = await postgres.verify();
+        await delivery.verify();
+
+        const ssrInput = (
+          tenant: number,
+          query: string,
+          input: unknown,
+          groups: readonly string[],
+          authorization: string,
+        ) => ({
+          requestId: `ssr-${tenant}-${randomUUID()}`,
+          async readRequest() {
+            return { protocolVersion: 1, query, input, defer: groups };
+          },
+          async readIdentity() {
+            return authorization;
+          },
+        });
+        const catalogGroups = ["reviews", "delivery"];
+        const ssrCatalog = await Promise.all(
+          [1, 2].map(async (tenant) =>
+            executeSsr(
+              engine,
+              catalogContract,
+              catalogGroups,
+              ssrInput(
+                tenant,
+                catalogContract.id,
+                {
+                  categoryId: "chairs",
+                  sort: "newest",
+                  pageSize: 18,
+                  deliveryContextId: `destination-${tenant}`,
+                },
+                catalogGroups,
+                await token(tenant),
+              ),
+            ),
+          ),
+        );
+        assert.notEqual(ssrCatalog[0], ssrCatalog[1]);
+        for (const [index, snapshot] of ssrCatalog.entries()) {
+          assert.equal(snapshot.phase, "complete");
+          const patch = snapshot.patches.find((entry) => entry.group === "delivery");
+          const result = patch?.items[0]?.result;
+          assert.equal(result?.status, "ready");
+          if (result?.status !== "ready") {
+            assert.fail("SSR delivery result required");
+          }
+          const deliveryValue = catalogContract.groups.delivery.parse(result.value);
+          assert.equal(deliveryValue.estimatedDays, index + 1);
+          const serialized = serializePublicSnapshot(catalogContract, catalogGroups, snapshot);
+          for (const privateField of [
+            "destinationToken",
+            "private-destination",
+            "priceListId",
+            "principal-",
+            "authorization",
+          ]) {
+            assert.equal(serialized.includes(privateField), false);
+          }
+        }
+        const workGroups = ["activity", "owners", "labels", "audit"];
+        const workSsr = await executeSsr(
+          engine,
+          workItemsContract,
+          workGroups,
+          ssrInput(
+            1,
+            workItemsContract.id,
+            { boardId: "board-1", pageSize: 18 },
+            workGroups,
+            await token(1),
+          ),
+        );
+        assert.equal(workSsr.completion?.summary.ready, 72);
+        assert.match(workSsr.initial?.page.items[0]?.id ?? "", /^WK-/u);
+        await assert.rejects(
+          executeSsr(
+            engine,
+            workItemsContract,
+            workGroups,
+            ssrInput(
+              2,
+              workItemsContract.id,
+              { boardId: "board-1", pageSize: 18 },
+              workGroups,
+              await token(2),
+            ),
+          ),
+          { code: "FORBIDDEN" },
+        );
+        assert.equal(engine.owned, 0);
+        assert.equal(engine.memory.used, 0);
+        const evidence = process.env.PQE_EVIDENCE_DIR;
+        if (evidence) {
+          await writeFile(
+            join(evidence, `${profile}-work-ssr.json`),
+            serializePublicSnapshot(workItemsContract, workGroups, workSsr) + "\n",
+          );
+        }
+        const paginationAuthorization = await token(1);
+        await qualifyCatalogPagination({
+          admin,
+          profile,
+          cursors: signedCursor(catalogCursor, keys),
+          run: (input) => run(catalogContract.id, input, [], paginationAuthorization),
+        });
+        for (const tenant of [1, 2, 3, 4]) {
+          const authorization = await token(tenant);
+          const input = {
+            categoryId: "chairs",
+            sort: "newest",
+            pageSize: 18,
+            deliveryContextId: `destination-${tenant}`,
+          };
+          const events = await run(
+            catalogContract.id,
+            input,
+            ["reviews", "delivery"],
+            authorization,
+            tenant % 2 === 0,
+          );
+          const initial = events[0];
+          assert.equal(initial?.type, "initial");
+          if (initial?.type !== "initial") {
+            assert.fail("Initial required");
+          }
+          assert.equal(initial.page.items.length, 18);
+          assert.equal(initial.page.pageInfo.hasNextPage, true);
+          const reducer = new ProgressiveReducer(
+            catalogContract,
+            ["reviews", "delivery"],
+            initial.requestId,
+          );
+          events.forEach((event) => reducer.accept(event));
+          reducer.end();
+          assert.equal(reducer.snapshot.completion?.summary.ready, 36);
+          const json = JSON.stringify(events);
+          for (const privateField of [
+            "destinationToken",
+            "private-destination",
+            "priceListId",
+            "workspaceRole",
+            "principal-",
+          ]) {
+            assert.equal(json.includes(privateField), false);
+          }
+          const next = await run(
+            catalogContract.id,
+            { ...input, cursor: initial.page.pageInfo.endCursor },
+            [],
+            authorization,
+          );
+          const nextInitial = next[0];
+          if (nextInitial?.type !== "initial") {
+            assert.fail("Next initial required");
+          }
+          assert.equal(
+            new Set([...initial.page.items, ...nextInitial.page.items].map((row) => row.id)).size,
+            36,
+          );
+          const workEvents = await run(
+            workItemsContract.id,
+            { boardId: `board-${tenant}`, pageSize: 18 },
+            ["activity", "owners", "labels", "audit"],
+            authorization,
+          );
+          const workInitial = workEvents[0];
+          if (workInitial?.type !== "initial") {
+            assert.fail("Work initial required");
+          }
+          assert.match(workInitial.page.items[0]?.id ?? "", /^WK-/u);
+          assert.equal(workInitial.page.pageInfo.hasNextPage, true);
+          const workReducer = new ProgressiveReducer(
+            workItemsContract,
+            ["activity", "owners", "labels", "audit"],
+            workInitial.requestId,
+          );
+          workEvents.forEach((event) => workReducer.accept(event));
+          workReducer.end();
+          assert.equal(workReducer.snapshot.completion?.summary.ready, 72);
+          if (tenant === 1) {
+            const root = await run(catalogContract.id, input, [], authorization);
+            const first = root[0];
+            if (first?.type !== "initial") {
+              assert.fail("D first initial required");
+            }
+            const ids = first.page.items.map((row) => row.id);
+            const rootsBefore = [...intents.values()].filter(
+              (intent) => intent.kind === "root",
+            ).length;
+            const second = enrich(input, ids, ["reviews", "delivery"], authorization);
+            try {
+              assert.equal((await second.result).summary.ready, 36);
+            } finally {
+              second.transportClosed();
+            }
+            assert.equal((await second.cleanupDone).disposition, "released");
+            assert.equal(
+              [...intents.values()].filter((intent) => intent.kind === "root").length,
+              rootsBefore,
+            );
+            const invalid = enrich(
+              input,
+              ["00000000-0000-4000-8000-999999999999"],
+              ["delivery"],
+              authorization,
+            );
+            try {
+              await assert.rejects(invalid.result, { code: "FORBIDDEN" });
+            } finally {
+              invalid.transportClosed();
+            }
+            assert.equal((await invalid.cleanupDone).disposition, "released");
+            revoked = `revoked-${randomUUID()}`;
+            assert.equal(
+              (
+                await admin.query({
+                  text: "UPDATE catalog.memberships SET scope_version=$1 WHERE tenant_id='tenant-1' AND principal_id='principal-1' AND scope_version='v1'",
+                  values: [revoked],
+                })
+              ).rowCount,
+              1,
+            );
+            const callsBefore = [...intents.values()].filter(
+              (intent) => intent.kind === "group",
+            ).length;
+            const stale = enrich(input, ids, ["delivery"], authorization);
+            try {
+              await assert.rejects(stale.result, { code: "FORBIDDEN" });
+            } finally {
+              stale.transportClosed();
+            }
+            assert.equal((await stale.cleanupDone).disposition, "released");
+            assert.equal(
+              [...intents.values()].filter((intent) => intent.kind === "group").length,
+              callsBefore,
+            );
+            assert.equal(
+              (
+                await admin.query({
+                  text: "UPDATE catalog.memberships SET scope_version='v1' WHERE tenant_id='tenant-1' AND principal_id='principal-1' AND scope_version=$1",
+                  values: [revoked],
+                })
+              ).rowCount,
+              1,
+            );
+            revoked = undefined;
+          }
+        }
+        assert.equal(engine.memory.used, 0);
+        assert.equal(engine.owned, 0);
+        assert.equal(physical.snapshot().debt, 0);
+        assert.ok([...intents.values()].every((intent) => intent.report?.state === "settled"));
+        process.stdout.write(
+          JSON.stringify({
+            profile,
+            ...version,
+            authorityScope: "component in-memory",
+            requests: "four tenants; Catalog B/C/D and Work Items four groups",
+            source: postgres.snapshot(),
+            sourceIntents: intents.size,
+            finalOwned: engine.owned,
+            finalMemory: engine.memory.used,
+          }) + "\n",
+        );
+      } finally {
+        try {
+          engine.drain();
+          delivery.close();
+          await postgres.close();
+
+          if (revoked) {
+            assert.equal(
+              (
+                await admin.query({
+                  text: "UPDATE catalog.memberships SET scope_version='v1' WHERE tenant_id='tenant-1' AND principal_id='principal-1' AND scope_version=$1",
+                  values: [revoked],
+                })
+              ).rowCount,
+              1,
+            );
+          }
+
+          if (adminConnected) {
+            const cleanupDeadline = performance.now() + postgresConfiguration.cleanupMs;
+            let remaining: unknown;
+            let observations = 0;
+
+            do {
+              remaining = (
+                await admin.query<Record<string, unknown>>({
+                  text: "SELECT count(*)::integer AS count FROM pg_stat_activity WHERE application_name=$1 OR application_name=$2",
+                  values: [`pqe.pro.${generation}`, `pqe.probe.${generation}`],
+                })
+              ).rows[0]?.count;
+              observations++;
+            } while (remaining !== 0 && performance.now() < cleanupDeadline);
+
+            assert.equal(remaining, 0, "Independent source absence is required within cleanupMs");
+            assert.ok(performance.now() <= cleanupDeadline, "Source observation arrived too late");
+
+            const directory = process.env.PQE_EVIDENCE_DIR;
+
+            if (directory) {
+              await writeFile(
+                join(directory, `${profile}-domain-cleanup.json`),
+                JSON.stringify({
+                  profile,
+                  generation,
+                  cleanupMs: postgresConfiguration.cleanupMs,
+                  observations,
+                  originalBackendsRemaining: remaining,
+                }) + "\n",
+              );
+            }
+          }
+        } finally {
+          await admin.end();
+        }
+      }
+    }
+  } finally {
+    await fixture.close();
+  }
+});

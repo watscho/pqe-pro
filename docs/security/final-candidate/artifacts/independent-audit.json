@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "recordedChecksumPaths": 4077,
+  "roles": [
+    {
+      "role": "worker",
+      "imageId": "sha256:d7dedaff848854b5d9f2c9e6eff08134b9e0e2676fdf7cb422a5a7a8247f4362",
+      "artifactHash": "b7b9d8b685b26e0cb51783fad2471d5a8d2ff1c63fb39aca0fb1989eef4a4eab",
+      "contextFiles": 1377,
+      "noticeFiles": 253,
+      "noticeBytes": 1414257
+    },
+    {
+      "role": "control",
+      "imageId": "sha256:9f95172ed25bf87d38fa1a21838e4cab5a7e318eb6113af8edc135339d722800",
+      "artifactHash": "f9d55c4a67ca283b81b0592df29b626c9641ccc2590dd878015d1d23e6f8720a",
+      "contextFiles": 1343,
+      "noticeFiles": 253,
+      "noticeBytes": 1414257
+    },
+    {
+      "role": "provider",
+      "imageId": "sha256:dfc24d5a886cd0481a64556b734ec9fd0ede5a1b1bab32713fd692ea7627badc",
+      "artifactHash": "b87a19d7fea8fd3fa44fdbd02da52612f4181c9a0db3d625b1cac10baf846880",
+      "contextFiles": 1345,
+      "noticeFiles": 253,
+      "noticeBytes": 1414257
+    }
+  ],
+  "productionSourceModulesUnchanged": 97,
+  "compiledFilesUnchanged": 194,
+  "packageSha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+  "attributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+  "inventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+  "parentPromtoolEvidence": "f6b4fe90-933b-47cb-8bef-139e0a681d39",
+  "independentlyExecutedDocker": false,
+  "legalAssurance": false,
+  "sourceSha256": "567ff39f50a3bd359f143e796320a2773dce7dd4251305b77905c72d8bb8eb94",
+  "inputFilesUnchanged": 589
+}

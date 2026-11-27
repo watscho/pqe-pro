@@ -1,0 +1,58 @@
+{
+  "observedAt": "2026-10-26T18:51:34.207Z",
+  "scope": "Phase instrumentation source checkpoint only; no native/build/soak qualification",
+  "node": "v24.13.0",
+  "focusedTests": {
+    "command": "node --test tests/pro-telemetry.test.ts tests/pro-instrumentation.test.ts tests/pro-engine.test.ts tests/pro-source-breaker.test.ts",
+    "passed": 40,
+    "failed": 0,
+    "log": "focused-tests.log"
+  },
+  "eslint": {
+    "scope": "Owned maintained code/tests only",
+    "warnings": 0,
+    "exitCode": 0,
+    "log": "eslint.log"
+  },
+  "prettier": {
+    "scope": "Owned changed maintained files",
+    "exitCode": 0,
+    "log": "prettier.log"
+  },
+  "ownedTypes": {
+    "diagnostics": 0,
+    "method": "Read-only TypeScript server program with diagnostics filtered to owned paths; no emit",
+    "log": "owned-types.log"
+  },
+  "earlierFocusedRepairs": [
+    "An extra parenthesis introduced while wrapping an existing reservation call was corrected before runtime tests.",
+    "Unused controlled test iteration variables were replaced by actual encoded-byte assertions.",
+    "The new existing incident-heading reference exposed a naive slug test; it now checks normalized real Markdown headings, preserving punctuation and the required anchor."
+  ],
+  "unexecuted": [
+    "full check/test/build",
+    "new tarball/image freeze",
+    "native PG17/18/proxy/browser/fault regressions",
+    "parent actual event-loop/cost/controller/provider metric wiring",
+    "Prometheus/Grafana/alert exercises",
+    "frozen performance and soak qualification"
+  ],
+  "sourceHashes": {
+    "src/execution/application/generic-contracts.ts": "60ad2daeaaa19051512d606d3ab86369ff4d684ddfeaa6c8843f0be1d49af1ea",
+    "src/execution/application/generic-engine.ts": "8558e0b2485f02553e7643a792ca4f8cdbfceffda71114ca76618c9191e52be1",
+    "src/execution/application/source-facade.ts": "b54c7fe2f438ef6d0c04c3233d9248b89ebe45a30d6eda7b4d401afb24a776cd",
+    "src/execution/application/execution-owner.ts": "c7f2e284acbf9de49028e25c5bb61822fce1bee48f1ccba11846bf45c3a26b84",
+    "src/execution/presentation/node/query-server.ts": "78f86c7ea80206523b004718f27c1d99a1d035f4cf5db5ffabbc56dc564413c2",
+    "src/telemetry/bounded.ts": "e3edc37d56ebf685171dfb919bbc1378db4fb35c54057747bf5c646665d1318d",
+    "src/telemetry/phase.ts": "794c5e63869b14b7614ff1409a11a2ea411c4f3f4012494fe5787c2942a6df74",
+    "src/telemetry/resources.ts": "f0741dade3667d3e6b710ae4939f3b50bc83e52ea3c2883968c926f1056876b2",
+    "src/telemetry/validation.ts": "2a5b14bea9c9d7276a125f14cb95da690045965780eeb6f16ffb9deda38297a6",
+    "tests/pro-telemetry.test.ts": "158aaffc551aa054bf7c4147ae82c0aea5e2796d7a9b49f3aad2a15ffb186936",
+    "tests/pro-instrumentation.test.ts": "c147bd82da1930d658e6ef60b578fb7e8a2f4bf1e5d9bf89d95163c9e8acfe68",
+    "docs/operations/handoff-phase.md": "d562be130100f75749c59ea61615c2d7818f58b491a144f9d7dfe8995aa42e60",
+    "docs/operations/telemetry.md": "43de50fad6c1737a6a0306ca1f4aee04b5da2b8ee14dd20651b2fb49359bb6a7",
+    "ops/observability/dashboard.json": "ac9476588a6759bb957d82abe1db1f397f5f7d279609ada89ee34468839d570f",
+    "ops/observability/alerts.rules.json": "0b36d5383218347a7391bd311348cb170f8886c6a68a5f5c9c871bba5a7f5b14",
+    "ops/observability/README.md": "188235b943b18a763ac7443de92477ea244e4ce09542904a395bea702f8be2d5"
+  }
+}

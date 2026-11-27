@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-test-delta-review",
+  "baselineSourceSha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+  "currentCandidateFrozen": false,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "historicalSelectedReceiptSha256": "5e6ff47da7cdb195c3d9f04e608634d8990cfd92ffbdb9d21e53d45ffbb4ccfd",
+  "findings": [],
+  "disposition": "No reportable security issue established in the observed test-only failure instrumentation. New exact source/package/image binding remains required.",
+  "observedFiles": {
+    "tests/pro/mass-cancellation.test.ts": "67ed3e4a13d451825da67399342b4aeb66b2f70abd6878f7c0a8e493e191e086"
+  },
+  "previouslyReviewedStartupDelta": "docs/security/final-candidate/new-review-37d2b78e/startup-delta-unfrozen/assessment.json",
+  "previousFiveObservedFileHashesStillMatched": true,
+  "controlsReviewed": [
+    "owned worker host filtering and fixed route/status-only retention",
+    "at-most-16 response observations and subscriber removal in finally",
+    "all-six warmup ownership with unchanged full-result requirements",
+    "failure-only post-cancellation/unlock metrics capture",
+    "at-most-three bounded authenticated sanitized metric projections",
+    "exclusive private evidence publication and primary/cleanup/artifact error aggregation",
+    "unchanged physical cancellation assertions and trusted fixture cleanup"
+  ],
+  "pending": [
+    "next immutable source snapshot and complete exact delta comparison",
+    "actual new package and role image bindings",
+    "parent-owned native diagnosis and full qualification"
+  ],
+  "testsOrProjectCodeExecuted": false,
+  "formalScannerExecuted": false,
+  "dockerDatabaseBrowserOrNetworkUsed": false,
+  "maintainedInputsOrRuntimeStateChanged": false
+}

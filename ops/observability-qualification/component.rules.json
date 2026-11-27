@@ -1,0 +1,62 @@
+{
+  "groups": [
+    {
+      "name": "pqe-qualification-component-safety",
+      "interval": "15s",
+      "rules": [
+        {
+          "alert": "PqeQualificationControlDebt",
+          "expr": "pqe_control_operations{state=~\"debt|unidentified\"} > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "qualification": "only"
+          },
+          "annotations": {
+            "summary": "Durable control debt or unidentified ownership remains charged.",
+            "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+          }
+        },
+        {
+          "alert": "PqeQualificationStoreQueue",
+          "expr": "pqe_component_store_queued{component=~\"control|provider\"} > 0",
+          "for": "30s",
+          "labels": {
+            "severity": "warning",
+            "qualification": "only"
+          },
+          "annotations": {
+            "summary": "A bounded component pool queue has remained nonempty; inspect without growing pools.",
+            "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+          }
+        },
+        {
+          "alert": "PqeQualificationStoreFenced",
+          "expr": "pqe_component_store_fenced{component=~\"control|provider\"} > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "qualification": "only"
+          },
+          "annotations": {
+            "summary": "The component pool is permanently fenced; absence of traffic is not release proof.",
+            "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+          }
+        },
+        {
+          "alert": "PqeQualificationProviderUnknown",
+          "expr": "pqe_provider_ledger_units{field=\"unknown\"} > 0 or pqe_provider_local_units{field=\"debt\"} > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "qualification": "only"
+          },
+          "annotations": {
+            "summary": "Strict provider uncertainty or debt retains ownership.",
+            "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+          }
+        }
+      ]
+    }
+  ]
+}

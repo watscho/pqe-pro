@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-12T20:10:07.890288+00:00",
+  "humanDate": "2026-11-13 Asia/Tbilisi",
+  "exactHumanReply": "Разрешаю один повтор по предложению",
+  "question": "Разрешить ровно один дополнительный 600-секундный запуск PG17 на существующем rc12 по подготовленному witness-restart-proposal.json? Первый запуск остановился до нагрузки из-за CA; исправление и затронутые проверки уже завершены. Это расширяет только лимит числа запусков плана v2.",
+  "proposal": "witness-restart-proposal.json",
+  "proposalSha256": "339065e11b35a788b4bac94d83933765c163e0f53823807abaa797e05719fdbf",
+  "authority": "Direct human response to the exact pending permission question; supersedes only the consumed invocation limit for exactly one additional invocation.",
+  "qualificationSet": "candidate-20261112-m5-rc12",
+  "maximumAdditionalInvocations": 1,
+  "maximumActiveSeconds": 600,
+  "preservation": "All other plan-v2 target, resource, deadline, threshold, ownership, history and no-delegation restrictions remain binding. Preserve the original failed startup. No new profile or configuration experiment is authorized."
+}

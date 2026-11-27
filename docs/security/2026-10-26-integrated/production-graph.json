@@ -1,0 +1,1992 @@
+[
+  {
+    "path": "src/execution/application/ports.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/domain/json-structure.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/domain/query-model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/generic-contracts.ts",
+    "imports": [
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/protocol/progressive.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/protocol/snapshot.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./progressive.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/shared/application/bounded-json.ts",
+    "imports": []
+  },
+  {
+    "path": "src/protocol/byte-parser.ts",
+    "imports": [
+      {
+        "module": "../shared/application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/browser/store.ts",
+    "imports": [
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../protocol/progressive.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../protocol/snapshot.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../protocol/byte-parser.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/browser/fetch-transport.ts",
+    "imports": [
+      {
+        "module": "./store.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../shared/application/bounded-json.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../protocol/snapshot.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/protocol/contract.ts",
+    "imports": [
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/exports/browser.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/application/distributed-ports.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/application/authority-error.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/domain/control-contracts.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/coordination-service.ts",
+    "imports": [
+      {
+        "module": "./distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/postgres/bounded-client.ts",
+    "imports": [
+      {
+        "module": "node:module",
+        "typeOnly": false
+      },
+      {
+        "module": "node:fs",
+        "typeOnly": false
+      },
+      {
+        "module": "node:path",
+        "typeOnly": false
+      },
+      {
+        "module": "node:stream",
+        "typeOnly": false
+      },
+      {
+        "module": "pg",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/postgres/fenced-pool.ts",
+    "imports": [
+      {
+        "module": "pg",
+        "typeOnly": false
+      },
+      {
+        "module": "./bounded-client.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/command-hash.ts",
+    "imports": [
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/postgres-store.ts",
+    "imports": [
+      {
+        "module": "../../application/authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "pg",
+        "typeOnly": true
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../postgres/fenced-pool.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./command-hash.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/runtime-receipt.ts",
+    "imports": [
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/admission.ts",
+    "imports": [
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/task-boundary.ts",
+    "imports": [
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/presentation/node/control-server.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:http",
+        "typeOnly": true
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/coordination-service.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/clock.ts",
+    "imports": [
+      {
+        "module": "node:perf_hooks",
+        "typeOnly": false
+      },
+      {
+        "module": "../application/ports.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/shared/infrastructure/private-metrics.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:http",
+        "typeOnly": true
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/telemetry/metrics.ts",
+    "imports": []
+  },
+  {
+    "path": "src/shared/infrastructure/component-metrics.ts",
+    "imports": [
+      {
+        "module": "../../telemetry/metrics.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/domain/physical-budget.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-control/runtime.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/coordination-service.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/coordination/postgres-store.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/coordination/runtime-receipt.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/presentation/node/control-server.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/clock.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../shared/infrastructure/private-metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../shared/infrastructure/component-metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../telemetry/metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/physical-budget.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/source-failure.ts",
+    "imports": [
+      {
+        "module": "./task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/http/bounded-https.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:zlib",
+        "typeOnly": false
+      },
+      {
+        "module": "node:stream",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/source-failure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/client.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../http/bounded-https.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./command-hash.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/fencing-journal.ts",
+    "imports": [
+      {
+        "module": "node:fs/promises",
+        "typeOnly": false
+      },
+      {
+        "module": "node:path",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/docker-fencer.ts",
+    "imports": [
+      {
+        "module": "node:child_process",
+        "typeOnly": false
+      },
+      {
+        "module": "node:util",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "./runtime-receipt.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./fencing-journal.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/physical-operations.ts",
+    "imports": [
+      {
+        "module": "./authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/postgres/tls-cancel.ts",
+    "imports": [
+      {
+        "module": "node:net",
+        "typeOnly": false
+      },
+      {
+        "module": "node:tls",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "pg",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/postgres/source.ts",
+    "imports": [
+      {
+        "module": "pg",
+        "typeOnly": false
+      },
+      {
+        "module": "node:tls",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/physical-operations.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./bounded-client.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./tls-cancel.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/postgres-settlement.ts",
+    "imports": [
+      {
+        "module": "pg",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../postgres/source.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../postgres/bounded-client.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../clock.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/http/source.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./bounded-https.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/coordination/source-settlement.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../http/source.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../http/source.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../http/bounded-https.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/exports/coordination.ts",
+    "imports": []
+  },
+  {
+    "path": "src/reference-provider/domain/model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/application/ports.ts",
+    "imports": [
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../execution/application/distributed-ports.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/application/store-error.ts",
+    "imports": []
+  },
+  {
+    "path": "src/reference-provider/application/provider.ts",
+    "imports": [
+      {
+        "module": "../../execution/application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../execution/application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./store-error.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/infrastructure/postgres-store.ts",
+    "imports": [
+      {
+        "module": "pg",
+        "typeOnly": true
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/infrastructure/postgres/fenced-pool.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/application/distributed-ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../application/store-error.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/presentation/node/server.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:http",
+        "typeOnly": true
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/provider.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../execution/application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../execution/application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../../execution/application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/application/delivery-business.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/application/ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../execution/application/ports.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/runtime.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./application/provider.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./application/delivery-business.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./infrastructure/postgres-store.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./presentation/node/server.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/coordination/runtime-receipt.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/clock.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/coordination/command-hash.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../shared/infrastructure/private-metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../shared/infrastructure/component-metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../telemetry/metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/physical-budget.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/exports/http.ts",
+    "imports": []
+  },
+  {
+    "path": "src/protocol/enrichment.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./progressive.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/query-rejection.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/application/query-definition.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/json-structure.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../protocol/contract.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/bounded-event-channel.ts",
+    "imports": [
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/source-facade.ts",
+    "imports": [
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./source-failure.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/json-structure.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/memory-plan.ts",
+    "imports": [
+      {
+        "module": "../domain/json-structure.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/execution-owner.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../protocol/progressive.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../protocol/enrichment.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-engine.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./memory-plan.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/json-structure.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./bounded-event-channel.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./source-facade.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/application/generic-engine.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../protocol/progressive.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../protocol/enrichment.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./ports.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./query-definition.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./bounded-event-channel.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./source-facade.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./execution-owner.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/presentation/node/problem.ts",
+    "imports": [
+      {
+        "module": "../../application/admission.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/authority-error.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/presentation/node/query-server.ts",
+    "imports": [
+      {
+        "module": "node:https",
+        "typeOnly": false
+      },
+      {
+        "module": "node:http",
+        "typeOnly": true
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/generic-engine.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./problem.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../../protocol/snapshot.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../../protocol/progressive.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../../shared/application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/execution/presentation/protocol/ndjson.ts",
+    "imports": [
+      {
+        "module": "../../application/bounded-event-channel.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/execution/infrastructure/identity/oidc.ts",
+    "imports": [
+      {
+        "module": "jose",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../application/generic-engine.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../application/task-boundary.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/shared/application/cursor.ts",
+    "imports": []
+  },
+  {
+    "path": "src/catalog/domain/public-model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/domain/model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/domain/public-query.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/domain/registered-model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-query.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/application/public-contract.ts",
+    "imports": [
+      {
+        "module": "../../protocol/contract.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/public-query.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/application/registered-query.ts",
+    "imports": [
+      {
+        "module": "../../execution/application/query-definition.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/application/query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../shared/application/cursor.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/registered-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-contract.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/infrastructure/registered-sql.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/infrastructure/postgres/source.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/registered-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/catalog/infrastructure/delivery-codec.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/work-items/domain/public-model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/work-items/domain/model.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/work-items/application/public-contract.ts",
+    "imports": [
+      {
+        "module": "../../protocol/contract.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../domain/public-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/work-items/application/registered-query.ts",
+    "imports": [
+      {
+        "module": "../../execution/application/query-definition.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/application/query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../../shared/application/cursor.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./public-contract.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/work-items/infrastructure/sql.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../../execution/infrastructure/postgres/source.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/shared/infrastructure/signed-cursor.ts",
+    "imports": [
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../application/bounded-json.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../application/cursor.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../execution/domain/query-model.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/telemetry/phase.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/telemetry/validation.ts",
+    "imports": []
+  },
+  {
+    "path": "src/telemetry/bounded.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./phase.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./validation.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/telemetry/resources.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "./metrics.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./validation.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference/optional-policy.ts",
+    "imports": [
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/reference/runtime.ts",
+    "imports": [
+      {
+        "module": "zod",
+        "typeOnly": false
+      },
+      {
+        "module": "node:crypto",
+        "typeOnly": false
+      },
+      {
+        "module": "node:perf_hooks",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/generic-engine.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/query-definition.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/physical-operations.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/coordination/client.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/control-contracts.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/postgres/source.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/http/source.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/identity/oidc.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/presentation/node/query-server.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/presentation/protocol/ndjson.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/infrastructure/clock.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../catalog/application/registered-query.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../catalog/domain/registered-model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../catalog/infrastructure/registered-sql.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../catalog/infrastructure/delivery-codec.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../work-items/application/registered-query.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../work-items/domain/model.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../work-items/infrastructure/sql.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../shared/infrastructure/signed-cursor.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../telemetry/bounded.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../telemetry/resources.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/application/query-rejection.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./optional-policy.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/exports/node.ts",
+    "imports": []
+  },
+  {
+    "path": "src/exports/postgres.ts",
+    "imports": []
+  },
+  {
+    "path": "src/exports/protocol.ts",
+    "imports": []
+  },
+  {
+    "path": "src/react/hooks.ts",
+    "imports": [
+      {
+        "module": "react",
+        "typeOnly": false
+      },
+      {
+        "module": "../execution/domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../execution/application/generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../browser/store.ts",
+        "typeOnly": true
+      }
+    ]
+  },
+  {
+    "path": "src/exports/react.ts",
+    "imports": []
+  },
+  {
+    "path": "src/execution/application/ssr.ts",
+    "imports": [
+      {
+        "module": "./generic-engine.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "./generic-contracts.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../domain/query-model.ts",
+        "typeOnly": true
+      },
+      {
+        "module": "../../protocol/progressive.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/exports/server.ts",
+    "imports": []
+  },
+  {
+    "path": "src/exports/telemetry.ts",
+    "imports": []
+  },
+  {
+    "path": "src/shared/infrastructure/private-configuration.ts",
+    "imports": [
+      {
+        "module": "node:fs",
+        "typeOnly": false
+      },
+      {
+        "module": "node:fs/promises",
+        "typeOnly": false
+      },
+      {
+        "module": "../application/bounded-json.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/shared/infrastructure/runtime-process.ts",
+    "imports": [
+      {
+        "module": "./private-configuration.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference/main.ts",
+    "imports": [
+      {
+        "module": "../shared/infrastructure/runtime-process.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./runtime.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-control/main.ts",
+    "imports": [
+      {
+        "module": "../shared/infrastructure/runtime-process.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./runtime.ts",
+        "typeOnly": false
+      }
+    ]
+  },
+  {
+    "path": "src/reference-provider/main.ts",
+    "imports": [
+      {
+        "module": "../shared/infrastructure/runtime-process.ts",
+        "typeOnly": false
+      },
+      {
+        "module": "./runtime.ts",
+        "typeOnly": false
+      }
+    ]
+  }
+]

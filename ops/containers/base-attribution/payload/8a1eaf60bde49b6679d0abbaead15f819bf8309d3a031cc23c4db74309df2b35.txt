@@ -1,0 +1,1 @@
+// some packages don't specify their license version but we can infer it based on their license file

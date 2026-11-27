@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "scope": "offline synthetic operations qualification only; not deployed alerts or production approval",
+  "prometheus": {
+    "reference": "prom/prometheus:v3.15.1",
+    "imageId": "sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2",
+    "downloadsAllowed": false,
+    "network": "none",
+    "memoryBytes": 268435456,
+    "cpus": 1,
+    "pidsLimit": 64
+  },
+  "maximumJsonBytes": 262144,
+  "productionRules": 14,
+  "qualificationOnlyRules": 4,
+  "ruleTests": 27,
+  "workerDashboard": "ops/observability/dashboard.json",
+  "workerPanels": 19,
+  "componentDashboard": "ops/observability-qualification/component-dashboard.json",
+  "componentPanels": 6,
+  "noSyntheticDebtRelease": true,
+  "noExternalPublication": true,
+  "alertChecks": 89,
+  "sourceSnapshotHashes": {
+    "ops/observability/alerts.rules.json": "78cca4dd4c83f384c50ecc1b0f2ce64b53eee609e5d99cd0599e60df8e7ce5f3",
+    "ops/observability/component.rules.json": "fa72e8c3b5cc04e868575a1e4a370db76a862edd70a4bb4c53e9febfe8babc72",
+    "ops/observability/dashboard.json": "ac9476588a6759bb957d82abe1db1f397f5f7d279609ada89ee34468839d570f"
+  },
+  "dashboardRecordingRules": 24,
+  "referenceWorkerRules": 10,
+  "referenceComponentRules": 4
+}

@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "kind": "independent-static-source-findings",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "securityVulnerabilitiesEstablished": [],
+  "unresolvedSourceBlockers": [],
+  "gateWeakeningEstablished": false,
+  "previousIssueDisposition": {
+    "L1": "closed-in-exact-unchanged-runtime-source-static-verification",
+    "Q1": "closed-exact-unchanged-rc1-shared-watchdog-target",
+    "Q2": "closed-exact-unchanged-rc1-port-contract",
+    "ND1": "unchanged-nonblocking-old-adapter-case-count-wording"
+  },
+  "diagnosticScopeLimits": [
+    "one-bounded-failure-only-metrics-read-can-perturb-an-already-failing-campaign",
+    "resource-facts-are-worker-aggregate-not-per-request-settlement-proof",
+    "bounded-rings-can-evict-correlated-records-with-explicit-status",
+    "passed-native-smoke-emitted-no-diagnostic-so-failing-capture-not-natively-exercised"
+  ],
+  "qualificationDisposition": "New short PG18 smoke passed with clean retained cleanup; prior ownership and partial-delivery failures remain unexplained and failed. Full pipeline/soak and final package/image qualification remain pending.",
+  "receiptDisposition": "Selected source-1069 receipt and all historical reports/receipts unchanged."
+}

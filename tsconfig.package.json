@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "dist",
+    "noEmit": false,
+    "declaration": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": [
+    "src/exports/*.ts",
+    "src/reference/main.ts",
+    "src/reference-control/main.ts",
+    "src/reference-provider/main.ts"
+  ]
+}

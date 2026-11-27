@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "sourceSha256": "e1256d7a70cb725a14b1b30353fc4b6502d4c8b316a077fa214d2089c3273b1c",
+  "inputCount": 863,
+  "sourceSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/source",
+  "predecessorSourceSha256": "078c5692ca6fcde7fb913a5019622aadf8aadea99e2285687a7ff14e9999cdfd",
+  "predecessorManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/source-manifest.json",
+    "sha256": "8e96fbdd529fdef3ec1eaaf48ad2a023b2d2f71c7d7c6c71d79cdaa554fac175"
+  },
+  "predecessorSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/source",
+  "identicalInputs": 859,
+  "delta": {
+    "added": [],
+    "changed": [
+      "ops/ci/runner-contract.json",
+      "scripts/qualification/plan.mjs",
+      "tests/qualification/contracts.test.mjs",
+      "tests/qualification/profile-sets.test.mjs"
+    ],
+    "removed": []
+  },
+  "deltaPatch": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/candidate-delta.patch",
+    "sha256": "ea45524eccaf77cf301513180e55d00df3c8944f15c0af281a432e09005cd94c"
+  },
+  "packageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+  "packageArchive": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+    "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+  },
+  "packageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+    "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+  },
+  "imageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+    "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+    "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+  },
+  "imageContextRoot": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2",
+  "imageIds": [
+    "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+    "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+    "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5"
+  ],
+  "roles": [
+    {
+      "role": "worker",
+      "imageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "configId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656",
+      "artifactHash": "0d680afef43ef062ecf6a6b2dfe1e3766d6155f02fa160b0a57d014415c1d0a6",
+      "independentRebuildImageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "independentRebuildConfigId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656"
+    },
+    {
+      "role": "control",
+      "imageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "configId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1",
+      "artifactHash": "f042b7e83b385922c566c3f79af1ad258082b287411d2776e856d2db4c4d3119",
+      "independentRebuildImageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "independentRebuildConfigId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1"
+    },
+    {
+      "role": "provider",
+      "imageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "configId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b",
+      "artifactHash": "2a9e53e3d3d457a2f327988f67925950652b7da816b50ee292c3ba8e481f0c15",
+      "independentRebuildImageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "independentRebuildConfigId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b"
+    }
+  ],
+  "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+  "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+  "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+  "artifactCopies": {
+    "package.tgz": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+    },
+    "package-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+      "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+    },
+    "image-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+      "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+    },
+    "image-SHA256SUMS": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-SHA256SUMS",
+      "sha256": "c27d9dab782d8217f2c52155c458276253bfd4bfa100e3093f8da7bafdfba105",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/SHA256SUMS"
+    },
+    "base-attribution.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-attribution.json",
+      "sha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-attribution.json"
+    },
+    "base-os-notices.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-os-notices.json",
+      "sha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-os-notices.json"
+    },
+    "worker.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/worker.sbom.cdx.json",
+      "sha256": "2ad6db2cec5adbe13823ed052967d2e377eb1679feafe9966da39f363c587019",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/worker.sbom.cdx.json"
+    },
+    "control.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/control.sbom.cdx.json",
+      "sha256": "d51b7d30fa9d67c46944bc2f6ee28edaa87f87425da3ec4fffec1af6868ae44b",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/control.sbom.cdx.json"
+    },
+    "provider.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/provider.sbom.cdx.json",
+      "sha256": "ecf9b5a3785a8657f9b2397f3db98110259cd96714ea16a8d2c355f022c38e72",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/provider.sbom.cdx.json"
+    }
+  },
+  "browser": {
+    "label": "pqe-local-chromium-goaway-f842f52e",
+    "version": "156.0.8078.4",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "classification": "explicit local patched qualification artifact; no stock-browser qualification claim"
+  },
+  "verificationPlanStages": 69,
+  "measurementStatus": "No patched-browser business stress/skew/comparison or release soak has started; original failures preserved. Both witness allowances and the single causal allowance consumed.",
+  "scope": "Exact static security review and bounded technical base attribution for rc12; no legal assurance, licensing decision, runtime execution, external distribution, deployment or publication.",
+  "evidence": [
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/reference-browser-integration-independent-review-v3.json",
+      "sha256": "b8366e93363dfb1b61b56df90e5dcfa8ed2c06fafacd3c1bc51f4bb6f9b65556"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/reference-browser-contract-tests-v2.log",
+      "sha256": "8ffb481fb1d9155cb2e8f58c6fa9367319c1acb246250564967f2ab100fb2e06"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/reference-browser-legacy-e2e-v1.log",
+      "sha256": "22ebe908c28a5e5924c38aa81ec4f6a0c03d84609ff0094e10acdc8a8c76473a"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-review-selector-contracts.log",
+      "sha256": "fe4065237e668eb260d85e75a764167ad4f0549eb23be06a376464268c6b27eb"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-browser-bundle-seal.json",
+      "sha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-build-inputs-v7.json",
+      "sha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-causal-churn-result.json",
+      "sha256": "b1d331f9725c281f6859ace1b255ed61dcafb7931ed57bcc0636c343d7ec11b2"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-causal-result-independent-review-v1.json",
+      "sha256": "5d5fda3018c0fd55039c9fee94dfb0cbd86eed111b373fe9887d875721377cc5"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-native-tests-result-v5.json",
+      "sha256": "a779ba85c6e133e756fc6f237eba73b0354e7e35cba5aa80d9367256d643e4a6"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/legacy-routing-module-report.md",
+      "sha256": "48717b306e7f2ab4517c39f66616be0e234f663cda2a98434274c75bead4320b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T04-00-14.286Z-performance-pg17-control-witness/rc11-final-review-v5/security.json",
+      "sha256": "54cf6d39dedf799187882b24b77e0bb504ccc5582c53186e2325ab0c5aa0ae06"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T04-00-14.286Z-performance-pg17-control-witness/rc11-final-review-v5/base-review.json",
+      "sha256": "4fc1453a0929684a5061b4e9657799ee73c96ea1dd3f6efb66319ec72577069b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T04-00-14.286Z-performance-pg17-control-witness/rc11-final-review-v5/report.md",
+      "sha256": "4ce6b300668fbc94109bb2a16fe2c2f0a46fb976fca540cb66c8bbc3e234d908"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-08-24.020Z-browser-trust/manifest.json",
+      "sha256": "8319b3def1ef0ad6afafd676430d64b369c641cb096f9cc11043fbcf5fa4c6e6"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-08-24.020Z-browser-trust/outcome.json",
+      "sha256": "191250c4aa71e5fc4feb08b3a518063e50405396bb2127c2790ec46df94ac7b9"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-09-12.028Z-browser/manifest.json",
+      "sha256": "b64d9378ec234a416d7cb256ce50554c4bba95c0f5d16e7a684709a726b74996"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-09-12.028Z-browser/outcome.json",
+      "sha256": "8c43c41ec96439317ae638c46134be68638390cc7f26d5e0d99a7c4177a3ceb6"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-10-09.247Z-image-conformance/manifest.json",
+      "sha256": "09e49d7b222e9d8e8cc530a13f7aa840a437082fa5a4a09c6d22e307da897511"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-10-09.247Z-image-conformance/outcome.json",
+      "sha256": "1852de31eed3cb08f6efc43d80629183636424e26664efa6aff09a761378630b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-11-31.030Z-ssr/manifest.json",
+      "sha256": "2b78be6c37c6fa0ccae81d6ef10f0cb8bb5000938cbda7ee1818106de7aee547"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T13-11-31.030Z-ssr/outcome.json",
+      "sha256": "06d1fcdbf9c7acb08e053e9262f68278b0366ca043e2455115c72a37e281f183"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/report.md",
+      "sha256": "1b5421c56c721f3f90ef7896e4f73647f11fc22861347e6069ed32ea0ef68a77"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/binding.json",
+      "sha256": "93dab7dcc5431ac999fed0926d71c7f4cea352a10bc06761777108c638b330fe"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/source-manifest.json",
+      "sha256": "8e96fbdd529fdef3ec1eaaf48ad2a023b2d2f71c7d7c6c71d79cdaa554fac175"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-ci-review-corrections-contracts-v1.log",
+      "sha256": "dfdf624ba850ef5717c7cd9789097e4da19cd90cd4d333686412c8388aa6534a"
+    }
+  ],
+  "predecessorReview": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/report.md",
+    "sha256": "1b5421c56c721f3f90ef7896e4f73647f11fc22861347e6069ed32ea0ef68a77",
+    "disposition": "Complete exact static review with sole RC12-CI-1 blocker; clean receipts withheld"
+  },
+  "predecessorBinding": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v1/binding.json",
+    "sha256": "93dab7dcc5431ac999fed0926d71c7f4cea352a10bc06761777108c638b330fe"
+  }
+}

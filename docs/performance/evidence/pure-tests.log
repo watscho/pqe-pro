@@ -1,0 +1,16 @@
+✔ soak remains one uninterrupted 7200 second 30 per second measured window after warmup (0.522417ms)
+✔ balanced schedule distributes every variant, domain, tenant and worker without worker/variant affinity (1.143542ms)
+✔ stress repeats every frozen offered rate three times and comparison rotates isolated order (0.211542ms)
+✔ tenant-skew campaign gives tenant one exactly ninety percent without removing other tenants (0.218375ms)
+✔ cancellation intent and firing never silently relabel a completion or unexpected abort (0.139209ms)
+✔ fixed quantile intervals include every sample and never weaken a boundary through rounding (1.350125ms)
+✔ comparison enforces benefit, latency, CPU, RSS and exact D auth/HTTP/business costs (0.200959ms)
+✔ quiescent inspector program parses without executing any diagnostic or Docker action (32.166583ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 191.607667

@@ -1,0 +1,15 @@
+✔ only the exact owned unknown-acquisition refusal with positive fencing and every close is accepted (3.703417ms)
+✔ unknown debt plus any other cleanup failure is rejected even with a positive fence (1.312625ms)
+✔ a refusal-looking message at the wrong stage or a different error code never qualifies (0.365916ms)
+✔ missing success evidence, unconfirmed provider fencing and unretired unrelated workers reject (1.305042ms)
+✔ generic messages, plain objects, foreign owners and forged error instances cannot attest cleanup (0.183ms)
+✔ duplicate, malformed, missing and foreign report evidence fails strict construction (1.480375ms)
+✔ receipt validation binds every field and validated reports clone inputs without changing full-failure classification (0.4675ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 130.963375

@@ -1,0 +1,151 @@
+{
+  "completeness": "partial",
+  "deferred": [
+    {
+      "id": "actual-image-binding",
+      "paths": [
+        "artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227/"
+      ],
+      "reason": "Selected payload binding passes, but SEC-INTEGRATION-02 full recorded-checksum and unrecorded context metadata drift remains. Preserve failed evidence and establish an explicitly revalidated immutable output/context binding before full artifact acceptance."
+    }
+  ],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [
+    {
+      "pattern": "src/** outside the exact 97-module production-graph.json import inventory",
+      "reason": "Historical lab/simulators and unreachable legacy implementation excluded by actual TypeScript program reachability; no whole-repository audit claimed."
+    },
+    {
+      "pattern": "tests/** except focused pure tests and reviewed profile/bootstrap/runtime-image/control/proxy helpers",
+      "reason": "Supporting test/guard evidence, not exhaustive test-tree review or native execution."
+    },
+    {
+      "pattern": "dist/** and packed/package/dist/**",
+      "reason": "Generated counterparts bound by byte-identical packed/current-dist checks, role/browser import closure and source review; not a second independently claimed code audit."
+    },
+    {
+      "pattern": "node_modules/**; base image binaries/dependency implementation; advisory feeds and legal acceptance",
+      "reason": "Inventories, locks, notice/SBOM provenance reviewed; no third-party source/advisory/legal audit."
+    },
+    {
+      "pattern": "src/server/**; src/web/**; src/catalog/infrastructure/local-*; src/catalog/infrastructure/{fixture-catalog,http-delivery,postgres-catalog,postgres-config,postgres-cancel,postgres-executor}.ts; src/execution/{application/session,application/event-channel,domain/fleet,infrastructure/resources}.ts; src/protocol/{lab,catalog,reducer,contract-legacy}.ts",
+      "reason": "Nonproduction legacy/lab paths outside the actual 97-module package program are not claimed audited. Explicit graph inventory, not names alone, defines this exclusion."
+    },
+    {
+      "pattern": "tests/** except selected pure contracts and reviewed profile/bootstrap/runtime-image/control/proxy helpers",
+      "reason": "Test implementation is supporting evidence, not an exhaustive test-tree audit; no native test execution."
+    },
+    {
+      "pattern": "dist/**; packed/package/dist/**",
+      "reason": "Generated counterparts of reviewed production graph; packed/current-dist byte correspondence, literal import closure and archive bounds reviewed rather than claiming a second independent line-by-line source review."
+    },
+    {
+      "pattern": "node_modules/**; base image binary/dependency implementation; external advisory feeds",
+      "reason": "Excluded source/advisory boundary; pinned inventories/hashes are not a vulnerability scan."
+    }
+  ],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Revalidate a corrected immutable output/context artifact binding after retaining failed SEC-INTEGRATION-02 observations."
+    },
+    {
+      "question": "Final runtime/performance/soak, base legal attribution and dependency advisory acceptance remain separate parent-owned release gates."
+    }
+  ],
+  "resolvedDeferred": [
+    {
+      "id": "image-schema-fix",
+      "reason": "Explicit fix hashes reviewed; strict actual manifest consumer plus three adversarial metadata/checksum tests pass; recipes and digest bindings recompute."
+    }
+  ],
+  "scanId": "d8446bec-620d-4aae-a6a3-053ae9ef10bb",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "needs_follow_up",
+      "id": "final-image-binding",
+      "label": "Actual image/context/checksum binding and SEC-INTEGRATION-02",
+      "notes": "Actual evidence artifacts/images/4678c224-e7a1-46d5-9041-c5bd69f30227 was analyzed read-only. All selected manifest/inventory/SBOM/IID bytes match unique recorded checksums; role recipes, packed compiled closures, 16 installed runtime packages, 146 embedded base-package SBOM entries and explicit nghttp3/ngtcp2 unknowns bind correctly. However, full 3320-path checksum audit fails for .DS_Store and control/.DS_Store; control context additionally has .DS_Store and runtime/.DS_Store absent from its recorded context recipe. All recorded context hashes match. This is retained artifact metadata drift, not a demonstrated attacker/vulnerability. Do not accept the complete checksum/reproducibility gate until parent establishes an explicitly revalidated immutable output/context binding. No deletion, checksum overwrite, assertion relaxation or image-content inference occurred. Exact positive/failure evidence: artifacts/integrated/actual-images--independent-analysis.json, actual-images--checksum-audit.json and actual-images--context-check.json.",
+      "receiptRefs": [],
+      "riskArea": "Release acceptance"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "production-graph",
+      "label": "97-module production graph and unchanged-control revalidation",
+      "notes": "Read-only TypeScript program from tsconfig.package.json resolves 97 owned modules; 23 changed production paths were reviewed against the prior snapshot, all remaining module hashes explicitly compared and prior controls re-traced. Public facets and three mains exclude legacy lab/fixtures. Actual packed dist is byte-identical to captured dist, with 200 allowlisted regular entries and 16 pinned runtime lock packages. This is source/packed assessment, not native image proof.",
+      "receiptRefs": [],
+      "riskArea": "Production reachability / private code isolation"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "identity-input-publication",
+      "label": "Bounded preparation, trusted identity, domain authorization and public data",
+      "notes": "Revalidated admission-before-read/auth, immutable host/domain contexts, fixed SQL variants+RLS tenant scope, D's independent authorization, cursor HMAC/binding and atomic ID/group/sequence/complete validation. No public identity header override, arbitrary SQL, private context publication or executable rendering established. Selected pure JWT/cursor/store/SSR/structure/frame tests passed after correcting test-workspace omissions; failed initial preflight remains recorded.",
+      "receiptRefs": [],
+      "riskArea": "Cross-tenant access / injection / hostile input"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "physical-and-authority",
+      "label": "Physical leases, authority fencing, metadata outcomes and retirement",
+      "notes": "Prior store epoch/budget/operation mutations remain unchanged except private metric reads. Resource ownership changes are absent from telemetry deltas. Begin precedes dispatch, lookup is generation/hash scoped and does not repeat business operations; original source settlement and trusted fencing/positive source observation govern release. Source capability and required/optional deadline checks remain after queued and metadata acquisition. Driver/cancellation TLS and frame guards are unchanged by hash and revalidated at consuming paths. No heartbeat-only release established.",
+      "receiptRefs": [],
+      "riskArea": "Unsafe debt release / split ownership / replay"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "telemetry-metrics",
+      "label": "Phase/resource telemetry and private role scrapes",
+      "notes": "Telemetry phase/terminal/source schemas reject unknown or hostile accessor/prototype input and fixed enum combinations; bounded copied rings never promote correlation IDs to labels (src/telemetry/bounded.ts, phase.ts, validation.ts). Worker metrics require hashed bearer auth. Control/provider use a separate TLS metrics listener with auth before read, one original sample in flight, eight sockets and bounded output/finish; store pools and read ownership survive disconnect (src/shared/infrastructure/private-metrics.ts:84-147). Store JSON exposes counts/budgets, not credentials or business values; invalid data fails scrape, not zero. Pure telemetry tests pass.",
+      "receiptRefs": [],
+      "riskArea": "Secret disclosure / unbounded cardinality / scrape ownership"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "containment-drain",
+      "label": "Trusted SIGUSR2 optional containment and graceful/destructive closure",
+      "notes": "runConfiguredRuntime registers SIGUSR2 only for managed runtimes exposing disableOptionalGroups; no public route is added. optionalSourcePolicy gates group grants only, retains required/preparation and physical cleanup. Existing started work is not claimed cancelled by disable. Source checks kind before/after queue and metadata begin. Shutdown continues awaiting handler/source ownership and reports quarantined debt; observer callbacks are exception-contained and do not acknowledge cleanup.",
+      "receiptRefs": [],
+      "riskArea": "Control-plane exposure / cleanup ownership"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "release-inputs",
+      "label": "Private archive, import closure, dependency locks and role context",
+      "notes": "Restricted tar parsing rejects duplicate/traversal/link/extension/truncated/checksum inputs before writes, with decompression/file caps (scripts/qualification/archive.mjs). verifiedPackage binds archive SHA, file set and compiled hashes; runtimeClosure traverses literal static/dynamic imports and fixed externals, excludes owner Docker/signing/lab modules. Independently executed pure parser/closure checks resolve worker 57/control 23/provider 25 modules; browser/protocol/React closure is 14 modules without server infrastructure. Docker context copies runtime allowlist only; npm-ci ignores lifecycle scripts and verifies exact installed lock metadata. No publish/deploy command exists in this pipeline.",
+      "receiptRefs": [],
+      "riskArea": "Path traversal / code injection / package contamination"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "inventory-delta",
+      "label": "Bounded base inventory and explicitly announced tooling delta",
+      "notes": "Inventory checks no-follow regular files, hardlinks/symlinks, stable inode/stat, directory/depth/package/read/output limits, duplicate/structured manifests, in-tree license references and explicit installed dependency/bundle provenance. Independent review of the separately captured three-file delta preserves empty nghttp3/ngtcp2 as unknown observed versions and omits empty CycloneDX versions without inventing them; reviewPassed remains false. A pure 12-test inventory suite passes. Base inventory construction is neither legal approval nor a dependency-advisory/security scan.",
+      "receiptRefs": [],
+      "riskArea": "Filesystem escape / fabricated attribution"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "ci-bootstrap",
+      "label": "Dedicated manual CI, locks and fixed owned bootstrap targets",
+      "notes": "Workflow is manual, permissions empty, dedicated self-hosted environment, no checkout/untrusted PR/actions/upload/publish. User inputs are env values quoted as arguments, validated by source hash/profile/base regex. Verifier requires candidate-20261026, local Docker Desktop, fixed Node/PG images, rejects ambient DSN/Docker/TLS overrides and serializes under locks. Bootstrap profiles permit two explicit directory/port sets only and verify container labels/image/port plus DB marker/version. Scoped v2\u2192v3\u2192v4\u2192v5 schema chain retains business reader privileges and migration hash guards. No live bootstrap/fault command executed by this reviewer.",
+      "receiptRefs": [],
+      "riskArea": "Untrusted automation / destructive target confusion"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "image-schema-integration",
+      "label": "SEC-INTEGRATION-01 producer/consumer image-manifest contract",
+      "notes": "SEC-INTEGRATION-01 was a fail-closed integration issue, not a security vulnerability. Explicit parent correction in tests/pro/runtime-artifacts.ts now requires baseInventorySha256/buildProfile/buildEnvironment/config IDs, recomputes role artifact identity and verifies bounded no-symlink inventory/SBOM bytes with unique recorded checksums. Three adversarial tests and the actual supplied manifest consumer pass in an isolated copied workspace. Strict unknown-key rejection remains. Original reproducer/failure and corrected source hashes are preserved.",
+      "receiptRefs": [],
+      "riskArea": "Fail-closed qualification correctness"
+    }
+  ]
+}

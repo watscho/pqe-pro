@@ -1,0 +1,38 @@
+[
+  {
+    "path": "scripts/qualification/plan.mjs",
+    "sha256": "a660ba2b7532959914491ba15e088dbebe73dff007b81d7c9808b98e14c30ce8"
+  },
+  {
+    "path": "scripts/qualification/file-hashes.mjs",
+    "sha256": "a2c2af4324abf5b0a918698a30cf20c14629f4a930224e0a82c7c689ebeb951b"
+  },
+  {
+    "path": "tests/qualification/source-freeze.test.mjs",
+    "sha256": "7c370ac4c3cfc086005c755c698e11e357d767a65e13b34a7c4f473512442007"
+  },
+  {
+    "path": ".prettierignore",
+    "sha256": "627efb3893b97743969562831e365c607ba67b12da35bfcac67106d59b043fb6"
+  },
+  {
+    "path": ".editorconfig",
+    "sha256": "a6b98ea7cb6d61ed8d430dd0dffa46c87012b5cf859d4ce7207898954951fdcd"
+  },
+  {
+    "path": ".npmrc",
+    "sha256": "ae37c40c64d0a0e8526b5087ee3177db4ff43daeccf7db2a07ac90949ddc5fc9"
+  },
+  {
+    "path": ".nvmrc",
+    "sha256": "55ce66383dffcaf804e6d3b03993b0d332cb5d7c38e26e9f92fb78ab040dc70c"
+  },
+  {
+    "path": "playwright.config.ts",
+    "sha256": "0b455774103222d6a9ca1c79e2dcaa52f7ef3ea39d476b5801917c26a4c8239f"
+  },
+  {
+    "path": "docs/development-quality.md",
+    "sha256": "6c78171aca932cdb942f5e42242bf7704c063a5006ded90f1977f97479e6e779"
+  }
+]

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "scope": "exact diagnostic harness delta; no release/runtime qualification",
+  "sourceSha256": "878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805",
+  "baseSourceSha256": "e1256d7a70cb725a14b1b30353fc4b6502d4c8b316a077fa214d2089c3273b1c",
+  "baseDirectory": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2",
+  "sourceFileCount": 863,
+  "unchangedFileCount": 851,
+  "changed": [
+    {
+      "path": "scripts/qualification/final-receipts.mjs",
+      "before": "953f2ffe7a96e60c20ef71620b858afd6759c3c2ecf9fccfd1c516f896da97ea",
+      "after": "e911c29266616996a64b8848837d1957b104c579e9f9ed86cfecfc4ab8d9f97f"
+    },
+    {
+      "path": "tests/pro-performance-worker-cpu.test.ts",
+      "before": "76d4078ef7ac8ca8b72ea85c5a9577d22da11c5a4de9b4ba389cf9c00059b3c4",
+      "after": "178a8879798810c2c517402d8db56697cc9ab4ebdd883f16f7af63f33a73ed76"
+    },
+    {
+      "path": "tests/pro-runtime-profiling.test.ts",
+      "before": "1a9fb0cd7789f171e0b3d589f70ac59b415c98821b167135728bf714b7436d83",
+      "after": "e4ac67fad68fdfa590aeb69d4a83e352ecf2b1fd4b6074cccb297de19ea631e9"
+    },
+    {
+      "path": "tests/pro/application-control.ts",
+      "before": "942d1680355cdb7990c9b9f36502f620ec3b9b194e3359cf567fb0999e72b450",
+      "after": "311323a3e1296ecf3b5a45157ad3ecee35e7d3775493af0e7722754f4e1d322c"
+    },
+    {
+      "path": "tests/pro/application-fixture.ts",
+      "before": "fc687b1c52f507c12154e21c8d3ce926038de9d339ee098f09e8e3c7060cd58a",
+      "after": "dd07234e1524cced8d13ade058ce319f460cc5a4c246bd344acdf8785e191e4e"
+    },
+    {
+      "path": "tests/pro/control-fixture.ts",
+      "before": "a57ca2079fe390ef5c06e5e1d372c5d94165257fd92cca0cc6cb5ea9c32e8e4f",
+      "after": "bea66a207b5e2030417cd5c69329fab26b20d09a98bf76648a116562f7887e92"
+    },
+    {
+      "path": "tests/pro/performance/run.ts",
+      "before": "60f6a20e6b48c1a2be3e972b67272eccbf0644193857af766743106e9880d484",
+      "after": "93e2b09811f5336c73cd47f94bd2e73010a134a54fba6e07a4280cb59fb07045"
+    },
+    {
+      "path": "tests/pro/performance/worker-cpu-collector.mjs",
+      "before": "1b69a22b74b9a749d9402241498560eac951c55f44d31b51f21ded4bb1579892",
+      "after": "cfc8ba8e67e356bb451966864f88239a20abf8f076ef81b47680aff57325aba2"
+    },
+    {
+      "path": "tests/pro/performance/worker-cpu-profile.ts",
+      "before": "a2b05449a8d1a957306ab28a0333410365755ed1b568acc48426290f74a1fc5d",
+      "after": "2dccf501481cd9d909667dadd0cb980b15f78229c4606474485adaa6830d699a"
+    },
+    {
+      "path": "tests/pro/runtime-profiling.ts",
+      "before": "f637219d015a203e54ed44b04205611129f5e5081b555d4dd887134f5e752aec",
+      "after": "ac346659c77ea85e4ab5a65820e31a0b2d751ea65be48f3cb35b44ef23e107dc"
+    },
+    {
+      "path": "tests/qualification/final-receipts.test.mjs",
+      "before": "e2999374d98424865f27d0ebf15c70c589790e9dd18e0c2f1c40b5f247472996",
+      "after": "4ac3c4a42f97ea32f60d7746bd41a85881ecef42f4c536975e5376e604268728"
+    },
+    {
+      "path": "tests/qualification/worker-cpu-retention.test.mjs",
+      "before": "698f6bdb6b1e402532e608334dd3967efbf08ffc639716fb87f9847b8b4b5499",
+      "after": "00cd9fad4098d38bf6ca1b1c251bf55fc7f59c1c49c76a5cf6253ef51a1622cd"
+    }
+  ],
+  "validation": {
+    "format": "passed",
+    "scopedLint": "passed",
+    "allFourTypePrograms": "passed",
+    "hunkReview": "passed",
+    "tests": {
+      "path": "docs/evidence/pro/2026-11-13T14-26-59.485Z-performance-pg17-comparison/control-cpu-contracts-v1.log",
+      "sha256": "9b6c019609799fc1753c7ccf94710e3216f211c116d86bda1eae5f807eda7e95",
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0
+    }
+  },
+  "runtimeStarted": false,
+  "productionArtifactsChanged": false,
+  "oneDiagnosticOnly": true,
+  "reviewOutputs": [
+    "report.md"
+  ]
+}

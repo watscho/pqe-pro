@@ -1,0 +1,1572 @@
+{
+  "version": 1,
+  "gates": [
+    {
+      "id": "PRO-01",
+      "obligations": [
+        {
+          "id": "PRO-01/registration-1",
+          "stepId": "units",
+          "producer": "tests/pro-registration.test.ts",
+          "assertionId": "registered definitions snapshot mutable configuration and expose only frozen public contract fields",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-01/registration-2",
+          "stepId": "units",
+          "producer": "tests/pro-registration.test.ts",
+          "assertionId": "registry rejects empty, oversized and duplicate definitions while detached enumeration cannot mutate it",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-01/registration-3",
+          "stepId": "units",
+          "producer": "tests/pro-registration.test.ts",
+          "assertionId": "registration rejects invalid deadlines, authorization declarations and business call counts before I/O",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-01/registration-4",
+          "stepId": "units",
+          "producer": "tests/pro-registration.test.ts",
+          "assertionId": "registration rejects missing or extra groups and insufficient batch or publication budgets",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-01/registration-5",
+          "stepId": "units",
+          "producer": "tests/pro-registration.test.ts",
+          "assertionId": "public registration forbids prototype group names and a fifth independent group",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-01/packed-type-negatives",
+          "stepId": "packed-consumers",
+          "producer": "scripts/test-consumers.mjs",
+          "assertionId": "scripts/test-consumers.mjs",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-02",
+      "obligations": [
+        {
+          "id": "PRO-02/private-preparation-7",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "invalid authorization output is rejected without root/group publication",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/private-preparation-8",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "root and group share a private immutable authorization snapshot",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/private-preparation-9",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "preparation saturation rejects before body parsing and authorization",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/private-preparation-13",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "bounded JSON rejects escaped duplicate keys, depth and dangerous silent coercion",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/bounded-preparation-8",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "preparation admission happens before envelope and identity I/O",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/bounded-preparation-12",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "preparation memory exhaustion rejects before identity or authorization I/O",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/bounded-identity-1",
+          "stepId": "units",
+          "producer": "tests/pro-identity-cursor.test.ts",
+          "assertionId": "OIDC validates issuer, audience, algorithm, expiry, age, kid and query-specific host context",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-02/boundary-1",
+          "stepId": "native-boundary",
+          "producer": "tests/pro/boundary.test.ts",
+          "assertionId": "compiled HTTPS boundary rejects before source work and bounds incomplete preparation bodies",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-03",
+      "obligations": [
+        {
+          "id": "PRO-03/publication-1",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "generic execution supports root only and four independently terminal groups",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/publication-2",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "initial remains visible while optional groups are blocked",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/publication-6",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "invalid batches are atomic and resolve as a terminal error without hiding duplicate IDs",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/publication-14",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "protocol validates every subset/order and all ready/unavailable/error/skipped combinations for four groups",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/publication-15",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "a corrupt patch leaves the previous public snapshot intact",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-1",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "publication rejects duplicate IDs, repeated groups and events after completion",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-2",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "initial and independent group start do not wait for the consumer or group latch",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-3",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "invalid batch produces no patch and resolves every cell as INVALID_RESULT",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-4",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "duplicate root IDs fail before initial or delivery I/O",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-5",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "empty and root-only queries issue no optional calls",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-6",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "root cardinality cannot exceed the requested page even inside the global limit",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-12",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "results processed on the deadline are rejected even without a timer callback",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-15",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "framing handles every byte boundary and rejects duplicate JSON keys",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/wire-publication-16",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "client rejects summary/sequence corruption atomically and requires complete",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/public-structure-1",
+          "stepId": "units",
+          "producer": "tests/pro-public-structure.test.ts",
+          "assertionId": "public values at depth, key and array boundaries have identical C/B/D/SSR acceptance for zero to four groups",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/public-structure-2",
+          "stepId": "units",
+          "producer": "tests/pro-public-structure.test.ts",
+          "assertionId": "oversized logical structures reject atomically even when their encoded bytes fit",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/public-structure-3",
+          "stepId": "units",
+          "producer": "tests/pro-public-structure.test.ts",
+          "assertionId": "raw duplicate keys and BOM remain invalid in aggregate and enrichment formats",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/public-structure-4",
+          "stepId": "units",
+          "producer": "tests/pro-public-structure.test.ts",
+          "assertionId": "schema transformations cannot hide oversized raw data or create oversized public structures",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/public-structure-5",
+          "stepId": "units",
+          "producer": "tests/pro-public-structure.test.ts",
+          "assertionId": "public cell key and node ceilings include every nested property and scalar exactly once",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-03/domains-1",
+          "stepId": "native-domains",
+          "producer": "tests/pro/domains.test.ts",
+          "assertionId": "registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-04",
+      "obligations": [
+        {
+          "id": "PRO-04/scheduling-9",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "admission preserves reserved root capacity and expires queued tasks before granting",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-04/scheduling-10",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "tenant round robin chooses EDF within each tenant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-04/scheduling-16",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "optional queue time belongs to the group deadline and expired groups get no source grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-04/pg17-tenant-skew",
+          "stepId": "release-performance-pg17-skew",
+          "producer": "tests/pro/performance-pg17-skew.test.ts",
+          "assertionId": "pg17: frozen skew reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-04/pg18-tenant-skew",
+          "stepId": "release-performance-pg18-skew",
+          "producer": "tests/pro/performance-pg18-skew.test.ts",
+          "assertionId": "pg18: frozen skew reference campaign",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-05",
+      "obligations": [
+        {
+          "id": "PRO-05/ownership-3",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "settlement precedes publication and a logical timeout cannot release physical capacity",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/ownership-4",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "missing transport acknowledgement retains bounded ownership and acknowledgement is idempotent",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/ownership-5",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "early iterator return cancels unfinished groups and observes the original promise",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/ownership-7",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "source debt is charged and readiness fails closed",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/ownership-11",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "memory transfer is atomic and release is idempotent",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/ownership-13",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "execution retains cardinality-aware plan memory until the blocked source settles",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/legacy-ownership-10",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "early iterator return cancels the independently running group",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/legacy-ownership-11",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "logical timeout preserves physical ownership and bounded quarantine until settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/legacy-ownership-14",
+          "stepId": "units",
+          "producer": "tests/core.test.ts",
+          "assertionId": "event channel bounds encoded bytes and early return owns cancellation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/observed-ownership-3",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "cleanup phase records quarantine and later release without changing missing-ack admission ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/observed-ownership-4",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "writer acceptance and observed buffered bytes cannot turn an observer throw into a failed write",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/backpressure-1",
+          "stepId": "native-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "generic writeBounded observes actual paused TLS backpressure and cleans timeout/disconnect ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/backpressure-2",
+          "stepId": "native-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "a paused small compiled NDJSON response through verified HTTPS Nginx aborts and independently settles its original sources",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/pg17-cancellation-waves",
+          "stepId": "native-mass-cancellation",
+          "producer": "tests/pro/mass-cancellation.test.ts",
+          "assertionId": "three compiled workers cancel six independently observed physical statements per wave on pg17",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/pg18-cancellation-waves",
+          "stepId": "native-mass-cancellation",
+          "producer": "tests/pro/mass-cancellation.test.ts",
+          "assertionId": "three compiled workers cancel six independently observed physical statements per wave on pg18",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/image-mass-cancellation-1",
+          "stepId": "release-distributed",
+          "producer": "tests/pro/mass-cancellation.test.ts",
+          "assertionId": "three compiled workers cancel six independently observed physical statements per wave on pg17",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/image-mass-cancellation-2",
+          "stepId": "release-distributed",
+          "producer": "tests/pro/mass-cancellation.test.ts",
+          "assertionId": "three compiled workers cancel six independently observed physical statements per wave on pg18",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/image-backpressure-1",
+          "stepId": "release-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "generic writeBounded observes actual paused TLS backpressure and cleans timeout/disconnect ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-05/image-backpressure-2",
+          "stepId": "release-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "a paused small compiled NDJSON response through verified HTTPS Nginx aborts and independently settles its original sources",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-06",
+      "obligations": [
+        {
+          "id": "PRO-06/source-policy-1",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "source allowlists and per-task call tokens reject before intent or adapter dispatch",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-2",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "expired and closed source contexts receive no queue, intent or physical grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-3",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "intent acknowledgement arriving on the deadline settles without a late source dispatch",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-4",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "breaker admits one half-open physical probe and keeps it owned after local cancellation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-5",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "local cancellation and business rejection do not open the provider-health breaker",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-6",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "a failed half-open probe reopens the circuit without replaying the source operation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-7",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "feature disable after persisted intent prevents dispatch and settles the known no-I/O intent",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/source-policy-8",
+          "stepId": "units",
+          "producer": "tests/pro-source-breaker.test.ts",
+          "assertionId": "a late failure from the previous breaker epoch cannot poison the recovered window",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/host-policy-1",
+          "stepId": "units",
+          "producer": "tests/pro-reference-policy.test.ts",
+          "assertionId": "trusted optional containment preserves required/cleanup eligibility and every bound private adapter method",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/host-policy-2",
+          "stepId": "units",
+          "producer": "tests/pro-reference-policy.test.ts",
+          "assertionId": "host optional policy preserves an adapter's independent feature refusal",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/feature-containment-1",
+          "stepId": "native-feature-containment",
+          "producer": "tests/pro/feature-containment.test.ts",
+          "assertionId": "trusted SIGUSR2 contains future optional grants while required and independent D authorization remain eligible",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-06/image-feature-containment-1",
+          "stepId": "release-feature-containment",
+          "producer": "tests/pro/feature-containment.test.ts",
+          "assertionId": "trusted SIGUSR2 contains future optional grants while required and independent D authorization remain eligible",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-07",
+      "obligations": [
+        {
+          "id": "PRO-07/bounded-wire-1",
+          "stepId": "units",
+          "producer": "tests/pro-wire.test.ts",
+          "assertionId": "PostgreSQL frame guard preserves all split points before the pinned parser",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/bounded-wire-2",
+          "stepId": "units",
+          "producer": "tests/pro-wire.test.ts",
+          "assertionId": "PostgreSQL frame guard rejects oversized and variable cancellation keys before payload allocation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg17-tls-scoped-cancellation",
+          "stepId": "native-native",
+          "producer": "tests/pro/postgres.test.ts",
+          "assertionId": "pg17: verified TLS, bounded reads, tenant scope, cancellation and independent settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg18-tls-scoped-cancellation",
+          "stepId": "native-native",
+          "producer": "tests/pro/postgres.test.ts",
+          "assertionId": "pg18: verified TLS, bounded reads, tenant scope, cancellation and independent settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg17-adapter-race-1",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: cancelled local inventory wait receives no identity or business grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg17-adapter-race-2",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: cancellation after remote rollback never reaches the following tenant connection",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg17-adapter-race-3",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: broken rollback transport retains the original rejection until exact backend settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg18-adapter-race-1",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: cancelled local inventory wait receives no identity or business grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg18-adapter-race-2",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: cancellation after remote rollback never reaches the following tenant connection",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg18-adapter-race-3",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: broken rollback transport retains the original rejection until exact backend settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg17-adapter-race-4",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: aborted cleanup activity has no live transaction timestamp and never proves quiescence",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-07/pg18-adapter-race-4",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: aborted cleanup activity has no live transaction timestamp and never proves quiescence",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-08",
+      "obligations": [
+        {
+          "id": "PRO-08/pg17-tls-scoped-cancellation",
+          "stepId": "native-native",
+          "producer": "tests/pro/postgres.test.ts",
+          "assertionId": "pg17: verified TLS, bounded reads, tenant scope, cancellation and independent settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg18-tls-scoped-cancellation",
+          "stepId": "native-native",
+          "producer": "tests/pro/postgres.test.ts",
+          "assertionId": "pg18: verified TLS, bounded reads, tenant scope, cancellation and independent settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg17-adapter-race-1",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: cancelled local inventory wait receives no identity or business grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg17-adapter-race-2",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: cancellation after remote rollback never reaches the following tenant connection",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg17-adapter-race-3",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: broken rollback transport retains the original rejection until exact backend settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg18-adapter-race-1",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: cancelled local inventory wait receives no identity or business grant",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg18-adapter-race-2",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: cancellation after remote rollback never reaches the following tenant connection",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg18-adapter-race-3",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: broken rollback transport retains the original rejection until exact backend settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg17-adapter-race-4",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg17: aborted cleanup activity has no live transaction timestamp and never proves quiescence",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-08/pg18-adapter-race-4",
+          "stepId": "native-postgres-races",
+          "producer": "tests/pro/postgres-races.test.ts",
+          "assertionId": "pg18: aborted cleanup activity has no live transaction timestamp and never proves quiescence",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-09",
+      "obligations": [
+        {
+          "id": "PRO-09/http-unknown-2",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "local-only unknown outcome increments once from original settlement without manufacturing physical debt",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-09/http-1",
+          "stepId": "native-http",
+          "producer": "tests/pro/http.test.ts",
+          "assertionId": "HTTPS decoded bounds, no redirect and both ownership scopes using controlled wire fixtures",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-09/provider-1",
+          "stepId": "native-provider",
+          "producer": "tests/pro/provider.test.ts",
+          "assertionId": "durable cooperative provider: cancel tombstone, no replay, SIGKILL recovery and explicit debt",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-10",
+      "obligations": [
+        {
+          "id": "PRO-10/exact-cursor-3",
+          "stepId": "units",
+          "producer": "tests/pro-identity-cursor.test.ts",
+          "assertionId": "signed keyset cursors bind tenant, scope and filters, preserve exact keys and support rotation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-10/domains-1",
+          "stepId": "native-domains",
+          "producer": "tests/pro/domains.test.ts",
+          "assertionId": "registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-11",
+      "obligations": [
+        {
+          "id": "PRO-11/domains-1",
+          "stepId": "native-domains",
+          "producer": "tests/pro/domains.test.ts",
+          "assertionId": "registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-11/application-1",
+          "stepId": "native-application",
+          "producer": "tests/pro/application.test.ts",
+          "assertionId": "three admitted compiled workers share durable authority and source budgets, then drain and retire",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-12",
+      "obligations": [
+        {
+          "id": "PRO-12/oidc-1",
+          "stepId": "units",
+          "producer": "tests/pro-identity-cursor.test.ts",
+          "assertionId": "OIDC validates issuer, audience, algorithm, expiry, age, kid and query-specific host context",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-12/oidc-2",
+          "stepId": "units",
+          "producer": "tests/pro-identity-cursor.test.ts",
+          "assertionId": "OIDC key rotation accepts only the explicitly trusted bounded keyring",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-12/domains-1",
+          "stepId": "native-domains",
+          "producer": "tests/pro/domains.test.ts",
+          "assertionId": "registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-12/boundary-1",
+          "stepId": "native-boundary",
+          "producer": "tests/pro/boundary.test.ts",
+          "assertionId": "compiled HTTPS boundary rejects before source work and bounds incomplete preparation bodies",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-13",
+      "obligations": [
+        {
+          "id": "PRO-13/coordination-1",
+          "stepId": "native-coordination",
+          "producer": "tests/pro/coordination.test.ts",
+          "assertionId": "native shared authority, epochs, idempotency, four-slot budget and trusted Docker receipts",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/control-1",
+          "stepId": "native-control",
+          "producer": "tests/pro/control-runtime.test.ts",
+          "assertionId": "compiled coordinator SIGKILL preserves allocation and unidentified intent; successor fences stale epochs",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/control-acknowledgement-1",
+          "stepId": "native-control-acknowledgement",
+          "producer": "tests/pro/control-acknowledgement.test.ts",
+          "assertionId": "compiled workers resolve committed lost acknowledgements without replay and retain debt through a control-network partition",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/fleet-control-1",
+          "stepId": "native-fleet-control",
+          "producer": "tests/pro/fleet-control.test.ts",
+          "assertionId": "real workers retain source debt across coordinator SIGKILL, resume on a successor and enforce the shared surge slot",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/image-control-acknowledgement-1",
+          "stepId": "release-distributed",
+          "producer": "tests/pro/control-acknowledgement.test.ts",
+          "assertionId": "compiled workers resolve committed lost acknowledgements without replay and retain debt through a control-network partition",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/pg17-v6-native-atomic-ownership",
+          "stepId": "native-control-v6-native",
+          "producer": "tests/pro/control-v6-native.test.ts",
+          "assertionId": "pg17: native v8 scoped locks, atomic outcomes and bounded source ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/pg18-v6-native-atomic-ownership",
+          "stepId": "native-control-v6-native",
+          "producer": "tests/pro/control-v6-native.test.ts",
+          "assertionId": "pg18: native v8 scoped locks, atomic outcomes and bounded source ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/committed-outcome-lookup-lock-visibility",
+          "stepId": "native-control-lookup-settlement",
+          "producer": "tests/pro/control-lookup-settlement.test.ts",
+          "assertionId": "native lookup v2 waits in-flight command commit and checks credentials and state after generation lock",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/rc5-exact-authorized-targets",
+          "stepId": "qualification-contracts",
+          "producer": "tests/qualification/profile-sets.test.mjs",
+          "assertionId": "rc5 targets match the exact human-authorized manifest and reject retained identities",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/native-metadata-recipe-retained-receipt",
+          "stepId": "qualification-contracts",
+          "producer": "tests/qualification/control-v6-bootstrap.test.mjs",
+          "assertionId": "native completed history accepts the canonical recipe and only the exact retained lookup receipt",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-13/rc6-exact-authorized-targets",
+          "stepId": "qualification-contracts",
+          "producer": "tests/qualification/profile-sets.test.mjs",
+          "assertionId": "rc6 targets match the exact human-authorized manifest and reject retained identities",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-14",
+      "obligations": [
+        {
+          "id": "PRO-14/typed-cleanup-1",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "only the exact owned unknown-acquisition refusal with positive fencing and every close is accepted",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-2",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "unknown debt plus any other cleanup failure is rejected even with a positive fence",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-3",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "a refusal-looking message at the wrong stage or a different error code never qualifies",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-4",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "missing success evidence, unconfirmed provider fencing and unretired unrelated workers reject",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-5",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "generic messages, plain objects, foreign owners and forged error instances cannot attest cleanup",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-6",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "duplicate, malformed, missing and foreign report evidence fails strict construction",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/typed-cleanup-7",
+          "stepId": "units",
+          "producer": "tests/pro-application-cleanup.test.ts",
+          "assertionId": "receipt validation binds every field and validated reports clone inputs without changing full-failure classification",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/coordination-1",
+          "stepId": "native-coordination",
+          "producer": "tests/pro/coordination.test.ts",
+          "assertionId": "native shared authority, epochs, idempotency, four-slot budget and trusted Docker receipts",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/startup-1",
+          "stepId": "native-startup",
+          "producer": "tests/pro/startup.test.ts",
+          "assertionId": "compiled startup failures close local resources but retain generation allocation until trusted retirement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/destructive-cutoff-1",
+          "stepId": "native-destructive-cutoff",
+          "producer": "tests/pro/destructive-cutoff.test.ts",
+          "assertionId": "compiled destructive transport cutoff preserves uncertain cleanup until trusted runtime fencing and source settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/control-pool-1",
+          "stepId": "native-control-pool",
+          "producer": "tests/pro/control-pool.test.ts",
+          "assertionId": "control and provider read faults permanently fence queued and future connections",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/fleet-control-1",
+          "stepId": "native-fleet-control",
+          "producer": "tests/pro/fleet-control.test.ts",
+          "assertionId": "real workers retain source debt across coordinator SIGKILL, resume on a successor and enforce the shared surge slot",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/terminal-source-interruption",
+          "stepId": "release-postgres-interruption-terminal",
+          "producer": "tests/pro/postgres-interruption.test.ts",
+          "assertionId": "LAST-only PG17 then PG18 source interruption restores exact containers and retains unidentified debt",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-14/image-destructive-cutoff-1",
+          "stepId": "release-distributed",
+          "producer": "tests/pro/destructive-cutoff.test.ts",
+          "assertionId": "compiled destructive transport cutoff preserves uncertain cleanup until trusted runtime fencing and source settlement",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-15",
+      "obligations": [
+        {
+          "id": "PRO-15/historical-budget-1",
+          "stepId": "units",
+          "producer": "tests/fleet-budget.test.ts",
+          "assertionId": "three-generation connection budget counts business probes cancel transports and reserves",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-15/historical-budget-2",
+          "stepId": "units",
+          "producer": "tests/fleet-budget.test.ts",
+          "assertionId": "orphan and draining generations retain their full reservation after journal reload",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-15/fleet-control-1",
+          "stepId": "native-fleet-control",
+          "producer": "tests/pro/fleet-control.test.ts",
+          "assertionId": "real workers retain source debt across coordinator SIGKILL, resume on a successor and enforce the shared surge slot",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-15/metrics-1",
+          "stepId": "native-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "a disconnected private scraper retains its original sample and concurrent sampling fails closed",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-15/metrics-2",
+          "stepId": "native-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "compiled private metrics verify bearer/TLS, expose bounded aggregates and are denied by the public proxy",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-15/image-fleet-control-1",
+          "stepId": "release-distributed",
+          "producer": "tests/pro/fleet-control.test.ts",
+          "assertionId": "real workers retain source debt across coordinator SIGKILL, resume on a successor and enforce the shared surge slot",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-16",
+      "obligations": [
+        {
+          "id": "PRO-16/store-1",
+          "stepId": "units",
+          "producer": "tests/pro-browser-store.test.ts",
+          "assertionId": "browser store rejects stale generations and bounds unsettled replacement ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/store-3",
+          "stepId": "units",
+          "producer": "tests/pro-browser-store.test.ts",
+          "assertionId": "browser EOF without complete is interruption and dispose owns original transport cleanup",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/store-4",
+          "stepId": "units",
+          "producer": "tests/pro-browser-store.test.ts",
+          "assertionId": "cancelled reader rejection during close preserves cancellation and owns pending cleanup",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/store-5",
+          "stepId": "units",
+          "producer": "tests/pro-browser-store.test.ts",
+          "assertionId": "a non-cancelled close failure remains a transport error",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/public-reducer-14",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "protocol validates every subset/order and all ready/unavailable/error/skipped combinations for four groups",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/public-reducer-15",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "a corrupt patch leaves the previous public snapshot intact",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/browser-1",
+          "stepId": "native-browser",
+          "producer": "tests/pro/browser.test.ts",
+          "assertionId": "compiled reference UI: real HTTPS Nginx B/C/D, cancellation and four-group tenant isolation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/browser-trust-1",
+          "stepId": "native-browser-trust",
+          "producer": "tests/pro/browser-trust.test.ts",
+          "assertionId": "isolated Chromium trusts the exact owned proxy certificate and rejects a different owned profile without TLS bypass",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/backpressure-1",
+          "stepId": "native-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "generic writeBounded observes actual paused TLS backpressure and cleans timeout/disconnect ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-16/backpressure-2",
+          "stepId": "native-backpressure",
+          "producer": "tests/pro/backpressure.test.ts",
+          "assertionId": "a paused small compiled NDJSON response through verified HTTPS Nginx aborts and independently settles its original sources",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-17",
+      "obligations": [
+        {
+          "id": "PRO-17/hydration-2",
+          "stepId": "units",
+          "producer": "tests/pro-browser-store.test.ts",
+          "assertionId": "SSR snapshot hydration is request scoped, immutable, HTML safe and never automatically refetches",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-17/ssr-18",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "direct SSR returns only a completed snapshot after all source and transport ownership releases",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-17/ssr-19",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "cancelled SSR observes the original source cleanup before returning its failure",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-17/ssr-20",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "SSR cleanup cutoff rejects without returning a partial snapshot and retains quarantine until settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-17/ssr-1",
+          "stepId": "native-ssr",
+          "producer": "tests/pro/native-ssr.test.ts",
+          "assertionId": "native PG17/18 direct SSR hydrates packed React18/19 through Nginx HTTPS without continuation",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-17/packed-react-browser-consumers",
+          "stepId": "packed-consumers",
+          "producer": "scripts/test-consumers.mjs",
+          "assertionId": "scripts/test-consumers.mjs",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-18",
+      "obligations": [
+        {
+          "id": "PRO-18/private-config-1",
+          "stepId": "units",
+          "producer": "tests/pro-private-configuration.test.ts",
+          "assertionId": "private runtime configuration rejects symlinks, permissions, oversized and ambiguous JSON",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/http-problem-1",
+          "stepId": "units",
+          "producer": "tests/pro-problem.test.ts",
+          "assertionId": "public failures distinguish authorization, overload and defects without serializing private errors",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/http-problem-2",
+          "stepId": "units",
+          "producer": "tests/pro-problem.test.ts",
+          "assertionId": "Accept negotiation honors exact exclusions ahead of wildcard quality",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/independent-d-17",
+          "stepId": "units",
+          "producer": "tests/pro-engine.test.ts",
+          "assertionId": "independent enrichment owns preparation and transport but performs no second root call",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/application-1",
+          "stepId": "native-application",
+          "producer": "tests/pro/application.test.ts",
+          "assertionId": "three admitted compiled workers share durable authority and source budgets, then drain and retire",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/destructive-cutoff-1",
+          "stepId": "native-destructive-cutoff",
+          "producer": "tests/pro/destructive-cutoff.test.ts",
+          "assertionId": "compiled destructive transport cutoff preserves uncertain cleanup until trusted runtime fencing and source settlement",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-18/startup-1",
+          "stepId": "native-startup",
+          "producer": "tests/pro/startup.test.ts",
+          "assertionId": "compiled startup failures close local resources but retain generation allocation until trusted retirement",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-19",
+      "obligations": [
+        {
+          "id": "PRO-19/bounded-telemetry-1",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "telemetry rejects unknown fields, invalid enum pairs and out-of-bound terminal fields",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-2",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "telemetry never invokes accessor fields and contains exotic-object failures",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-3",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "bounded copied rings retain correlation without identifiers entering metric labels",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-4",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "telemetry registry and event cardinality are fixed and snapshots cannot mutate retained records",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-5",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "duration histograms use cumulative frozen buckets in seconds with exact boundary inclusion",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-6",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "resource metrics fail closed on missing, duplicate or foreign sources and preserve declared scope",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-7",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "maximum registry and adversarial correlation IDs preserve bounded aggregate output",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-8",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "observability assets retain fixed safety limits and explicit measurement boundaries",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-9",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "phase schema rejects getters, unknown keys and inconsistent cell reasons without retaining raw input",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-10",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "resource sample validation rejects nested getters/prototypes and exports only observed optional costs",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/bounded-telemetry-11",
+          "stepId": "units",
+          "producer": "tests/pro-telemetry.test.ts",
+          "assertionId": "all legal fixed phase combinations and a maximal query registry remain bounded in text and rings",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/telemetry-failure-1",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "phase observations preserve initial-first and original physical ownership even when every observer throws",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/telemetry-failure-2",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "local-only unknown outcome increments once from original settlement without manufacturing physical debt",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/telemetry-failure-3",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "cleanup phase records quarantine and later release without changing missing-ack admission ownership",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/telemetry-failure-4",
+          "stepId": "units",
+          "producer": "tests/pro-instrumentation.test.ts",
+          "assertionId": "writer acceptance and observed buffered bytes cannot turn an observer throw into a failed write",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/metrics-1",
+          "stepId": "native-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "a disconnected private scraper retains its original sample and concurrent sampling fails closed",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/metrics-2",
+          "stepId": "native-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "compiled private metrics verify bearer/TLS, expose bounded aggregates and are denied by the public proxy",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/feature-containment-1",
+          "stepId": "native-feature-containment",
+          "producer": "tests/pro/feature-containment.test.ts",
+          "assertionId": "trusted SIGUSR2 contains future optional grants while required and independent D authorization remain eligible",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/actual-offline-alerts",
+          "stepId": "offline-observability",
+          "producer": "scripts/qualification/observability.mjs",
+          "assertionId": "operations/offline-observability",
+          "proofKind": "typed-result"
+        },
+        {
+          "id": "PRO-19/image-metrics-1",
+          "stepId": "release-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "a disconnected private scraper retains its original sample and concurrent sampling fails closed",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-19/image-metrics-2",
+          "stepId": "release-metrics",
+          "producer": "tests/pro/metrics.test.ts",
+          "assertionId": "compiled private metrics verify bearer/TLS, expose bounded aggregates and are denied by the public proxy",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-20",
+      "obligations": [
+        {
+          "id": "PRO-20/packed-react-browser-consumers",
+          "stepId": "packed-consumers",
+          "producer": "scripts/test-consumers.mjs",
+          "assertionId": "scripts/test-consumers.mjs",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-20/compiled-private-package",
+          "stepId": "private-package",
+          "producer": "scripts/package.mjs",
+          "assertionId": "artifact/private-package",
+          "proofKind": "typed-result"
+        }
+      ]
+    },
+    {
+      "id": "PRO-21",
+      "obligations": [
+        {
+          "id": "PRO-21/image-manifest-1",
+          "stepId": "units",
+          "producer": "tests/pro-image-manifest.test.ts",
+          "assertionId": "production manifest accepts explicit inventory/build metadata and rejects unknown fields and changed recipe identities",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/image-manifest-2",
+          "stepId": "units",
+          "producer": "tests/pro-image-manifest.test.ts",
+          "assertionId": "production manifest requires both full manifest and config rebuild identity for every unique role",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/image-manifest-3",
+          "stepId": "units",
+          "producer": "tests/pro-image-manifest.test.ts",
+          "assertionId": "inventory and SBOM checksum binding rejects changed bytes, substituted hashes and duplicate receipt paths",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/pg17-immutable-images",
+          "stepId": "release-image-conformance",
+          "producer": "tests/pro/image-conformance.test.ts",
+          "assertionId": "pg17: immutable production role images execute HTTPS browser B/C/D and retire with role-bound fencing proof",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/pg18-immutable-images",
+          "stepId": "release-image-conformance",
+          "producer": "tests/pro/image-conformance.test.ts",
+          "assertionId": "pg18: immutable production role images execute HTTPS browser B/C/D and retire with role-bound fencing proof",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/reproducible-production-images",
+          "stepId": "reference-images",
+          "producer": "scripts/qualification/build-images.mjs",
+          "assertionId": "artifact/production-images",
+          "proofKind": "typed-result"
+        },
+        {
+          "id": "PRO-21/image-bound-fencing",
+          "stepId": "release-image-conformance",
+          "producer": "tests/pro/image-conformance.test.ts",
+          "assertionId": "artifact/reference-fencing",
+          "proofKind": "typed-result"
+        },
+        {
+          "id": "PRO-21/bounded-attribution-review",
+          "stepId": "reference-images",
+          "producer": "scripts/qualification/build-images.mjs",
+          "assertionId": "review/bounded-attribution",
+          "proofKind": "typed-result"
+        },
+        {
+          "id": "PRO-21/fresh-image-contract-1",
+          "stepId": "units",
+          "producer": "tests/pro-image-manifest.test.ts",
+          "assertionId": "reproducible image profile rejects historical exporters and missing fresh-context proof",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/fresh-image-contract-2",
+          "stepId": "units",
+          "producer": "tests/pro-image-manifest.test.ts",
+          "assertionId": "fresh-context proof independently rejects copied flags, same seconds and changed metadata or bytes",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/image-recipe-contract-1",
+          "stepId": "qualification-contracts",
+          "producer": "tests/qualification/image-reproducibility.test.mjs",
+          "assertionId": "image exporter explicitly rewrites layer timestamps with fixed nonpublishing compression",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/image-recipe-contract-2",
+          "stepId": "qualification-contracts",
+          "producer": "tests/qualification/image-reproducibility.test.mjs",
+          "assertionId": "image recipe binds normalized context modes and metadata to the artifact identity",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-21/quiet-audit-restore-conformance",
+          "stepId": "native-quiet-audit-conformance",
+          "producer": "tests/pro/quiet-audit-conformance.test.ts",
+          "assertionId": "owned quiet-preparation and independent ON restoration conformance",
+          "proofKind": "node-test"
+        }
+      ]
+    },
+    {
+      "id": "PRO-22",
+      "obligations": [
+        {
+          "id": "PRO-22/pg17-comparison",
+          "stepId": "release-performance-pg17-comparison",
+          "producer": "tests/pro/performance-pg17-comparison.test.ts",
+          "assertionId": "pg17: frozen comparison reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg17-stress",
+          "stepId": "release-performance-pg17-stress",
+          "producer": "tests/pro/performance-pg17-stress.test.ts",
+          "assertionId": "pg17: frozen stress reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg17-skew",
+          "stepId": "release-performance-pg17-skew",
+          "producer": "tests/pro/performance-pg17-skew.test.ts",
+          "assertionId": "pg17: frozen skew reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg18-comparison",
+          "stepId": "release-performance-pg18-comparison",
+          "producer": "tests/pro/performance-pg18-comparison.test.ts",
+          "assertionId": "pg18: frozen comparison reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg18-stress",
+          "stepId": "release-performance-pg18-stress",
+          "producer": "tests/pro/performance-pg18-stress.test.ts",
+          "assertionId": "pg18: frozen stress reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg18-skew",
+          "stepId": "release-performance-pg18-skew",
+          "producer": "tests/pro/performance-pg18-skew.test.ts",
+          "assertionId": "pg18: frozen skew reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-22/pg17-comparison-stress-skew",
+          "stepId": "release-performance-pg17-comparison",
+          "producer": "tests/pro/performance/run.ts",
+          "assertionId": "performance/comparison-pg17",
+          "proofKind": "typed-result"
+        },
+        {
+          "id": "PRO-22/pg18-comparison-stress-skew",
+          "stepId": "release-performance-pg18-comparison",
+          "producer": "tests/pro/performance/run.ts",
+          "assertionId": "performance/comparison-pg18",
+          "proofKind": "typed-result"
+        }
+      ]
+    },
+    {
+      "id": "PRO-23",
+      "obligations": [
+        {
+          "id": "PRO-23/pg17-active-soak",
+          "stepId": "release-performance-pg17-soak",
+          "producer": "tests/pro/performance-pg17-soak.test.ts",
+          "assertionId": "pg17: frozen soak reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-23/pg17-raw-soak",
+          "stepId": "release-performance-pg17-soak",
+          "producer": "tests/pro/performance/run.ts",
+          "assertionId": "performance/soak-pg17",
+          "proofKind": "typed-result"
+        }
+      ]
+    },
+    {
+      "id": "PRO-24",
+      "obligations": [
+        {
+          "id": "PRO-24/pg18-active-soak",
+          "stepId": "release-performance-pg18-soak",
+          "producer": "tests/pro/performance-pg18-soak.test.ts",
+          "assertionId": "pg18: frozen soak reference campaign",
+          "proofKind": "node-test"
+        },
+        {
+          "id": "PRO-24/pg18-raw-soak",
+          "stepId": "release-performance-pg18-soak",
+          "producer": "tests/pro/performance/run.ts",
+          "assertionId": "performance/soak-pg18",
+          "proofKind": "typed-result"
+        }
+      ]
+    },
+    {
+      "id": "PRO-25",
+      "obligations": [
+        {
+          "id": "PRO-25/independent-candidate-review",
+          "stepId": "release-postgres-interruption-terminal",
+          "producer": "scripts/qualification/final-receipts.mjs",
+          "assertionId": "review/independent-security",
+          "proofKind": "typed-result"
+        }
+      ]
+    }
+  ]
+}

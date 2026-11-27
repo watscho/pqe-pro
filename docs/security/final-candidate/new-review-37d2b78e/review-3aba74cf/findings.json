@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "kind": "independent-static-source-findings",
+  "sourceSha256": "3aba74cff9ee1c2811391fabf9ed7257eb7cdef0f8cf78f760b45dd8186976d5",
+  "securityVulnerabilitiesEstablished": [],
+  "lifecycleIssues": [
+    {
+      "id": "L1",
+      "priority": 2,
+      "classification": "source-ordering-availability-and-qualification-issue",
+      "path": "src/execution/infrastructure/postgres/source.ts",
+      "line": 305,
+      "relatedLines": [355, 357, 415, 437],
+      "title": "Cancellation becomes eligible before full backend identity exists",
+      "description": "CancelRequest can start with client plus BackendKeyData while the awaited backend-start metadata SELECT has not assigned metadata. If that query is interrupted, destruction cannot invoke the metadata-dependent independent absence check and conservatively leaves unidentified debt/readiness fenced.",
+      "staticOrderingWindowConfirmed": true,
+      "reviewerExecutedReproduction": false,
+      "observedPg18SmokeCauseEstablished": false,
+      "exploitOrPrematureCapacityReleaseClaimed": false,
+      "status": "open-pending-separately-frozen-fix-and-deterministic-actual-adapter-evidence"
+    }
+  ],
+  "previousQualificationIssues": [
+    { "id": "Q1", "status": "closed-in-current-snapshot-shared-exact-watchdog-profile-target" },
+    { "id": "Q2", "status": "closed-in-current-snapshot-ports-56632-57632-58632" }
+  ],
+  "measurementDeltaDisposition": "No additional reportable security or collector blocker established; runtime/native/scale acceptance remains unclaimed.",
+  "receiptDisposition": "No replacement selected receipt; current rebuilt package/images are pending and PG18 smoke failed with retained unidentified debt."
+}

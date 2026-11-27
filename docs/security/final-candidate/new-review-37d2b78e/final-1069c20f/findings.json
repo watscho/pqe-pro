@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "kind": "independent-static-security-findings",
+  "sourceSha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+  "findings": [],
+  "unresolvedBlockers": 0,
+  "disposition": "No reportable security vulnerability established by the completed in-scope manual static assessment of the independent baseline, exact delta and actual artifact binding. No absence-of-vulnerabilities guarantee or executable/scanner result is claimed.",
+  "observations": [
+    {
+      "id": "OBS-ACK-FAILURE-DIAGNOSTICS",
+      "classification": "diagnostic-observation-not-security-finding",
+      "status": "source-78-bounded-diagnostics-retained-unchanged",
+      "originalFailedCampaignReclassified": false
+    },
+    {
+      "id": "OBS-PROVIDER-STARTUP-DIAGNOSTICS",
+      "classification": "diagnostic-and-error-preservation-improvement-not-vulnerability-fix",
+      "status": "complete-static-review-of-fixed-categories-uncertainty-preservation-and-private-evidence",
+      "originalFailureCauseEstablished": false
+    },
+    {
+      "id": "OBS-MASS-CANCELLATION-FAILURE-OBSERVATION",
+      "classification": "test-observation-improvement-not-production-behavior-fix",
+      "status": "complete-static-review-of-bounded-status-metrics-and-cleanup-ownership",
+      "independentNativeExecution": false
+    }
+  ],
+  "qualification": {
+    "previousSource37AndSource78FailuresRemainFailed": true,
+    "originalCausesRemainUnconfirmed": true,
+    "subsequentDiagnosticPassesAreParentExecuted": true,
+    "currentFullPipelineOrSoakAcceptanceClaimed": false,
+    "rcReadinessClaimed": false
+  }
+}

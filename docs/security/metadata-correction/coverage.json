@@ -1,0 +1,70 @@
+{
+  "completeness": "complete",
+  "deferred": [],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [
+    {
+      "pattern": "Unchanged runtime implementation and prior sealed assessments",
+      "reason": "Narrow correction scope; prior evidence preserved, not upgraded to a new whole-project review."
+    },
+    {
+      "pattern": "Live Docker/image extraction/native/fault/performance/soak and legal/advisory acceptance",
+      "reason": "Only static/read-only artifact analysis and focused pure tests authorized; parent-run receipts remain separately attributed."
+    },
+    {
+      "pattern": "Unchanged 97-module runtime implementation and prior sealed assessments",
+      "reason": "Narrow correction scope; prior results preserved rather than silently expanded."
+    },
+    {
+      "pattern": "Live Docker/image extraction/native/fault/performance/soak and legal/advisory acceptance",
+      "reason": "Reviewer authorization is static/read-only artifact and focused pure tests only; parent-run probe receipts are distinguished from independent execution."
+    }
+  ],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Bind and explicitly revalidate later attribution-supplemented final images; no automatic PRO25 or RC acceptance."
+    }
+  ],
+  "scanId": "e43f1723-41f4-4ab7-9fc0-e8be495ff5e9",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "exact-policy",
+      "label": "Exact prospective non-input policy",
+      "notes": "Only exact basename .DS_Store is excluded by artifactFileHashes (scripts/qualification/file-hashes.mjs:9), maintained source traversal (scripts/qualification/plan.mjs:105), package cp filter (scripts/package.mjs:111) and Dockerignore last rule (ops/containers/context.dockerignore:5). Every other input remains bound. Pure tests prove code and hidden guard drift remains visible; independent negatives prove .env/.guard.json/.DS_Store.backup/.DS_Store.js are still hashed. Strict manifest requires exactly [.DS_Store], rejecting broader/missing policies. This is a new build policy, not reinterpretation of prior failed checksums.",
+      "receiptRefs": [],
+      "riskArea": "Integrity exclusion scope"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "runtime-probe",
+      "label": "Offline image-content probe and strict receipt",
+      "notes": "Captured builder probe walks /opt/pqe under bounded directory/file counts, rejects any .DS_Store/symlink/special file, checks root src/tests/.runtime absent and returns counts only (scripts/qualification/build-images.mjs:363-387). It runs no-network/read-only/cap-drop/no-new-privileges. Consumer requires literal root/zero metadata/source+test absence and bounded file/directory counters (tests/pro/runtime-artifacts.ts:27-34). Parent receipts report worker1122/control1088/provider1090 files, matching independently counted context runtime inputs. Eleven independent policy/probe mutations reject. Reviewer did not execute Docker or independently extract image filesystems.",
+      "receiptRefs": [],
+      "riskArea": "Metadata/source leakage / nonregular content"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "full-byte-binding",
+      "label": "Selected f13e7190 checksums, contexts and role identities",
+      "notes": "Independent read-only audit checks all 3317 recorded checksum paths: zero hash mismatches, duplicates, metadata-policy violations or nonregular recorded files. Worker1124/control1090/provider1092 context inputs exactly match recorded sets, with zero changed/unrecorded/nonregular inputs. Role recipe hashes recompute, full manifest+config IDs match independent rebuild receipts and selected package remains 1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b. Actual supplied manifest passes strict schema. Selected input hashes remain unchanged at final check.",
+      "receiptRefs": [],
+      "riskArea": "Artifact substitution / unrecorded inputs"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "historical-boundary",
+      "label": "Historical failed evidence and future release binding",
+      "notes": "Earlier sealed reports and failed 4678c224 checksum/context observations are untouched and remain failed. SEC-INTEGRATION-02 is corrected only for this newly declared policy/build checkpoint f13e7190. Attribution supplements will create new final images: this review neither certifies them in advance nor passes PRO25, native/fault/performance/soak, dependency-advisory or legal gates. Final source/artifact changes require explicit hash and control revalidation.",
+      "receiptRefs": [],
+      "riskArea": "False acceptance / evidence rewriting"
+    }
+  ]
+}

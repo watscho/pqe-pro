@@ -1,0 +1,178 @@
+{
+  "groups": [
+    {
+      "name": "pqe-qualification-dashboard-syntax",
+      "interval": "15s",
+      "rules": [
+        {
+          "record": "pqe_qualification_dashboard_worker_1_a",
+          "expr": "label_replace((sum by (query,outcome) (rate(pqe_requests_total{job=\"pqe-worker\"}[5m]))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_2_a",
+          "expr": "label_replace((histogram_quantile(0.95, sum by (le,operation) (rate(pqe_http_terminal_seconds_bucket{job=\"pqe-worker\"}[5m])))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_3_a",
+          "expr": "label_replace((histogram_quantile(0.95, sum by (le,operation) (rate(pqe_execution_initial_seconds_bucket{job=\"pqe-worker\"}[5m])))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_4_a",
+          "expr": "label_replace((sum by (operation,transport,cleanup) (rate(pqe_transport_terminals_total{job=\"pqe-worker\"}[5m]))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_5_a",
+          "expr": "label_replace(({__name__=~\"pqe_preparations_active|pqe_executions_active|pqe_ownership_units|pqe_quarantine_units\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_6_a",
+          "expr": "label_replace(({__name__=~\"pqe_source_operations_active|pqe_source_operations_queued\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_7_a",
+          "expr": "label_replace((pqe_source_cancellation_debt{job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_8_a",
+          "expr": "label_replace((sum by (task,phase,outcome) (rate(pqe_source_phase_outcomes_total{job=\"pqe-worker\"}[5m]))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_9_a",
+          "expr": "label_replace(({__name__=~\"pqe_process_rss_bytes|pqe_process_heap_used_bytes\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_10_a",
+          "expr": "label_replace((pqe_reserved_memory_bytes{job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_11_a",
+          "expr": "label_replace(({__name__=~\"pqe_ready|pqe_draining\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_12_a",
+          "expr": "label_replace((rate(pqe_telemetry_rejected_total{job=\"pqe-worker\"}[5m])), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_14_a",
+          "expr": "label_replace((histogram_quantile(0.95, sum by (le,stage) (rate(pqe_phase_seconds_bucket{job=\"pqe-worker\"}[5m])))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_15_a",
+          "expr": "label_replace((sum by (outcome,reason) (rate(pqe_cell_results_total{job=\"pqe-worker\"}[5m]))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_16_a",
+          "expr": "label_replace(({__name__=~\"pqe_publication_bytes_total|pqe_output_bytes_total\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_17_a",
+          "expr": "label_replace((pqe_writer_buffer_high_water_bytes{job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_18_a",
+          "expr": "label_replace((sum by (__name__,source,capacity_scope,task) (rate({__name__=~\"pqe_source_dispatch_attempts_total|pqe_source_business_calls_total|pqe_db_control_statements_total\",job=\"pqe-worker\"}[5m]))), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_worker_19_a",
+          "expr": "label_replace(({__name__=~\"pqe_source_remote_outcomes_unknown_total|pqe_process_event_loop_delay_seconds\",job=\"pqe-worker\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_1_a",
+          "expr": "label_replace(({__name__=~\"pqe_control_authority_current|pqe_control_physical_envelope_units\",job=\"pqe-control\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_2_a",
+          "expr": "label_replace((pqe_distributed_budget_units{job=\"pqe-control\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_3_a",
+          "expr": "label_replace(({__name__=~\"pqe_control_generations|pqe_control_operations\",job=\"pqe-control\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_4_a",
+          "expr": "label_replace(({__name__=~\"pqe_component_store_queued|pqe_component_store_fenced|pqe_component_store_configured_units\",job=~\"pqe-control|pqe-provider\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_5_a",
+          "expr": "label_replace(({__name__=~\"pqe_provider_ledger_units|pqe_provider_local_units\",job=\"pqe-provider\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        },
+        {
+          "record": "pqe_qualification_dashboard_components_6_a",
+          "expr": "label_replace(({__name__=~\"pqe_component_rss_bytes|pqe_component_heap_bytes|pqe_component_cpu_seconds_total\",job=~\"pqe-control|pqe-provider\"}), \"pqe_qualification_metric\", \"$1\", \"__name__\", \"(.+)\")",
+          "labels": {
+            "qualification": "only"
+          }
+        }
+      ]
+    }
+  ]
+}

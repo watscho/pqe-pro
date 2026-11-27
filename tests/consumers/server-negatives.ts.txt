@@ -1,0 +1,21 @@
+const wrongCalls: typeof definition = {
+  ...definition,
+  root: { ...definition.root, maxBusinessCalls: 2 },
+};
+
+definition.groups.absent;
+
+function privateFields(context: AuthorizedContext) {
+  return context.authorized.destinationToken;
+}
+
+const wrongRoot: typeof definition = {
+  ...definition,
+  root: {
+    ...definition.root,
+    load: async () => ({
+      items: [{ id: 7, title: "invalid" }],
+      pageInfo: { endCursor: null, hasNextPage: false },
+    }),
+  },
+};

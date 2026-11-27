@@ -1,0 +1,105 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "0213be05c14cc72bb3805c7237ab5a84d4869639d258e05e9fe8f1fa936386b3"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "1ebc017e3b5e773c23dffd3d797a39677d7b50ae5e158c25e149aab2263054e3"
+      }
+    ],
+    "completedAt": "2026-10-26T19:42:42.406313Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "d8446bec-620d-4aae-a6a3-053ae9ef10bb",
+    "preservedSources": {
+      "checkpoint-heads/f216c3d6bb4ec30565e9f72def8c7b1479598390c9da66b268961481b1bc69d4.json": "f216c3d6bb4ec30565e9f72def8c7b1479598390c9da66b268961481b1bc69d4",
+      "checkpoints/09431981111746c9a4eeb36ed36bf7ccb6aae970396992000b9af78a6f848409.json": "6a06684f099f04baff5e75b1af33f2e7e360838e7c43468afbeab2ef20c63083",
+      "checkpoints/51aa0e932664a855c472b06ae93ca31e2516a0478b826d983967e376cf901a31.json": "665080528a38414beff546e42fa365e9aac95cd661b6641782f7e2f52f5fecd3",
+      "checkpoints/52a504cd3a0cd0f46da68af91fcd709ec8308846aa7ccdd2f0f73cc9ade8577e.json": "52a504cd3a0cd0f46da68af91fcd709ec8308846aa7ccdd2f0f73cc9ade8577e",
+      "checkpoints/54643405ad5c464b1ce0d97d1e78fb3f2529295e331b868eebd3d0fc55ca75f8.json": "54643405ad5c464b1ce0d97d1e78fb3f2529295e331b868eebd3d0fc55ca75f8",
+      "checkpoints/64596ed2090eeefb602cc0ac475c05c9288a417b221146fed047d50863feae7b.json": "64596ed2090eeefb602cc0ac475c05c9288a417b221146fed047d50863feae7b",
+      "checkpoints/d010867e4611935dbf27185d1b39140081f68d228c548fb74d10ec55d78e9653.json": "c2ca885892f9ca2d3b5e32fa516c76685febbe2d869d329d0a8828ef45399ca9",
+      "source-order/35c79024d89ba4f746bab440a33967e16e923ca2fdf83d7e27420a1e79274c16.json": "35c79024d89ba4f746bab440a33967e16e923ca2fdf83d7e27420a1e79274c16"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/integrated/image-binding-delta--manifest.json",
+        "artifacts/integrated/actual-images--independent-analysis.json",
+        "artifacts/integrated/actual-images--checksum-audit.json",
+        "artifacts/integrated/actual-images--context-check.json"
+      ],
+      "context": "Generated source-backed model; one sequential independent reviewer. Primary immutable snapshot is supplemented only by explicitly authorized hashed tooling/consumer overlays and actual image construction evidence. SEC-INTEGRATION-01 resolved; SEC-INTEGRATION-02 remains an artifact-integrity release blocker rather than a claimed vulnerability.",
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "Full checksum/context metadata drift remains: SEC-INTEGRATION-02.",
+        "Actual Docker image bytes/filesystems and native behavior not independently exercised; parent construction metadata is separately identified.",
+        "Third-party dependency implementation/advisory scan and legal attribution review excluded.",
+        "Changes after explicit final hash check require revalidation."
+      ],
+      "runtimeStatus": "No native/Docker/database/browser/network/build/pack/full-check commands executed by reviewer.",
+      "summary": "Independent integrated PQE 97-module production-source, pinned private package and actual construction-artifact assessment; partial final artifact integrity coverage. No validated security vulnerability established in the reviewed scope.",
+      "validationMode": "Offline source/AST/archive/hash review; 47 unique focused pure tests pass after a retained missing-fixture review-workspace preflight. Standalone old-schema reproducer and actual corrected-manifest consumer executed."
+    },
+    "sealedAt": "2026-10-26T19:42:42.406313Z",
+    "startedAt": "2026-10-26T19:23:42.565129Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:00a3d69f7bd23dd79a93dbec050d12028d8b953a030f519e62bd687bed054174",
+      "targetId": "target_sha256_a87a1a0779bc1fe9876481de1cd40b2a883eea47b93a9756db54a205c16a6607"
+    },
+    "threatModel": {
+      "assets": [
+        "Tenant business/public data and server-only identity/authorization contexts",
+        "Authority epochs, durable operations/idempotency, whole-generation allocations and physical cancellation debt",
+        "Worker/provider/control credentials, TLS keys and trusted runtime fencing evidence",
+        "Private metrics confidentiality and availability; private release source/image/artifact integrity"
+      ],
+      "assumptions": [
+        "No further baseline/architecture delegation by assignment; one sequential reviewer independent from implementers.",
+        "No native/Docker/database/browser/network tests, build/pack/full checks or source mutations authorized in this child.",
+        "Snapshot .runtime/security-review/20261026T192333Z/source has 458 maintained/generated files plus 200 safe regular archive entries. Archive SHA256 1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b. Directory digest codex-security-snapshot/v1:sha256:00a3d69f7bd23dd79a93dbec050d12028d8b953a030f519e62bd687bed054174.",
+        "Prior review results are historical: unchanged content can be explicitly revalidated by hash plus control tracing, not automatically certified.",
+        "Explicit final tooling/consumer overlays and actual construction evidence were supplied after snapshot; hashes captured separately without changing the primary directory digest. All 97 current runtime module hashes and selected artifact/delta hashes still match at final validation.",
+        "Actual immutable image metadata binds worker sha256:105108e1991f1cd570ffcbb81fe09cd99c95cfe754d82694b3c5f295fa8765fa; control sha256:711f3d9d5924ae5608baabd985c86fd4a4dcb9955c323b3c71e261960d8a3466; provider sha256:1d699b37dc530a79719ee07ae71e9dd2cfff8597a88dbdbd0f9edcb6933012fe. Selected payload/recipe/installed-lock/SBOM checks pass, but full output/context metadata integrity has retained .DS_Store drift.",
+        "No independent Docker inspection, binary/image-filesystem extraction, live network/database/browser tests, dependency advisory scan or legal approval was executed. Parent-run construction receipts are analyzed as evidence, not silently upgraded to independent native proof."
+      ],
+      "attackerCapabilities": [
+        "Unauthenticated clients can send malformed/slow HTTPS requests or attempt metrics auth; authenticated users control bounded allowed query/input/groups and may cancel.",
+        "Untrusted upstream data can be malformed/oversized; consumers may call public parser/store APIs with attacker data.",
+        "A worker capability holder is generation-scoped; a malicious database owner/Docker daemon/operator already possesses deployment authority and is excluded as a fictitious escalation."
+      ],
+      "securityObjectives": [
+        "Enforce tenant authorization and strict public/private DTO separation.",
+        "Retain physical reservations through uncertain acquire/cancel/metadata outcomes and fenced-generation recovery.",
+        "Reject corrupted archives/import escapes, hidden publication, mutable source after freeze and unreviewed base attribution.",
+        "Bound metrics/body/parser/queue/memory ownership and contain observability failures.",
+        "Review final source/packed artifact independently without interfering with parent native queue."
+      ],
+      "summary": "Integrated PQE private package and reference worker/control/provider services. Static TypeScript program resolves 97 production modules from nine export facets plus three process entrypoints; 23 production paths differ from the prior prefreeze snapshot. The 200-entry private archive is SHA256 verified and its compiled files match captured dist byte-for-byte.",
+      "trustBoundaries": [
+        "Untrusted HTTPS input \u2192 bounded preparation \u2192 host-authenticated OIDC \u2192 separate domain authorization \u2192 allowed source facades.",
+        "Worker capability \u2192 scoped HTTPS control \u2192 SQL epoch/row locks \u2192 generation operations; owner-only admissions/retirement remain inaccessible over worker endpoint.",
+        "Physical SQL/provider dispatch \u2192 original settlement/positive observation \u2192 durable metadata settlement, without time-only debt release.",
+        "Trusted process signal/configuration \u2192 optional work containment/drain; no public mutation/GC/recovery route.",
+        "Private metrics \u2192 authenticated/admitted bounded scrape \u2192 validated aggregate telemetry; remote readers cannot choose SQL or label domains.",
+        "Release tarball \u2192 restricted parser/hash+AST closure \u2192 allowlisted offline role image context \u2192 dedicated manual CI and guarded project-owned bootstrap."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

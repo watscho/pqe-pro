@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "kind": "supplemental-runtime-qualification-status-after-static-receipt",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "packageSha256": "0eac1be10eaf062cf0e205977fbfa347a1ff62290b64fd678476dc626daa8a3f",
+  "staticReceiptSha256": "7900a6beef696891491ca4a15202c78df6907b96a75cb4db6314ebf66a97cef6",
+  "staticReceiptOrSealedEvidenceChanged": false,
+  "staticAssessmentScope": "Exact historical source/package/three-image security checkpoint; no RC or runtime acceptance",
+  "verifier": {
+    "directory": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification",
+    "runId": "21dddcf1-d97c-4de7-997f-95c18a41e988",
+    "passed": false,
+    "successfulSteps": 49,
+    "attemptedSteps": 50,
+    "failedStep": "release-performance-pg17-comparison",
+    "failedStepExitCode": 1
+  },
+  "comparison": {
+    "directory": "docs/evidence/pro/2026-10-27T07-46-44.967Z-performance-pg17-comparison",
+    "runId": "34ff8201-a4af-47bc-ae97-a3c33ccd4118",
+    "passed": false,
+    "exitCode": 1,
+    "sourceDrift": [],
+    "phase": "unmeasured-warmup",
+    "offeredLogicalRatePerSecond": 30,
+    "completedWindowSummaries": 0,
+    "samplerCode": "INDEPENDENT_POSTGRES_CLEANUP_GATE",
+    "failure": "PERFORMANCE_SAMPLER_FAILED",
+    "measuredComparisonOrSoakStarted": false,
+    "cleanupFailures": [],
+    "workersFencedAndRetired": 3,
+    "providerFencingConfirmed": true,
+    "unconfirmedCapacityReleased": false,
+    "finalOtherSourceBackends": 0,
+    "finalOtherSourceTransactions": 0
+  },
+  "evidenceRead": [
+    "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-46-44.967Z-performance-pg17-comparison/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-46-44.967Z-performance-pg17-comparison/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-46-44.967Z-performance-pg17-comparison/performance.jsonl",
+    "docs/evidence/pro/2026-10-27T07-46-44.967Z-performance-pg17-comparison/cleanup-25d4707b-6737-4049-bead-7a8754519965.json"
+  ],
+  "futureObserverSqlOrCollectorDeltaReviewed": false,
+  "successorCandidateClearance": false,
+  "historicalFailuresReclassified": false,
+  "historicalDebtReleased": false,
+  "reviewerExecutedTestsBuildsInfrastructureNetworkOrWorkloads": false
+}

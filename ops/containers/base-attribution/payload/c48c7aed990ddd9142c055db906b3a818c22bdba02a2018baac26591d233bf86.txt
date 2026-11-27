@@ -1,0 +1,1 @@
+// check if we have any explicit licenses

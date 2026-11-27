@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-cte-delta-review",
+  "baselineSourceSha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+  "provisionalSourceSha256": "20becb0e649efc5b4e72179602d6d65e2a61ed139bf5a5ca372dae5e7057f728",
+  "declaredInputs": 598,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "findings": [],
+  "disposition": "No reportable security issue established in the supplied frozen two-file CTE/test delta. Whole-candidate binding and native qualification remain pending.",
+  "frozenDeltaRoot": "docs/evidence/pro/2026-10-27-control-path-cte/review-delta",
+  "observedFiles": {
+    "src/execution/infrastructure/coordination/postgres-store.ts": "ba15ab64b2ae60534173b59a75b561dafc1d0a6d8aad0fce4f7749f9bd82f8f4",
+    "tests/pro/coordination.test.ts": "e4ec4a63280ff98f3eb3c5620b52d182174b83c5decd4170ec999bfc17cdf0b0"
+  },
+  "deltaFileHashesMatchedManifest": 2,
+  "manifestComparison": { "added": 0, "modified": 2, "removed": 0 },
+  "controlsReviewed": [
+    "intent insertion feeds exactly one generation counter update",
+    "operation acquisition feeds resource insertion through RETURNING",
+    "zero-operation update cannot register a resource",
+    "known resource conflict can preserve one row while advancing one new operation",
+    "unchanged epoch/generation/budget locks, scoped idempotency and command outcome transaction",
+    "rollback and uncertain commit/rollback fencing remain unchanged",
+    "authored duplicate-intent rollback and failed-acquisition no-outcome negatives",
+    "genuine admitted intents and bounded owned read-only backend identities",
+    "source/control/probe/admin cleanup and preserved trusted-fence errors"
+  ],
+  "pending": [
+    "complete exact next source snapshot and review of any further delta",
+    "actual new package and role image binding",
+    "parent-owned quality/native/fault/performance/full-release qualification"
+  ],
+  "wholeSourceOrImageHashSweepPerformed": false,
+  "testsOrProjectCodeExecuted": false,
+  "formalScannerExecuted": false,
+  "dockerDatabaseBrowserOrNetworkUsed": false,
+  "runtimeFixOrRcAcceptanceClaimed": false,
+  "maintainedInputsOrRuntimeStateChanged": false
+}

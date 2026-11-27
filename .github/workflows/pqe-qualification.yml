@@ -1,0 +1,46 @@
+name: PQE isolated qualification
+
+# Deliberately manual: never run privileged Docker/fault jobs for an untrusted PR.
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Component proof or complete frozen release qualification
+        type: choice
+        options: [component, release]
+        required: true
+      source_sha256:
+        description: Independently reviewed maintained-source digest
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: pqe-owned-qualification-host
+  cancel-in-progress: false
+
+jobs:
+  qualify:
+    environment: pqe-local-qualification
+    runs-on: [self-hosted, macOS, ARM64, pqe-dedicated]
+    timeout-minutes: 720
+    env:
+      PQE_CANDIDATE_DIRECTORY: ${{ vars.PQE_CANDIDATE_DIRECTORY }}
+      PQE_NODE_BASE: ${{ vars.PQE_NODE_BASE }}
+      PQE_PROFILE: ${{ inputs.profile }}
+      PQE_SOURCE_SHA256: ${{ inputs.source_sha256 }}
+      PQE_PRO_QUALIFICATION_SET: candidate-20261112-m5-rc12
+    steps:
+      - name: Qualify the provisioned reviewed candidate without publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PQE_CANDIDATE_DIRECTORY"
+          test -n "$PQE_NODE_BASE"
+          cd -- "$PQE_CANDIDATE_DIRECTORY"
+          node scripts/verify-pro.mjs \
+            --profile "$PQE_PROFILE" \
+            --node-base "$PQE_NODE_BASE" \
+            --source-sha256 "$PQE_SOURCE_SHA256" \
+            --execute

@@ -1,0 +1,252 @@
+--- prior-sealed-fixture
++++ correction-fixture
+@@ -22,6 +22,14 @@
+ import { providerFixture } from "./provider-fixture.ts";
+ import { applicationControl } from "./application-control.ts";
+ import { runtimeArtifacts } from "./runtime-artifacts.ts";
++import {
++  ApplicationFixtureCleanupError,
++  validateApplicationCleanupReport,
++  validateTrustedWorkerFence,
++  type ApplicationCleanupStage,
++  type ApplicationCleanupCompletion,
++  type ApplicationCleanupFailure,
++} from "./application-cleanup.ts";
+ const execute = promisify(execFile);
+ const inspectSchema = z
+   .array(
+@@ -415,26 +423,47 @@
+       agent,
+     });
+   }
+-  async function retire(worker: (typeof workers)[number], graceful = true) {
+-    await store.transition(
+-      coordination.token(),
+-      randomUUID(),
+-      worker.binding.generation,
+-      "draining",
++  const trustedWorkerFences = new Map<string, ReturnType<typeof validateTrustedWorkerFence>>();
++  async function fenceWorker(worker: (typeof workers)[number]) {
++    const receipt = await fencer.fence(worker.binding);
++    const confirmed = validateTrustedWorkerFence(worker.binding, receipt);
++    trustedWorkerFences.set(worker.binding.generation, confirmed);
++    return confirmed;
++  }
++  type ObserveCleanup = <T>(
++    stage: ApplicationCleanupStage,
++    generation: string | null,
++    action: () => Promise<T>,
++  ) => Promise<T>;
++  async function retire(
++    worker: (typeof workers)[number],
++    graceful = true,
++    observe?: ObserveCleanup,
++  ) {
++    async function step<T>(stage: ApplicationCleanupStage, action: () => Promise<T>): Promise<T> {
++      return observe ? await observe(stage, worker.binding.generation, action) : await action();
++    }
++    await step("worker_transition_draining", () =>
++      store.transition(coordination.token(), randomUUID(), worker.binding.generation, "draining"),
+     );
+     if (graceful) {
+-      await execute("docker", ["stop", "--time", "6", worker.binding.containerId]);
++      await step("worker_stop", () =>
++        execute("docker", ["stop", "--time", "6", worker.binding.containerId]),
++      );
+     }
+-    const receipt = await fencer.fence(worker.binding);
+-    await store.transition(coordination.token(), randomUUID(), worker.binding.generation, "orphan");
+-    await store.retire(coordination.token(), randomUUID(), receipt);
++    const receipt = await step("worker_fence", () => fenceWorker(worker));
++    await step("worker_transition_orphan", () =>
++      store.transition(coordination.token(), randomUUID(), worker.binding.generation, "orphan"),
++    );
++    await step("worker_retire", () => store.retire(coordination.token(), randomUUID(), receipt));
+     worker.retired = true;
+     return receipt;
+   }
+   let closing: Promise<void> | undefined;
+   return {
++    ownerId: generation,
+     launch,
+-    retire,
++    retire: (worker: (typeof workers)[number], graceful = true) => retire(worker, graceful),
+     call,
+     token,
+     admin,
+@@ -461,9 +490,16 @@
+     },
+     close() {
+       return (closing ??= (async () => {
+-        const failures: { generation: string | null; code: string }[] = [];
+-        const failure = (generation: string | null, error: unknown) => {
++        const failures: ApplicationCleanupFailure[] = [];
++        const completed: ApplicationCleanupCompletion[] = [];
++        let providerFencingConfirmed = false;
++        const failure = (
++          stage: ApplicationCleanupStage,
++          generation: string | null,
++          error: unknown,
++        ) => {
+           failures.push({
++            stage,
+             generation,
+             code:
+               error instanceof Error && /^[A-Z][A-Z0-9_]{1,127}$/u.test(error.message)
+@@ -471,72 +507,115 @@
+                 : "QUALIFICATION_CLEANUP_UNCONFIRMED",
+           });
+         };
++        async function observe<T>(
++          stage: ApplicationCleanupStage,
++          generation: string | null,
++          action: () => Promise<T>,
++        ): Promise<T> {
++          try {
++            const result = await action();
++            completed.push({ stage, generation });
++            return result;
++          } catch (error) {
++            failure(stage, generation, error);
++            throw error;
++          }
++        }
+         let canRetire = true;
+         if (workers.some((worker) => !worker.retired)) {
+           try {
+-            await coordination.ensureOwner();
+-          } catch (error) {
++            await observe("authority", null, () => coordination.ensureOwner());
++          } catch {
+             canRetire = false;
+-            failure(null, error);
+           }
++        } else {
++          completed.push({ stage: "authority_not_required", generation: null });
+         }
+         for (const worker of workers) {
+           if (!worker.retired) {
++            const previousFailureCount = failures.length;
+             try {
+               if (canRetire) {
+-                await retire(worker);
++                await retire(worker, true, observe);
+               } else {
+-                await fencer.fence(worker.binding);
++                await observe("worker_fence", worker.binding.generation, () => fenceWorker(worker));
+               }
+             } catch (error) {
+-              failure(worker.binding.generation, error);
++              if (failures.length === previousFailureCount) {
++                failure("worker_cleanup", worker.binding.generation, error);
++              }
+               try {
+-                await fencer.fence(worker.binding);
+-              } catch (fencingError) {
+-                failure(worker.binding.generation, fencingError);
++                await observe("worker_fence_fallback", worker.binding.generation, () =>
++                  fenceWorker(worker),
++                );
++              } catch {
++                // The observed failure stays in the sole failure list; no fallback erases it.
+               }
+             }
+           }
+         }
+-        for (const close of [
+-          () => coordination.close(),
+-          () => {
+-            probe.close();
+-          },
+-          () => pgProbe.close(),
+-          () => {
+-            agent.destroy();
+-          },
+-          () => admin.end(),
+-          () => providerOwner.close(),
+-        ]) {
++        for (const [stage, close] of [
++          ["coordination_close", () => coordination.close()],
++          [
++            "source_probe_close",
++            () => {
++              probe.close();
++            },
++          ],
++          ["postgres_probe_close", () => pgProbe.close()],
++          [
++            "agent_close",
++            () => {
++              agent.destroy();
++            },
++          ],
++          ["admin_close", () => admin.end()],
++          [
++            "provider_close",
++            async () => {
++              await providerOwner.close();
++              // This port resolves only after its existing trusted provider-fencing and admin-close contract.
++              providerFencingConfirmed = true;
++            },
++          ],
++        ] satisfies readonly (readonly [ApplicationCleanupStage, () => void | Promise<void>])[]) {
+           try {
+-            await Promise.resolve().then(close);
+-          } catch (error) {
+-            failure(null, error);
++            await observe(stage, null, () => Promise.resolve().then(close));
++          } catch {
++            // Continue every remaining close; observe has already retained the exact failed stage.
+           }
+         }
++        const reportInput = () => ({
++          version: 1,
++          fixtureOwnerId: generation,
++          workers: workers.map((worker) => ({
++            binding: worker.binding,
++            retired: worker.retired,
++            trustedFence: trustedWorkerFences.get(worker.binding.generation) ?? null,
++          })),
++          provider: {
++            providerId: providerOwner.providerId,
++            binding: provider.binding,
++            fencingConfirmed: providerFencingConfirmed,
++          },
++          completed,
++          failures,
++          unconfirmedCapacityReleased: false,
++        });
+         const directory = process.env.PQE_EVIDENCE_DIR;
+         if (directory) {
+-          await writeFile(
+-            join(directory, `cleanup-${generation}.json`),
+-            JSON.stringify(
+-              {
+-                workers: workers.map((worker) => ({
+-                  binding: worker.binding,
+-                  retired: worker.retired,
+-                })),
+-                failures,
+-                unconfirmedCapacityReleased: false,
+-              },
+-              null,
+-              2,
+-            ) + "\n",
+-            { flag: "wx", mode: 0o600 },
+-          );
++          try {
++            await writeFile(
++              join(directory, `cleanup-${generation}.json`),
++              JSON.stringify(validateApplicationCleanupReport(reportInput()), null, 2) + "\n",
++              { flag: "wx", mode: 0o600 },
++            );
++          } catch (error) {
++            failure("evidence_write", null, error);
++          }
+         }
+         if (failures.length) {
+-          throw new Error("APPLICATION_FIXTURE_DEBT_REMAINS_CHARGED");
++          throw new ApplicationFixtureCleanupError(reportInput());
+         }
+       })());
+     },

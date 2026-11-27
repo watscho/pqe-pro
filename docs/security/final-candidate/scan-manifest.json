@@ -1,0 +1,112 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "04c2976322ad6e8d6cd5ec860419b0caa1f5a11484cf40111808ca389cb9592a"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "e8b7e525297c15502cdcab360b83061808f55e1fb6a5142f04a06dcd45709399"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/collector-tests.log",
+        "sha256": "6969fb8611d10137cc00f0fab9fef38450fdaf99248a568d6d60ca84582ac694"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/handoff.md",
+        "sha256": "2d7cd083b2467b66bd3f409e0abe6d571a342568e7f077600f1404908dde58d6"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/independent-audit.json",
+        "sha256": "5293c3fbdc282762690b3805dfc2a791a95bd4a2d3d23ce14cb4f7111cc75510"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/source-manifest.json",
+        "sha256": "566a301eb94bc49fe1eeaadd058c68522e85401081c79de8fa5fff93281d816c"
+      }
+    ],
+    "completedAt": "2026-10-26T22:08:53.087619Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "c7d1c3ba-16a5-4416-b444-8999b33cbb79",
+    "preservedSources": {
+      "checkpoint-heads/85d33ebd5a19e7b7cc4db66add0a6edd2fdf01398241da7a33d50804b93e850a.json": "85d33ebd5a19e7b7cc4db66add0a6edd2fdf01398241da7a33d50804b93e850a",
+      "checkpoints/92e26ea77e3076c5afc338e47b0bc56bd0ff82e116e25d2df20031a94620b580.json": "92e26ea77e3076c5afc338e47b0bc56bd0ff82e116e25d2df20031a94620b580",
+      "checkpoints/b3e818afce7cd385db4746836dfc50bec7890d6018cdccce4d91cd6c9b987720.json": "e03eba6bc7facf8e525d8d7e8c9cb153188f3941494124ef175a21aa689e301a",
+      "checkpoints/cda5558c1c799bd2761aef07ab827bb7680082203796d37061c1d95e9fe178ce.json": "a5f9da9911c3d3ee2d9f5628bd7c202368bcdc944d83103955998b12b07c44fb",
+      "checkpoints/e531a1a3777d5086911676395054ef3a84a7e2c260556e71c9d29b254bfe278c.json": "e531a1a3777d5086911676395054ef3a84a7e2c260556e71c9d29b254bfe278c",
+      "source-order/48088414792d088f9801dc2744b6387a85c6de0dbdd7690f560a2be9714c7c16.json": "48088414792d088f9801dc2744b6387a85c6de0dbdd7690f560a2be9714c7c16"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/source-manifest.json",
+        "artifacts/independent-audit.json",
+        "artifacts/independent-audit.mjs",
+        "artifacts/collector-tests.log",
+        "artifacts/handoff.md"
+      ],
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "Complete security coverage refers to declared candidate's material executable/trust surfaces, not independent logical correctness proof of every test assertion or completion of all production acceptance gates.",
+        "523 unchanged bytes are continuity only; prior actually reviewed97productionmodules/194compiled graph plus current security-owning deltas are the inherited source assessment. No prior partial report reclassified.",
+        "No advisory-database/CVE freshness lookup, legal rights clearance or deployment-specific provider/infrastructure/canary certification; no legal/human approval claimed.",
+        "No independent baseline subworker because additional agents explicitly forbidden; sequential audit fallback."
+      ],
+      "runtimeStatus": "No reviewer Docker/PG/browser/network/native/build/fullchecks/agents. Actual remaining releaseperformance/soak/fault gates separate.",
+      "summary": "Complete static/code-and-artifact security review for the exact frozen589input candidate source567ff39f50a3bd359f143e796320a2773dce7dd4251305b77905c72d8bb8eb94/package1692/three3fbroleimages. Current source-backed boundary review plus independently checked prior reviewed production byte continuity; all new security-owning qualification/collector/CI/guard changes included.",
+      "validationMode": "Immutable regular snapshot; source/security-boundary review and previous exact reviewed code continuity; fresh full retained-image/package/source cryptographic audit;23focusedpuretests; read-only supplied native race evidence."
+    },
+    "sealedAt": "2026-10-26T22:08:53.087619Z",
+    "startedAt": "2026-10-26T22:04:24.719202Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:16433a7c7bd8601f0b1126318f1993afebb2cc32ed3ba47e33dec1b27a49fcca",
+      "targetId": "target_sha256_8750ab4cae76c12575f6019216d930cbac33e36a2ab8e57965d1a8237d699580"
+    },
+    "threatModel": {
+      "assets": [
+        "Tenant/private authorized context and source credentials; bounded execution/cleanup/debt and physical server budgets; cryptographic receipt/cursor/JWT integrity; exact private package/image/source/evidence binding; guarded project-owned fault targets."
+      ],
+      "assumptions": [
+        "Read-only frozen regular snapshot; no agents/native/Docker/DB/browser/network/build/full checks. Bounded pure tests only.",
+        "Previous sealed scans partial overall; exact-byte inheritance must identify what was actually reviewed and remaining gaps, not infer complete coverage from hashes alone.",
+        "No independent baseline subworker under explicit no-agent scope. Source-based audit does not certify consumer infrastructure/legal approval or complete RC readiness."
+      ],
+      "attackerCapabilities": [
+        "Remote clients can submit malformed/overload/cancel/replacement requests but cannot mint trusted identity/source contexts or fence receipts.",
+        "Sources/providers can return malformed/bounded bodies or unknown outcomes; network/worker/coordinator failures remain charged.",
+        "Evidence/log files are untrusted validation inputs; local operator/source/daemon authority already owns fault targets, not a new remote privilege boundary."
+      ],
+      "securityObjectives": [
+        "No cross-tenant/private context leakage; no unbounded requests/physical lease release on logical timeout; trusted irreversible source/fencing settlement.",
+        "Reject skipped/failed/duplicate/foreign assertions, fake/provisional evidence, source/package/image drift and unbound commands; no hidden publish/deploy.",
+        "Complete honest frozen candidate security coverage only when all material source surfaces reviewed; no substitution for unfinished performance/fault/native gates."
+      ],
+      "summary": "Frozen PQE PRO candidate: domain-independent engine and host-owned identity, PG17/18 TLS sources, strict/local HTTP settlement, durable coordinator budgets/fencing, browser/React/SSR and operator-only qualification/distribution. SourceManifest589files hash567ff39f...; unchanged97production source and194compiled exact-byte prior-reviewed continuity must be independently validated. New CI/report/collector/fault inputs reviewed offline; source frozen during review.",
+      "trustBoundaries": [
+        "Untrusted HTTP/body/identity and source batches cross strict bounded schemas to registered domain query ports; previous source review reused only on exact byte continuity.",
+        "scripts/qualification/assertion-reporter.mjs validates bounded identity/outcome metadata; final-receipts.mjs EvidenceReader enforces owned evidence paths/hashes and bounded parsing then independently validates candidate/raw proof.",
+        "Operator-only tests/pro profiles/faults and scripts/verify-pro.mjs constrain local Docker/DB scope and preserve original reservations; terminal fault last and unknown debt failclosed.",
+        "Packed browser/publicschema exports exclude infrastructure/private context; image recipes bind production closure and notices/SBOM without legal assurance."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "kind": "independent-static-source-findings",
+  "sourceSha256": "ebb9030aeeeb0a800fbcf7a697067e0c3710dc176307ee96b28626c68bfbd6bd",
+  "securityVulnerabilitiesEstablished": [],
+  "unresolvedSourceBlockers": [],
+  "lifecycleIssues": [
+    {
+      "id": "L1",
+      "status": "closed-in-current-frozen-source-static-verification",
+      "path": "src/execution/infrastructure/postgres/source.ts",
+      "line": 307,
+      "relatedLines": [313, 381, 397, 409, 418, 431],
+      "correctionSha256": "8973807574e6c5b2743a67b7dc17929abaf1cb558dd8b17b07e9693cf5f328e9",
+      "matchesPreviouslyReviewed5bCorrection": true,
+      "historicalPg18SmokeCauseEstablished": false,
+      "historicalDebtReleaseAuthorizedOrPerformed": false
+    }
+  ],
+  "previousQualificationIssues": [
+    { "id": "Q1", "status": "closed-shared-exact-watchdog-profile-target-preserved-for-rc1" },
+    { "id": "Q2", "status": "closed-current-ports-56732-57732-58732-match-ci-and-helper" }
+  ],
+  "nonblockingDocumentationObservations": [
+    {
+      "id": "ND1",
+      "priority": 3,
+      "path": "docs/implementation-status.md",
+      "line": 160,
+      "description": "The old five-case adapter suite failed overall; the retained paired evidence was one passed, three failed and one cancelled, followed by five passed after correction. Wording that all five old tests fail is imprecise.",
+      "blocksStaticSecurityAssessment": false,
+      "maintainedSourceChanged": false
+    }
+  ],
+  "runtimeQualification": {
+    "rc1Pg17Smoke": "failed-MEMORY_OR_SOURCE_OWNERSHIP_GATE",
+    "attemptRecords": 61,
+    "cleanupFailures": [],
+    "workersRetired": 3,
+    "finalOtherSourceBackends": 0,
+    "finalOtherSourceTransactions": 0,
+    "constituentFailureCauseEstablished": false,
+    "fullPipelineOrSoakAcceptance": false
+  },
+  "receiptDisposition": "Selected source-1069 receipt unchanged; final source/package/three-image binding pending."
+}

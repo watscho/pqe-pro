@@ -1,0 +1,327 @@
+{
+  "version": 2,
+  "previousDraftSha256": "254c9d5189e0fe559a8784e881e17b8e0d39d9e4e74ad9d6e5097a20e247523d",
+  "revisionReason": "Resolve the packed Docker transport and role-image rebuild dependency. Target identities, resources, requested authority and acceptance thresholds are unchanged.",
+  "kind": "Read-only M5 handoff and proposed qualification-target manifest",
+  "preparedAtUtc": "2026-11-12T18:12:14Z",
+  "localDate": "2026-11-12",
+  "timezone": "Asia/Tbilisi",
+  "status": "Planning complete; runtime ready; qualification target not authorized or provisioned",
+  "scope": "One proposed M5-owned qualification set. This report does not itself authorize creation, source changes, tests, image loading or traffic.",
+  "checkpoint": {
+    "sourceManifest": "docs/evidence/pro/2026-11-12T09-35-43.679Z-performance-pg17-control-witness/module-source-manifest.json",
+    "moduleClosedSourceSha256": "aec4a036cd9ec9d22f68bdd6a6bf15819697837fa42b623902066c03374bcd51",
+    "sourceFilesVerified": 847,
+    "sourceFileMismatches": 0,
+    "historicalPipelinePassed": 59,
+    "historicalPipelineTotal": 69,
+    "lastDiagnosticActiveSeconds": 179.701778458,
+    "lastDiagnosticAttempts": 5391,
+    "lastDiagnosticFull": 5387,
+    "lastDiagnosticFailed": 4,
+    "lastDiagnosticDrops": 0,
+    "finding": "Durable metadata ACK boundary remains unresolved. Two responsive WalSync observations are point evidence; neither a unique device cause nor a sustained worker-JS cause was established.",
+    "workerReport": "docs/evidence/pro/2026-11-12T09-35-43.679Z-performance-pg17-control-witness/worker-cpu-coverage-module-report.md",
+    "blockerAudit": "docs/evidence/pro/2026-11-12T09-35-43.679Z-performance-pg17-control-witness/qualification-blocker-audit.json",
+    "bothTwoHourSoaksStarted": false,
+    "rcCertified": false
+  },
+  "readiness": {
+    "project": "/Users/Vacho_Aivazov/Documents/pqe",
+    "gitMetadataPresent": false,
+    "hardware": "MacBook Pro Mac17,9; Apple M5 Pro; 48 GB RAM",
+    "macOS": "26.7.2 (25G332)",
+    "hostFreeBytesObserved": 390334779392,
+    "memoryPressureReportedFreePercent": 85,
+    "node": "v24.13.0",
+    "npm": "11.6.2",
+    "nodeSelection": "Existing nvm; nvm use resolves the unchanged .nvmrc exactly",
+    "colima": "0.10.1",
+    "vm": {
+      "name": "pqe-pro",
+      "driver": "vz",
+      "architecture": "aarch64",
+      "cpus": 8,
+      "memoryGiB": 8,
+      "dataDiskGiB": 100,
+      "sparse": true
+    },
+    "dockerCli": "29.5.0",
+    "dockerServer": "29.2.1",
+    "dockerOperatingSystem": "Ubuntu 24.04.4 LTS",
+    "dockerDaemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+    "dockerContext": "colima-pqe-pro",
+    "dockerEndpoint": "unix:///Users/Vacho_Aivazov/.colima/pqe-pro/docker.sock",
+    "dockerCpus": 8,
+    "dockerMemoryBytes": 8306868224,
+    "dockerStorageDriver": "overlayfs",
+    "dockerRoot": "/var/lib/docker",
+    "guestDockerDiskDevice": "/dev/vdb1",
+    "guestDockerDiskAvailableBytes": 99701465088,
+    "containers": 0,
+    "images": 0,
+    "volumes": 0,
+    "buildx": "v0.34.0 Homebrew",
+    "newDaemonBuildkitVersion": "Not inspected or bootstrapped",
+    "globalDockerContextPreserved": "colima",
+    "existingDefaultColima": "Stopped x86_64 profile; configuration hash and mtime unchanged during setup",
+    "nginx": "Absent from PATH and /opt/homebrew/opt/nginx/bin/nginx",
+    "nativePostgresTools": "postgres, pg_ctl and initdb not on PATH; standard Homebrew PG17 and Postgres.app PG17 binaries absent; other locations unverified",
+    "opensslOnPath": "LibreSSL 3.3.6",
+    "availableOpenSsl3": "/opt/homebrew/opt/openssl@3/bin/openssl; OpenSSL 3.6.3",
+    "copiedEsbuild": "Mach-O arm64; no .node addons found in transferred node_modules",
+    "prospectivePorts": "lsof found no visible listeners on 55432, 59832, 60832 or 61832; creation must recheck and fail closed on a collision",
+    "ambientDockerAndDatabaseOverrides": "None of DOCKER_CONTEXT, DOCKER_HOST, DATABASE_URL, PGHOST, PGPORT, PGDATABASE, PGUSER or PGPASSWORD was set",
+    "sharedGuards": "qualification.lock, resilience.lock, control-v6-native.operator.lock and control-operation-v6-bootstrap.operator.lock absent; no recovery or deletion performed",
+    "additionalAmbientOverridePresence": {
+      "DOCKER_TLS_VERIFY": false,
+      "DOCKER_CERT_PATH": false,
+      "BUILDX_BUILDER": false,
+      "BUILDX_CONFIG": false,
+      "BUILDKIT_HOST": false,
+      "PGSERVICE": false,
+      "PGOPTIONS": false,
+      "PQE_PG_BIN": false,
+      "PQE_NGINX_BIN": false,
+      "PQE_SOURCE_CONFIG": false,
+      "PQE_CONTROL_CONFIG": false,
+      "PQE_PRO_QUALIFICATION_SET": false
+    }
+  },
+  "authorizationBoundary": {
+    "requiredBeforeExecution": true,
+    "currentGrant": "Project transfer, exact Node setup and isolated Colima VM setup are complete. Existing PRO stages retain their scope; the transfer does not by itself authorize another physical database target.",
+    "newTargetRule": {
+      "path": "docs/development-workflow.md",
+      "line": 32,
+      "quote": "New scenarios outside that scope, new targets and broader or more destructive operations retain their own authorization requirements."
+    },
+    "rc12Rule": {
+      "path": "AGENTS.md",
+      "line": 151,
+      "quote": "No rc12, other parking/deletion, old debt release, source-incarnation retirement, external target, publication, deployment or license decision is authorized."
+    },
+    "engineGuards": [
+      "scripts/verify-pro.mjs: QUALIFICATION_DOCKER_HOST_MATRIX requires Docker Desktop",
+      "tests/pro/profiles.mjs: PRO_PROFILE_REQUIRES_LOCAL_DOCKER_DESKTOP",
+      "scripts/qualification/build-images.mjs: IMAGE_LOCAL_DOCKER_DESKTOP_REQUIRED"
+    ],
+    "requestedFiniteSupersession": "Only the exact new M5 set and fresh legacy target below, plus an explicitly reviewed M5 Colima reference-host extension bound to this daemon/context/Unix socket. Keep the original Docker Desktop branch and all existing targets unchanged. No guard may be removed or replaced with generic Linux acceptance.",
+    "referenceHostDifference": "Historical Docker RAM pin was 8092 MiB; this VM is configured with 8192 MiB and reports 8306868224 daemon-visible bytes. Host, engine, storage and builder differ. Record new-host evidence separately; do not relabel it as an original-host or Docker Desktop pass.",
+    "fallbackIfColimaExtensionNotApproved": "Do not provision or run this plan. Reconcile a Docker Desktop environment against the existing reference contract first; no implicit engine substitution is permitted."
+  },
+  "proposedTarget": {
+    "created": false,
+    "qualificationSet": "candidate-20261112-m5-rc12",
+    "root": ".runtime/candidate-20261112-m5-rc12",
+    "dockerProfilesRoot": ".runtime/candidate-20261112-m5-rc12/profiles",
+    "portOffset": 3400,
+    "daemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+    "context": "colima-pqe-pro",
+    "endpoint": "unix:///Users/Vacho_Aivazov/.colima/pqe-pro/docker.sock",
+    "providerId": "442598ab-a335-4cf2-a3c5-50de2cc5de70",
+    "dockerProfiles": [
+      {
+        "name": "pg17",
+        "serverId": "63c1277c-1f94-4ef6-a733-6563105a1111",
+        "host": "127.0.0.1",
+        "port": 59832,
+        "database": "pqe_pro_source",
+        "image": "postgres@sha256:b8faeff7712663c2773a190181e1246e37e364b887611c04658c28b44e2408fe",
+        "expectedVersionNum": 170011,
+        "cpus": 1
+      },
+      {
+        "name": "pg18",
+        "serverId": "4618d598-1f66-43b4-bca6-cc7c7717ef65",
+        "host": "127.0.0.1",
+        "port": 60832,
+        "database": "pqe_pro_source",
+        "image": "postgres@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6",
+        "expectedVersionNum": 180006,
+        "cpus": 1
+      },
+      {
+        "name": "control",
+        "serverId": "deff2b5e-9bb0-4e8b-8aae-d906b530b9c2",
+        "host": "127.0.0.1",
+        "port": 61832,
+        "database": "pqe_pro_control",
+        "image": "postgres@sha256:b8faeff7712663c2773a190181e1246e37e364b887611c04658c28b44e2408fe",
+        "expectedVersionNum": 170011,
+        "cpus": 2
+      }
+    ],
+    "containerAndVolumeNaming": "For each Docker profile use exactly pqe-pro-<name>-<serverId>, with only its -data and -tls volumes; require existing project/profile/identity/qualification_set labels. Reject any pre-existing or partial target.",
+    "freshLegacyTarget": {
+      "created": false,
+      "purpose": "Original full verifier includes legacy db:up/test:postgres/proxy-browser gates; copied .runtime/postgres is historical and must not be started",
+      "root": ".runtime/candidate-20261112-m5-rc12/legacy-postgres",
+      "clusterId": "7f1aed59-2b46-435b-a294-04f41829928f",
+      "host": "127.0.0.1",
+      "port": 55432,
+      "database": "pqe_local_test",
+      "ownerRole": "pqe_cluster_owner",
+      "readerRole": "pqe_reader",
+      "expectedNativeVersion": "17.6",
+      "versionEvidence": "docs/evidence/postgres/qualification.json",
+      "maxConnections": 64,
+      "sharedBuffers": "32MB",
+      "resourcePolicy": "Keep the existing host-native legacy profile, without inventing a new Docker or CPU/memory envelope. Run only its original serial legacy stages outside performance/soak intervals.",
+      "prerequisite": "Acquire and verify the exact native PostgreSQL 17.6 tools before initialization; no latest-version substitution. Add one explicit guarded target selector in the four existing legacy owning files. Never rename, overwrite, reset, upgrade or reuse copied data/owner records."
+    },
+    "postCreationPhysicalSeal": "Docker container IDs, resolved image/config IDs, volume identities, PostgreSQL system_identifiers, TLS fingerprints and actual native-binary version/hash do not exist yet. Capture and strictly bind them after authorized creation and before bootstrap/faults/traffic. Keep credentials and signing keys in owner-only private files, outside this public report.",
+    "freshState": "Fresh credentials, TLS and owner/provider ledgers; bootstrap only the new databases. Do not import old volumes, row/xmin/ctid/allocation histories, unknown intents or old custody. A fresh server never releases an old reservation."
+  },
+  "unchangedResourcesAndSettings": {
+    "postgresPerDockerContainer": {
+      "memoryBytes": 536870912,
+      "memorySwapTotalBytes": 1073741824,
+      "shmBytes": 67108864,
+      "cpuPeriod": 0,
+      "cpuQuota": 0,
+      "cpuShares": 0,
+      "cpuset": "",
+      "pidsLimit": null,
+      "maxConnections": 64
+    },
+    "applicationWorker": {
+      "active": 3,
+      "sharedSurgeOrDebtSlots": 1,
+      "cpusEach": 1.5,
+      "memoryMiBEach": 768,
+      "oldSpaceMiB": 320,
+      "semiSpaceMiB": 8
+    },
+    "applicationControlAndProviderEach": {
+      "cpus": 1,
+      "memoryMiB": 192,
+      "oldSpaceMiB": 96,
+      "semiSpaceMiB": 4
+    },
+    "roleLaunchPolicy": "Retain the existing role-specific runtimeNodeFlags, read-only roots, capabilities/privilege restrictions, loopback publication and original cleanup/fencing limits",
+    "physicalSourceEnvelope": "63/64",
+    "physicalControlProviderEnvelope": "28/64",
+    "postgres": {
+      "fsync": "on",
+      "fullPageWrites": "on",
+      "synchronousCommit": "on",
+      "walSyncMethod": "fdatasync",
+      "walInitZero": "on",
+      "walRecycle": "on",
+      "sharedBuffers": "32MB",
+      "walBuffers": "1MB",
+      "commitDelayUs": 0,
+      "commitSiblings": 5,
+      "workMem": "1MB"
+    },
+    "controlTiming": "track_io_timing and track_wal_io_timing on for control; off for sources, as in the current recycled-WAL profile",
+    "writerWalPolicy": "The five existing control/provider writer-role defaults remain ON/ON; do not inherit rc9/rc10 sparse-WAL settings",
+    "hostReserveBeforeEachProvisionGiB": 20,
+    "hostReserveBeforeEachCampaignGiB": 15,
+    "referenceFiles": [
+      "scripts/qualification/postgres-resources.mjs",
+      "tests/pro/profiles.mjs",
+      "tests/pro/application-fixture.ts",
+      "tests/pro/control-fixture.ts",
+      "tests/pro/provider-fixture.ts",
+      "tests/pro/performance/model.ts"
+    ],
+    "immutableDefinitionSha256": {
+      "scripts/qualification/postgres-resources.mjs": "29ad220027ea6abfccf8fe13a56b1264b48ae0d5d1b5faacc215212b0641401c",
+      "tests/pro/performance/model.ts": "f222d65893b3356e1d3482fe5d7da97b61178c9b4898ada6d1bbbad953a1be9c",
+      "src/shared/infrastructure/postgres-durability.ts": "9265fd4f019454f9cb7ef89e3fa9ef25c47f069d578999aecdede9e1b0a535d5"
+    }
+  },
+  "artifactDisposition": {
+    "verifiedPrivatePackage": {
+      "path": "artifacts/distribution/2026-11-12T04-55-56.473Z/progressive-query-engine-0.1.0.tgz",
+      "sha256": "ab3085fd336e84837b90f6f3df895abec40547fa4167aa474823553a1306451f",
+      "use": "Preserved byte-verified baseline. The proposed explicit Docker transport changes its packed DockerRuntimeFencer export, so this tarball cannot represent the adapted final source. Do not build an intermediate image set from it before the required successor pack."
+    },
+    "matchedImageManifests": [
+      "artifacts/images/04c782cd-06a7-4ead-8021-4e3fbdd751ce/manifest.json",
+      "artifacts/images/9af3b2e4-6bac-48f6-9992-c2fcc5382b5c/manifest.json"
+    ],
+    "originalImageBuilder": "desktop-linux / docker driver / BuildKit v0.25.2; daemon d6dc4337-34e3-44bd-96f2-2c688d70fe77",
+    "nodeBase": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+    "originalRoleImages": {
+      "worker": "sha256:60f443351379509cb183d826ecbccf911ffa751f86bd94970e3965eabf6304c7",
+      "control": "sha256:4dd3bf9ab82d4f2c76eaf19902d3b660a623ae7ab5c1c73610740b4e84725ce3",
+      "provider": "sha256:1de24fc0b4bcd6853174b11124e891722e0e29642cac39cc36c363d65a1e39ca"
+    },
+    "imageAvailability": "Both matched output directories contain manifests/build contexts, with no .oci/.tar/.tar.gz/.tar.zst/.tar.xz exports found. New daemon has zero images. These records are not runnable image layers.",
+    "reuseInputs": "Preserve source, lockfile, exact Node/PG base digests, package bytes, notices/SBOM inputs and old immutable evidence. Transferred arm64 esbuild and browser caches may be reused as installation inputs; they do not qualify this host.",
+    "reconstructWhenAuthorized": "After the reviewed source changes and mandatory statics, create one successor private package through the existing orchestrator. Obtain only the pinned base images, then build all three roles and their three independent no-cache rebuilds from that successor package. Preserve network=none, pull=false, normalized timestamps, forced gzip/OCI exporter settings, provenance=false and sbom=false. No preparatory script is assumed read-only: even build-images without --execute writes contexts.",
+    "packageInvalidation": "The explicit trusted Docker client binding must reach DockerRuntimeFencer, which currently calls the global docker command. The class is publicly exported and its JavaScript/declarations are present in the verified private tarball. A source/API change therefore requires a successor compiled ESM/types/tarball before the new target's artifact qualification; ab3085fd remains historical baseline evidence.",
+    "confirmedArtifactDependency": {
+      "publicExport": "src/exports/coordination.ts:26",
+      "packageGraph": "tsconfig.package.json includes src/exports/*.ts; scripts/build-library.mjs emits the graph and declarations; scripts/package.mjs hashes and packs those dist files",
+      "verifiedPackedFiles": {
+        "package/dist/execution/infrastructure/coordination/docker-fencer.js": "4c1e9b753999c8f9e17105dd6cfac441b67555a4bcecb285bca6660f3ffa6878",
+        "package/dist/execution/infrastructure/coordination/docker-fencer.d.ts": "69416538f802938c36ed2ce0c1e723d250b79ede2ebbdae98b67b8f5e989340b"
+      },
+      "roleClosureBoundary": "scripts/qualification/image-context.mjs runtimeClosure explicitly rejects docker-fencer and fencing-journal. Preserve and compare role-closure bytes to distinguish owner-transport adaptation from request-handling changes.",
+      "imageIdentityDerivation": "scripts/qualification/build-images.mjs includes packageSha256 in every role artifactHash and org.pqe.package.sha256 label. A successor package requires new role image/config and artifact bindings even if request-handling closure bytes remain unchanged.",
+      "verificationScope": "Static source inspection and read-only tar member hashing only; no imports of application code, compilation, package construction, image preparation or tests executed"
+    },
+    "imageIdentityInvalidation": "Do not reuse old daemon/container/fencing identity or assume current BuildKit reproduces old bytes. Record both complete image/config IDs and current builder version; unequal independent builds fail. Changed identities require explicit source/build-profile bindings and exact successor review.",
+    "evidenceReuse": "Old deterministic results remain source-bound historical/component evidence where inputs are still valid. Old native, browser, image-runtime, performance and cleanup proofs do not certify new physical targets. The 59 historical passes and four comparison windows are not M5 release passes."
+  },
+  "requiredGuardWorkBeforeAnyTargetIo": [
+    "Add only candidate-20261112-m5-rc12 to the existing allowlist/active selector with these exact roots, ports and logical identities; retain every older branch and record.",
+    "Reconcile the declared reference-host contract, verifier, image builder, profile creation, quiet-audit pins and bootstrap guards for this exact M5 Colima binding. Check daemon ID, local endpoint, architecture and resources; retain all ambient-override bans.",
+    "Use an explicit trusted Docker client binding across qualification and fencing operations. Do not route by an ambient DOCKER_CONTEXT, spoof OperatingSystem, change the global Docker context or bypass the Desktop guard through a wrapper.",
+    "Add a finite fresh legacy selector in scripts/postgres.mjs, scripts/check-postgres.mjs, src/catalog/infrastructure/postgres-config.ts and tests/postgres/helpers.ts. An unselected/foreign/copied target must fail closed before writes, service control or SQL.",
+    "Keep shared qualification/resilience/operator mutexes. They are currently absent; no copied guard recovery, deletion or custody adoption is part of this plan.",
+    "Complete scoped formatting, zero-warning lint, canonical four-program typecheck and hunk review before test authoring/execution. Do not add tests during implementation. Preserve numeric acceptance definitions and all production deadlines."
+  ],
+  "orderedContinuation": [
+    "Obtain the one concrete new-target/reference-host authorization for this manifest. If not approved, keep the report and stop target-dependent work.",
+    "Complete the reviewed guard/selector implementation and mandatory statics. Then author/run only the affected pure ownership, foreign-daemon, unknown-target, path/resource and copied-state refusal cases under the approved PRO workflow.",
+    "Acquire required trusted host tools and exact base images outside measurement. Construct one successor package after DockerRuntimeFencer adaptation, then independently reproduce all three role images with the existing builder. Do not first build a disposable ab3085fd image set and repeat the same construction after packing.",
+    "Freshly verify daemon, empty roots/names, free ports and both host/guest reserves. Provision only the three named Docker profiles and the separately named fresh native legacy target when its exact tools are ready. Preserve every old target and archive. Seal actual physical identities before dependent work.",
+    "Bootstrap scoped schemas/readers/control/provider roles and run the necessary guarded TLS/native/image prerequisites serially on the new set. No old profile or global default target is a fallback.",
+    "Run at most the one original 600-second PG17 control witness below to answer the changed-infrastructure question. On failure stop offers, preserve original failure/timeline and join cleanup; repair only failed/affected scenarios before more traffic.",
+    "After stabilization continue the remaining original comparison/stress/skew/fault cases through their scoped runners. Do not restart the historical 59 stages as a debugging prerequisite.",
+    "Once all required scenarios stabilize, freeze one complete successor source/dependency/artifact/environment/resource/threshold binding, obtain exact independent review, and execute the original complete 69-stage qualification from the beginning with the sequential unchanged 7200-second PG17/TLS and 7200-second PG18/TLS soaks. No other chat or agent is contacted by this report."
+  ],
+  "nextDiagnosticProposal": {
+    "question": "Does the separately identified M5 physical environment satisfy the unchanged durable-ACK preparation boundary under the original fixed-profile workload?",
+    "changedInput": "New host/storage/VM/daemon and fresh physical server identities; no established claim that hardware migration repairs the cause",
+    "suite": "performance-pg17-control-witness",
+    "qualificationSet": "candidate-20261112-m5-rc12",
+    "maximumRuns": 1,
+    "maximumActiveSeconds": 600,
+    "logicalQueriesPerSecond": 30,
+    "mix": "Existing balanced B/C/D and catalog/work mix",
+    "expectedCompleteOffers": 18000,
+    "workerCpuProfiling": false,
+    "observers": "Keep all mandatory existing internal samplers and source/cleanup observers; no concurrent build/test/review/heavy I/O",
+    "success": "Original unchanged gate assertions, complete pacing/window, no unexpected/non-full outcomes or drops, positive owned retirement and independent final source absence",
+    "failure": "First unexpected or irreversible gate failure stops new offers; retain completed attempts and fsynced checkpoint, join accepted work/observers/cleanup under original deadlines, and keep unconfirmed ownership charged",
+    "classification": "A changed-host diagnostic prerequisite, not a release comparison, soak, physical-cause attribution or RC certification",
+    "unchangedPreparationBudgetMs": 200,
+    "unchangedLogicalBudgetMs": 1500
+  },
+  "preservation": {
+    "receivedArchive": "/Users/Vacho_Aivazov/Downloads/pqe-full.tar.gz",
+    "archiveSha256PreviouslyVerified": "f145d722164a67e4cd910bd58697b945e46122b22a25a512005b05f364949531",
+    "originalRuntime": "Copied .runtime/postgres and every rc11/older profile, ledger, owner, intent, row/debt evidence, watchdog and failed campaign remain historical/inert on M5. Absence from the new daemon proves nothing about settlement on the old physical servers.",
+    "exclusionsAlreadyRecorded": [
+      "Transport-generated root ._pqe AppleDouble metadata",
+      "Original live UNIX socket .runtime/postgres/socket/.s.PGSQL.55432"
+    ],
+    "prohibited": "No old volume migration, data reset/upgrade, debt release, source-incarnation retirement, old target stop/parking/deletion, privilege expansion, deadline/budget/threshold relaxation, publication, deployment or licensing decision"
+  },
+  "executionRecord": {
+    "scope": "Read-only readiness, source/package byte verification, packed-export/image-identity dependency audit and planning; this single English handoff is the only new project artifact",
+    "sourceChanged": false,
+    "runtimeDataChanged": false,
+    "imagesLoadedOrBuilt": false,
+    "databaseTargetsCreated": false,
+    "testsAuthoredOrRun": false,
+    "performanceStartedOnM5": false,
+    "soaksStartedOnM5": false
+  }
+}

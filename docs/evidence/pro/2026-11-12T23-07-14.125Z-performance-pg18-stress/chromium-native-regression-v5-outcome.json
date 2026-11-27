@@ -1,0 +1,21 @@
+{
+  "stage": "native-regression-v5",
+  "command": [
+    "python3",
+    "/var/folders/5l/2wd5stzs6vvbsxv51r8dq9yh0000gn/T/pqe-m5-rc12-d2uwt6s7/chromium-run-native-v5.py"
+  ],
+  "startedAt": "2026-11-13T05:06:58.879104+00:00",
+  "passed": true,
+  "initialStorage": {
+    "hostFreeBytes": 344828428288,
+    "candidateBytes": 36302594048
+  },
+  "childPid": 37001,
+  "latestStorage": {
+    "hostFreeBytes": 344804708352,
+    "candidateBytes": 36302594048
+  },
+  "exitCode": 0,
+  "finishedAt": "2026-11-13T05:07:48.584174+00:00",
+  "cleanupConfirmed": true
+}

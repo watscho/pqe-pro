@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "kind": "independent-static-candidate-findings",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "securityVulnerabilitiesEstablished": [],
+  "unresolvedSecurityOrSourceBlockers": [],
+  "artifactBindingBlockers": [],
+  "L1": "closed-in-bound-current-runtime-source-static-verification",
+  "Q1": "closed-exact-rc1-watchdog-target",
+  "Q2": "closed-exact-rc1-ci-port-contract",
+  "ND1": "nonblocking-imprecise-wording-about-old-five-case-suite-counts-preserved-in-source-stage-report",
+  "runtimeOrRcAcceptanceClaimed": false,
+  "historicalDebtReleaseAuthorizedOrPerformed": false,
+  "formalScannerOrNativeQualificationExecutedByReviewer": false
+}

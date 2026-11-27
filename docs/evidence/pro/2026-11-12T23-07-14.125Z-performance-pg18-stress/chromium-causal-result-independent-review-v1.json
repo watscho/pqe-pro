@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-13T12:30:41.277Z",
+  "reviewer": "/root/chromium_independent_reviewer",
+  "scope": "Bounded static evidence review of the actual single causal result and once-offered marker against the immutable launch anchor and reviewed driver. No rerun, runtime/process/DB probe, build/test, browser launch, external contact or delegation by reviewer.",
+  "bindingsSha256": {
+    "chromium-causal-churn-result.json": "b1d331f9725c281f6859ace1b255ed61dcafb7931ed57bcc0636c343d7ec11b2",
+    "chromium-causal-offered-once.json": "82ba9ed8a36dac6d864cf26be497ef0e1a42470aa4c6b9b9d8a50e57ec230aea",
+    "chromium-causal-launch-inputs-v1.json": "259e9028c05d6f326330e4629235de30a9823a2e765437e46c3f48ef9f8d5353",
+    "chromium-causal-launch-independent-review-v1.json": "3b7606ce49a28d9a9d7b6ba20db4003737b2ec6996c2dfd6f24f8617241c27a9",
+    "chromium-causal-churn-v4.mjs": "e8519cb0147df7b10dea338678cf607f752026d4bd108f12bea463df7792197a",
+    "chromium-causal-trusted-browser-v1.mjs": "3682c483cb9495bca8cf1630c3e325b588b305d3b26466a951b689723fff18df",
+    "chromium-browser-bundle-seal.json": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "chromium-time-extension-authorized-source.json": "9e09af8132f78a0802acb462c9ce3ec4074e5d3fb030180812e2b35213e6c418"
+  },
+  "runId": "8eeb82ff-ca40-4130-9175-68fe0cd05746",
+  "artifact": {
+    "classification": "Local patched Chromium 156.0.8078.4; finite causal prerequisite passed",
+    "bundleSealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "bundleInventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0"
+  },
+  "disposition": "The retained execution evidence satisfies the approved finite public-stub default-HTTP2 connection-churn prerequisite for this exact declared artifact. No concrete inconsistency or blocker identified in this scoped result. Authorized post-causal integration and remaining gates may proceed; no stock-browser or full-PRO qualification is asserted.",
+  "findings": [],
+  "observed": {
+    "offered": 10000,
+    "completed": 10000,
+    "elapsedMs": 12360,
+    "connections": 11,
+    "connectionResponseCounts": [
+      998,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      1000,
+      2
+    ],
+    "uniqueUpstreamArrivals": 10000,
+    "allOneCountArraySha256": "684ad25fdc2bbb80cbc910dd1bde6d5499ccf860ca6ee44704b77ec445271353",
+    "maximumActive": 16,
+    "remainingActive": 0,
+    "networkFailures": 0,
+    "consoleErrors": 0,
+    "pageErrors": 0,
+    "observerInvalid": false,
+    "upstreamInvalid": false,
+    "cleanup": {
+      "browserClosed": true,
+      "proxyClosed": true,
+      "upstreamClosed": true,
+      "experimentJoined": true,
+      "guardsReleased": true
+    }
+  },
+  "checked": [
+    "Result and marker hashes, shared run ID, exact seal argument and original finite limits agree with the anchored invocation.",
+    "Independently computed SHA-256 of 10000 one bytes matches all four retained per-index counter digests. The reviewed driver additionally requires every count to equal one before passing; missing/duplicate upstream arrivals and invalid observer state fail closed.",
+    "Eleven distinct h2 connections account for exactly 10000 responses, including nine full 1000-response connections and the initial 998-response connection. First/last index fields describe observation order rather than numerical range endpoints.",
+    "Before/after complete-bundle verification records are identical and match the anchored inventory, 683 entries and 731255764 regular-file bytes. Captured driver/helper hashes match frozen reviewed files; captured maintained fixture/helper hashes match the anchored source inventory.",
+    "The retained result reports all original browser/proxy/upstream/experiment/guard cleanup checks true, standard TLS verification retained and the expected daemon/PG17 identity. No fresh live-state claim is made by reviewer."
+  ],
+  "limitations": [
+    "This finite 12.36-second public-stub execution is not business SQL/provider, PG18 stress, sustainable-capacity, soak, production security or final PRO qualification.",
+    "The actual internal Chromium guard branch is not directly traced by this result; dispatch-safety reasoning and native regressions remain separate source/native evidence.",
+    "The single offered causal experiment is consumed. This receipt does not authorize another churn run, new witness/target, changed acceptance bound or external action.",
+    "Post-causal maintained integration can create successor source inputs; this result stays bound to its captured source/artifact and does not replace the later exact final-candidate review. Preserve all prior failures and receipts."
+  ]
+}

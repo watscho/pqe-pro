@@ -1,0 +1,93 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "35cc630e4807e8990ed19edb645d7b45316b7fb61a789754e313a4c2fc0ad6a5"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "428904958cd3b6470fa7bf74b867142e0e3dc7890f909e8752ed64c5dd9688e0"
+      }
+    ],
+    "completedAt": "2026-10-26T20:16:22.109906Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "e43f1723-41f4-4ab7-9fc0-e8be495ff5e9",
+    "preservedSources": {
+      "checkpoint-heads/53c07c0f6c8750106b78e9b5cd43af7d10c65e57e2e49aa166b1bf12c697c59a.json": "53c07c0f6c8750106b78e9b5cd43af7d10c65e57e2e49aa166b1bf12c697c59a",
+      "checkpoints/1e88496fba6669fa72d11fb13f62b70867ab471a36488cdaf4fb5b2c2f0abb02.json": "d92d564d74aea0a39577a0e9f57500cae7d653c028e835ae9b0a3b5f7c732db0",
+      "checkpoints/2272aa8ca8346f619d2d57e51e537b64921e46c3139a5f76640a8bd1b5d34666.json": "2272aa8ca8346f619d2d57e51e537b64921e46c3139a5f76640a8bd1b5d34666",
+      "checkpoints/585d89fa6a6e1c05989a5c7922e6b4733625109f363a18f5c3dce713c8196e04.json": "f2c75e8bf43144b0354a2780f864359120cff17d222a987c0815a6a81c4488a9",
+      "checkpoints/6729d9d85203f1a1b49659aea13e2839d7ea0b502ccef496ace2df836b7eedff.json": "6729d9d85203f1a1b49659aea13e2839d7ea0b502ccef496ace2df836b7eedff",
+      "checkpoints/b58a85badfefa06e362c5fa5fe0af70e05be923fe47ba2c3905df736a638175c.json": "b5bd199eab5dab7843dc63139dc474e8c790cac54ee4639e08272139a2d5e64b",
+      "checkpoints/d3aea4719e0f750c1e45dd1d4cb6280dbdb47ea757930ef83fa87b04823ac286.json": "d3aea4719e0f750c1e45dd1d4cb6280dbdb47ea757930ef83fa87b04823ac286",
+      "source-order/3e4e0fc43a56fcb97c3cff634b41e6b7952bccceb97067c03378c553eb905e10.json": "3e4e0fc43a56fcb97c3cff634b41e6b7952bccceb97067c03378c553eb905e10"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/metadata-correction/audit.json",
+        "artifacts/metadata-correction/hashes.json"
+      ],
+      "context": "Generated source-backed model, single sequential independent reviewer. Old sealed reports and historical checksum failures remain unchanged. This checkpoint is not a final candidate or automatic PRO25 pass.",
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "Offline image filesystem probe receipts were executed by the parent, not re-executed by this reviewer.",
+        "Future attribution supplements and final image/source/artifact changes need explicit revalidation.",
+        "Unchanged runtime, native/fault/performance/soak, dependency advisory and legal acceptance remain outside this narrow review."
+      ],
+      "runtimeStatus": "No shared-source/native/Docker/database/browser/network/build/pack/full checks or agent delegation performed.",
+      "summary": "Complete narrow prospective correction review for SEC-INTEGRATION-02 at image checkpoint f13e7190-c082-4a6b-9971-b81bfc7f5764. No reportable security finding established in this correction scope.",
+      "validationMode": "Offline source/delta/manifest/context/checksum analysis; five focused pure tests pass (167.722959ms); independent strict-manifest actual positive, 11 mutation negatives and four hidden/near-name drift checks pass."
+    },
+    "sealedAt": "2026-10-26T20:16:22.109906Z",
+    "startedAt": "2026-10-26T20:14:08.285943Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:6a7fefb2ba6c67bf9f218f7c3b7452ea35146e26b5b7cb744c086861ea9540b3",
+      "targetId": "target_sha256_fb6455cc074226eb00a3d24c0c360c97c89853c22dbe0f084bea03b58da13f27"
+    },
+    "threatModel": {
+      "assets": [
+        "Integrity of maintained source, role context and recorded evidence",
+        "Binding between selected image role recipe, full manifest/config identity, runtime content receipt and private package",
+        "Preserved historical failed evidence and truthful final release acceptance"
+      ],
+      "assumptions": [
+        "One sequential independent reviewer; no further baseline/architecture delegation by assignment.",
+        "Read-only analysis of parent-run Docker probe receipts, not independent Docker execution or image filesystem extraction.",
+        "Future attribution supplements change final image identities; this checkpoint never automatically passes PRO25 or RC gates.",
+        "New 28-file immutable narrow snapshot digest codex-security-snapshot/v1:sha256:6a7fefb2ba6c67bf9f218f7c3b7452ea35146e26b5b7cb744c086861ea9540b3; old sealed reports remain untouched."
+      ],
+      "attackerCapabilities": [
+        "A source/artifact reader may supply corrupted metadata; a local concurrent desktop process may add Finder metadata. Arbitrary operator/Docker compromise already owns the release host and is not an invented escalation.",
+        "A malicious file outside the exact declared metadata name must not disappear from source/context integrity."
+      ],
+      "securityObjectives": [
+        "Declare non-input policy prospectively for new builds; never reinterpret historical checksum failures as success.",
+        "Preserve strict unknown-key, source/hidden-guard drift and nonregular-input rejection.",
+        "Verify complete recorded checksums and context membership under exactly the declared new policy.",
+        "No native/Docker/network/build/shared mutation; preserve every earlier sealed report."
+      ],
+      "summary": "Narrow prospective correction assessment for SEC-INTEGRATION-02: source/context hash traversal, package copy filter, Dockerignore, image runtime-content probe and strict production manifest consumer. Selected build evidence is f13e7190-c082-4a6b-9971-b81bfc7f5764, package SHA256 1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b.",
+      "trustBoundaries": [
+        "Ambient Finder .DS_Store entries \u2192 explicit single-name non-input policy: hash/copy/Dockerignore paths must agree, every other hidden or code file remains bound.",
+        "Source/pack/context \u2192 offline no-mount image probe: runtime receipts reject .DS_Store, project src/tests/.runtime, symlink and special files.",
+        "Actual manifest \u2192 strict runtimeArtifacts consumer: exact policy/runtimeContents literals, selected checksums and recipe/rebuild bindings."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

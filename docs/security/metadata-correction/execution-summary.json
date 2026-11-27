@@ -1,0 +1,31 @@
+{
+  "scanId": "e43f1723-41f4-4ab7-9fc0-e8be495ff5e9",
+  "scope": "Narrow metadata-policy correction only",
+  "selectedImageRun": "f13e7190-c082-4a6b-9971-b81bfc7f5764",
+  "packageSha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+  "focusedTests": {
+    "passed": 5,
+    "failed": 0,
+    "durationMs": 167.722959
+  },
+  "independentNegatives": {
+    "actualManifestAccepted": true,
+    "rejectedPolicyOrProbeMutations": 11,
+    "hiddenOrNearNameDriftChecks": 4
+  },
+  "recordedChecksumPaths": 3317,
+  "checksumMismatches": 0,
+  "duplicateChecksumPaths": 0,
+  "contextChangedOrUnrecordedInputs": 0,
+  "historicalFailureReclassified": false,
+  "nativeDockerOrNetworkExecutedByReviewer": false,
+  "automaticPRO25OrRCApproval": false,
+  "tokenUsage": "unavailable: scan_thread_unavailable",
+  "sealedCopies": {
+    "report.md": "c570e200caa01f6e05cf897b0a5fb12cc24917bf5ca505374ce7bbf30d3f1adc",
+    "scan-manifest.json": "619f9fb7837045e7b7aac654ba3ad50bc68869149d2f2de5ae95aa7e4e9542e9",
+    "coverage.json": "428904958cd3b6470fa7bf74b867142e0e3dc7890f909e8752ed64c5dd9688e0",
+    "findings.json": "35cc630e4807e8990ed19edb645d7b45316b7fb61a789754e313a4c2fc0ad6a5",
+    "threatmodel.md": "c49f22d412bfd75c71c91981d296e2511f5b6ef3892c482eef6a6c7748ffae27"
+  }
+}

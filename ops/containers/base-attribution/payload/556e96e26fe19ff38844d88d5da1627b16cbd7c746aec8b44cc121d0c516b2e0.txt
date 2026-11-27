@@ -1,0 +1,1 @@
+// if there's no license then infer it based on the license file

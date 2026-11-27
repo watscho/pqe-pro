@@ -1,0 +1,1425 @@
+{
+  "rule_files": [
+    "/workspace/ops/observability/alerts.rules.json",
+    "/workspace/ops/observability/component.rules.json",
+    "/workspace/ops/observability-qualification/component.rules.json",
+    "/workspace/ops/observability-qualification/dashboard.rules.json"
+  ],
+  "evaluation_interval": "15s",
+  "fuzzy_compare": false,
+  "group_eval_order": [
+    "pqe-reference-safety",
+    "pqe-reference-component-safety",
+    "pqe-qualification-component-safety",
+    "pqe-qualification-dashboard-syntax"
+  ],
+  "tests": [
+    {
+      "name": "worker physical debt fires immediately and clears only with a healthy input sample",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_source_cancellation_debt{job=\"pqe-worker\",instance=\"worker-1\",source=\"data\",capacity_scope=\"local_and_remote\"}",
+          "values": "0 1 1 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeSourceCancellationDebt",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeSourceCancellationDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "source": "data",
+                "capacity_scope": "local_and_remote",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Unconfirmed source settlement retains capacity; stop replacement scaling.",
+                "runbook": "docs/operations/recovery.md#cancellation-debt"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeSourceCancellationDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "source": "data",
+                "capacity_scope": "local_and_remote",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Unconfirmed source settlement retains capacity; stop replacement scaling.",
+                "runbook": "docs/operations/recovery.md#cancellation-debt"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeSourceCancellationDebt",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "quarantine is distinct from logical completion",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_quarantine_units{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "0 1 1 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeQuarantinedOwnership",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeQuarantinedOwnership",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Execution cleanup ownership is quarantined.",
+                "runbook": "docs/operations/recovery.md#cancellation-debt"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeQuarantinedOwnership",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "PqeRssLimitExceeded exact boundary and one byte above",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_process_rss_bytes{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "805306368 805306369 805306368 805306368"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeRssLimitExceeded",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeRssLimitExceeded",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Reference worker RSS exceeds the frozen 768 MiB gate.",
+                "runbook": "docs/operations/recovery.md#memory-growth"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeRssLimitExceeded",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "PqeHeapLimitExceeded exact boundary and one byte above",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_process_heap_used_bytes{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "402653184 402653185 402653184 402653184"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeHeapLimitExceeded",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeHeapLimitExceeded",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Sampled worker heap exceeds the frozen 384 MiB gate.",
+                "runbook": "docs/operations/recovery.md#memory-growth"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeHeapLimitExceeded",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "readiness is pending for thirty seconds then recovers",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_ready{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1 0 0 0 1 1"
+        },
+        {
+          "series": "pqe_draining{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "0+0x5"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A non-draining worker is not ready; inspect authority, source health and debt.",
+                "runbook": "docs/operations/drain-and-rollback.md#readiness-and-liveness"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "intentional drain suppresses only readiness alert",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_ready{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "0+0x6"
+        },
+        {
+          "series": "pqe_draining{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1+0x6"
+        },
+        {
+          "series": "pqe_source_cancellation_debt{job=\"pqe-worker\",instance=\"worker-1\",source=\"data\",capacity_scope=\"local_and_remote\"}",
+          "values": "1+0x6"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "90s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeSourceCancellationDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "source": "data",
+                "capacity_scope": "local_and_remote",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Unconfirmed source settlement retains capacity; stop replacement scaling.",
+                "runbook": "docs/operations/recovery.md#cancellation-debt"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "readiness joins the same job and instance only",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_ready{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "0+0x6"
+        },
+        {
+          "series": "pqe_draining{job=\"pqe-worker\",instance=\"worker-2\"}",
+          "values": "0+0x6"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "90s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "scrape outage observes thirty second pending and actual recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1 0 0 0 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Protected reference worker, control or provider metrics cannot be observed; do not substitute zero.",
+                "runbook": "docs/operations/telemetry.md#scrape-boundary"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "missing worker metric is not fabricated as zero",
+      "interval": "15s",
+      "input_series": [],
+      "alert_rule_test": [
+        {
+          "eval_time": "60s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeWorkerNotReady",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "PqeTelemetryRejected increase and rolling window recovery without counter clearing",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_telemetry_rejected_total{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "0 1+0x27"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeTelemetryRejected",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeTelemetryRejected",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "warning",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Instrumentation rejected a malformed or out-of-policy payload.",
+                "runbook": "docs/operations/telemetry.md#privacy-and-retention"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "6m",
+          "alertname": "PqeTelemetryRejected",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "PqeProtocolFault increase and rolling window recovery without counter clearing",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_phase_observations_total{job=\"pqe-worker\",instance=\"worker-1\",stage=\"protocol_fault\",outcome=\"failed\"}",
+          "values": "0 1+0x27"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeProtocolFault",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeProtocolFault",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "stage": "protocol_fault",
+                "outcome": "failed",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A validated server publication/aggregate boundary rejected protocol data; stop rollout.",
+                "runbook": "docs/operations/recovery.md#isolation-protocol-or-buffering-incident"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "6m",
+          "alertname": "PqeProtocolFault",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "only local io unknowns match warning and the cumulative outcome remains stored",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_source_remote_outcomes_unknown_total{job=\"pqe-worker\",instance=\"worker-1\",source=\"delivery\",capacity_scope=\"local_io\"}",
+          "values": "0 1+0x27"
+        },
+        {
+          "series": "pqe_source_remote_outcomes_unknown_total{job=\"pqe-worker\",instance=\"worker-1\",source=\"strict-provider\",capacity_scope=\"local_and_remote\"}",
+          "values": "0 1+0x27"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeLocalRemoteOutcomeUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "source": "delivery",
+                "capacity_scope": "local_io",
+                "severity": "warning",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Local-only cleanup cannot confirm remote shutdown; this is not a remote active-task count.",
+                "runbook": "docs/operations/recovery.md#provider-restart-or-lost-acknowledgement"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "6m",
+          "alertname": "PqeLocalRemoteOutcomeUnknown",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "qualification component pressure pending and recovered queue",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_component_store_queued{job=\"pqe-control\",instance=\"control-1\",component=\"control\"}",
+          "values": "0 2 2 2 0 0"
+        },
+        {
+          "series": "pqe_component_store_queued{job=\"pqe-provider\",instance=\"provider-1\",component=\"provider\"}",
+          "values": "0 1 1 1 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeQualificationStoreQueue",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeQualificationStoreQueue",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeQualificationStoreQueue",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "warning",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "A bounded component pool queue has remained nonempty; inspect without growing pools.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "component": "provider",
+                "severity": "warning",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "A bounded component pool queue has remained nonempty; inspect without growing pools.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeQualificationStoreQueue",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "fenced pool never reopens in the same process",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_component_store_fenced{job=\"pqe-control\",instance=\"control-1\",component=\"control\"}",
+          "values": "0 1 1 1 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeQualificationStoreFenced",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeQualificationStoreFenced",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "The component pool is permanently fenced; absence of traffic is not release proof.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeQualificationStoreFenced",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "The component pool is permanently fenced; absence of traffic is not release proof.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "known debt can recover but unidentified intent remains charged",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_control_operations{job=\"pqe-control\",instance=\"control-1\",state=\"debt\"}",
+          "values": "0 1 1 0 0 0 0"
+        },
+        {
+          "series": "pqe_control_operations{job=\"pqe-control\",instance=\"control-1\",state=\"unidentified\"}",
+          "values": "0 1 1 1 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeQualificationControlDebt",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeQualificationControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "debt",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeQualificationControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeQualificationControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "strict provider unknown and local debt are independent retained diagnoses",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_provider_ledger_units{job=\"pqe-provider\",instance=\"provider-1\",field=\"unknown\"}",
+          "values": "0 1 1 1 1 1 1"
+        },
+        {
+          "series": "pqe_provider_local_units{job=\"pqe-provider\",instance=\"provider-1\",field=\"debt\"}",
+          "values": "0 1 1 0 0 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeQualificationProviderUnknown",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeQualificationProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "debt",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeQualificationProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeQualificationProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical",
+                "qualification": "only"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/observability-qualification.md#qualification-only-component-rules"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adopted reference: qualification component pressure pending and recovered queue",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_component_store_queued{job=\"pqe-control\",instance=\"control-1\",component=\"control\"}",
+          "values": "0 2 2 2 0 0"
+        },
+        {
+          "series": "pqe_component_store_queued{job=\"pqe-provider\",instance=\"provider-1\",component=\"provider\"}",
+          "values": "0 1 1 1 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeStoreQueue",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeStoreQueue",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeStoreQueue",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "warning"
+              },
+              "exp_annotations": {
+                "summary": "A bounded component pool queue has remained nonempty; inspect without growing pools.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "component": "provider",
+                "severity": "warning"
+              },
+              "exp_annotations": {
+                "summary": "A bounded component pool queue has remained nonempty; inspect without growing pools.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeStoreQueue",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "adopted reference: fenced pool never reopens in the same process",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_component_store_fenced{job=\"pqe-control\",instance=\"control-1\",component=\"control\"}",
+          "values": "0 1 1 1 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeStoreFenced",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeStoreFenced",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "The component pool is permanently fenced; absence of traffic is not release proof.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeStoreFenced",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "component": "control",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "The component pool is permanently fenced; absence of traffic is not release proof.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adopted reference: known debt can recover but unidentified intent remains charged",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_control_operations{job=\"pqe-control\",instance=\"control-1\",state=\"debt\"}",
+          "values": "0 1 1 0 0 0 0"
+        },
+        {
+          "series": "pqe_control_operations{job=\"pqe-control\",instance=\"control-1\",state=\"unidentified\"}",
+          "values": "0 1 1 1 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeControlDebt",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "debt",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeControlDebt",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "state": "unidentified",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Durable control debt or unidentified ownership remains charged.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "adopted reference: strict provider unknown and local debt are independent retained diagnoses",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "pqe_provider_ledger_units{job=\"pqe-provider\",instance=\"provider-1\",field=\"unknown\"}",
+          "values": "0 1 1 1 1 1 1"
+        },
+        {
+          "series": "pqe_provider_local_units{job=\"pqe-provider\",instance=\"provider-1\",field=\"debt\"}",
+          "values": "0 1 1 0 0 0 0"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeProviderUnknown",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "debt",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "90s",
+          "alertname": "PqeProviderUnknown",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "field": "unknown",
+                "severity": "critical"
+              },
+              "exp_annotations": {
+                "summary": "Strict provider uncertainty or debt retains ownership.",
+                "runbook": "docs/operations/reference-alert-adoption.md#component-ownership-and-pressure"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reference worker failed scrape pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1 0 0 0 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "instance": "worker-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Protected reference worker, control or provider metrics cannot be observed; do not substitute zero.",
+                "runbook": "docs/operations/telemetry.md#scrape-boundary"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference missing worker role pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-control\",instance=\"control-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-provider\",instance=\"provider-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "_ _ _ 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference control failed scrape pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-control\",instance=\"control-1\"}",
+          "values": "1 0 0 0 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "instance": "control-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Protected reference worker, control or provider metrics cannot be observed; do not substitute zero.",
+                "runbook": "docs/operations/telemetry.md#scrape-boundary"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference missing control role pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-provider\",instance=\"provider-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-control\",instance=\"control-1\"}",
+          "values": "_ _ _ 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference provider failed scrape pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-provider\",instance=\"provider-1\"}",
+          "values": "1 0 0 0 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "instance": "provider-1",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "Protected reference worker, control or provider metrics cannot be observed; do not substitute zero.",
+                "runbook": "docs/operations/telemetry.md#scrape-boundary"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "60s",
+          "alertname": "PqeMetricsUnavailable",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference missing provider role pending firing recovery",
+      "interval": "15s",
+      "input_series": [
+        {
+          "series": "up{job=\"pqe-worker\",instance=\"worker-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-control\",instance=\"control-1\"}",
+          "values": "1+0x5"
+        },
+        {
+          "series": "up{job=\"pqe-provider\",instance=\"provider-1\"}",
+          "values": "_ _ _ 1 1 1"
+        }
+      ],
+      "alert_rule_test": [
+        {
+          "eval_time": "0s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "15s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        },
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            }
+          ]
+        },
+        {
+          "eval_time": "45s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": []
+        }
+      ]
+    },
+    {
+      "name": "reference all required roles absent is three bounded alerts",
+      "interval": "15s",
+      "input_series": [],
+      "alert_rule_test": [
+        {
+          "eval_time": "30s",
+          "alertname": "PqeMissingMetricsRole",
+          "exp_alerts": [
+            {
+              "exp_labels": {
+                "job": "pqe-worker",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-control",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            },
+            {
+              "exp_labels": {
+                "job": "pqe-provider",
+                "severity": "critical",
+                "component": "pqe"
+              },
+              "exp_annotations": {
+                "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+                "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

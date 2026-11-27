@@ -1,0 +1,15 @@
+# Independent static review handoff — source 37d2b78e
+
+Date: 27 October 2026, Asia/Tbilisi.
+
+This is a new, independent, static assessment of the supplied immutable snapshot. No reportable security vulnerability was established in the inspected boundaries. Coverage is **partial** and this is **not a final candidate clearance or selected security receipt**. The parent is correcting an unresolved qualification failure and must supply the final freeze before any candidate receipt can be considered.
+
+The reviewed source digest is `37d2b78e7fcb621451206bada55bcc253f5418e634cc721b51c624245b3fc8cf`. All 595 captured inputs match their manifest; its aggregate digest was independently recomputed. Private package `1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b` and the actual three-role image manifest were read and hashed. The retained image bundle's 8,142 checksum entries and 4,065 declared primary role-context entries match; all three recipe hashes recompute. Exact bindings and the distinction between retained records and independently executed work are in [artifact-checks.json](artifact-checks.json).
+
+The review traced public admission and identity into immutable authorization contexts, fixed SQL/RLS, source leases, control epochs/idempotency, trusted fencing/positive settlement, strict provider ownership, framing/reduction, browser generations, React/SSR, private packaging, image reproducibility tooling, diagnostics and final evidence collection. [review.md](review.md) contains source anchors, control dispositions and limitations. [coverage.json](coverage.json) records surface coverage without treating hashed files as audited files.
+
+The retained release outcome has 34 successful step exits, followed by failed `native-control-acknowledgement`. Its log reports `partial` instead of `full` at `tests/pro/control-acknowledgement.test.ts:69`; it contains no failing cell snapshot from which to establish the cause. The cleanup record reports all three workers retired, provider fencing confirmed, `failures: []`, and `unconfirmedCapacityReleased: false`. These are inspected parent-run records, not independently executed native results. No benchmark or soak pass is inferred.
+
+No tests, project scripts, builds, formal scanner/preflight/finalizer, Docker, PostgreSQL, browser, network, fault, migration or dependency-install operation was run. No private `.runtime` configuration/credentials were read. No additional agent or chat was contacted. Only new files in this assigned directory were written. Historical reports, maintained inputs, ledgers and the selected `security.json` remain untouched.
+
+For continuation, provide the final source snapshot/manifest/archive, package hash and exact image manifest/IDs, plus the parent-owned correction and its evidence. Review the delta against this exact freeze, revisit affected boundaries, and resolve remaining coverage before considering a final source/package/image-bound security receipt. Licensing remains undecided; neither fresh advisory data nor legal clearance is claimed.

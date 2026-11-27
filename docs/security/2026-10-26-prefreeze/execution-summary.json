@@ -1,0 +1,28 @@
+{
+  "scanId": "c51760d1-9e9b-4efa-bc57-c0634a44a4d0",
+  "coverage": "partial",
+  "reportableFindings": 0,
+  "snapshotFiles": 232,
+  "snapshotHashMismatches": 0,
+  "runtime": "Node v24.13.0",
+  "executed": [
+    {
+      "command": "node --test --test-concurrency=1 tests/pro-identity-cursor.test.ts tests/pro-wire.test.ts tests/pro-public-structure.test.ts tests/pro-browser-store.test.ts",
+      "cwd": "/Users/wwatsch/Documents/development/pqe/.runtime/security-review/20261026T165120Z/source",
+      "exitCode": 0,
+      "tests": 15,
+      "passed": 15,
+      "failed": 0,
+      "durationMs": 5677.854833
+    }
+  ],
+  "nativeSuitesExecuted": false,
+  "tokenUsage": "unavailable: scan_thread_unavailable",
+  "copiedCanonicalHashes": {
+    "report.md": "a538f7ff878bfbf2d3d9bc21fbdb3a77e24507936bd62d826edb0ffc11afba06",
+    "scan-manifest.json": "b2c1cd86bc06a7cbe2bef22ec849bc994c477138fa887b0df0fb8b45dad84198",
+    "findings.json": "213a4f9afcf4cdf32756893b3fc8c8cb5c968b638fa9a48ff8ef94d44bf75174",
+    "coverage.json": "7677f3bc52c35f59ea2a461d25e5341d5219722e440f6cbe860174f998773f53",
+    "threatmodel.md": "e9672070ae34cf8aa03513f3cdab78fca3b26790615b897b3032d26b99d289f6"
+  }
+}

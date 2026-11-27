@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-port-correction-review",
+  "correctionManifest": "docs/evidence/pro/2026-10-27-admission-profile-delta/port-correction/delta-manifest.json",
+  "correctionInputsReviewed": 5,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "securityFindings": [],
+  "newQualificationIssues": [],
+  "previousIssueDisposition": [
+    {
+      "id": "Q1",
+      "status": "closed-in-corrected-snapshot-static-verification",
+      "path": "tests/pro/postgres-restore-watchdog.mjs",
+      "line": 25,
+      "resolution": "Exact manifest port now comes from the same finite credential-free profile target map used by manifest validation, after active-set/database guards."
+    },
+    {
+      "id": "Q2",
+      "status": "closed-in-corrected-snapshot-static-verification",
+      "path": "ops/ci/runner-contract.json",
+      "line": 10,
+      "resolution": "Active ports are exactly [56632,57632,58632], with an authored cross-file assertion against compiled profile targets."
+    }
+  ],
+  "correctedFileHashesFromManifest": {
+    "tests/pro/profiles.mjs": "041f44ce81b8235c5bb27b07195725f2ed15e915be179215002fa35b9f006edd",
+    "tests/pro/profiles.d.mts": "57684fd2bcf4272c22bd0501efcf1ed5e570a1a964d58fd22ec350bae85a1aed",
+    "tests/pro/postgres-restore-watchdog.mjs": "3f57363ccc2e362dd033e09273e91f7afbffec3426b2ac91202d66159a63ac39",
+    "ops/ci/runner-contract.json": "9ba58099aa4471149b879a7c8e7c603315923379a3560c0e1183e007054ccfaf",
+    "tests/qualification/profile-sets.test.mjs": "b5560a3954871a0fe910766ff70bca5551f8130691bace9b2b6c3b37c93b436e"
+  },
+  "targetedFileHashesMatched": 3,
+  "authoredNamespaceTestsRead": 4,
+  "testsExecutedByReviewer": false,
+  "wholeSourceOrImageHashSweepPerformed": false,
+  "projectCodeOrFormalScannerExecuted": false,
+  "dockerDatabaseBrowserOrNetworkUsed": false,
+  "maintainedInputsOrRuntimeStateChanged": false,
+  "pending": [
+    "whole final source including separately owned performance changes",
+    "exact new package and role image binding",
+    "parent-owned native, watchdog, fault and measurement acceptance"
+  ]
+}

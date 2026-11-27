@@ -1,0 +1,13 @@
+{
+  "global": {
+    "scrape_interval": "15s",
+    "evaluation_interval": "15s"
+  },
+  "rule_files": [
+    "/workspace/ops/observability/alerts.rules.json",
+    "/workspace/ops/observability/component.rules.json",
+    "/workspace/ops/observability-qualification/component.rules.json",
+    "/workspace/ops/observability-qualification/dashboard.rules.json"
+  ],
+  "scrape_configs": []
+}

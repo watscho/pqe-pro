@@ -1,0 +1,111 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "6fcece9d82dcd347f0804aa20b5c9ae69fa76aeae81cbe3500fa605eb75297f7"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "af212613e66549570e1c4906f985029108d90717079ec5a89224cde5451c1ff6"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/fixture-integration.diff",
+        "sha256": "e38df75b68608297431693b3564ee5c5a00c2567573c68e19ac1a6ba20da31f3"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/handoff.md",
+        "sha256": "5c9913d6aba79124c0a7e931e8606ebdfae3f1677383d38847a0c0b4f1dc5664"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/input-hashes.json",
+        "sha256": "42f3665c43d10202898a66a2cd141898798a6c1564cc2dfa6d771a5a0963c745"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/pure-tests.log",
+        "sha256": "2b163905689647323aa04410cb30906f32426c37bf57f75319919da8e5b68928"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/syntax.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "completedAt": "2026-10-26T21:44:16.830067Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "0fd3a596-0afe-46c9-987b-0c979a8dc264",
+    "preservedSources": {
+      "checkpoint-heads/c73e22df400efee3a1cb39cd48c8097a6aea95ac0b50fe95d4a5b68dc06648cf.json": "c73e22df400efee3a1cb39cd48c8097a6aea95ac0b50fe95d4a5b68dc06648cf",
+      "checkpoints/43b49b3d1c15ad5ad4393bc88801059e9fe4030dcd0fc763a69d8ec08e1493ff.json": "43b49b3d1c15ad5ad4393bc88801059e9fe4030dcd0fc763a69d8ec08e1493ff",
+      "checkpoints/478ed2495b582b31d1ff5fee46265d4327941ea5312f14c5dc0fe925d56192b0.json": "478ed2495b582b31d1ff5fee46265d4327941ea5312f14c5dc0fe925d56192b0",
+      "checkpoints/7900a2b78cc0f6e643d9b49a2d9ed8ec5a0fe3e2c9f125768a6f767d5660488e.json": "aa7eb6d432d906353af856fa9d1ac6daf9b6c85cf506b693c8cc0243c55a8884",
+      "checkpoints/8f3f1ff9418f027f4f9e2c302863bdbd7153dbf5d73021d49b55ecb0e3dc4b8e.json": "d0215274cac8f93266a5ca9d8800588e2c77241ef46834c9152aaf27c889f754",
+      "source-order/0efff589d4145707c1c407ffb96aeae0aa9838cefaeb2ffc40d2d0f3db2ccaea.json": "0efff589d4145707c1c407ffb96aeae0aa9838cefaeb2ffc40d2d0f3db2ccaea"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/handoff.md",
+        "artifacts/pure-tests.log",
+        "artifacts/syntax.log",
+        "artifacts/input-hashes.json",
+        "artifacts/fixture-integration.diff"
+      ],
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "Full coverage only of requested five-file correction; no whole-runtime or final RC security review.",
+        "Trusted-port authenticity and physical settlement remain native responsibilities; pure report validation is structural.",
+        "No independent baseline subworker due explicit no-additional-agent scope."
+      ],
+      "runtimeStatus": "Native fixture/fault/watchdog/provider/DB not executed or imported.",
+      "summary": "TF-01 correction only: five regular files, static integration review and seven pure cleanup tests. Not final candidate certification.",
+      "validationMode": "Read-only static source review, prior-snapshot fixture integration comparison, seven pure tests and pure-module syntax check in separate disposable workspace."
+    },
+    "sealedAt": "2026-10-26T21:44:16.830067Z",
+    "startedAt": "2026-10-26T21:43:04.205654Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:327ab1ebcdc5c29c48f369c8ea8a3920d036fe4fa945cce98f047aab58651369",
+      "targetId": "target_sha256_98a63a24d276ad171db91a60b4e75137e2c44c8da0e261c8fd532293f05ca6ab"
+    },
+    "threatModel": {
+      "assets": [
+        "Accurate qualification pass/fail; full cleanup failure evidence; actual trusted worker/provider fencing and close completion; retained unknown ownership and13/6allocation; preserved single close promise."
+      ],
+      "assumptions": [
+        "Five-file correction scope only. Native provider/fencer/physical settlement ports unchanged and not executed.",
+        "Seven pure tests import only new pure cleanup module. No native helper/test imports, Docker/DB/network/build/full checks.",
+        "No independent baseline subworker because agents forbidden. Previous sealed TF-01 report remains historical; no final RC review/certification."
+      ],
+      "attackerCapabilities": [
+        "Malformed/foreign/duplicate reports and mixed cleanup failures considered. No new public endpoint or remote attacker path established; typed report is trusted fixture attestation, not independent cryptographic fencing."
+      ],
+      "securityObjectives": [
+        "Only one exact unidentified worker_retire refusal may be accepted after complete ordered successful cleanup and positive fences; every additional failure rejects; no failure list divergence, mutation or generic-message fallback; preserve closing promise/idempotency and charged debt."
+      ],
+      "summary": "Pure qualification cleanup attestation correction prevents terminal expected-debt classification from accepting unrelated fixture cleanup errors. Fixture code records awaited trusted-port outcomes, one complete failure array and exact owner/worker binding; terminal both paths use strict predicate.",
+      "trustBoundaries": [
+        "tests/pro/application-cleanup.ts strict bounded report/error creation -> isExpectedUnidentifiedWorkerDebt acceptance. WeakSet-issued immutable errors reject generic messages/plain/forged instances.",
+        "tests/pro/application-fixture.ts fenceWorker records exact-binding trusted-port receipt only after await; close observer records each success/failure and continues other closes.",
+        "tests/pro/postgres-interruption.test.ts expected-retained and finally branches both require exact fixture.ownerId/worker generation predicate and retain accepted/rejected reports."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

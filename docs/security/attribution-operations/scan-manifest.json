@@ -1,0 +1,110 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "daa2f0d0cd6b344aec4da593ac524789bd4e9eac958c93ede113fa39b145a1a2"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "d291aba8f251eb18a0bfa7b09f16340f1b25c2ef5c6647135978f9917dfef575"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/handoff.md",
+        "sha256": "6fa419571451e2d3e2baa207054ccb49384eb3bba49d974c9d28361f4a717f95"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/independent-audit.json",
+        "sha256": "f07f2df78b91e35f6a0755e2f30a60442b74f4eaedc1e3817af609d39a8dea7c"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/independent-audit.mjs",
+        "sha256": "d2592cd1554b7106ef1abc94208d0b7dbe519daaf780414cc397b77cc5a7cf6a"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/input-hashes.json",
+        "sha256": "e027cf7c7b8686afdce6cc070d4bd0bf85df1b342202c74e805fbec22aa32146"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/pure-tests.log",
+        "sha256": "0867d7c99952e21e983b3a154c5e9b68cd3f9f3f557de4a2876bc810d5f6a427"
+      }
+    ],
+    "completedAt": "2026-10-26T20:56:40.726587Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "7cf3e342-dbc9-4e39-ba31-16ae413355d4",
+    "preservedSources": {
+      "checkpoint-heads/9489b4739944d940bf8ce1da82a14ed77b95a4b5779825b7ce2761514ae7fea7.json": "9489b4739944d940bf8ce1da82a14ed77b95a4b5779825b7ce2761514ae7fea7",
+      "checkpoints/35e0f710285ee5a5da22cf8e3e870f34660525ebad207d7db976344c86161311.json": "60b265c6386a9912b3955c29dd0cea34cba089d6a92a6929d5e3cc01aef71482",
+      "checkpoints/a224779c0e61cc2c4618996456213cc7c33780dcc458e928511de1284e8d64e9.json": "a224779c0e61cc2c4618996456213cc7c33780dcc458e928511de1284e8d64e9",
+      "checkpoints/bd99ac10ba3fc69fb11c4ea8f5ef8c6e01b25d1932cc6f27ca4fd86d740cc5d5.json": "27a224b74351d9da55fc5c56679a622acb9e78bd7ed70133fb9de3bbbed95e44",
+      "checkpoints/f3e4fa2602aeb09271d59da6c284f2429b88755b123a050c915a611647ebb253.json": "f3e4fa2602aeb09271d59da6c284f2429b88755b123a050c915a611647ebb253",
+      "source-order/3296935525139e858196064a4d3f5fc9fd5c048bfbc57142a44f0c3712e94064.json": "3296935525139e858196064a4d3f5fc9fd5c048bfbc57142a44f0c3712e94064"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/independent-audit.json",
+        "artifacts/pure-tests.log",
+        "artifacts/input-hashes.json",
+        "artifacts/execution-additions.json",
+        "artifacts/handoff.md"
+      ],
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "Partial whole-snapshot coverage; completed bounded delta review. No independent baseline subworker under explicit no-delegation boundary.",
+        "No Docker/network/native/live monitoring/legal approval/full RC certification."
+      ],
+      "runtimeStatus": "Production runtime unchanged; no runtime launch performed.",
+      "summary": "Explicit qualification attribution/operations integration delta plus offline actual-image file binding. Supporting source included solely for import/context and prior reviewed hash continuity.",
+      "validationMode": "offline source review and focused pure tests; independent full recorded-file hash audit"
+    },
+    "sealedAt": "2026-10-26T20:56:40.726587Z",
+    "startedAt": "2026-10-26T20:53:36.737915Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:992493a4e9da949a803dae67513857c91b4a3d20ac8d0f7205d0e0289eb0af4b",
+      "targetId": "target_sha256_849fbf8338aee2f731752ba5554d31af7dd9eb6f953bfa95d56b3a347e522be8"
+    },
+    "threatModel": {
+      "assets": [
+        "Private artifact/source hash integrity; exact notice and SBOM correspondence; shared local qualification lock; local Docker daemon and unrelated containers; honest technical/legal status."
+      ],
+      "assumptions": [
+        "Explicitly bounded delta only; src/supporting docs included in snapshot for imports and hash comparison, not a fresh whole-engine audit.",
+        "No independent baseline subworker: further agents forbidden. Sequential baseline and packet investigation fallback.",
+        "Docker/native/image-probe receipts are supplied parent evidence; reviewer verifies file/recipe/notice/hash correspondence offline, not container execution."
+      ],
+      "attackerCapabilities": [
+        "Untrusted container/tool output and malformed local attribution/manifest inputs are analyzed. Privileged operator/source/Docker-daemon compromise is not invented as a new privilege boundary. No remote attacker entry established."
+      ],
+      "securityObjectives": [
+        "Reject malformed or drifted notice inventories and manifests; keep legalAssurance and human legal approval false; no downloads/network/native execution by reviewer; maintain bounded subprocess cleanup and shared run exclusion."
+      ],
+      "summary": "Offline build/qualification delta consumes trusted operator repository inputs and fixed attribution records to construct private role images and run pinned offline promtool. No public request entry point or production runtime changes in this review.",
+      "trustBoundaries": [
+        "scripts/qualification/observability.mjs:98-181 validates local Docker endpoint and image, then fixed execFile arguments/read-only mounts/CPU-memory-PID caps cross operator-to-container boundary.",
+        "scripts/qualification/base-attribution.mjs:456-518 admits no-follow single-link bounded files, inode/stat verification and exact SHA bindings before distribution.",
+        "scripts/qualification/locks.mjs:5-38 lends lock only to a direct verification parent; never grants remote users lock authority."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

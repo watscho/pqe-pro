@@ -1,0 +1,7 @@
+{
+  "tests/pro/application-cleanup.ts": "5dfb5551fdd55a45f54f36fa9878482e447379a9839f369900f269e2fa76f921",
+  "tests/pro/application-fixture.ts": "b8cd91f596143df90bec23e430a31aec602ca7857ffbfd51db1904cac51e785a",
+  "tests/pro/postgres-interruption.test.ts": "ce1598d7d54172cb675d543be4513317eeac902ba3976223dc907a8452f85cac",
+  "tests/pro-application-cleanup.test.ts": "4aac5da8bc0241a385de9cedf7bb34dce71469a695eb843e9a8483da65e78bbd",
+  "docs/operations/terminal-cleanup-classification.md": "40a707c4ba5ac83d1b6135fb49ff41ec2c6086fe4bc07f12b99dbca7317e0367"
+}
