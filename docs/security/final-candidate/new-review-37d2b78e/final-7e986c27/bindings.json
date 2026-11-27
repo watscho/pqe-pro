@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "kind": "independent-static-candidate-binding",
+  "source": {
+    "root": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/source",
+    "manifest": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/source-manifest.json",
+    "manifestSha256": "f54f7d91aa9dd4cbbbb9fa07ed96536a327df07a4c69aa432d18386bb602cdeb",
+    "sha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+    "inputs": 606,
+    "aggregateIndependentlyRecomputed": true,
+    "completeManifestMapEqualsAssessedLatestDelta": true,
+    "threeFinalChangedFilesByteEqualReadVersions": true,
+    "whole606FileHashSweepRepeated": false,
+    "archive": "docs/evidence/pro/2026-10-27T07-39-31.371Z-verification/source.tar.gz",
+    "archiveSha256": "fef767d2796c1089e69e37538185f0e317e77a14ad0d6d1c9efc9a1f9b473c80",
+    "completeIndependentSemanticReview": true
+  },
+  "package": {
+    "path": "artifacts/distribution/2026-10-27T07-40-38.252Z/progressive-query-engine-0.1.0.tgz",
+    "sha256": "0eac1be10eaf062cf0e205977fbfa347a1ff62290b64fd678476dc626daa8a3f",
+    "verifierCopyByteIdentical": true,
+    "manifest": "artifacts/distribution/2026-10-27T07-40-38.252Z/manifest.json",
+    "manifestSha256": "ef95d729143ff666e19fd29a98e0349a52638b11a72ba3fbb2beed9e493739b9",
+    "archiveEntries": 202,
+    "allEntriesRegular": true,
+    "pathSetEqualsManifest": true,
+    "duplicateEntriesObserved": 0,
+    "private": true,
+    "scriptsAndDevDependenciesEmpty": true,
+    "runtimeDependencyRecordsEqualPrior": true,
+    "compiledInputs": 196,
+    "compiledHashesUnchangedFromPrior": 192,
+    "compiledDelta": {
+      "dist/execution/application/generic-contracts.d.ts": "9e4e7880480864c389c991a95da8a729f6930739c6245dc68654f0ecfc77a2c8",
+      "dist/execution/infrastructure/coordination/client.js": "4242ad77ddd6479d075e77a404008a47a5b76512a16fce415b862c09a3867ca6",
+      "dist/execution/infrastructure/coordination/postgres-store.js": "0d29fabe9324b25b04e603f0a3bda4bb71358d23ce889277dcd2e1a373476ad4",
+      "dist/execution/infrastructure/postgres/source.js": "566c1df5bea1e0e125dd87af2ea6dcf1ec31d5723c0ebfa1b6d1f9f4a1e6cbad"
+    },
+    "actualChangedTarMembersHashedAndDiffsRead": 4,
+    "independentCompilationOrExecution": false
+  },
+  "images": {
+    "manifest": "artifacts/images/ad2b12e6-40a8-4c4f-a03b-ff54abd204fc/manifest.json",
+    "manifestSha256": "c9d7fa77f89cada28d51e83891a94e16780312e3bcf1c5d183643091142b1109",
+    "checksumsFileSha256": "3287106d3f769deb1e47b0e24613f8b946eec58f644fd90193bca0f1ac1be78c",
+    "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+    "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+    "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+    "recipeHashesIndependentlyRecomputed": 3,
+    "primaryRebuildDeclaredHashMapsAndMetadataEqual": true,
+    "recordedPrimaryRebuildImageAndConfigIdsEqual": true,
+    "verifierBindingsEqualManifest": true,
+    "actualChangedContextMembersHashed": 6,
+    "actualDockerfilesHashed": 6,
+    "actualPrimaryBaseIntegrationManifestsHashed": 3,
+    "targetedMetadataFilesRegularAndSingleLinked": 12,
+    "wholeImageTreeOrChecksumSweepRepeated": false,
+    "independentDockerInspectionOrBuildExecution": false,
+    "roles": [
+      {
+        "role": "worker",
+        "imageId": "sha256:dba0e91200cdde7808bec32532226485298df8cc6c2157c631d9ab5811500e25",
+        "configId": "sha256:c6431da7df29ecf7509a3e2c205856c8a5c54b43c8a5c48ff9eab73ae5240bc9",
+        "artifactHash": "7c210b8d96fe53bbcbb7523ab795dbfb58cba542610c834a81154598954385b1",
+        "declaredContextFiles": 1377,
+        "unchangedDeclaredContextHashesFromPrior": 1375,
+        "changed": ["runtime/dist/execution/infrastructure/coordination/client.js", "runtime/dist/execution/infrastructure/postgres/source.js"],
+        "metadataUnchangedFromPrior": true
+      },
+      {
+        "role": "control",
+        "imageId": "sha256:83f6c71a9ecf29cdb043c113c8997299bc8aa850b1c7bde46483537739890bb7",
+        "configId": "sha256:f469835a881fb2e4c07b6d88ec07ca1d15904e43d244a15fdeecfec1bb85e9c8",
+        "artifactHash": "a7030990f800a89cffc3afa88bb45297c45ef239ba2197380a82bde44282b9a1",
+        "declaredContextFiles": 1343,
+        "unchangedDeclaredContextHashesFromPrior": 1342,
+        "changed": ["runtime/dist/execution/infrastructure/coordination/postgres-store.js"],
+        "metadataUnchangedFromPrior": true
+      },
+      {
+        "role": "provider",
+        "imageId": "sha256:71bcd75a2ee04cc32f3ba1ea3beda4b29e61349f6db53643c2d1ada30a81213b",
+        "configId": "sha256:87db6009f052e483136218f2de539fc919062997cdf6d6e9786a488d6e14efe7",
+        "artifactHash": "c297c6d9b552a453aff87a975123cdf1f0f034bc45f4f823f7ee58374a05b527",
+        "declaredContextFiles": 1346,
+        "unchangedDeclaredContextHashesFromPrior": 1346,
+        "changed": [],
+        "metadataUnchangedFromPrior": true
+      }
+    ]
+  },
+  "baseAttributionScope": {
+    "ownerEngineeringAudit": "docs/evidence/pro/2026-10-27-rc1-final-base-review/artifact-audit.json",
+    "ownerReportsNoticeFilesVerified": 759,
+    "reviewerRepeatedAllNoticeReads": false,
+    "legalAssurance": false,
+    "freshAdvisoryAudit": false,
+    "pqeLicensing": "undecided"
+  },
+  "securityAssessment": {
+    "coverage": "complete-frozen-candidate",
+    "unresolvedBlockers": 0,
+    "formalScannerExecuted": false,
+    "nativeQualificationExecutedByReviewer": false,
+    "remainingFullPipelineOrSoakAcceptanceClaimed": false,
+    "rcReadinessClaimed": false
+  },
+  "priorSelectedReceipt": {
+    "sourceSha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+    "backup": "docs/evidence/pro/candidate-20261026-final-review/security-prior-1069c20f.json",
+    "sha256": "307936fd7f3db1998ef9b3b9b34c15b1bcec52c86db8b78e81b66a1a55c00700"
+  }
+}

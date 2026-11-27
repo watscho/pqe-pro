@@ -1,0 +1,31 @@
+✔ assertion reporter records actual outcomes and preserves skipped/todo without exception bodies (1.50775ms)
+✔ assertion reporter rejects missing metadata and sources outside the frozen project (0.347875ms)
+✔ owned evidence rejects traversal, foreign paths, symlink substitution and hardlinked aliases (9.097458ms)
+✔ bounded evidence rejects duplicate JSON keys, malformed UTF8, oversized frames and truncated JSONL (4.087708ms)
+✔ raw evidence hashes detect replaced bytes and reject mismatched explicit review references (4.065375ms)
+✔ streamed journal derives actual memory, retained growth, outcomes and tenant counts without intended-duration substitution (8.566417ms)
+✔ journal refuses duplicate or missing attempts, fabricated summaries and foreign worker/heap identities (23.633416ms)
+✔ failed source evidence and absent baseline never become fallback zero measurements (5.050792ms)
+✔ pipeline prerequisites require exact order, commands, positive completion and the current candidate (4.540417ms)
+✔ incomplete or stale verification cannot produce a final receipt even with execute requested (3.465542ms)
+✔ explicit independent and base-review receipts bind raw evidence and do not infer legal or human approval from bundles (9.135166ms)
+✔ exact parent observation events prove elapsed active time, complete outside-active GC and independent final absence (19.377291ms)
+✔ immutable artifact indexing rejects foreign source indexes, altered archives and extra snapshot files before package acceptance (4.898875ms)
+✔ all 25 reviewed obligation tuples require actual Node passes and every allowlisted prevalidated typed proof (60.387208ms)
+✔ obligation validation rejects missing, duplicate, skipped, foreign and unproven coverage (122.03725ms)
+✔ a passed command cannot hide a missing, duplicate, failed or todo actual Node assertion (191.732541ms)
+✔ exclusive atomic publication has one winner and never overwrites an existing receipt (27.438708ms)
+✔ publication refuses unready, changed source or changed evidence without creating a receipt (7.047833ms)
+✔ native command binds every suite producer and exact dual reporter flags and destination (1.989542ms)
+✔ duplicate actual assertions reject the whole report even outside selected obligations (36.533042ms)
+✔ all 25 gate obligations bind real frozen prerequisites and actual source assertion names (191.903583ms)
+✔ gate inventory rejects duplicate, foreign, missing-step and unknown-key obligations (67.069709ms)
+✔ actual assertion matching rejects absent, duplicate, skipped, todo, failed and foreign observations (0.760375ms)
+ℹ tests 23
+ℹ suites 0
+ℹ pass 23
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1562.828625

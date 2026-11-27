@@ -1,0 +1,9 @@
+{
+  "invocationId": "9ecfffb1-a058-419c-94e3-edf809fe9135",
+  "completedAt": "2026-11-12T20:22:10.267Z",
+  "code": 0,
+  "signal": null,
+  "evidence": [
+    "2026-11-12T20-11-44.261Z-performance-pg17-control-witness"
+  ]
+}

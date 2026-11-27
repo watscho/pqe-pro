@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "status": "authorized",
+  "proposalSha256": "796b0c4bbeb1cd3c8caaae3c5a77d374026d75c10f3d2922329fb80dbe669033",
+  "additionalMaximumSeconds": 14400,
+  "approvedAt": "2026-11-13T11:07:57.914908+00:00",
+  "userReply": "Разрешаю дополнительные 4 часа"
+}

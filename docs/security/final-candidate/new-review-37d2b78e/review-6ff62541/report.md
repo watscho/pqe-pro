@@ -1,0 +1,41 @@
+# Independent static source review — 6ff62541
+
+The complete manual static source assessment is finished for `6ff62541f4cefbeb3a677371365302e8dbe6c86fc774804097d30fc4472ed35f`, 604 declared inputs, by continuing the [complete ebb assessment](../review-ebb9030a/report.md) and inspecting the entire supplied three-file observer delta. No new security vulnerability, source blocker or acceptance-gate weakening was established. The successful evidence-v2 format, workload schedule, thresholds and outcome classifications are unchanged. This conclusion is a static assessment; the previously failed rc1 preflight is not reclassified, and a new instrumented smoke was still parent-reported as running when this review was written. Package and three role-image bindings remain pending, so no selected receipt was replaced.
+
+## Identity and scope
+
+The delta is frozen under `docs/evidence/pro/2026-10-27-rc1-observer-integration/review-delta/`. Independently hashing the compact `source-manifest.json` file map reproduces the supplied aggregate. The integration and delta manifest files are byte-identical. Comparing the after map with ebb confirms 601 unchanged inputs, three modifications, no additions and no removals; the exact modifications equal `delta.json`. Each targeted frozen file hash matches:
+
+| Input | SHA-256 |
+| --- | --- |
+| `tests/pro/performance/observer.ts` | `f08a8170b328bc221f94b2a53548bafe0cb99b21d3ddbd80abcde46a79d21af6` |
+| `tests/pro/performance/run.ts` | `e73d49182078e33cf6de94800d88711c5778da18e930c93bbeda95d823b272e1` |
+| `tests/pro/performance/pure.test.ts` | `4f20710561c1f59b4a563327abb9f9f1d10511d8976baefceca507645b2d5aef` |
+
+Complete source coverage uses the same reviewer's prior baseline and exact manifest continuity, rather than repeating all 604 source checksums or any image-tree sweep. The runtime cancellation/identity fix, CTE control mutations, admission bounds, original task deadlines, authorization, private/public contracts, evidence-v2 attribution and four finite physical profile sets have no changed input in this delta. L1 remains closed statically in this source; historical failed campaigns and unidentified debt remain unchanged. The earlier nonblocking documentation wording observation ND1 also remains unchanged.
+
+## Observer behavior
+
+`observer.ts:187–246` computes 14 named boolean violations from the same conditions as the earlier combined rejection expression: RSS/heap bounds; nonzero quarantine, physical, PostgreSQL, delivery or source debt; source/cancel/pool/probe/delivery/physical operation limits; and unverified delivery. All resource counts are parsed as nonnegative integers before this comparison, so the change from numeric truthiness to `> 0` for debt/quarantine is equivalent. The same fixed `MEMORY_OR_SOURCE_OWNERSHIP_GATE` error message is retained. Returning a valid successful metrics value is unchanged.
+
+The added diagnostic schema (70–120) is strict at every object boundary. Facts contain only fixed field names, nonnegative safe integer counts and booleans. Source arrays remain bounded at 16; optional worker indices are integers 0–2. No metric labels, request IDs, telemetry counters, business-kind labels, database identity, credentials, bodies or arbitrary strings are included. A fresh explicit projection is assembled from already validated metrics. It adds no new observation request, retry, timer, background owner or business/source operation.
+
+`ObservationGateError` stores its parsed facts in a module-private WeakMap (122–128). The sanitizer (132–140) accepts only a registered error instance and reparses those private facts, yielding a fresh copy. It does not enumerate the error, inspect its message/body/facts properties, or serialize its arbitrary enumerable fields. A same-message ordinary Error or prototype-forged object has no registered facts and returns null. Weak keys do not add an indefinitely retained error collection. This assessment is specific to the new registered-error path; it does not claim that every older generic error fallback is protected against arbitrary executable JavaScript objects.
+
+`run.ts:101–105` checks the new sanitizer before its existing validation/generic fallbacks. `sample()` passes the existing three-worker map index to `metrics` (282–293). The successful `sample` append structure, schedule, sample timing, driver budgets, quiescence and cleanup are unchanged. The existing sampler catch still marks `PERFORMANCE_SAMPLER_FAILED` and writes one failure record through the same bounded journal (422–426); failure record contents now identify the offending validated conditions. It does not continue a failed campaign, change an attempt outcome, retry a request, or turn smoke into a performance/soak result.
+
+The unchanged journal was checked in context: exclusive mode-0600 creation, maximum 65,536 bytes per record, 1 MiB queued-byte ceiling, permanent failure state and observed pending writes. The new bounded fixed-key payload fits within that existing record cap; the cap was not raised. The comparison/soak model and final collectors are exact unchanged manifest inputs.
+
+## Tests and retained evidence
+
+All three new pure test cases and their fixture/helpers were inspected. The first accepts the exact nonviolating boundary and individually trips each of the 14 conditions, requiring exactly its named flag and the same error code. The second injects secret root/credential/counter/SQL-label fields and throwing error getters, checks zero getter reads and no secret serialization, checks a mutated sanitized result cannot alter private facts, and rejects ordinary/prototype-forged errors. The third checks 16 maximum-size numeric source entries fit the journal record cap and rejects unknown keys, bad worker indices, strings, infinity, negative/unsafe counts, nonboolean flags and a seventeenth source entry. It also checks invalid raw metrics remain validation errors rather than acquiring trusted diagnostic status. These are authored and parent-executed pure checks, not reviewer execution or native resource-settlement proof.
+
+`docs/evidence/pro/2026-10-27-rc1-observer-integration/checks.json` binds the exact 6ff source before and after, records no drift, and has exit 0 for quality, units, qualification contracts, specification and build. Counts of 128 units/94 qualification tests were parent-reported; this reviewer read the receipt and did not execute those commands.
+
+The retained `docs/evidence/pro/2026-10-27-rc1-native-preflight/post-failed-smoke-ownership.json` was also read. It identifies the same three rc1 physical server/container identities as the earlier initial inventory, records zero backends/transactions on all three, zero nonretired control generations, unsettled operations, unknown outcomes and provider unsettled/nonretired ownership, and explicitly states `debtModified: false`. The parent described these as independent owned TLS queries; this reviewer did not connect to the database, rerun TLS checks or treat the receipt as release authority for another physical server's reservations.
+
+The earlier rc1 PG17 smoke remains failed after 61 attempts at `MEMORY_OR_SOURCE_OWNERSHIP_GATE`, with clean recorded fencing/retirement and final source absence, as documented in the ebb report. The new instrumented smoke was reported running on the same rc1 set; its eventual outcome and any further source correction were not supplied or inferred here. No full comparison, stress, skew, full pipeline or two-hour PRO soak acceptance is issued.
+
+## Disposition
+
+No selected `security.json`, previous report, historical evidence or debt was changed. Final source/package/worker/control/provider binding is still required for a replacement artifact receipt. This reviewer used only static reads, small manifest/three-file hashes, ordinary comparisons and new English review outputs. No project script, test, compiler/build, scanner, Docker/PostgreSQL command, browser, external network, workload/fault, installation or migration was executed; no maintained input, private runtime credential, parent evidence or ledger was edited; no other agent/chat was contacted. The earlier assessment's third-party/base-OS, downstream deployment, executable qualification and legal exclusions continue to apply.

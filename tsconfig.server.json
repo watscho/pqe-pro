@@ -1,0 +1,38 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    "src/catalog/**/*.ts",
+    "src/work-items/**/*.ts",
+    "src/reference-provider/**/*.ts",
+    "src/execution/**/*.ts",
+    "src/protocol/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/server/**/*.ts",
+    "tests/*.test.ts",
+    "tests/postgres/**/*.ts",
+    "tests/pro/**/*.ts",
+    "tests/resilience/**/*.ts",
+    "tests/soak/**/*.ts",
+    "tests/fleet/**/*.ts",
+    "tests/coordinator-recovery/**/*.ts",
+    "src/browser/**/*.ts",
+    "src/react/**/*.ts",
+    "src/reference/**/*.ts",
+    "src/reference-control/**/*.ts",
+    "src/telemetry/**/*.ts",
+    "src/exports/**/*.ts"
+  ],
+  "exclude": [
+    "src/reference/browser.tsx",
+    "src/reference/presentation/**",
+    "tests/pro/browser.test.ts",
+    "tests/pro/performance/**",
+    "tests/pro/performance-*.test.ts",
+    "tests/pro/trusted-browser.ts",
+    "tests/pro/browser-trust.test.ts",
+    "tests/pro/image-conformance.test.ts"
+  ]
+}

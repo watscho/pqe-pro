@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "kind": "independent-static-current-source-coverage",
+  "sourceSha256": "3aba74cff9ee1c2811391fabf9ed7257eb7cdef0f8cf78f760b45dd8186976d5",
+  "snapshotRoot": "docs/evidence/pro/2026-10-27-current-3aba74cf-review/source",
+  "sourceManifest": "docs/evidence/pro/2026-10-27-current-3aba74cf-review/source-manifest.json",
+  "manifestAggregateIndependentlyRecomputed": true,
+  "staticSourceInspectionComplete": true,
+  "candidateClearance": false,
+  "selectedReceiptUpdated": false,
+  "currentPackageAndImagesBound": false,
+  "baseline": {
+    "sourceSha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+    "assessmentBySameIndependentReviewer": true,
+    "unchangedInputs": 577,
+    "modifiedInputs": 21,
+    "addedInputs": 4,
+    "removedInputs": 0,
+    "previouslyReadExactDeltaIdentitiesStillMatching": 15,
+    "newMeasurementCollectorAndReadmeInputsReviewed": 10
+  },
+  "inventory": {
+    "totalInputs": 602,
+    "sourceInputs": 132,
+    "testInputs": 146,
+    "scripts": 29,
+    "operationsInputs": 268,
+    "infrastructureInputs": 4,
+    "specificationAndStatusDocuments": 4,
+    "ciWorkflows": 1,
+    "rootAndConfigurationInputs": 18,
+    "targetedCurrentFileHashMatches": 11,
+    "whole602FileRepeatHashSweepPerformed": false,
+    "hashingTreatedAsSemanticAudit": false
+  },
+  "surfaces": [
+    { "id": "baseline-runtime-authorization-resource-protocol-browser-and-private-artifact-boundaries", "status": "reviewed-by-exact-unchanged-baseline-continuity" },
+    { "id": "transactional-cte-control-mutations", "status": "reviewed-exact-prior-delta-identities-match" },
+    { "id": "pre-rpc-admission-classification", "status": "reviewed-exact-prior-delta-identities-match" },
+    { "id": "explicit-three-profile-isolation-and-retained-debt", "status": "reviewed-exact-final-correction-identities-match" },
+    { "id": "mass-cancellation-warmup-and-physical-preconditions", "status": "reviewed-exact-prior-delta-identities-match" },
+    { "id": "balanced-fixed-variant-comparison-schedule", "status": "reviewed-static" },
+    { "id": "bounded-public-request-terminal-root-and-intent-joins", "status": "reviewed-static" },
+    { "id": "aggregate-adapter-counter-corroborated-domain-attribution", "status": "reviewed-static-with-no-independent-per-domain-sql-trace-claim" },
+    { "id": "raw-collector-statistic-cost-and-artifact-binding-checks", "status": "reviewed-static" },
+    { "id": "histogram-pooling-and-whole-window-cpu-rss-scope", "status": "reviewed-static" },
+    { "id": "postgres-cancellation-before-identity", "status": "reexamined-static-ordering-issue-L1-open" },
+    { "id": "readme-qualification-and-retained-profile-claims", "status": "reviewed-static" }
+  ],
+  "openItems": [
+    { "id": "L1", "scope": "PostgreSQL cancellation/identity lifecycle", "status": "fix-and-deterministic-evidence-pending; observed-smoke-cause-unconfirmed" },
+    { "id": "ARTIFACT-BINDING", "scope": "actual current package and three role images", "status": "not-supplied-no-selected-receipt-update" },
+    { "id": "QUALIFICATION", "scope": "native PG18, complete current pipeline, comparison/stress/skew/soaks", "status": "parent-owned-failed-or-unexecuted-no-acceptance-claim" }
+  ],
+  "executedEvidenceRead": [
+    "docs/evidence/pro/2026-10-27-corrected-integration/checks.json",
+    "docs/evidence/pro/2026-10-27-v2-native-joins/receipt.json",
+    "docs/evidence/pro/2026-10-27-pg18-smoke-debt/receipt.json"
+  ],
+  "reviewerExecution": {
+    "testsProjectScriptsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsOrLedgersChanged": false,
+    "priorReceiptsChanged": false,
+    "otherAgentsOrChatsContacted": false
+  },
+  "excluded": [
+    "fresh advisory intelligence and exhaustive third-party/base-OS implementation audit",
+    "arbitrary downstream deployments and provider adapters",
+    "independent executable/native/measurement/soak qualification",
+    "license selection and legal assurance"
+  ]
+}

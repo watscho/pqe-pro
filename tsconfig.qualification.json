@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": [
+    "scripts/qualification/reference-browser*.ts",
+    "scripts/qualification/browser-global-setup.ts",
+    "tests/pro/performance/**/*.ts",
+    "tests/pro/performance-*.test.ts",
+    "tests/pro/trusted-browser.ts",
+    "tests/pro/browser-trust.test.ts",
+    "tests/pro/image-conformance.test.ts"
+  ]
+}

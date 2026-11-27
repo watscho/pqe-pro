@@ -1,0 +1,51 @@
+{
+  "observedAt": "2026-10-26T17:00:56.536Z",
+  "scope": "Operations component only; not complete frozen RC or native qualification",
+  "node": "v24.13.0",
+  "results": {
+    "focusedTests": {
+      "command": "node --test tests/pro-telemetry.test.ts",
+      "passed": 8,
+      "failed": 0,
+      "log": "focused-tests.log"
+    },
+    "eslint": {
+      "command": "./node_modules/.bin/eslint src/telemetry/*.ts tests/pro-telemetry.test.ts --max-warnings 0",
+      "exitCode": 0,
+      "log": "eslint.log"
+    },
+    "prettier": {
+      "command": "./node_modules/.bin/prettier src/telemetry/*.ts tests/pro-telemetry.test.ts docs/operations/*.md ops/observability/* --check",
+      "exitCode": 0,
+      "log": "prettier.log"
+    },
+    "ownedTypeDiagnostics": {
+      "method": "TypeScript read-only server program, diagnostics filtered to owned telemetry/test files; no emit",
+      "diagnostics": 0,
+      "log": "owned-types.log"
+    }
+  },
+  "unexecuted": [
+    "full check/test/build",
+    "private text metrics runtime integration",
+    "native/proxy/browser metrics and operations exercises",
+    "promtool parsing/evaluation",
+    "Grafana render",
+    "notification delivery",
+    "frozen performance and two-hour soaks"
+  ],
+  "sourceHashes": {
+    "src/telemetry/bounded.ts": "3645c823a1a8b3f55276765a31aef53be70e6a306a435bf6943868ad69cad628",
+    "src/telemetry/metrics.ts": "a7149a2c87784d786c59e864b10c024c271ce66c7d1c094cf353f2610306db7b",
+    "src/telemetry/resources.ts": "d3814184463967b039cf201ddcfb4eae5fef36489811af06e4118abafea03a1a",
+    "tests/pro-telemetry.test.ts": "d8b1484e6c1a0509a37c9e63212b0376eae8daced9c4a4b93d028ce4d5652ebd",
+    "ops/observability/README.md": "c708c7e40538f5d2097f51ecdd95f03791f601221d969873d1ec92cc404b1e76",
+    "ops/observability/dashboard.json": "a05cc9300f05df0405391e7a7c866f0afdc1446573b065de5d7537f0e89b99f2",
+    "ops/observability/alerts.rules.json": "2d07a957ac7d2b463560bf060cd030990b1d0b72bad16dbe7ac8dff8186c0fab",
+    "docs/operations/telemetry.md": "55b333af717263f4bf9e9f624858aaf27490173194f76cd19425422beab38ef9",
+    "docs/operations/drain-and-rollback.md": "4ed6fa09b25410435bc36ab336803527bbf6bb74b09100b6e3a895d233cdcd91",
+    "docs/operations/recovery.md": "e65e01fafcc91b2f2a04aa8a5e855f7433e07da76c1440f3ed93b1b792af50d2",
+    "docs/operations/exercises.md": "88824f9c2933a8c95ada5d5a68d6a79134a0afc4c1848d10dfb49fc4fd37235c",
+    "docs/operations/handoff.md": "e06f1e4bea37b99222e873ad2ffe2f572f5c0af3a1704e081afe6905676aa48e"
+  }
+}

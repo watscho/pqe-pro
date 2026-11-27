@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "kind": "independent-static-candidate-binding",
+  "source": {
+    "root": "docs/evidence/pro/2026-10-27T05-20-28.328Z-verification/source",
+    "manifest": "docs/evidence/pro/2026-10-27T05-20-28.328Z-verification/source-manifest.json",
+    "manifestSha256": "4a74abd83c82c7bfed9e2da4c2ea1c39e6489319b5819ece70bcc3083c1043e7",
+    "sha256": "1069c20f7ca168fcd9b947b9cabaaf600440b3610f1a86a336e9408d14717e1b",
+    "aggregateIndependentlyRecomputed": true,
+    "inputs": 598,
+    "fileHashesMatched": 598,
+    "fileHashFailures": 0,
+    "archive": "docs/evidence/pro/2026-10-27T05-20-28.328Z-verification/source.tar.gz",
+    "archiveSha256": "0c62b7db35cd6034ae5c9eec7f33bcffbb6ec036223df9b7cee61311d756959c",
+    "priorIndependentlyReviewedSha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+    "unchangedInputs": 592,
+    "deltaFiles": {
+      "src/shared/infrastructure/startup-diagnostic.ts": "bf6ec27886e96980268551b07b50781324bc715e33f6b27b2371183a3a65ac84",
+      "src/reference-provider/runtime.ts": "3af14cdcb2c8f2d40ab49333199084d6f7899ce30e16936dc39e9feb466a48f6",
+      "tests/pro/provider-startup-evidence.ts": "d4270d258eabcde9744cda2a73631ec41d84e7bd1f8f2d1d23d34260471e2ddc",
+      "tests/pro/provider-fixture.ts": "7461229ce986dc9b1c944285d792437e4f29d48021fcd83855f75b99285766b7",
+      "tests/pro-startup-diagnostic.test.ts": "5818a7e69e208725098ecb9d39b4f4c446c9cfc15dd007eb9c7d30b2aeade5b8",
+      "tests/pro/mass-cancellation.test.ts": "67ed3e4a13d451825da67399342b4aeb66b2f70abd6878f7c0a8e493e191e086"
+    },
+    "allDeltaFilesIndependentlyReviewed": true
+  },
+  "package": {
+    "path": "docs/evidence/pro/2026-10-27T05-20-28.328Z-verification/package.tgz",
+    "sha256": "2683b4da098998fa614d9dd678e5d6f89643f021ea166284275863e15bd4d884",
+    "manifest": "docs/evidence/pro/2026-10-27T05-20-28.328Z-verification/package-manifest.json",
+    "manifestSha256": "c57cf7c4f78ca43f07be0e09978780d046389de0d599233996f8ba5f7002b1a2",
+    "archiveEntries": 202,
+    "entriesAllRegularFiles": true,
+    "pathSetMatchesManifest": true,
+    "private": true,
+    "scriptsAndDevDependenciesEmpty": true,
+    "runtimeDependencyRecordsEqualPrior": true,
+    "compiledDelta": {
+      "dist/shared/infrastructure/startup-diagnostic.js": "71b1fb28f38bd8b789129e0c4c4982847aefe2ea957cbddbae373dbd04f940f4",
+      "dist/shared/infrastructure/startup-diagnostic.d.ts": "f76c4fd9b0ddfdbc07c287f48490040318a23db2fac118636ad546923a335113",
+      "dist/reference-provider/runtime.js": "0bcf9191f43c48e738ce7abc9a94c9afaf5c0b26fd1aa966f89088f1fe560443"
+    },
+    "actualDeltaTarMemberHashesMatched": 3,
+    "compiledHelperAndRuntimeDeltaRead": true,
+    "independentCompilationOrPackageExecution": false
+  },
+  "images": {
+    "manifest": "artifacts/images/f4361243-cf9e-4981-bc4a-6bf040ff6a1d/manifest.json",
+    "manifestSha256": "f98c772551d77e12138f8abc37585136e44f0edd7da5d04422413436a2513af4",
+    "checksumsFileSha256": "04f26ea7fd97d0b51b3daad55695ca84cd51932615961658c0357fba6e600e6d",
+    "fullCurrentChecksumSweepPerformed": false,
+    "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+    "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+    "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+    "recipeHashesIndependentlyRecomputed": 3,
+    "primaryAndRebuildDeclaredHashesAndMetadataEqual": true,
+    "recordedPrimaryAndRebuildImageAndConfigIdsEqual": true,
+    "targetedChangedProviderFilesHashedAcrossBothContexts": 4,
+    "targetedContextFileHashesMatchPackageMembers": true,
+    "targetedSymlinksOrMultiplyLinkedFilesObserved": 0,
+    "independentDockerInspectionOrBuildExecution": false,
+    "roles": [
+      {
+        "role": "worker",
+        "imageId": "sha256:5aad91aa612558b48fbbc145631803e3fdba473bd5111ae4bc746f1b0742f941",
+        "configId": "sha256:9ba2ef9c014ebb8d189b478df2b4b06c46bab6f8e9aa63c30fc6b2ef17c19c55",
+        "artifactHash": "2626c3a2e793d046f4ed30ad838239d8e411815293f8056aa21427f192f91c2e",
+        "declaredContextFiles": 1377,
+        "contextHashesAndMetadataUnchangedFromPrior": true
+      },
+      {
+        "role": "control",
+        "imageId": "sha256:4c412c30598936f5684426e64598387674811971bf515ca97fc0b2894526b3ad",
+        "configId": "sha256:2c3aa69c10504036d46f9f6fa62b781efe66be3be451ba851c6d7b1f16183735",
+        "artifactHash": "229ea8f3d10ac5f66d71bdfb0b3caf6cd19d4297c4a3437e418ca215dae07669",
+        "declaredContextFiles": 1343,
+        "contextHashesAndMetadataUnchangedFromPrior": true
+      },
+      {
+        "role": "provider",
+        "imageId": "sha256:b7b5f7a23608e71ee3bbcadcdd9acaf6983aa9343ac28799aa2477a9fc1c4270",
+        "configId": "sha256:4cfc8b27b33fa8d38182f7a7aa400af06d081476952c8366bff755688f54a250",
+        "artifactHash": "4ebf55acbb04d9a152396da157e62588980dd36bf52e20d241a22a135da0f23c",
+        "declaredContextFiles": 1346,
+        "unchangedDeclaredContextHashes": 1344,
+        "added": ["runtime/dist/shared/infrastructure/startup-diagnostic.js"],
+        "modified": ["runtime/dist/reference-provider/runtime.js"],
+        "removed": [],
+        "metadataDelta": "One added helper file; no other metadata change"
+      }
+    ]
+  },
+  "securityAssessment": {
+    "coverage": "complete-frozen-candidate",
+    "unresolvedBlockers": 0,
+    "formalScannerExecuted": false,
+    "nativeQualificationExecutedByReviewer": false,
+    "fullPipelineOrSoakAcceptanceClaimed": false,
+    "rcReadinessClaimed": false,
+    "legalAssurance": false,
+    "pqeLicensing": "undecided"
+  }
+}

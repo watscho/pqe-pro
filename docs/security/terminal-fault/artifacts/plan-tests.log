@@ -1,0 +1,14 @@
+✔ package extraction rejects path traversal, links, duplicates and corrupt framing before writes (2.080625ms)
+✔ runtime closure includes only reachable compiled production modules (3.568667ms)
+✔ private image input binds archive bytes, file set and every compiled module (1.051ms)
+✔ qualification plan serializes exact guarded bootstrap prerequisites and preserves native runner locks (0.430833ms)
+✔ image build lock is idempotent and preserves foreign or replaced owners (14.135459ms)
+✔ release receipts reject missing gates, shortened soaks, relaxed bounds, missing review and stale artifact hashes (1.550125ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 297.714208

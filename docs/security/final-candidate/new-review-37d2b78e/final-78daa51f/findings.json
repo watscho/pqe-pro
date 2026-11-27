@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "kind": "independent-static-security-findings",
+  "sourceSha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+  "findings": [],
+  "unresolvedBlockers": 0,
+  "disposition": "No reportable security vulnerability established by the completed in-scope static assessment. This is not an absence-of-vulnerabilities guarantee or an executed native/scanner result.",
+  "observations": [
+    {
+      "id": "OBS-ACK-FAILURE-DIAGNOSTICS",
+      "classification": "diagnostic-observation-not-security-finding",
+      "status": "addressed-in-reviewed-source",
+      "source": "tests/pro/control-acknowledgement.test.ts",
+      "description": "Bounded validated sanitized phase metadata is now written before the unchanged full/ready assertions, using exclusive private evidence files. No production behavior, assertion, deadline, fault semantic or business call budget changed.",
+      "independentFailurePathExecution": false
+    },
+    {
+      "id": "OBS-ORIGINAL-ACK-QUALIFICATION",
+      "classification": "retained-parent-owned-qualification-issue-not-established-security-vulnerability",
+      "status": "cause-unconfirmed-original-run-remains-failed",
+      "description": "Source-37 failed partial-versus-full conformance. Later passing diagnostic runs do not establish its cause or retroactively pass it. Static ownership/fencing/settlement paths retain uncertainty; this receipt closes no native or full-pipeline acceptance gate."
+    },
+    {
+      "id": "OBS-CURRENT-PROVIDER-READINESS",
+      "classification": "parent-owned-operational-qualification-failure-not-established-security-vulnerability",
+      "status": "source-78-full-verifier-failed-before-measurement-windows",
+      "description": "PG17 mass cancellation failed while waiting for owned-provider readiness before its cancellation body; PG18 passed. Retained outcomes and startup cleanup source were read. No root cause or independent remote cleanup proof for the failed startup is claimed. Native readiness and full acceptance remain open."
+    }
+  ]
+}

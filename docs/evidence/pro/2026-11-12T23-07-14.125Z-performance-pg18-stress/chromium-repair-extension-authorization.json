@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-13T04:07:18.678547+00:00",
+  "timezone": "Asia/Tbilisi",
+  "source": "Direct human message in the current Codex chat",
+  "verbatim": "Разрешаю изолированную сборку Chromium с подготовленным патчем и одного независимого ревьюера по предложению. Продолжай PRO без повторных вопросов в согласованных рамках.",
+  "proposal": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-repair-extension-proposal.json",
+  "proposalSha256": "a8526735ef7a408f125498dc69097891ed9dbfeabc46d2be62aa97aaa412bf7b",
+  "patchSha256": "84a3edeccad0802b2478b2286c86536101d9ab10fb3ea6d4e8ffd315e54e0e4a",
+  "authority": "The proposal scope is now explicitly authorized, including one isolated exact-revision Chromium candidate and one independent local reviewer. Preserve every stated bound and exclusion. In-scope prerequisites, review corrections and affected verification continue without repeated questions.",
+  "originalProposalDisposition": "Keep the historical prepared proposal and its hash unchanged; this separate record changes authorization only."
+}

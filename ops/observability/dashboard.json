@@ -1,0 +1,571 @@
+{
+  "uid": "pqe-pro-operations",
+  "title": "PQE PRO \u2014 ownership and outcomes",
+  "tags": ["pqe", "reference"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "job",
+        "type": "constant",
+        "query": "pqe-worker",
+        "current": {
+          "text": "pqe-worker",
+          "value": "pqe-worker"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Logical outcomes / second",
+      "type": "timeseries",
+      "description": "Full, partial, failed and intended cancellation remain separate. Requests rejected before a handle need separate HTTP admission instrumentation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (query,outcome) (rate(pqe_requests_total{job=\"$job\"}[5m]))",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Observed HTTP terminal p95",
+      "type": "timeseries",
+      "description": "Includes handler cleanup acknowledgement. This is not browser first-visible latency or logical execution duration.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,operation) (rate(pqe_http_terminal_seconds_bucket{job=\"$job\"}[5m])))",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Execution start to initial p95",
+      "type": "timeseries",
+      "description": "Execution start before admission through initial publication, excluding preparation and transport write. Never label this browser first-useful time or isolated root loader cost.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,operation) (rate(pqe_execution_initial_seconds_bucket{job=\"$job\"}[5m])))",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Transport / cleanup outcomes",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (operation,transport,cleanup) (rate(pqe_transport_terminals_total{job=\"$job\"}[5m]))",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Admission and retained ownership",
+      "type": "timeseries",
+      "description": "These gauges have different ownership units; do not add them together.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_preparations_active|pqe_executions_active|pqe_ownership_units|pqe_quarantine_units\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Source active and queued operations",
+      "type": "timeseries",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_source_operations_active|pqe_source_operations_queued\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Physical cancellation debt",
+      "type": "timeseries",
+      "description": "A zero from a worker cannot retire a generation. Correlate durable controller reservations and independent source settlement.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pqe_source_cancellation_debt{job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Source phase outcomes",
+      "type": "timeseries",
+      "description": "Logical outcomes and physical settlement are different records; not business dispatch counts.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (task,phase,outcome) (rate(pqe_source_phase_outcomes_total{job=\"$job\"}[5m]))",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Worker RSS / sampled heap",
+      "type": "timeseries",
+      "description": "Reference hard gates: RSS 768 MiB, sampled heap 384 MiB. Retained heap growth requires quiescent before/after observations, not this gauge.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_process_rss_bytes|pqe_process_heap_used_bytes\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Reserved execution memory",
+      "type": "timeseries",
+      "description": "Conservative reservation units differ from measured heap and RSS.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pqe_reserved_memory_bytes{job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Readiness / draining",
+      "type": "timeseries",
+      "description": "Scrape failure is unknown, never healthy. Readiness failure must stop new routing; liveness alone is insufficient.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_ready|pqe_draining\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Rejected telemetry / second",
+      "type": "timeseries",
+      "description": "Rejected instrumentation is visible without retaining its raw payload.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(pqe_telemetry_rejected_total{job=\"$job\"}[5m])",
+          "legendFormat": "{{instance}} {{query}} {{outcome}} {{source}} {{capacity_scope}} {{operation}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Qualification boundaries and missing signals",
+      "type": "text",
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "This dashboard requires protected metrics wiring in docs/operations/telemetry.md and handoff-phase.md. Empty series are missing evidence, never zero. Stage histograms now observe real preparation/admission/source queue and intent/acquired ACK, loader, publication/write and cleanup boundaries. They do not measure physical driver acquisition, browser paint or an OpenTelemetry exporter. Cost/event-loop series require actual host adapter/histogram wiring; controller/provider durable budgets and role slots remain separate parent-owned signals. No production SLO is approved here."
+      }
+    },
+    {
+      "id": 14,
+      "title": "Observed phase p95",
+      "type": "timeseries",
+      "description": "Preparation admission, execution admission, source queue, persisted intent/acquired acknowledgements and logical loader boundaries remain separate; no physical acquire duration is inferred.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 54
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le,stage) (rate(pqe_phase_seconds_bucket{job=\"$job\"}[5m])))",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Published cell outcomes",
+      "type": "timeseries",
+      "description": "Only cells in atomically accepted patches/complete resolution or validated D response; these are not merely loader returns.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 54
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome,reason) (rate(pqe_cell_results_total{job=\"$job\"}[5m]))",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Publication / writer accepted bytes",
+      "type": "timeseries",
+      "description": "Publication is encoded event queue acceptance for B/C; writer bytes are actual Node write acceptance, not delivery to the browser.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 62
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_publication_bytes_total|pqe_output_bytes_total\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Writer observed buffer high water",
+      "type": "timeseries",
+      "description": "Maximum observed ServerResponse writableLength after a query write, including Node framing. This is not the application event-channel reservation or OS TCP queue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 62
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pqe_writer_buffer_high_water_bytes{job=\"$job\"}",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Source attempts / actual adapter cost",
+      "type": "timeseries",
+      "description": "Facade start attempts do not prove remote execution. Optional source counters must be wired from actual adapter dispatch/control counters.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 70
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (__name__,source,capacity_scope,task) (rate({__name__=~\"pqe_source_dispatch_attempts_total|pqe_source_business_calls_total|pqe_db_control_statements_total\",job=\"$job\"}[5m]))",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Local-only unknown remote outcomes / event loop",
+      "type": "timeseries",
+      "description": "Different units: remote unknowns are cumulative outcomes, never active tasks/debt; event-loop gauge is seconds only when a real histogram sample exists.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 70
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_source_remote_outcomes_unknown_total|pqe_process_event_loop_delay_seconds\",job=\"$job\"}",
+          "legendFormat": "{{instance}} {{stage}} {{outcome}} {{reason}} {{source}} {{task}}"
+        }
+      ]
+    }
+  ]
+}

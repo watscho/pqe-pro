@@ -1,0 +1,738 @@
+import type { Clock, Lease } from "./ports.ts";
+import { emitTelemetryPhase, telemetryFailure, type TelemetryPhase } from "./generic-contracts.ts";
+import type {
+  CallContext,
+  OperationAuthority,
+  OperationReceipt,
+  SourceAdapter,
+  SourceReservation,
+  SourceSettlement,
+  TaskContext,
+  VerifiedIdentity,
+  Telemetry,
+  SourceTrace,
+} from "./generic-contracts.ts";
+import { snapshot, identifier, type Schema } from "../domain/query-model.ts";
+import { AuthorityError } from "./authority-error.ts";
+import { SourceFailure } from "./source-failure.ts";
+import { FairAdmission } from "./admission.ts";
+import { boundary, deferred, TaskFailure, untilAborted } from "./task-boundary.ts";
+import { resourceIdentitySchema } from "../domain/control-contracts.ts";
+import { sourceOperationSettlementSchema } from "./source-operation-settlement.ts";
+import {
+  preparationStructure,
+  publicEnvelopeStructure,
+  type JsonStructureLimits,
+} from "../domain/json-structure.ts";
+
+interface ResultBudget {
+  readonly bytes: number;
+  readonly structure: Readonly<JsonStructureLimits>;
+}
+
+function validOptionalAdmission(value: unknown): boolean {
+  return value === undefined || value === "queue" || value === "reject_if_busy";
+}
+
+function samePhysicalIdentity(
+  expected: Readonly<Record<string, string | number>>,
+  observed: Readonly<Record<string, string | number>>,
+): boolean {
+  const keys = Object.keys(expected);
+
+  return (
+    keys.length === Object.keys(observed).length &&
+    keys.every((key) => Object.hasOwn(observed, key) && expected[key] === observed[key])
+  );
+}
+
+export interface SourceObservation {
+  readonly source: string;
+  readonly operation: string;
+  readonly settlement: Promise<SourceSettlement>;
+}
+interface RegisteredSource {
+  readonly adapter: SourceAdapter;
+  readonly admission: FairAdmission;
+  readonly failures: boolean[];
+  openUntil: number;
+  breakerEpoch: number;
+  probeInFlight: boolean;
+  debt: number;
+  unknownRemoteOutcomes: number;
+}
+export class SourceFacades {
+  #sources = new Map<string, RegisteredSource>();
+  #sequence = 0;
+  #scopes = new WeakMap<object, { closed: boolean }>();
+  private readonly authority: OperationAuthority;
+  private readonly clock: Clock;
+  private readonly telemetry: Telemetry | undefined;
+  constructor(
+    adapters: readonly SourceAdapter[],
+    clock: Clock,
+    authority: OperationAuthority,
+    telemetry?: Telemetry,
+  ) {
+    this.clock = clock;
+    this.telemetry = telemetry;
+    this.authority = authority;
+    for (const adapter of adapters) {
+      identifier.parse(adapter.id);
+      if (
+        this.#sources.has(adapter.id) ||
+        !Number.isSafeInteger(adapter.maxBatchSize) ||
+        adapter.maxBatchSize < 1 ||
+        !Number.isSafeInteger(adapter.maxDurationMs) ||
+        adapter.maxDurationMs <= 0 ||
+        !validOptionalAdmission(adapter.optionalAdmission) ||
+        (adapter.kind === "postgres" && adapter.capacityScope !== "local_and_remote") ||
+        (adapter.kind === "http" &&
+          adapter.capacityScope === "local_and_remote" &&
+          (!adapter.remoteSettlement ||
+            adapter.remoteSettlement.guardMs <= 0 ||
+            adapter.remoteSettlement.maxDurationMs <= 0))
+      ) {
+        throw new Error("INVALID_SOURCE_REGISTRATION");
+      }
+      if (
+        adapter.breaker &&
+        (!Number.isSafeInteger(adapter.breaker.samples) ||
+          adapter.breaker.samples < 1 ||
+          adapter.breaker.samples > 1000 ||
+          !Number.isFinite(adapter.breaker.failureRatio) ||
+          adapter.breaker.failureRatio <= 0 ||
+          adapter.breaker.failureRatio > 1 ||
+          !Number.isFinite(adapter.breaker.cooldownMs) ||
+          adapter.breaker.cooldownMs <= 0)
+      ) {
+        throw new Error("INVALID_CIRCUIT_BREAKER");
+      }
+      this.#sources.set(adapter.id, {
+        adapter: Object.freeze({
+          ...adapter,
+          start: adapter.start.bind(adapter),
+          ...(adapter.reserve ? { reserve: adapter.reserve.bind(adapter) } : {}),
+          ...(adapter.intentIdentity
+            ? { intentIdentity: adapter.intentIdentity.bind(adapter) }
+            : {}),
+          ...(adapter.breaker ? { breaker: Object.freeze({ ...adapter.breaker }) } : {}),
+          ...(adapter.remoteSettlement
+            ? { remoteSettlement: Object.freeze({ ...adapter.remoteSettlement }) }
+            : {}),
+          ...(adapter.healthy ? { healthy: adapter.healthy.bind(adapter) } : {}),
+          ...(adapter.featureEnabled
+            ? { featureEnabled: adapter.featureEnabled.bind(adapter) }
+            : {}),
+        }),
+        admission: new FairAdmission(
+          adapter.capacity,
+          adapter.maxQueuedTasks,
+          adapter.rootReserve,
+          clock,
+        ),
+        failures: [],
+        openUntil: 0,
+        breakerEpoch: 0,
+        probeInFlight: false,
+        debt: 0,
+        unknownRemoteOutcomes: 0,
+      });
+    }
+  }
+  validate(source: string, batch: number, duration: number): void {
+    const entry = this.#get(source);
+    if (batch > entry.adapter.maxBatchSize || duration > entry.adapter.maxDurationMs) {
+      throw new Error("SOURCE_PLAN_EXCEEDS_CAPABILITY");
+    }
+  }
+  get healthy() {
+    return (
+      this.authority.healthy() &&
+      [...this.#sources.values()].every(
+        (entry) => entry.debt === 0 && (!entry.adapter.healthy || entry.adapter.healthy()),
+      )
+    );
+  }
+  snapshot() {
+    return [...this.#sources].map(([id, entry]) =>
+      Object.freeze({
+        id,
+        active: entry.admission.active,
+        queued: entry.admission.queued,
+        debt: entry.debt,
+        unknownRemoteOutcomes: entry.unknownRemoteOutcomes,
+        breaker: {
+          state: this.#breakerState(entry),
+          probeInFlight: entry.probeInFlight,
+          samples: entry.failures.length,
+        },
+      }),
+    );
+  }
+  drain(): void {
+    for (const entry of this.#sources.values()) {
+      entry.admission.drain();
+    }
+  }
+  context<A>(
+    context: CallContext,
+    identity: VerifiedIdentity,
+    authorized: A,
+    allowed: readonly string[],
+    maxCalls: number,
+    observe: (observation: SourceObservation) => void,
+    maxEntities = 50,
+  ): TaskContext<A> {
+    let calls = 0;
+    const scope = { closed: false };
+    const preparing = context.kind === "identity" || context.kind === "authorization";
+    const resultBudget: ResultBudget = preparing
+      ? { bytes: 16384, structure: preparationStructure }
+      : { bytes: 65536, structure: publicEnvelopeStructure(maxEntities, 0, "event") };
+    const task = Object.freeze({
+      ...context,
+      identity,
+      authorized,
+      call: <T>(source: string, input: unknown, schema: Schema<T>): Promise<T> => {
+        context.throwIfExpired();
+        if (scope.closed) {
+          throw new TaskFailure("TASK_CLOSED");
+        }
+        if (!allowed.includes(source) || ++calls > maxCalls) {
+          return Promise.reject(new TaskFailure("BUSINESS_CALL_BUDGET"));
+        }
+        const operation = `${context.operationId}:${++this.#sequence}`;
+        const completed = this.#run(
+          source,
+          input,
+          schema,
+          { ...context, operationId: operation },
+          observe,
+          resultBudget,
+        );
+        return completed;
+      },
+    });
+    this.#scopes.set(task, scope);
+    return task;
+  }
+  close(context: object): void {
+    const scope = this.#scopes.get(context);
+    if (scope) {
+      scope.closed = true;
+    }
+  }
+  #phase(
+    context: CallContext,
+    phase: TelemetryPhase["phase"],
+    started: number,
+    result: Pick<TelemetryPhase, "outcome" | "reason">,
+    amount = 0,
+  ): void {
+    emitTelemetryPhase(this.telemetry, {
+      requestId: context.requestId,
+      operationId: context.operationId,
+      phase,
+      kind: context.kind,
+      elapsedMs: this.clock.now() - started,
+      amount,
+      ...result,
+    });
+  }
+  async #timed<T>(
+    context: CallContext,
+    phase: TelemetryPhase["phase"],
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const started = this.clock.now();
+    try {
+      const result = await work();
+      this.#phase(context, phase, started, { outcome: "success", reason: "none" });
+      return result;
+    } catch (error) {
+      this.#phase(context, phase, started, telemetryFailure(error));
+      throw error;
+    }
+  }
+  #preDispatchDebt(
+    context: CallContext,
+    sourceId: string,
+    branch: "begin_unconfirmed" | "late_begin_settlement_unconfirmed",
+    error: unknown,
+  ): void {
+    try {
+      this.telemetry?.preDispatchDebt?.({
+        requestId: context.requestId,
+        operationId: context.operationId,
+        sourceId,
+        kind: context.kind,
+        branch,
+        receiptKnown: branch === "late_begin_settlement_unconfirmed",
+        authority:
+          error instanceof AuthorityError
+            ? {
+                disposition: error.disposition,
+                code: error.code,
+                diagnostic: error.diagnostic ?? null,
+              }
+            : null,
+      });
+    } catch {
+      /* Telemetry cannot alter ownership. */
+    }
+  }
+  #get(source: string): RegisteredSource {
+    const entry = this.#sources.get(source);
+    if (!entry) {
+      throw new Error("UNREGISTERED_SOURCE");
+    }
+    return entry;
+  }
+  async #run<T>(
+    source: string,
+    raw: unknown,
+    schema: Schema<T>,
+    context: CallContext,
+    observe: (observation: SourceObservation) => void,
+    resultBudget: ResultBudget,
+  ): Promise<T> {
+    const entry = this.#get(source);
+    const adapter = entry.adapter;
+    if (!this.healthy) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    if (adapter.featureEnabled && !adapter.featureEnabled(context.kind)) {
+      throw new TaskFailure("FEATURE_DISABLED");
+    }
+    this.#checkBreaker(entry);
+    const input = snapshot({ parse: (value) => value }, raw, 16384, preparationStructure);
+    const lease = await this.#timed(context, "source_queue", () =>
+      entry.admission.acquire({
+        tenant: context.tenantId,
+        root: context.kind !== "group",
+        deadline: context.deadlineAtMs,
+        signal: context.signal,
+        waitForCapacity: context.kind !== "group" || adapter.optionalAdmission !== "reject_if_busy",
+      }),
+    );
+    let probe = false;
+    try {
+      context.throwIfExpired();
+      this.#checkSource(entry, context.kind);
+      this.#checkBreaker(entry);
+      if (entry.openUntil) {
+        entry.probeInFlight = true;
+        probe = true;
+      }
+    } catch (error) {
+      lease.release();
+      throw error;
+    }
+    const done = this.#dispatch(
+      entry,
+      lease,
+      input,
+      schema,
+      context,
+      observe,
+      {
+        probe,
+        epoch: entry.breakerEpoch,
+      },
+      resultBudget,
+    );
+    return await done;
+  }
+  async #dispatch<T>(
+    entry: RegisteredSource,
+    lease: Lease,
+    input: unknown,
+    schema: Schema<T>,
+    context: CallContext,
+    observe: (observation: SourceObservation) => void,
+    breakerAttempt: { readonly probe: boolean; readonly epoch: number },
+    resultBudget: ResultBudget,
+  ): Promise<T> {
+    const started = this.clock.now();
+    const trace = (phase: SourceTrace["phase"], outcome: SourceTrace["outcome"]) => {
+      try {
+        this.telemetry?.span?.({
+          requestId: context.requestId,
+          operationId: context.operationId,
+          sourceId: entry.adapter.id,
+          kind: context.kind,
+          phase,
+          outcome,
+          elapsedMs: this.clock.now() - started,
+        });
+      } catch {
+        /* Telemetry cannot alter ownership. */
+      }
+    };
+    let receipt: OperationReceipt | undefined;
+    let reservation: SourceReservation | undefined;
+    let registeredIdentity: Readonly<Record<string, string | number>> | undefined;
+    let registeredBegin = false;
+    let registeredBindingConfirmed = false;
+    let registeredBindingMismatch = false;
+    let attempted = false;
+    const owned = deferred<SourceSettlement>();
+    observe({
+      source: entry.adapter.id,
+      operation: context.operationId,
+      settlement: owned.promise,
+    });
+    const releaseReservation = (): boolean => {
+      try {
+        reservation?.release();
+        reservation = undefined;
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    const release = () => {
+      if (!releaseReservation()) {
+        debt();
+        return;
+      }
+
+      this.#outcome(entry, undefined, breakerAttempt);
+      lease.release();
+      owned.resolve({ state: "settled", unknownRemoteOutcomes: 0 });
+    };
+    const debt = () => {
+      entry.debt++;
+      owned.resolve({ state: "debt", unknownRemoteOutcomes: 0 });
+    };
+
+    try {
+      context.throwIfExpired();
+      this.#checkDispatch(entry, breakerAttempt, context.kind);
+      const reserve = entry.adapter.reserve?.bind(entry.adapter);
+
+      if (reserve) {
+        reservation = await this.#timed(context, "source_reservation", () => reserve(context));
+        context.throwIfExpired();
+        this.#checkDispatch(entry, breakerAttempt, context.kind);
+      }
+
+      if (reservation?.registeredIdentity !== undefined) {
+        registeredIdentity = snapshot(resourceIdentitySchema, reservation.registeredIdentity, 4096);
+      }
+
+      attempted = true;
+      const beginRegistered = registeredIdentity
+        ? this.authority.beginRegistered?.bind(this.authority)
+        : undefined;
+
+      if (registeredIdentity && beginRegistered) {
+        const identity = registeredIdentity;
+
+        registeredBegin = true;
+        receipt = await this.#timed(context, "source_intent_ack", () =>
+          beginRegistered(context, entry.adapter.id, identity),
+        );
+      } else {
+        receipt = await this.#timed(context, "source_intent_ack", () =>
+          this.authority.begin(context, entry.adapter.id, entry.adapter.intentIdentity?.(context)),
+        );
+      }
+      context.throwIfExpired();
+      this.#checkDispatch(entry, breakerAttempt, context.kind);
+    } catch (error) {
+      if (receipt) {
+        const acknowledgedReceipt = receipt;
+        try {
+          await this.#timed(context, "source_settle_ack", () =>
+            this.authority.settle(acknowledgedReceipt, {
+              state: "settled",
+              unknownRemoteOutcomes: 0,
+            }),
+          );
+          release();
+        } catch (settlementError) {
+          debt();
+          this.#preDispatchDebt(
+            context,
+            entry.adapter.id,
+            "late_begin_settlement_unconfirmed",
+            settlementError,
+          );
+        }
+      } else {
+        if (
+          attempted &&
+          !(error instanceof AuthorityError && error.disposition === "not_started")
+        ) {
+          debt();
+          this.#preDispatchDebt(context, entry.adapter.id, "begin_unconfirmed", error);
+        } else {
+          release();
+        }
+      }
+      throw error;
+    }
+    const receiptForOperation = receipt;
+    const sourceDeadlineAtMs = Math.min(
+      context.deadlineAtMs,
+      this.clock.now() + entry.adapter.maxDurationMs,
+    );
+    const task = boundary(this.clock, sourceDeadlineAtMs, context.signal, "UPSTREAM_TIMEOUT");
+    let operation;
+    let acquiredIdentity: SourceSettlement["resourceIdentity"];
+    try {
+      this.#phase(
+        context,
+        "source_dispatch",
+        this.clock.now(),
+        { outcome: "observed", reason: "none" },
+        1,
+      );
+      const sourceContext = {
+        ...context,
+        signal: task.signal,
+        acquired: async (identity: Readonly<Record<string, string | number>>) => {
+          const resourceIdentity = snapshot(resourceIdentitySchema, identity, 4096);
+          acquiredIdentity ??= resourceIdentity;
+
+          await this.#timed(context, "source_acquired_ack", async () => {
+            if (registeredIdentity && !samePhysicalIdentity(registeredIdentity, resourceIdentity)) {
+              registeredBindingMismatch = true;
+              throw new TaskFailure("INVALID_RESULT");
+            }
+            if (!registeredBegin) {
+              await this.authority.acquired(receiptForOperation, resourceIdentity);
+            }
+          });
+          registeredBindingConfirmed = true;
+          context.throwIfExpired();
+        },
+      };
+
+      operation = reservation
+        ? reservation.start(input, sourceContext)
+        : entry.adapter.start(input, sourceContext);
+    } catch (error) {
+      // An adapter must return an owned operation before dispatching external I/O.
+      task.dispose();
+      try {
+        await this.#timed(context, "source_settle_ack", () =>
+          this.authority.settle(receiptForOperation, {
+            state: "settled",
+            unknownRemoteOutcomes: 0,
+          }),
+        );
+        release();
+      } catch {
+        debt();
+      }
+      throw error;
+    }
+    const cancel = () => {
+      try {
+        operation.cancel(new TaskFailure("CANCELLED"));
+      } catch {
+        /* Settlement still owns a broken cancel adapter. */
+      }
+    };
+    task.signal.addEventListener("abort", cancel, { once: true });
+    if (task.signal.aborted) {
+      cancel();
+    }
+    let healthSample: boolean | undefined;
+    let originalResultRejected = false;
+
+    const classifiedResult = operation.result.then(
+      (value) => {
+        if (registeredBindingMismatch || (registeredBegin && !registeredBindingConfirmed)) {
+          throw new TaskFailure("INVALID_RESULT");
+        }
+
+        healthSample = false;
+        return value;
+      },
+      (error: unknown) => {
+        originalResultRejected = true;
+
+        if (error instanceof SourceFailure) {
+          healthSample = error.category === "transport" || error.category === "server";
+        }
+        throw error;
+      },
+    );
+    const physical = Promise.allSettled([classifiedResult, operation.settled]).then(
+      async (results) => {
+        // Completed adapter I/O needs no further cancellation while its ACK remains owned.
+        task.signal.removeEventListener("abort", cancel);
+
+        const settlement = results[1];
+        const parsed =
+          settlement.status === "fulfilled"
+            ? sourceOperationSettlementSchema.safeParse(settlement.value)
+            : undefined;
+        const resourceIdentity = parsed?.success
+          ? (parsed.data.resourceIdentity ?? acquiredIdentity)
+          : undefined;
+        const confirmedUnstartedReservation =
+          parsed?.success === true &&
+          parsed.data.localDispatch !== undefined &&
+          entry.adapter.kind === "postgres" &&
+          registeredIdentity !== undefined &&
+          originalResultRejected &&
+          parsed.data.state === "settled" &&
+          parsed.data.unknownRemoteOutcomes === 0 &&
+          parsed.data.resourceIdentity === undefined &&
+          acquiredIdentity === undefined &&
+          !registeredBindingConfirmed &&
+          !registeredBindingMismatch &&
+          samePhysicalIdentity(registeredIdentity, parsed.data.localDispatch.resourceIdentity);
+        const validLocalDispatch =
+          parsed?.success === true &&
+          (parsed.data.localDispatch === undefined || confirmedUnstartedReservation);
+        const validRegisteredBinding =
+          !registeredBindingMismatch &&
+          (!registeredBegin || registeredBindingConfirmed || confirmedUnstartedReservation);
+        const report: SourceSettlement =
+          parsed?.success && validLocalDispatch && validRegisteredBinding
+            ? {
+                state: parsed.data.state,
+                unknownRemoteOutcomes: parsed.data.unknownRemoteOutcomes,
+                ...(resourceIdentity ? { resourceIdentity } : {}),
+              }
+            : { state: "debt", unknownRemoteOutcomes: entry.adapter.kind === "http" ? 1 : 0 };
+        if (report.unknownRemoteOutcomes) {
+          entry.unknownRemoteOutcomes = Math.min(
+            Number.MAX_SAFE_INTEGER,
+            entry.unknownRemoteOutcomes + report.unknownRemoteOutcomes,
+          );
+          if (entry.adapter.capacityScope === "local_io") {
+            this.#phase(
+              context,
+              "remote_unknown",
+              this.clock.now(),
+              { outcome: "observed", reason: "remote_unknown" },
+              report.unknownRemoteOutcomes,
+            );
+          }
+        }
+        try {
+          await this.#timed(context, "source_settle_ack", () =>
+            this.authority.settle(receiptForOperation, report),
+          );
+        } catch {
+          entry.debt++;
+          return { ...report, state: "debt" as const };
+        }
+        if (report.state === "settled") {
+          if (!releaseReservation()) {
+            entry.debt++;
+            return { ...report, state: "debt" as const };
+          }
+
+          this.#outcome(entry, context.signal.aborted ? undefined : healthSample, breakerAttempt);
+          lease.release();
+        } else {
+          entry.debt++;
+        }
+        return report;
+      },
+    );
+    void physical.then(
+      (report) => {
+        task.dispose();
+        trace("physical", report.state);
+        owned.resolve(report);
+      },
+      () => {
+        task.dispose();
+        trace("physical", "debt");
+        debt();
+      },
+    );
+    try {
+      const value = await untilAborted(operation.result, task.signal);
+      context.throwIfExpired();
+      const parsed = snapshot(schema, value, resultBudget.bytes, resultBudget.structure);
+      const settlement = await untilAborted(physical, task.signal);
+      if (settlement.state !== "settled") {
+        throw new TaskFailure("SOURCE_DEBT");
+      }
+      context.throwIfExpired();
+      if (this.clock.now() >= sourceDeadlineAtMs) {
+        throw new TaskFailure("UPSTREAM_TIMEOUT");
+      }
+
+      trace("logical", "success");
+      return parsed;
+    } catch (error) {
+      trace("logical", "failed");
+      throw error;
+    }
+  }
+  #checkBreaker(entry: RegisteredSource): void {
+    if (entry.openUntil && (this.clock.now() < entry.openUntil || entry.probeInFlight)) {
+      throw new TaskFailure("CIRCUIT_OPEN");
+    }
+  }
+  #checkSource(entry: RegisteredSource, kind: CallContext["kind"]): void {
+    if (!this.healthy) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    if (entry.adapter.featureEnabled && !entry.adapter.featureEnabled(kind)) {
+      throw new TaskFailure("FEATURE_DISABLED");
+    }
+  }
+  #checkDispatch(
+    entry: RegisteredSource,
+    attempt: { readonly probe: boolean; readonly epoch: number },
+    kind: CallContext["kind"],
+  ): void {
+    this.#checkSource(entry, kind);
+    if (entry.openUntil && (!attempt.probe || attempt.epoch !== entry.breakerEpoch)) {
+      throw new TaskFailure("CIRCUIT_OPEN");
+    }
+  }
+  #breakerState(entry: RegisteredSource): "closed" | "open" | "half_open" {
+    if (entry.probeInFlight) {
+      return "half_open";
+    }
+    return entry.openUntil ? "open" : "closed";
+  }
+  #outcome(
+    entry: RegisteredSource,
+    failed: boolean | undefined,
+    attempt: { readonly probe: boolean; readonly epoch: number },
+  ): void {
+    const breaker = entry.adapter.breaker;
+    if (!breaker || attempt.epoch !== entry.breakerEpoch) {
+      return;
+    }
+    if (attempt.probe) {
+      entry.probeInFlight = false;
+      if (failed === undefined) {
+        return;
+      }
+      entry.openUntil = failed ? this.clock.now() + breaker.cooldownMs : 0;
+      entry.breakerEpoch++;
+      entry.failures.length = 0;
+      return;
+    }
+    if (failed === undefined || entry.openUntil) {
+      return;
+    }
+    entry.failures.push(failed);
+    if (entry.failures.length > breaker.samples) {
+      entry.failures.shift();
+    }
+    if (
+      entry.failures.length === breaker.samples &&
+      entry.failures.filter(Boolean).length / breaker.samples >= breaker.failureRatio
+    ) {
+      entry.openUntil = this.clock.now() + breaker.cooldownMs;
+      entry.breakerEpoch++;
+      entry.failures.length = 0;
+    }
+  }
+}

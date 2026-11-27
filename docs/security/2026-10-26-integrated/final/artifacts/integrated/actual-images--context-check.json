@@ -1,0 +1,26 @@
+[
+  {
+    "role": "worker",
+    "actualFiles": 1124,
+    "changed": [],
+    "extra": [],
+    "nonregular": []
+  },
+  {
+    "role": "control",
+    "actualFiles": 1092,
+    "changed": [],
+    "extra": [
+      ".DS_Store",
+      "runtime/.DS_Store"
+    ],
+    "nonregular": []
+  },
+  {
+    "role": "provider",
+    "actualFiles": 1092,
+    "changed": [],
+    "extra": [],
+    "nonregular": []
+  }
+]

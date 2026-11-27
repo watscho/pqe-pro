@@ -1,0 +1,62 @@
+{
+  "completeness": "complete",
+  "deferred": [],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Actual native close/fencing/DB/watchdog timing and concurrent native close behavior are not established by this correction review."
+    },
+    {
+      "question": "Final frozen-candidate security, performance/soaks and all RC acceptance remain parent-owned and unqualified here."
+    }
+  ],
+  "scanId": "0fd3a596-0afe-46c9-987b-0c979a8dc264",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-bbc93a89bd24bd56",
+      "label": "TF-01 correction: strict expected-debt classifier and full failure retention",
+      "notes": "application-cleanup.ts requires WeakSet-issued immutable typed error, exact owner/worker, one worker_retire unidentified failure, exact ordered successful stages, worker fence tuple and provider confirmation. Any additional mixed failure, missing evidence or generic/foreign/forged error rejects. Seven focused pure tests pass; TF-01 corrected at this checkpoint.",
+      "receiptRefs": [
+        "artifacts/pure-tests.log",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-e300ae80ec618d17",
+      "label": "Awaited fixture report production and idempotent closing ownership",
+      "notes": "application-fixture.ts awaits trusted fence before recording proof; one observer records full completed/failure arrays, continues remaining closes, marks provider only after successful close; evidence-write failures retained. Original closing??=promise remains direct idempotent return and retire operation order preserved. Static only, no fixture import/execution.",
+      "receiptRefs": [
+        "artifacts/fixture-integration.diff",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-7ef1714f0c3737f3",
+      "label": "Both terminal acceptance paths and immutable evidence boundary",
+      "notes": "postgres-interruption.test.ts expected branch and finally use same strict owner/generation predicate; rejected reports retained. Strict bounded schema clones/deep freezes reports, duplicate identities/outcomes and foreign tuples fail. No change to13/6allocation or unknown-row assertions, watchdog/source timing or retirement authority.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-df615cb8b7a3ad04",
+      "label": "Five-file snapshot, pure regression coverage and honest limits",
+      "notes": "All5input hashes unchanged before/after. Seven pure tests and pure-module syntax passed; no native/Docker/PG/network/full checks/agents. Docs distinguish structural attestation from cryptographic/runtime fencing. Prior sealed terminal review untouched; final frozen-candidate and native gates remain separate.",
+      "receiptRefs": [
+        "artifacts/input-hashes.json",
+        "artifacts/syntax.log",
+        "artifacts/pure-tests.log"
+      ]
+    }
+  ]
+}

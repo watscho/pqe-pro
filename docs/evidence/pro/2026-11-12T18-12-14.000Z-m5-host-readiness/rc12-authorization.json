@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "recordedAtUtc": "2026-11-12T18:44:06Z",
+  "authority": "Direct human instruction in the active M5 chat",
+  "threadId": "01a1d0b1-f14a-77b1-af9f-228a1b7627b8",
+  "instruction": "Разрешаю один новый M5-набор rc12 и точечный допуск Colima по плану версии 2. Продолжай PRO без повторных вопросов в рамках согласованного плана.",
+  "plan": "readiness-and-target-plan.json",
+  "planVersion": 2,
+  "planSha256": "867b55fb21650bcc839626aade8b2e03e36ce4b0b02b44224aa269ddd2f3e978",
+  "qualificationSet": "candidate-20261112-m5-rc12",
+  "supersession": "The earlier rc12/new-target restriction is superseded only for the exact M5 set, fresh legacy target, and daemon-bound Colima reference-host extension in this plan. Its ordered implementation, statics, affected test authoring/execution, artifact construction, guarded provisioning and PRO continuation are authorized without repeated permission requests.",
+  "preservation": "All historical targets, journals, uncertain debt, failed evidence, numeric resource limits, production deadlines, workload durations and acceptance thresholds remain unchanged. No additional set, old-target action, debt release, publication, deployment or license decision is authorized."
+}

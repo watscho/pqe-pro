@@ -1,0 +1,16 @@
+{
+  "recordedPaths": 3320,
+  "duplicates": [],
+  "mismatches": [
+    {
+      "path": ".DS_Store",
+      "expected": "a160934c286cc7269c7809d30e9bb79ac02affed55322b748bd201a5f91c8cd1",
+      "actual": "d128f811cd532a74ee6c7f02cd114a4f8de303a449d3e51598750829159a4837"
+    },
+    {
+      "path": "control/.DS_Store",
+      "expected": "267b0ccccc0305163ffcf2235d7b1d9327573d66d13dde253c824cf0c8ba0953",
+      "actual": "387045a0d19ce877b7564a5a774a03dee7d5a22c402a5025669e0f338fdd8d52"
+    }
+  ]
+}

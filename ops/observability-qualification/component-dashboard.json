@@ -1,0 +1,199 @@
+{
+  "uid": "pqe-qualification-components",
+  "title": "QUALIFICATION ONLY \u2014 PQE control and provider diagnostics",
+  "tags": ["pqe", "qualification-only"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "timezone": "utc",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "DS_PROMETHEUS",
+        "type": "datasource",
+        "query": "prometheus"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Authority and physical envelope",
+      "type": "timeseries",
+      "description": "Different units: authority is boolean; physical envelope is the compiled control-store reference allocation, not the source DB 63/64 envelope.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_control_authority_current|pqe_control_physical_envelope_units\",job=\"pqe-control\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Distributed allocations by server and field",
+      "type": "timeseries",
+      "description": "Maximum, operational, controller and reserved are separate fields. Never sum maximum with reserved. Labels are bounded configured server IDs.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pqe_distributed_budget_units{job=\"pqe-control\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Durable generation / operation ownership",
+      "type": "timeseries",
+      "description": "Unidentified and debt remain charged; election, vanished process or an empty worker-local map does not clear them.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_control_generations|pqe_control_operations\",job=\"pqe-control\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Component pool queue / fence",
+      "type": "timeseries",
+      "description": "Configured units include uncertain-session reservation. Do not interpret four units as permission for four live pooled clients; the bounded pool live maximum is two.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_component_store_queued|pqe_component_store_fenced|pqe_component_store_configured_units\",job=~\"pqe-control|pqe-provider\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Provider durable and local state",
+      "type": "timeseries",
+      "description": "Stored outcomes, active limit, running/unknown and local active/debt/business calls have distinct meanings. No cancel acknowledgement releases a running reservation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_provider_ledger_units|pqe_provider_local_units\",job=\"pqe-provider\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Component memory and CPU",
+      "type": "timeseries",
+      "description": "Memory bytes and cumulative CPU seconds use separate series; never derive per-query CPU from these mixed-component gauges.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"pqe_component_rss_bytes|pqe_component_heap_bytes|pqe_component_cpu_seconds_total\",job=~\"pqe-control|pqe-provider\"}",
+          "legendFormat": "{{job}} {{instance}} {{component}} {{state}} {{field}} {{server}} {{mode}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "kind": "independent-static-source-findings",
+  "sourceSha256": "6ff62541f4cefbeb3a677371365302e8dbe6c86fc774804097d30fc4472ed35f",
+  "securityVulnerabilitiesEstablished": [],
+  "unresolvedSourceBlockers": [],
+  "gateWeakeningEstablished": false,
+  "previousIssueDisposition": {
+    "L1": "closed-in-exact-unchanged-runtime-source-static-verification",
+    "Q1": "closed-exact-unchanged-rc1-shared-watchdog-target",
+    "Q2": "closed-exact-unchanged-rc1-port-contract",
+    "ND1": "unchanged-nonblocking-old-adapter-case-count-wording"
+  },
+  "diagnosticLimits": {
+    "registeredGateErrorOnly": true,
+    "fixedFieldNames": true,
+    "nonnegativeSafeIntegerFactsAndBooleanFlags": true,
+    "maximumSources": 16,
+    "optionalWorkerIndexMaximum": 2,
+    "arbitraryErrorFieldEnumeration": false,
+    "newPathReadsErrorMessageOrCustomGetters": false,
+    "journalRecordCapBytesUnchanged": 65536
+  },
+  "qualificationDisposition": "Earlier failed smoke stays failed; new instrumented smoke outcome and final package/image binding pending; no runtime or RC acceptance issued.",
+  "receiptDisposition": "Selected source-1069 receipt and all historical reports/receipts unchanged."
+}

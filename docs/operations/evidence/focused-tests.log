@@ -1,0 +1,16 @@
+✔ telemetry rejects unknown fields, invalid enum pairs and out-of-bound terminal fields (2.983291ms)
+✔ telemetry never invokes accessor fields and contains exotic-object failures (0.217042ms)
+✔ bounded copied rings retain correlation without identifiers entering metric labels (9.532625ms)
+✔ telemetry registry and event cardinality are fixed and snapshots cannot mutate retained records (0.69375ms)
+✔ duration histograms use cumulative frozen buckets in seconds with exact boundary inclusion (0.146917ms)
+✔ resource metrics fail closed on missing, duplicate or foreign sources and preserve declared scope (1.082083ms)
+✔ maximum registry and adversarial correlation IDs preserve bounded aggregate output (11.241042ms)
+✔ observability assets retain fixed safety limits and explicit measurement boundaries (8.991958ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.229917

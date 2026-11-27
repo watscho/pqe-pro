@@ -1,0 +1,407 @@
+import { Agent } from "node:https";
+import { z } from "zod";
+import type {
+  CallContext,
+  SourceAdapter,
+  SourceContext,
+  SourceOperation,
+  SourceSettlement,
+} from "../../application/generic-contracts.ts";
+import { boundary, deferred, TaskFailure } from "../../application/task-boundary.ts";
+import { FairAdmission } from "../../application/admission.ts";
+import { boundedHttps } from "./bounded-https.ts";
+import { providerOperationId } from "./operation-identity.ts";
+import type { Clock } from "../../application/ports.ts";
+import { plainBytes } from "../../domain/query-model.ts";
+const common = {
+  id: z.string().min(1).max(128),
+  generation: z.uuid(),
+  endpoint: z.url(),
+  ca: z.string().min(64).max(32768),
+  servername: z.string().min(1).max(253).optional(),
+  token: z.string().min(32).max(256),
+  capacity: z.number().int().min(1).max(32),
+  rootReserve: z.number().int().min(0).max(31),
+  maxQueuedTasks: z.number().int().nonnegative().max(128),
+  maxDurationMs: z.number().int().min(1).max(1500),
+  maxBodyBytes: z.number().int().min(128).max(65536),
+};
+export const httpSourceConfigSchema = z.discriminatedUnion("capacityScope", [
+  z.strictObject({ ...common, capacityScope: z.literal("local_io") }),
+  z.strictObject({
+    ...common,
+    capacityScope: z.literal("local_and_remote"),
+    providerId: z.uuid(),
+    conformanceDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+    remoteDurationMs: z.number().int().min(1).max(1500),
+    guardMs: z.number().int().min(1).max(500),
+  }),
+]);
+export type HttpSourceConfig = z.infer<typeof httpSourceConfigSchema>;
+const receipt = z.strictObject({
+  providerId: z.uuid(),
+  operationId: z.string().regex(/^[a-f0-9]{64}$/u),
+  revision: z.number().int().positive(),
+});
+const statusSchema = z.discriminatedUnion("state", [
+  z.strictObject({
+    state: z.literal("settled"),
+    receipt,
+    outcome: z.enum(["ready", "cancelled", "rejected"]),
+    value: z.unknown(),
+  }),
+  z.strictObject({ state: z.enum(["running", "unknown"]), operationId: z.string() }),
+]);
+export class HttpSource implements SourceAdapter {
+  readonly kind = "http";
+  readonly maxBatchSize = 50;
+  readonly id: string;
+  readonly capacity: number;
+  readonly rootReserve: number;
+  readonly maxQueuedTasks: number;
+  readonly maxDurationMs: number;
+  readonly capacityScope: "local_io" | "local_and_remote";
+  readonly remoteSettlement?: {
+    readonly verified: true;
+    readonly maxDurationMs: number;
+    readonly guardMs: number;
+  };
+  #config: HttpSourceConfig;
+  #codec: { encode(value: unknown): unknown; decode(value: unknown): unknown };
+  #business: Agent;
+  #cancel: Agent;
+  #probe: Agent;
+  #probes: FairAdmission;
+  #clock: Clock;
+  #active = 0;
+  #businessRequests = 0;
+  #debt = 0;
+  #closing = false;
+  #verified = false;
+  constructor(
+    raw: HttpSourceConfig,
+    clock: Clock,
+    codec: { encode(value: unknown): unknown; decode(value: unknown): unknown } = {
+      encode: (value) => value,
+      decode: (value) => value,
+    },
+  ) {
+    this.#codec = Object.freeze({
+      encode: codec.encode.bind(codec),
+      decode: codec.decode.bind(codec),
+    });
+    const config = httpSourceConfigSchema.parse(raw);
+    const endpoint = new URL(config.endpoint);
+    if (
+      endpoint.protocol !== "https:" ||
+      endpoint.username ||
+      endpoint.password ||
+      endpoint.hash ||
+      endpoint.search ||
+      config.rootReserve >= config.capacity
+    ) {
+      throw new Error("INVALID_HTTP_ENDPOINT_OR_RESERVE");
+    }
+    this.#config = Object.freeze(config);
+    this.#clock = clock;
+    this.id = config.id;
+    this.capacity = config.capacity;
+    this.rootReserve = config.rootReserve;
+    this.maxQueuedTasks = config.maxQueuedTasks;
+    this.maxDurationMs = config.maxDurationMs;
+    this.capacityScope = config.capacityScope;
+    if (config.capacityScope === "local_and_remote") {
+      this.remoteSettlement = Object.freeze({
+        verified: true,
+        maxDurationMs: config.remoteDurationMs,
+        guardMs: config.guardMs,
+      });
+    }
+    this.#business = new Agent({
+      keepAlive: true,
+      maxSockets: config.capacity,
+      maxFreeSockets: config.capacity,
+      maxTotalSockets: config.capacity,
+    });
+    this.#cancel = new Agent({
+      keepAlive: true,
+      maxSockets: config.capacity,
+      maxFreeSockets: config.capacity,
+      maxTotalSockets: config.capacity,
+    });
+    this.#probe = new Agent({
+      keepAlive: true,
+      maxSockets: 1,
+      maxFreeSockets: 1,
+      maxTotalSockets: 1,
+    });
+    this.#probes = new FairAdmission(1, config.capacity, 0, clock);
+  }
+  intentIdentity(context: CallContext): Readonly<Record<string, string | number>> {
+    const config = this.#config;
+    const operationId = providerOperationId(config.generation, context.operationId);
+    return Object.freeze({
+      capacityScope: config.capacityScope,
+      ...(config.capacityScope === "local_and_remote" ? { providerId: config.providerId } : {}),
+      operationId,
+      generation: config.generation,
+    });
+  }
+  start(input: unknown, context: SourceContext): SourceOperation {
+    if (
+      !this.#verified ||
+      this.#closing ||
+      this.#debt ||
+      this.#active >= this.capacity ||
+      plainBytes(input) > 16384
+    ) {
+      throw new TaskFailure("OVERLOADED");
+    }
+    context.throwIfExpired();
+    input = this.#codec.encode(input);
+    if (plainBytes(input) > 15360) {
+      throw new TaskFailure("REQUEST_TOO_LARGE");
+    }
+    this.#active++;
+    const controller = new AbortController();
+    const settlement = deferred<SourceSettlement>();
+    const cancel = () => controller.abort(new TaskFailure("CANCELLED"));
+    const abort = () => cancel();
+    context.signal.addEventListener("abort", abort, { once: true });
+    if (context.signal.aborted) {
+      cancel();
+    }
+    const result = this.#run(input, context, controller.signal, settlement.resolve).finally(() => {
+      context.signal.removeEventListener("abort", abort);
+      this.#active--;
+    });
+    return { result, settled: settlement.promise, cancel };
+  }
+  async #run(
+    input: unknown,
+    context: SourceContext,
+    signal: AbortSignal,
+    settle: (value: SourceSettlement) => void,
+  ): Promise<unknown> {
+    const config = this.#config;
+    const started = this.#clock.now();
+    const operationId = providerOperationId(config.generation, context.operationId);
+    let dispatched = false;
+    let remoteProven = false;
+    let result: unknown;
+    let failure: unknown;
+    let report: SourceSettlement = { state: "settled", unknownRemoteOutcomes: 0 };
+    const url = (path: string) =>
+      new URL(
+        config.capacityScope === "local_io"
+          ? config.endpoint
+          : `${config.endpoint.replace(/\/$/u, "")}/v1/operations/${operationId}${path}`,
+      );
+    const call = (
+      target: URL,
+      method: "GET" | "POST",
+      input: unknown,
+      agent: Agent,
+      callSignal: AbortSignal,
+      deadline: number,
+    ) =>
+      boundedHttps({
+        url: target,
+        ca: config.ca,
+        ...(config.servername ? { servername: config.servername } : {}),
+        token: config.token,
+        method,
+        ...(input === undefined ? {} : { input }),
+        maxBytes: config.maxBodyBytes,
+        signal: callSignal,
+        deadline,
+        clock: this.#clock,
+        agent,
+      });
+    try {
+      await context.acquired(this.intentIdentity(context));
+      context.throwIfExpired();
+      dispatched = true;
+      this.#businessRequests++;
+      result = await call(
+        url(""),
+        "POST",
+        config.capacityScope === "local_io"
+          ? input
+          : {
+              operationId,
+              generation: config.generation,
+              expiresAt: Date.now() + Math.max(1, Math.floor(context.remainingMs())),
+              input,
+            },
+        this.#business,
+        signal,
+        context.deadlineAtMs,
+      );
+      if (config.capacityScope === "local_and_remote") {
+        const status = statusSchema.parse(result);
+        if (
+          status.state !== "settled" ||
+          status.receipt.providerId !== config.providerId ||
+          status.receipt.operationId !== operationId
+        ) {
+          throw new TaskFailure("UNCONFIRMED_REMOTE_OUTCOME");
+        }
+        remoteProven = true;
+        result = status.value;
+        if (status.outcome !== "ready") {
+          throw new TaskFailure("UPSTREAM_ERROR");
+        }
+      }
+    } catch (error) {
+      failure = error;
+      if (dispatched && config.capacityScope === "local_io") {
+        report = { state: "settled", unknownRemoteOutcomes: 1 };
+      }
+      if (dispatched && !remoteProven && config.capacityScope === "local_and_remote") {
+        report = {
+          state: "debt",
+          unknownRemoteOutcomes: 1,
+          resourceIdentity: this.intentIdentity(context),
+        };
+        const deadline =
+          Math.max(started, context.deadlineAtMs) + config.remoteDurationMs + config.guardMs;
+        const cleanup = boundary(
+          this.#clock,
+          deadline,
+          new AbortController().signal,
+          "REMOTE_SETTLEMENT_TIMEOUT",
+        );
+        try {
+          await call(
+            url("/cancel"),
+            "POST",
+            { operationId, generation: config.generation },
+            this.#cancel,
+            cleanup.signal,
+            Math.min(deadline, this.#clock.now() + 250),
+          ).catch(() => undefined);
+          while (this.#clock.now() < deadline && !cleanup.signal.aborted) {
+            const lease = await this.#probes.acquire({
+              tenant: context.tenantId,
+              root: true,
+              signal: cleanup.signal,
+              deadline,
+            });
+            let status;
+            try {
+              status = statusSchema.parse(
+                await call(
+                  url(""),
+                  "GET",
+                  undefined,
+                  this.#probe,
+                  cleanup.signal,
+                  Math.min(deadline, this.#clock.now() + 250),
+                ),
+              );
+            } finally {
+              lease.release();
+            }
+            if (
+              status.state === "settled" &&
+              status.receipt.providerId === config.providerId &&
+              status.receipt.operationId === operationId
+            ) {
+              report = {
+                state: "settled",
+                unknownRemoteOutcomes: 0,
+                resourceIdentity: this.intentIdentity(context),
+              };
+              break;
+            }
+            await new Promise<void>((resolve, reject) => {
+              const abort = () => {
+                stop();
+                cleanup.signal.removeEventListener("abort", abort);
+                reject(new TaskFailure("REMOTE_SETTLEMENT_TIMEOUT"));
+              };
+              const stop = this.#clock.schedule(() => {
+                cleanup.signal.removeEventListener("abort", abort);
+                resolve();
+              }, 20);
+              cleanup.signal.addEventListener("abort", abort, { once: true });
+            });
+          }
+        } catch {
+          /* No positive durable settlement proof: retain charged debt. */
+        } finally {
+          cleanup.dispose();
+        }
+      }
+    } finally {
+      if (report.state === "debt") {
+        this.#debt++;
+      }
+      settle(report);
+    }
+    if (failure !== undefined) {
+      throw failure instanceof Error ? failure : new TaskFailure("UPSTREAM_ERROR");
+    }
+    return this.#codec.decode(result);
+  }
+  healthy(): boolean {
+    return this.#verified && !this.#closing && this.#debt === 0;
+  }
+  snapshot() {
+    return Object.freeze({
+      active: this.#active,
+      businessRequests: this.#businessRequests,
+      debt: this.#debt,
+      verified: this.#verified,
+      capacityScope: this.capacityScope,
+    });
+  }
+  async verify(): Promise<void> {
+    const config = this.#config;
+    if (config.capacityScope === "local_io") {
+      this.#verified = true;
+      return;
+    }
+    const capabilities = z
+      .strictObject({
+        providerId: z.uuid(),
+        protocolVersion: z.literal(1),
+        conformanceDigest: z.string(),
+        maxDurationMs: z.number().int().positive(),
+        durableTombstones: z.literal(true),
+      })
+      .parse(
+        await boundedHttps({
+          url: new URL(`${config.endpoint.replace(/\/$/u, "")}/v1/capabilities`),
+          ca: config.ca,
+          ...(config.servername ? { servername: config.servername } : {}),
+          token: config.token,
+          method: "GET",
+          maxBytes: 2048,
+          signal: new AbortController().signal,
+          clock: this.#clock,
+          deadline: this.#clock.now() + 250,
+          agent: this.#probe,
+        }),
+      );
+    if (
+      capabilities.providerId !== config.providerId ||
+      capabilities.conformanceDigest !== config.conformanceDigest ||
+      capabilities.maxDurationMs > config.remoteDurationMs
+    ) {
+      throw new Error("REMOTE_CONTRACT_MISMATCH");
+    }
+    this.#verified = true;
+  }
+  close(): void {
+    if (this.#active || this.#debt) {
+      throw new Error("HTTP_OPERATIONS_STILL_OWNED");
+    }
+    this.#closing = true;
+    this.#probes.drain();
+    this.#business.destroy();
+    this.#cancel.destroy();
+    this.#probe.destroy();
+  }
+}

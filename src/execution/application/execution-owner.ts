@@ -1,0 +1,1009 @@
+import { z } from "zod";
+import { telemetryFailure, type TelemetryPhase } from "./generic-contracts.ts";
+import { AuthorityError } from "./authority-error.ts";
+import {
+  QueryPublication,
+  plainBytes,
+  snapshot,
+  referenceLimits,
+  patchByteBudget,
+  type Failure,
+} from "../domain/query-model.ts";
+import {
+  ProgressiveReducer,
+  summarize,
+  type Complete,
+  type ProgressiveEvent,
+} from "../../protocol/progressive.ts";
+import { validateEnrichment, type EnrichmentResponse } from "../../protocol/enrichment.ts";
+import type { Lease } from "./ports.ts";
+import type {
+  CallContext,
+  RuntimeQuery,
+  SourceSettlement,
+  LoaderResult,
+} from "./generic-contracts.ts";
+import type {
+  GenericQueryEngine,
+  ExecutionInput,
+  ExecutionHandle,
+  EnrichmentHandle,
+  LogicalOutcome,
+  CleanupReport,
+} from "./generic-engine.ts";
+import { AdmissionError, type MemoryReservation } from "./admission.ts";
+import { executionMemoryAllowance, preparationMemoryAllowance } from "./memory-plan.ts";
+import { preparationStructure } from "../domain/json-structure.ts";
+import { BoundedEventChannel, type EventReservation } from "./bounded-event-channel.ts";
+import { boundary, callContext, deferred, TaskFailure, untilAborted } from "./task-boundary.ts";
+import { QueryRejection } from "./query-rejection.ts";
+import type { SourceObservation } from "./source-facade.ts";
+
+const envelopeSchema = z.strictObject({
+  protocolVersion: z.literal(1),
+  query: z.string().min(1).max(128),
+  input: z.unknown(),
+  defer: z.array(z.string().min(1).max(32)).max(4).optional(),
+});
+const identitySchema = z.strictObject({
+  tenantId: z.string().min(1).max(128),
+  principalId: z.string().min(1).max(128).nullable(),
+  authScopeVersion: z.string().min(1).max(128),
+  context: z.unknown(),
+});
+const enrichmentEnvelopeSchema = envelopeSchema.extend({
+  ids: z.array(z.string()).min(1).max(50),
+  defer: z.array(z.string().min(1).max(32)).min(1).max(4),
+});
+export class ExecutionOwner {
+  #controller = new AbortController();
+  #channel: BoundedEventChannel<ProgressiveEvent>;
+  #finished = deferred<LogicalOutcome>();
+  #cleanup = deferred<CleanupReport>();
+  #transport = deferred<undefined>();
+  #closed = false;
+  #preparation: Lease | undefined;
+  #execution: Lease | undefined;
+  #memory: MemoryReservation | undefined;
+  #started: number | null = null;
+  #initial = false;
+  #rootElapsed: number | null = null;
+  #requestedGroups = 0;
+  #query: RuntimeQuery | undefined;
+  #physical: SourceObservation[] = [];
+  #settlements = new Map<string, SourceSettlement>();
+  #terminalFailure: (() => void) | undefined;
+  #work: Promise<unknown>[] = [];
+  #cleanupStarted = false;
+  #released = false;
+  #createdAt: number;
+  #cancelledAt: number | null = null;
+  #cleanupAt: number | null = null;
+  #encodedBytes = 0;
+  #rootRows = 0;
+  #preparationObserved = false;
+  readonly handle: ExecutionHandle;
+  readonly enrichmentHandle: EnrichmentHandle;
+  readonly enrichment: boolean;
+  #result = deferred<{ readonly value: EnrichmentResponse } | { readonly error: Error }>();
+  private readonly quarantine: () => () => void;
+  private readonly retire: () => void;
+  private readonly input: ExecutionInput;
+  private readonly engine: GenericQueryEngine;
+  constructor(
+    engine: GenericQueryEngine,
+    input: ExecutionInput,
+    retire: () => void,
+    quarantine: () => () => void,
+    enrichment: boolean,
+  ) {
+    this.engine = engine;
+    this.#createdAt = engine.options.clock.now();
+    this.enrichment = enrichment;
+    this.#channel = new BoundedEventChannel(
+      {
+        encode: (event) => {
+          const encoded = engine.options.encoder.encode(event);
+          this.#encodedBytes = encoded.byteLength;
+          return encoded;
+        },
+      },
+      engine.options.clock,
+      referenceLimits,
+      () => this.cancel("consumer_closed"),
+    );
+    this.input = input;
+    this.retire = retire;
+    this.quarantine = quarantine;
+    this.handle = Object.freeze({
+      events: this.#channel,
+      finished: this.#finished.promise,
+      cleanupDone: this.#cleanup.promise,
+      cancel: this.cancel.bind(this),
+      transportClosed: this.transportClosed.bind(this),
+    });
+    const result = this.#result.promise.then((outcome) => {
+      if ("error" in outcome) {
+        throw outcome.error;
+      }
+      return outcome.value;
+    });
+    void result.catch(() => undefined);
+    this.enrichmentHandle = Object.freeze({
+      result,
+      finished: this.#finished.promise,
+      cleanupDone: this.#cleanup.promise,
+      cancel: this.cancel.bind(this),
+      transportClosed: this.transportClosed.bind(this),
+    });
+  }
+  start(): void {
+    void this.#run();
+  }
+  cancel(reason: Parameters<ExecutionHandle["cancel"]>[0]): void {
+    if (!this.#controller.signal.aborted) {
+      this.#cancelledAt = this.engine.options.clock.now();
+    }
+    this.#controller.abort(
+      new TaskFailure(
+        reason === "deadline"
+          ? "DEADLINE_EXCEEDED"
+          : reason === "server_shutdown"
+            ? "SERVER_SHUTDOWN"
+            : "CANCELLED",
+      ),
+    );
+  }
+  transportClosed(): void {
+    if (this.#closed) {
+      return;
+    }
+    this.#closed = true;
+    if (!this.#cleanupStarted) {
+      this.cancel("client_disconnected");
+    }
+    this.#channel.discard();
+    this.#transport.resolve(undefined);
+  }
+  #phase(
+    phase: TelemetryPhase["phase"],
+    kind: TelemetryPhase["kind"],
+    started: number,
+    result: Pick<TelemetryPhase, "outcome" | "reason">,
+    amount = 0,
+  ): void {
+    if (phase === "preparation") {
+      this.#preparationObserved = true;
+    }
+    this.engine.phase({
+      requestId: this.input.requestId,
+      operationId: null,
+      phase,
+      kind,
+      elapsedMs: this.engine.options.clock.now() - started,
+      amount,
+      ...result,
+    });
+  }
+  async #timed<T>(
+    phase: TelemetryPhase["phase"],
+    kind: TelemetryPhase["kind"],
+    work: () => Promise<T>,
+  ): Promise<T> {
+    const started = phase === "preparation" ? this.#createdAt : this.engine.options.clock.now();
+    try {
+      const value = await work();
+      this.#phase(phase, kind, started, { outcome: "success", reason: "none" });
+      return value;
+    } catch (error) {
+      this.#phase(phase, kind, started, telemetryFailure(error));
+      throw error;
+    }
+  }
+  #cells(items: readonly { readonly result: LoaderResult<unknown> }[]): void {
+    const counts = new Map<
+      string,
+      { outcome: TelemetryPhase["outcome"]; reason: TelemetryPhase["reason"]; amount: number }
+    >();
+    for (const { result } of items) {
+      let reason: TelemetryPhase["reason"] = "none";
+      if (result.status === "skipped" || result.status === "unavailable") {
+        reason = result.reason;
+      }
+      if (result.status === "error") {
+        reason = telemetryFailure(new TaskFailure(result.code)).reason;
+      }
+      const key = `${result.status}:${reason}`;
+      const previous = counts.get(key);
+      counts.set(key, { outcome: result.status, reason, amount: (previous?.amount ?? 0) + 1 });
+    }
+    for (const record of counts.values()) {
+      this.#phase("cell_outcome", "group", this.engine.options.clock.now(), record, record.amount);
+    }
+    const incomplete = [...counts.values()].find(
+      (record) => record.outcome === "error" || record.outcome === "skipped",
+    );
+    this.#phase(
+      "group_outcome",
+      "group",
+      this.engine.options.clock.now(),
+      { outcome: incomplete ? "failed" : "success", reason: incomplete?.reason ?? "none" },
+      1,
+    );
+  }
+  #published(event: ProgressiveEvent, started: number): void {
+    this.#phase(
+      "publication",
+      "request",
+      started,
+      { outcome: "accepted", reason: "none" },
+      this.#encodedBytes,
+    );
+    if (event.type === "initial") {
+      this.#rootRows = event.page.items.length;
+      this.#phase("initial_enqueue", "root", this.#createdAt, {
+        outcome: "accepted",
+        reason: "none",
+      });
+    }
+    if (event.type === "patch") {
+      this.#cells(event.items);
+    }
+    if (event.type === "complete") {
+      for (const group of event.pendingResolution) {
+        this.#cells(Array.from({ length: this.#rootRows }, () => ({ result: group.result })));
+      }
+    }
+  }
+  #observe = (observation: SourceObservation) => {
+    this.#physical.push(observation);
+    void observation.settlement.then((report) => {
+      this.#settlements.set(observation.operation, report);
+    });
+  };
+  #track<T>(promise: Promise<T>): Promise<T> {
+    this.#work.push(
+      promise.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return promise;
+  }
+  #context(
+    kind: CallContext["kind"],
+    tenantId: string,
+    deadlineAtMs: number,
+    signal: AbortSignal,
+    suffix: string,
+  ): CallContext {
+    const context = callContext({
+      kind,
+      tenantId,
+      requestId: this.input.requestId,
+      operationId: `${this.input.requestId}:${suffix}`,
+      deadlineAtMs,
+      signal,
+      clock: this.engine.options.clock,
+    });
+    if (kind !== "identity" && kind !== "authorization") {
+      return context;
+    }
+    return Object.freeze({
+      ...context,
+      throwIfExpired: () => {
+        if (signal.aborted) {
+          context.throwIfExpired();
+        }
+        if (context.clock.now() >= deadlineAtMs) {
+          throw new TaskFailure("PREPARATION_TIMEOUT");
+        }
+      },
+    });
+  }
+  async #prepareRequest(preparationContext: CallContext) {
+    const { identity, registry } = this.engine.options;
+    preparationContext.throwIfExpired();
+    const raw = await this.#timed("preparation_envelope", "request", () =>
+      untilAborted(
+        this.#track(this.input.readRequest(preparationContext)),
+        preparationContext.signal,
+      ),
+    );
+    if (plainBytes(raw, preparationStructure) > 16384) {
+      throw new TaskFailure("REQUEST_TOO_LARGE");
+    }
+    if (
+      raw &&
+      typeof raw === "object" &&
+      Object.hasOwn(raw, "protocolVersion") &&
+      Reflect.get(raw, "protocolVersion") !== 1
+    ) {
+      throw new QueryRejection("UNSUPPORTED_PROTOCOL");
+    }
+    const parsed = (this.enrichment ? enrichmentEnvelopeSchema : envelopeSchema).safeParse(raw);
+    if (!parsed.success) {
+      throw new QueryRejection("INVALID_REQUEST");
+    }
+    if (
+      !this.#memory?.transfer(
+        preparationMemoryAllowance(
+          this.engine.limits.materializationOverheadFactor,
+          "authorization",
+        ),
+      )
+    ) {
+      throw new AdmissionError("OVERLOADED");
+    }
+    const request = parsed.data;
+    const ids = this.enrichment ? enrichmentEnvelopeSchema.parse(request).ids : undefined;
+    const query = registry.get(request.query);
+    try {
+      snapshot(query.contract.input, request.input, 16384);
+    } catch {
+      throw new QueryRejection("INVALID_REQUEST");
+    }
+    this.#query = query;
+    this.#channel.configure(query.contract.limits);
+    const names = request.defer ?? [];
+    this.#requestedGroups = names.length;
+    if (
+      new Set(names).size !== names.length ||
+      names.some((name) => !Object.hasOwn(query.groups, name))
+    ) {
+      throw new TaskFailure("INVALID_GROUPS");
+    }
+    const provisional = Object.freeze({
+      tenantId: "preparation",
+      principalId: null,
+      authScopeVersion: "unresolved",
+      context: null,
+    });
+    const identityContext = this.engine.sources.context(
+      preparationContext,
+      provisional,
+      null,
+      identity.sources,
+      identity.maxBusinessCalls,
+      this.#observe,
+    );
+    let verified: z.infer<typeof identitySchema>;
+
+    try {
+      verified = await this.#timed("preparation_identity", "request", async () => {
+        const evidence = this.input.readIdentity
+          ? await untilAborted(
+              this.#track(this.input.readIdentity(preparationContext)),
+              preparationContext.signal,
+            )
+          : null;
+
+        if (plainBytes(evidence, preparationStructure) > 8192) {
+          throw new TaskFailure("IDENTITY_EVIDENCE_LIMIT");
+        }
+
+        const resolved = await untilAborted(
+          this.#track(identity.resolve(identityContext, evidence, query.id)),
+          preparationContext.signal,
+        );
+
+        try {
+          return snapshot(identitySchema, resolved, 8192, preparationStructure);
+        } catch {
+          throw new QueryRejection("INVALID_IDENTITY_RESULT");
+        }
+      });
+    } finally {
+      this.engine.sources.close(identityContext);
+    }
+    const authContext = this.engine.sources.context(
+      this.#context(
+        "authorization",
+        verified.tenantId,
+        preparationContext.deadlineAtMs,
+        preparationContext.signal,
+        "authorization",
+      ),
+      verified,
+      null,
+      query.authorizationSources,
+      query.authorizationMaxBusinessCalls,
+      this.#observe,
+    );
+    try {
+      const prepared = await untilAborted(
+        this.#track(query.prepare(request.input, names, verified, authContext, ids)),
+        preparationContext.signal,
+      );
+      return { query, ids, names, verified, prepared };
+    } finally {
+      this.engine.sources.close(authContext);
+    }
+  }
+  async #run(): Promise<void> {
+    const { clock } = this.engine.options;
+    const signal = this.#controller.signal;
+    const parentAbort = () => this.cancel("client_disconnected");
+    if (this.input.signal?.aborted) {
+      parentAbort();
+    } else {
+      this.input.signal?.addEventListener("abort", parentAbort, { once: true });
+    }
+    const preparationDeadline = clock.now() + this.engine.limits.preparationTimeoutMs;
+    const preparation = boundary(clock, preparationDeadline, signal, "PREPARATION_TIMEOUT");
+    let logical: LogicalOutcome["status"] = "preinitial_failed";
+    try {
+      if (!this.engine.ready) {
+        throw new AdmissionError("DRAINING");
+      }
+      this.#preparation = await this.#timed("preparation_admission", "request", () =>
+        this.engine.preparations.acquire({
+          tenant: "preparation",
+          root: true,
+          deadline: preparationDeadline,
+          signal: preparation.signal,
+        }),
+      );
+      this.#memory = this.engine.memory.reserve(
+        preparationMemoryAllowance(this.engine.limits.materializationOverheadFactor, "envelope"),
+      );
+      if (!this.#memory) {
+        throw new AdmissionError("OVERLOADED");
+      }
+      const preparationContext = this.#context(
+        "identity",
+        "preparation",
+        preparationDeadline,
+        preparation.signal,
+        "preparation",
+      );
+      const { query, ids, names, verified, prepared } = await this.#timed(
+        "preparation",
+        "request",
+        () => this.#prepareRequest(preparationContext),
+      );
+      preparationContext.throwIfExpired();
+      this.#started = clock.now();
+      const admissionDeadline = this.#started + query.policy.admissionTimeoutMs;
+      this.#execution = await this.#timed("execution_admission", "request", () =>
+        this.engine.executions.acquire({
+          tenant: verified.tenantId,
+          root: true,
+          deadline: admissionDeadline,
+          signal: preparation.signal,
+        }),
+      );
+      const requiredBytes = executionMemoryAllowance(
+        query.contract.limits,
+        prepared.pageSize,
+        names.length,
+        this.input.deliveryMode === "aggregate",
+        this.engine.limits.materializationOverheadFactor,
+      );
+      if (!this.#memory.transfer(requiredBytes)) {
+        throw new AdmissionError("OVERLOADED");
+      }
+      this.#preparation.release();
+      this.#preparation = undefined;
+      preparation.dispose();
+      const execution = boundary(
+        clock,
+        this.#started + query.policy.maxDurationMs,
+        signal,
+        "DEADLINE_EXCEEDED",
+      );
+      try {
+        if (this.enrichment && ids) {
+          const response = await this.#runEnrichment(query, prepared, names, ids, execution.signal);
+          logical = response.status;
+          this.#result.resolve({ value: response });
+          this.#channel.close();
+          return;
+        }
+        const rootDeadline = Math.min(
+          this.#started + query.policy.requiredDeadlineMs,
+          clock.now() + query.root.timeoutMs,
+        );
+        const rootBoundary = boundary(clock, rootDeadline, execution.signal, "DEADLINE_EXCEEDED");
+        const rootContext = this.engine.sources.context(
+          this.#context("root", verified.tenantId, rootDeadline, rootBoundary.signal, "root"),
+          prepared.identity,
+          prepared.authorized,
+          [query.root.source],
+          1,
+          this.#observe,
+          prepared.pageSize,
+        );
+        let page;
+        try {
+          page = await this.#timed("loader", "root", () =>
+            untilAborted(
+              this.#track(query.loadRoot(prepared.input, rootContext)),
+              rootBoundary.signal,
+            ),
+          );
+          rootContext.throwIfExpired();
+        } finally {
+          this.engine.sources.close(rootContext);
+          rootBoundary.dispose();
+        }
+        const groups = page.items.length ? names : [];
+        const publication = new QueryPublication();
+        const reducer = new ProgressiveReducer(query.contract, groups, this.input.requestId);
+        const publish = (
+          event: ProgressiveEvent,
+          terminal = false,
+          reservation?: EventReservation,
+          deadlineCheck?: () => void,
+        ) => {
+          const publicationStarted = clock.now();
+          this.#channel.publish(
+            event,
+            terminal,
+            () => {
+              deadlineCheck?.();
+              try {
+                reducer.accept(event);
+              } catch (error) {
+                this.#phase(
+                  "protocol_fault",
+                  "request",
+                  clock.now(),
+                  { outcome: "failed", reason: "invalid_result" },
+                  1,
+                );
+                throw error;
+              }
+            },
+            reservation,
+          );
+          this.#published(event, publicationStarted);
+        };
+        const meta = () => ({
+          protocolVersion: 1 as const,
+          requestId: this.input.requestId,
+          seq: publication.nextSeq,
+        });
+        publish({ ...meta(), type: "initial", query: query.id, page, pendingGroups: groups });
+        publication.initial(
+          page.items.map((item) => item.id),
+          groups,
+        );
+        this.#initial = true;
+        this.#rootElapsed = clock.now() - this.#started;
+        this.#terminalFailure = () => {
+          const pendingResolution = publication.pending.map((group) => ({
+            group,
+            result: { status: "error" as const, code: "INTERNAL_ERROR" as const },
+          }));
+          const cells = reducer.snapshot.patches.flatMap((patch) =>
+            patch.items.map((row) => row.result),
+          );
+          for (const entry of pendingResolution) {
+            cells.push(...page.items.map(() => entry.result));
+          }
+          publish(
+            {
+              ...meta(),
+              type: "complete",
+              status: "failed",
+              reason: "internal_error",
+              pendingResolution,
+              summary: summarize(page.items.length, groups.length, cells),
+              elapsedMs: clock.now() - (this.#started ?? clock.now()),
+            },
+            true,
+          );
+          publication.complete();
+          this.#channel.close();
+        };
+        const pendingFailures = new Map<string, Failure>();
+        const deadlines = new Map(
+          groups.map((name) => [
+            name,
+            Math.min(
+              (this.#started ?? clock.now()) + query.policy.maxDurationMs,
+              clock.now() + (query.groups[name]?.timeoutMs ?? 0),
+            ),
+          ]),
+        );
+        const runGroup = async (name: string) => {
+          const group = query.groups[name];
+          if (!group) {
+            throw new TaskFailure("INVALID_GROUPS");
+          }
+          const deadline = deadlines.get(name) ?? clock.now();
+          const task = boundary(clock, deadline, execution.signal, "GROUP_TIMEOUT");
+          const context = this.engine.sources.context(
+            this.#context("group", verified.tenantId, deadline, task.signal, name),
+            prepared.identity,
+            prepared.authorized,
+            [group.source],
+            1,
+            this.#observe,
+            prepared.pageSize,
+          );
+          let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[] =
+            [];
+          let reservation: EventReservation | undefined;
+          try {
+            context.throwIfExpired();
+            reservation = await this.#channel.reserve(
+              patchByteBudget(query.contract.limits, page.items.length),
+              deadline,
+              task.signal,
+            );
+            context.throwIfExpired();
+            items = await this.#timed("loader", "group", () =>
+              untilAborted(
+                this.#track(
+                  query.loadGroup(
+                    name,
+                    {
+                      mode: "query",
+                      input: prepared.input,
+                      items: page.items,
+                      ids: page.items.map((item) => item.id),
+                    },
+                    context,
+                  ),
+                ),
+                task.signal,
+              ),
+            );
+            context.throwIfExpired();
+          } catch (error) {
+            items = page.items.map((item) => ({ id: item.id, result: failureFor(error) }));
+            pendingFailures.set(name, failureFor(error));
+          } finally {
+            this.engine.sources.close(context);
+          }
+          try {
+            if (!execution.signal.aborted && reservation) {
+              if (task.signal.aborted || clock.now() >= deadline) {
+                items = page.items.map((item) => ({
+                  id: item.id,
+                  result: failureFor(new TaskFailure("GROUP_TIMEOUT")),
+                }));
+              }
+              try {
+                publish(
+                  { ...meta(), type: "patch", group: name, items },
+                  false,
+                  reservation,
+                  () => {
+                    if (items.some((row) => row.result.status === "ready")) {
+                      context.throwIfExpired();
+                    }
+                  },
+                );
+              } catch (error) {
+                if (
+                  !(error instanceof TaskFailure) ||
+                  (error.code !== "GROUP_TIMEOUT" && error.code !== "DEADLINE_EXCEEDED")
+                ) {
+                  throw error;
+                }
+                items = page.items.map((item) => ({ id: item.id, result: failureFor(error) }));
+                publish({ ...meta(), type: "patch", group: name, items }, false, reservation);
+              }
+              publication.patch(
+                name,
+                items.map((item) => item.id),
+              );
+            }
+          } finally {
+            task.dispose();
+            reservation?.release();
+          }
+        };
+        let next = 0;
+        const worker = async () => {
+          while (next < groups.length && !execution.signal.aborted) {
+            const name = groups[next++];
+            if (name !== undefined) {
+              await runGroup(name);
+            }
+          }
+        };
+        await Promise.all(
+          Array.from({ length: Math.min(groups.length, query.policy.maxConcurrentGroups) }, worker),
+        );
+        if (
+          signal.aborted &&
+          !(signal.reason instanceof TaskFailure && signal.reason.code === "SERVER_SHUTDOWN")
+        ) {
+          throw new TaskFailure("CANCELLED");
+        }
+        const pendingResolution = publication.pending.map((group) => ({
+          group,
+          result: pendingFailures.get(group) ?? failureFor(execution.signal.reason),
+        }));
+        const cells = reducer.snapshot.patches.flatMap((patch) =>
+          patch.items.map((row) => row.result),
+        );
+        for (const resolution of pendingResolution) {
+          cells.push(...page.items.map(() => resolution.result));
+        }
+        const summary = summarize(page.items.length, groups.length, cells);
+        const status = summary.error + summary.skipped ? "partial" : "full";
+        const complete: Complete = {
+          ...meta(),
+          type: "complete",
+          status,
+          reason: execution.signal.aborted
+            ? signal.aborted
+              ? "server_shutdown"
+              : "deadline"
+            : "finished",
+          pendingResolution,
+          summary,
+          elapsedMs: clock.now() - this.#started,
+        };
+        publish(complete, true);
+        publication.complete();
+        this.#terminalFailure = undefined;
+        logical = status;
+        this.#channel.close();
+      } finally {
+        execution.dispose();
+      }
+    } catch (error) {
+      if (!this.#preparationObserved) {
+        this.#phase("preparation", "request", this.#createdAt, telemetryFailure(error));
+      }
+      this.#result.resolve({
+        error: error instanceof Error ? error : new TaskFailure("INTERNAL_ERROR"),
+      });
+      logical = signal.aborted ? "cancelled" : this.#initial ? "failed" : "preinitial_failed";
+      this.#controller.abort(error instanceof Error ? error : new TaskFailure("INTERNAL_ERROR"));
+      if (this.#initial && logical === "failed" && this.#terminalFailure) {
+        try {
+          this.#terminalFailure();
+        } catch {
+          this.#channel.close(error);
+        }
+      } else {
+        this.#channel.close(error);
+      }
+    } finally {
+      preparation.dispose();
+      this.input.signal?.removeEventListener("abort", parentAbort);
+      this.#cleanupStarted = true;
+      this.#finished.resolve(
+        Object.freeze({
+          requestId: this.input.requestId,
+          status: logical,
+          initialAccepted: this.#initial,
+          executionElapsedMs: this.#started === null ? null : clock.now() - this.#started,
+          rootElapsedMs: this.#rootElapsed,
+          requestedGroups: this.#requestedGroups,
+        }),
+      );
+      try {
+        this.engine.options.telemetry.emit({
+          name: "execution_terminal",
+          value: 1,
+          labels: { query: this.#query?.id ?? "unregistered", status: logical },
+        });
+      } catch {
+        /* Telemetry cannot abandon owned resources. */
+      }
+      await this.#clean();
+    }
+  }
+  async #runEnrichment(
+    query: RuntimeQuery,
+    prepared: Awaited<ReturnType<RuntimeQuery["prepare"]>>,
+    names: readonly string[],
+    ids: readonly string[],
+    signal: AbortSignal,
+  ): Promise<EnrichmentResponse> {
+    const clock = this.engine.options.clock;
+    const started = this.#started ?? clock.now();
+    const results = new Map<
+      string,
+      readonly { readonly id: string; readonly result: LoaderResult<unknown> }[]
+    >();
+    const deadlines = new Map(
+      names.map((name) => [
+        name,
+        Math.min(
+          started + query.policy.maxDurationMs,
+          clock.now() + (query.groups[name]?.timeoutMs ?? 0),
+        ),
+      ]),
+    );
+    let next = 0;
+    const worker = async () => {
+      while (next < names.length) {
+        const name = names[next++];
+        const group = name === undefined ? undefined : query.groups[name];
+        if (!name || !group) {
+          throw new TaskFailure("INVALID_GROUPS");
+        }
+        const deadline = deadlines.get(name) ?? clock.now();
+        const task = boundary(clock, deadline, signal, "GROUP_TIMEOUT");
+        const context = this.engine.sources.context(
+          this.#context("group", prepared.identity.tenantId, deadline, task.signal, name),
+          prepared.identity,
+          prepared.authorized,
+          [group.source],
+          1,
+          this.#observe,
+          prepared.pageSize,
+        );
+        try {
+          context.throwIfExpired();
+          const items = await this.#timed("loader", "group", () =>
+            untilAborted(
+              this.#track(
+                query.loadGroup(name, { mode: "enrichment", input: prepared.input, ids }, context),
+              ),
+              task.signal,
+            ),
+          );
+          context.throwIfExpired();
+          results.set(name, items);
+        } catch (error) {
+          results.set(
+            name,
+            ids.map((id) => ({ id, result: failureFor(error) })),
+          );
+        } finally {
+          this.engine.sources.close(context);
+          task.dispose();
+        }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(names.length, query.policy.maxConcurrentGroups) }, worker),
+    );
+    if (this.#controller.signal.aborted) {
+      throw new TaskFailure("CANCELLED");
+    }
+    const groups = names.map((name) => ({
+      group: name,
+      items:
+        results.get(name) ??
+        ids.map((id) => ({ id, result: failureFor(new TaskFailure("GROUP_TIMEOUT")) })),
+    }));
+    const summary = summarize(
+      ids.length,
+      names.length,
+      groups.flatMap((group) => group.items.map((row) => row.result)),
+    );
+    const response = validateEnrichment(
+      query.contract,
+      {
+        protocolVersion: 1,
+        requestId: this.input.requestId,
+        query: query.id,
+        status: summary.error + summary.skipped ? "partial" : "full",
+        groups,
+        summary,
+        elapsedMs: clock.now() - started,
+      },
+      names,
+      ids,
+      this.input.requestId,
+    );
+    for (const group of response.groups) {
+      this.#cells(group.items);
+    }
+    return response;
+  }
+  async #clean(): Promise<void> {
+    const clock = this.engine.options.clock;
+    this.#cleanupAt = clock.now();
+    const allWork = Promise.allSettled(this.#work).then(
+      async () => await Promise.all(this.#physical.map((item) => item.settlement)),
+    );
+    const allOwnership = Promise.all([allWork, this.#transport.promise]);
+    const timeout = boundary(
+      clock,
+      clock.now() + (this.#query?.policy.cleanupGraceMs ?? 1000),
+      new AbortController().signal,
+      "CLEANUP_TIMEOUT",
+    );
+    let unquarantine: (() => void) | undefined;
+    try {
+      const values = await untilAborted(allOwnership, timeout.signal);
+      if (values[0].some((report) => report.state === "debt")) {
+        unquarantine = this.quarantine();
+      } else {
+        this.#release();
+      }
+    } catch {
+      unquarantine = this.quarantine();
+    } finally {
+      timeout.dispose();
+    }
+    const reports = [...this.#settlements.values()];
+    let cleanupReason: TelemetryPhase["reason"] = "none";
+    if (!this.#released) {
+      cleanupReason = this.#closed ? "physical_debt" : "transport_missing";
+    }
+    const cleanupOutcome = {
+      outcome: this.#released ? ("released" as const) : ("quarantined" as const),
+      reason: cleanupReason,
+    };
+    this.#phase("cleanup", "cleanup", this.#cleanupAt, cleanupOutcome);
+    if (this.#cancelledAt !== null) {
+      this.#phase("cancellation_cleanup", "cleanup", this.#cancelledAt, cleanupOutcome);
+    }
+    this.#cleanup.resolve(
+      Object.freeze({
+        requestId: this.input.requestId,
+        disposition: this.#released ? "released" : "quarantined",
+        cancellationDebt:
+          reports.filter((report) => report.state === "debt").length +
+          this.#physical.length -
+          this.#settlements.size,
+        unknownRemoteOutcomes: reports.reduce(
+          (sum, report) => sum + report.unknownRemoteOutcomes,
+          0,
+        ),
+        transportAcknowledged: this.#closed,
+      }),
+    );
+    if (!this.#released) {
+      void allOwnership.then(
+        ([settlements]) => {
+          if (settlements.every((report) => report.state === "settled")) {
+            this.#release();
+            this.#phase("late_cleanup", "cleanup", this.#cleanupAt ?? clock.now(), {
+              outcome: "released",
+              reason: "none",
+            });
+            unquarantine?.();
+          }
+        },
+        () => {
+          /* Authority retains uncertain source ownership. */
+        },
+      );
+    }
+  }
+  #release(): void {
+    if (this.#released) {
+      return;
+    }
+    this.#released = true;
+    this.#preparation?.release();
+    this.#execution?.release();
+    this.#memory?.release();
+    this.retire();
+  }
+}
+function failureFor(error: unknown): Failure {
+  if (error instanceof AuthorityError && error.code === "OVERLOADED") {
+    return { status: "skipped", reason: "overloaded" };
+  }
+  if (
+    error instanceof AdmissionError &&
+    (error.code === "OVERLOADED" || error.code === "DRAINING")
+  ) {
+    return { status: "skipped", reason: "overloaded" };
+  }
+  if (error instanceof TaskFailure && error.code === "FEATURE_DISABLED") {
+    return { status: "skipped", reason: "feature_disabled" };
+  }
+  if (error instanceof TaskFailure && error.code === "CIRCUIT_OPEN") {
+    return { status: "skipped", reason: "circuit_open" };
+  }
+  const code = error instanceof TaskFailure ? error.code : "INVALID_RESULT";
+  return {
+    status: "error",
+    code:
+      code === "GROUP_TIMEOUT" ||
+      code === "DEADLINE_EXCEEDED" ||
+      code === "UPSTREAM_TIMEOUT" ||
+      code === "SERVER_SHUTDOWN" ||
+      code === "UPSTREAM_ERROR" ||
+      code === "RESPONSE_LIMIT" ||
+      code === "INTERNAL_ERROR"
+        ? code
+        : "INVALID_RESULT",
+  };
+}

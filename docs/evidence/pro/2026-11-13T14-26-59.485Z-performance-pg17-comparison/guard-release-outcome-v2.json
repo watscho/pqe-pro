@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "completedAt": "2026-11-13T15:33:22.871Z",
+  "runId": "c275af61-f1d4-43d0-a64c-461d84562307",
+  "custodyId": "fe888c0a-3931-44f0-918f-5ada5bdf6480",
+  "sourceSha256": "878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805",
+  "retainedGuardSha256": "061fe23f5ea557f229b835c432c3195f2f1b746813de50f390acaa15df2358dd",
+  "guardReleased": true,
+  "originalResultRemainsFailed": true,
+  "databaseOrDebtMutation": false
+}

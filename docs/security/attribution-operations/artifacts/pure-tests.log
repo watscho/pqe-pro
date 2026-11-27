@@ -1,0 +1,40 @@
+✔ production manifest accepts explicit inventory/build metadata and rejects unknown fields and changed recipe identities (7.638084ms)
+✔ production manifest requires both full manifest and config rebuild identity for every unique role (0.581709ms)
+✔ inventory and SBOM checksum binding rejects changed bytes, substituted hashes and duplicate receipt paths (0.337708ms)
+✔ reviewed assets retain exact pins, payload bytes and immutable omission metadata (187.279583ms)
+✔ foreign, oversized or coerced inventory fails before any filesystem access (0.546666ms)
+✔ duplicate payloads, instances, OS identities and bundle members are rejected before Map construction (26.783125ms)
+✔ traversal, relaxed sizes, unlisted references and invented acceptance flags fail model validation (66.620875ms)
+✔ every installed instance, OS version, bundle digest and observed unknown must match the supplied model (40.86075ms)
+✔ modified or duplicate-key manifest bytes never reach interpretation past their pinned digest (74.692084ms)
+✔ payload corruption, wrong lengths and oversized sparse files fail without truncation (90.692042ms)
+✔ extra root/payload files and missing files fail exact-set admission (85.64875ms)
+✔ symlink, hardlink, directory substitution and symlinked roots fail file ownership checks (379.441584ms)
+✔ a deterministic mutation after reading is rejected and its descriptor is closed (81.365583ms)
+✔ a late unlisted payload is rejected after reading and all file descriptors settle (155.593792ms)
+✔ directory entry accumulation is bounded before any manifest read (74.003458ms)
+✔ package extraction rejects path traversal, links, duplicates and corrupt framing before writes (2.079958ms)
+✔ runtime closure includes only reachable compiled production modules (3.4395ms)
+✔ private image input binds archive bytes, file set and every compiled module (0.989208ms)
+✔ qualification plan serializes exact guarded bootstrap prerequisites and preserves native runner locks (0.425833ms)
+✔ image build lock is idempotent and preserves foreign or replaced owners (19.567458ms)
+✔ release receipts reject missing gates, shortened soaks, relaxed bounds, missing review and stale artifact hashes (1.673083ms)
+✔ offline operations fixtures pin the exact cached image and have no scrape, notification or network target (5.88575ms)
+✔ reference alerts retain exact safety thresholds and adopt explicit component diagnostics (0.229792ms)
+✔ every rule test references a real rule with exact production annotations, rule labels and bounded series (0.667958ms)
+✔ rule selectors and both dashboards use real exported metric names and registered datasource references (2.027459ms)
+✔ pending, drain, exact-boundary and recovery expectations are explicit without treating absent metrics as healthy (0.17225ms)
+✔ unidentified debt and permanent pool fences are not silently zeroed by synthetic recovery fixtures (0.140083ms)
+✔ runbook annotations resolve to existing English headings and qualification assets contain no executable hooks or credentials (3.9985ms)
+✔ qualification contract binds the reviewed production alert and dashboard bytes (0.772583ms)
+✔ all fixed reference roles have explicit scrape and absence pending, firing and recovery cases (0.170292ms)
+✔ source freeze ignores only generated dependencies and Finder metadata while preserving code and hidden guard drift (32.849334ms)
+✔ artifact integrity excludes Finder metadata while binding every code and hidden configuration byte (3.519458ms)
+ℹ tests 32
+ℹ suites 0
+ℹ pass 32
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2150.728125

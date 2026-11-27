@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-postgres-cancel-correction-review",
+  "beforeSourceSha256": "3aba74cff9ee1c2811391fabf9ed7257eb7cdef0f8cf78f760b45dd8186976d5",
+  "afterSourceSha256": "5b3ea2f823ab672fe189e0357b7b00f0539f3fd73096219cd224fbce6ae37e2c",
+  "afterDeclaredInputs": 603,
+  "manifestAggregateIndependentlyRecomputed": true,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "newSourceBlockersEstablished": [],
+  "L1": {
+    "status": "closed-in-supplied-source-correction-static-verification",
+    "nativePg18FailureCauseEstablished": false,
+    "realCancelTransportQualifiedByFocusedTests": false,
+    "oldDebtReleaseAuthorizedOrPerformed": false
+  },
+  "frozenFiles": {
+    "src/execution/infrastructure/postgres/source.ts": "8973807574e6c5b2743a67b7dc17929abaf1cb558dd8b17b07e9693cf5f328e9",
+    "tests/pro-postgres-cancellation.test.ts": "7219f3b69693218b486337f3a8ea20b6deb8a9fd207568c102cd48b5d7aa92ff"
+  },
+  "targetedFileHashesMatched": 2,
+  "manifestDelta": { "unchanged": 601, "modified": 1, "added": 1, "removed": 0 },
+  "reviewedInvariants": [
+    "no TLSCancel during identity or transaction setup",
+    "stop checks before business dispatch",
+    "businessActive cleared on both SQL success and rejection",
+    "state rechecked after asynchronous physical cancel admission",
+    "original cancel owner awaited before successful and failed-path rollback",
+    "cancelled/uncertain client destruction and independent absence proof retained",
+    "cutoff, timers, listeners, physical ownership and debt rules unchanged"
+  ],
+  "parentRegressionEvidence": {
+    "receipt": "docs/evidence/pro/2026-10-27-postgres-control-cancel-correction/regression.json",
+    "sameTestHash": true,
+    "sourceDrift": false,
+    "beforeExitCode": 1,
+    "beforeCases": { "passed": 1, "failed": 3, "cancelled": 1 },
+    "afterExitCode": 0,
+    "afterCases": { "passed": 5, "failed": 0, "cancelled": 0 },
+    "scope": "Real PostgresSource class with controlled pg/TLS/absence doubles and latches, not native PostgreSQL or CancelRequest wire settlement",
+    "independentZeroSocketProofForAllFailedOldCleanupPaths": false
+  },
+  "authorityClientAcquiredDeadlineChanged": false,
+  "pending": [
+    "separately supplied native held-rollback assertion delta",
+    "separately frozen acquired-bookkeeping ownership correction and tests",
+    "final whole source and actual package/role-image binding",
+    "parent-owned native, physical settlement and complete measurement qualification"
+  ],
+  "reviewerExecutedTestsBuildsOrProjectCode": false,
+  "reviewerUsedDockerDatabaseBrowserOrNetwork": false,
+  "wholeSourceOrImageHashSweepPerformed": false,
+  "maintainedInputsOrRuntimeStateChanged": false
+}

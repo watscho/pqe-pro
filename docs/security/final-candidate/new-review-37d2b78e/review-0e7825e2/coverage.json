@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "independent-static-current-source-coverage",
+  "sourceSha256": "0e7825e220fa8a26c98508bc7b18b7359dd269b6325faa744b060c761ff553f6",
+  "sourceManifest": "docs/evidence/pro/2026-10-27-rc1-interval-integration/review-delta/source-manifest.json",
+  "reconstruction": "Complete frozen ebb source plus exactly four frozen performance inputs from interval review-delta/source",
+  "manifestAggregateIndependentlyRecomputed": true,
+  "integrationAndDeltaManifestsByteIdentical": true,
+  "staticSourceInspectionComplete": true,
+  "candidateClearance": false,
+  "selectedReceiptUpdated": false,
+  "currentPackageAndImagesBound": false,
+  "baseline": {
+    "sourceSha256": "ebb9030aeeeb0a800fbcf7a697067e0c3710dc176307ee96b28626c68bfbd6bd",
+    "assessmentBySameIndependentReviewer": true,
+    "totalInputs": 604,
+    "unchangedInputs": 600,
+    "modifiedInputs": 4,
+    "addedInputs": 0,
+    "removedInputs": 0,
+    "declaredDeltaEqualsActualManifestDelta": true,
+    "targetedChangedFileHashMatches": 4,
+    "wholeSourceOrImageTreeRepeatHashSweepPerformed": false,
+    "productionInputsChanged": false
+  },
+  "observerBaseline": {
+    "sourceSha256": "6ff62541f4cefbeb3a677371365302e8dbe6c86fc774804097d30fc4472ed35f",
+    "observerFileByteIdentical": true,
+    "additionalChanges": ["waitUntil helper", "single run call-site replacement", "two focused test cases"]
+  },
+  "changedFiles": {
+    "tests/pro/performance/model.ts": "dd6a3aadd69595d734b39169b2106e054b407d528b31e540e16460437fcc527d",
+    "tests/pro/performance/observer.ts": "f08a8170b328bc221f94b2a53548bafe0cb99b21d3ddbd80abcde46a79d21af6",
+    "tests/pro/performance/pure.test.ts": "0d940559787f0f9904eacb72352ca8c530957e857dc7a99f2a45da13c212c23c",
+    "tests/pro/performance/run.ts": "4dbc4e67779b7cf463028182c2e116cf1c6ef2d896f14ae7f7a5ec5589a56370"
+  },
+  "reviewedInvariants": [
+    "complete-prior-source-runtime-protocol-authorization-and-artifact-boundary-coverage",
+    "all-prior-observer-fact-sanitization-and-gate-policy-checks-preserved",
+    "monotonic-clock-rechecked-after-every-timer-wakeup",
+    "positive-submillisecond-remainder-schedules-at-least-one-millisecond",
+    "already-reached-boundary-adds-no-timer",
+    "actual-end-time-recorded-without-clamping-or-rounding",
+    "strict-original-duration-and-offered-count-assertions-preserved",
+    "workload-schedule-sampling-attempt-outcomes-and-business-deadlines-unchanged",
+    "both-new-injected-clock-tests-read",
+    "actual-failed-duration-run-preserved-with-clean-recorded-retirement-and-absence"
+  ],
+  "evidenceRead": [
+    "docs/evidence/pro/2026-10-27-rc1-interval-integration/checks.json",
+    "docs/evidence/pro/2026-10-27T07-16-31.991Z-performance-pg17-smoke/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-16-31.991Z-performance-pg17-smoke/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-16-31.991Z-performance-pg17-smoke/performance.jsonl",
+    "docs/evidence/pro/2026-10-27T07-16-31.991Z-performance-pg17-smoke/cleanup-8ef7ea9f-1728-4603-aa2b-8abfb96788c7.json"
+  ],
+  "qualificationLimits": {
+    "earlierMemorySourceOwnershipFailureExplained": false,
+    "failedDurationCampaignReclassified": false,
+    "correctedSourceNativeSmokeResultSupplied": false,
+    "fullPipelineOrTwoHourSoakAccepted": false,
+    "historicalDebtReleased": false
+  },
+  "reviewerExecution": {
+    "testsProjectScriptsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsParentEvidenceOrLedgersChanged": false,
+    "priorReportsOrReceiptsChanged": false,
+    "otherAgentsOrChatsContacted": false
+  }
+}

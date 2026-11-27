@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "kind": "independent-static-boundary-review",
+  "sourceSha256": "37d2b78e7fcb621451206bada55bcc253f5418e634cc721b51c624245b3fc8cf",
+  "status": "partial",
+  "complete": false,
+  "finalCandidateReceipt": false,
+  "formalScannerInvoked": false,
+  "priorCompleteReviewInherited": false,
+  "findings": [],
+  "findingDisposition": "No reportable security vulnerability established in inspected boundaries; not a whole-candidate absence-of-vulnerabilities assertion.",
+  "surfaces": [
+    { "id": "public-preparation-ownership", "disposition": "source-backed-controls-reviewed", "evidence": "review.md, source-backed dispositions row 1" },
+    { "id": "identity-authorization-privacy", "disposition": "source-backed-controls-reviewed", "evidence": "review.md, source-backed dispositions row 2" },
+    { "id": "authority-budgets-lost-acknowledgements", "disposition": "source-backed-controls-reviewed", "evidence": "review.md, source-backed dispositions row 3" },
+    { "id": "runtime-fencing-positive-settlement", "disposition": "source-backed-controls-reviewed", "evidence": "review.md, source-backed dispositions row 4" },
+    { "id": "postgres-tls-rls-cancellation", "disposition": "source-backed-controls-reviewed-no-new-native-validation", "evidence": "review.md, source-backed dispositions row 5" },
+    { "id": "http-provider-ownership", "disposition": "source-backed-controls-reviewed-no-new-native-validation", "evidence": "review.md, source-backed dispositions row 6" },
+    { "id": "protocol-framing-publication", "disposition": "source-backed-controls-reviewed", "evidence": "review.md, source-backed dispositions row 7" },
+    { "id": "browser-react-ssr", "disposition": "source-backed-controls-reviewed-no-browser-execution", "evidence": "review.md, source-backed dispositions row 8" },
+    { "id": "composition-telemetry-private-distribution", "disposition": "material-paths-reviewed-helper-coverage-partial", "evidence": "review.md, source-backed dispositions row 9" },
+    { "id": "images-collector-qualification-integrity", "disposition": "material-source-and-retained-artifacts-reviewed-no-build-or-native-execution", "evidence": "review.md, source-backed dispositions row 10; artifact-checks.json" },
+    { "id": "credential-literals", "disposition": "offline-pattern-search-no-reportable-secret-established", "evidence": "review.md, artifact inspection" }
+  ],
+  "observations": [
+    {
+      "id": "OBS-ACK-FAILURE-DIAGNOSTICS",
+      "classification": "diagnostic-observation-not-security-finding",
+      "source": "tests/pro/control-acknowledgement.test.ts:69",
+      "relatedSource": "tests/pro/control-acknowledgement.test.ts:230",
+      "description": "The failed full-status assertion exits before scenario evidence publication. The retained failure does not identify the failed cell or establish the cause. Parent-owned diagnosis should preserve outcomes on failure without changing assertions or deadlines."
+    }
+  ],
+  "deferred": [
+    { "id": "FINAL-FREEZE", "reason": "Parent-owned correction may supersede source 37d2b78e; final source/package/image bindings and delta review are required before any selected receipt." },
+    { "id": "NATIVE-ACK-FAILURE", "reason": "Inspected frozen release outcome failed after 34 successful step exits. Root cause and corrected evidence remain parent-owned." },
+    { "id": "REMAINING-INVENTORY", "reason": "Not all 595 inputs received file-by-file security review; legacy lab, complete test/fault/bootstrap trees and some helpers remain partial. Hash verification is not audit coverage." },
+    { "id": "EXECUTABLE-VALIDATION", "reason": "No application tests/scripts/builds/scanners/native/browser/DB/Docker operations were authorized in this static phase. Coordinate any required validation after measurement windows." },
+    { "id": "THIRD-PARTY-AND-DEPLOYMENT", "reason": "Fresh advisories, exhaustive third-party source and base-payload analysis, downstream deployment/infrastructure and legal clearance are excluded and unclaimed." }
+  ],
+  "unchangedByReviewer": [
+    "maintained source/config/tests",
+    "private .runtime profiles/configuration/credentials",
+    "ledgers and cancellation debt",
+    "historical reports and parent-owned evidence",
+    "docs/evidence/pro/candidate-20261026-final-review/security.json"
+  ]
+}

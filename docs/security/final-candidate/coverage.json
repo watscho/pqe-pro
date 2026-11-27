@@ -1,0 +1,95 @@
+{
+  "completeness": "complete",
+  "deferred": [],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Actual frozen pipeline native/fault/browser/stress/skew/B-C-D and both uninterrupted two-hour soaks must pass separately before RC readiness; no future outcome assumed."
+    },
+    {
+      "question": "Any changed source/package/image must fail source-bound review receipt reuse."
+    },
+    {
+      "question": "Advisory freshness, legal rights clearance, consumer-specific providers and deployment canaries are not supplied by this local source/artifact review."
+    }
+  ],
+  "scanId": "c7d1c3ba-16a5-4416-b444-8999b33cbb79",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-1e33ba20052dbccb",
+      "label": "Frozen production/source/package and prior review continuity",
+      "notes": "589 regular source inputs hash567ff39f... independently captured/rechecked;523 exact-byte matches to prior snapshots,66new/changed. Prior reviewed97production modules and194compiled exactcurrentbytes confirmed; hashes alone not claimed as new audit. Security-owning current CI/collector/guard/composition changes reviewed. Legacy/pure testing inputs assessed at reachable operator/I/O controls and proven excluded fromproduction graphs, not treated as public runtime.",
+      "receiptRefs": [
+        "artifacts/source-manifest.json",
+        "artifacts/independent-audit.json",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-cd801c38d3b5dd37",
+      "label": "Public preparation, identity, tenants, source privacy and browser/SSR",
+      "notes": "Integrated exact97module audit continuity preserves admission-before-read/auth, strictbounded privatecontexts/JWT/cursor/SQL+RLS/publicschemas, physicalcleanup/transportack/debt; browsergeneration/store/SSR serialization. Currentconsumer/test graph keeps hostilefixturetext escaped and excludes privateinfrastructure. No new public fault/recovery/arbitrarySQL/sourceconfiguration route.",
+      "receiptRefs": [
+        "artifacts/independent-audit.json",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-3a74872aa485626c",
+      "label": "Private distribution, role images and bounded technical attribution",
+      "notes": "Fresh4077paths,exactrolecontexts/recipes/rebuildconfig receipts/noticepayloads/SBOMcrossbindings pass. Exactpackage1692 image3fb IDs.253notices/1414257bytes each;146installed88OS10bundles. No newDockerprobe,rightslegalapprovalorCVEfreshness implied. Prior metadata drift remains failedhistorical, correctednewbundle bound.",
+      "receiptRefs": [
+        "artifacts/independent-audit.json"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-87f62ca84bef0a00",
+      "label": "Manual isolated CI and local source/fault ownership",
+      "notes": "Manualemptypermissiondedicatedhostworkflow,quotedvalidatedargs,nountrustedPR/publish/upload; candidate/localDocker/DSN/sourcefreeze/locks. Fixedguardedbootstrapandphysical targets. Legacytesthelpers outsideproductiongraph; terminal exactsourceSIGINTrestore8s/12s/noresetLASTaftersoaks. TF01typedcompletefailure correction preserved; no unknownintent/timeonly release.",
+      "receiptRefs": [
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-5a01c1fe1691044e",
+      "label": "Final obligation collector, raw evidence and reporter correctness",
+      "notes": "StrictownedboundedJSON/JSONL/no-link/mutationhashes;25gates191obligations; reporter metadata notexception bodies; actualassertionrecords require passed/nonempty/no duplicatesfailedskipstodoforeign. OR01finalimagesuitesbound; OR03exactinnerargv/producers; OR04duplicateswhole report. Fixedtypedproofallowlist,nocodeeval. Reviewreceipts and source/package/image/rawrefs independentlybound; provisionalcoverage cannotalonepass.",
+      "receiptRefs": [
+        "artifacts/collector-tests.log",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-61f137b12882b286",
+      "label": "PostgresSource race qualification delta and TLS/settlement",
+      "notes": "Sourceguardedtest-onlyprototypehooks match generation/PID/reader/DB/application andauthorizedloopbackTLSsocket; restoreoriginalprototype/promises; no productiontestlatch. Parent sixraw PG17.11/18.6 TLS pg8.23.1protocol3.0proofs lateacquisition,cancelcompletiondifferenttenant,brokenrollbackfinalbackendabsence pass. Reviewerread-only no native execution. Frozenpipeline mustproduceownboundnativeproof.",
+      "receiptRefs": [
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-b128e321a49b00f3",
+      "label": "Performance/soak measurement producer and final release separation",
+      "notes": "Guardedcandidate/source/image/resource inputs; boundedjournal/client/sampleownership, activeGC forbidden, strictoutcome/rate/duration/cohort/cleanup logic and positive finalsourceobservations. Purecollector adversarialtests pass. Staticsecurityreview doesnot fabricate future native/perf/fault/soak outcomes or completeRC.",
+      "receiptRefs": [
+        "artifacts/collector-tests.log",
+        "artifacts/handoff.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": [],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "src/web/**/*.ts",
+    "src/protocol/**/*.ts",
+    "src/catalog/domain/**/*.ts",
+    "src/shared/application/**/*.ts",
+    "src/browser/**/*.ts",
+    "src/react/**/*.ts",
+    "src/work-items/domain/**/*.ts",
+    "src/reference/browser.tsx",
+    "src/catalog/application/public-contract.ts",
+    "src/work-items/application/public-contract.ts",
+    "src/reference/presentation/**/*.ts",
+    "src/reference/presentation/**/*.tsx",
+    "tests/consumers/native-contract.ts",
+    "tests/consumers/native-panel.tsx",
+    "tests/consumers/native-browser.tsx",
+    "tests/pro/performance/browser-entry.tsx"
+  ]
+}

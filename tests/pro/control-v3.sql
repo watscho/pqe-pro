@@ -1,0 +1,10 @@
+ALTER TABLE pqe_control.generations ADD COLUMN boot_id uuid;
+ALTER TABLE pqe_control.outcomes ADD COLUMN scope_generation uuid;
+CREATE INDEX outcomes_scope ON pqe_control.outcomes(scope_generation,command_id);
+ALTER TABLE pqe_control.provider_identity ADD COLUMN owner_epoch bigint NOT NULL DEFAULT 0, ADD COLUMN owner_generation uuid, ADD COLUMN owner_runtime text, ADD COLUMN owner_container text, ADD COLUMN active_limit integer NOT NULL DEFAULT 24 CHECK(active_limit BETWEEN 1 AND 24), ADD COLUMN stored_operations integer NOT NULL DEFAULT 0 CHECK(stored_operations BETWEEN 0 AND 1000000);
+ALTER TABLE pqe_control.provider_operations ADD COLUMN owner_generation uuid, ADD COLUMN input_hash text;
+CREATE INDEX provider_unsettled ON pqe_control.provider_operations(provider_id) WHERE state<>'settled';
+ALTER ROLE pqe_control_writer NOLOGIN;
+ALTER ROLE pqe_provider_writer NOLOGIN;
+GRANT pqe_control_writer TO pqe_control_writer_1,pqe_control_writer_2,pqe_control_writer_3;
+GRANT pqe_provider_writer TO pqe_provider_writer_1,pqe_provider_writer_2;

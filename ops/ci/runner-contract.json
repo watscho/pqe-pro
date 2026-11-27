@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "profile": "pqe-dedicated-macos-arm64-colima-m5-rc12",
+  "hostNode": ">=24.13.0 <25",
+  "imageNode": "24.16.0",
+  "imageConfigSha256": "2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+  "minimumFreeBytesBeforeQualification": 16106127360,
+  "sharedLock": ".runtime/resilience.lock",
+  "qualificationSet": "candidate-20261112-m5-rc12",
+  "qualificationPorts": [59832, 60832, 61832],
+  "dockerHost": {
+    "context": "colima-pqe-pro",
+    "endpoint": "unix:///Users/Vacho_Aivazov/.colima/pqe-pro/docker.sock",
+    "runtimeId": "c3e844ee-784f-4b7c-805d-d2130ae584a8"
+  },
+  "pipelineLock": ".runtime/qualification.lock",
+  "requiredCachedImages": [
+    "postgres@sha256:b8faeff7712663c2773a190181e1246e37e364b887611c04658c28b44e2408fe",
+    "postgres@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6"
+  ],
+  "requiredTools": ["node", "npm", "docker", "nginx", "openssl"],
+  "requiredBrowsers": ["pqe-local-chromium-goaway-f842f52e", "project-cached WebKit"],
+  "referenceBrowser": {
+    "label": "pqe-local-chromium-goaway-f842f52e",
+    "browserVersion": "156.0.8078.4",
+    "revision": "f842f52ef39fd97b449eb27cff414bf05a98ddce",
+    "patchSha256": "38edc3989b29fbaf37d4eab727e1f864cd895cb68a2e204ff6fb642adfc5c895",
+    "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "executableSha256": "a8fc620e9697396cf52e71d540896577079f15f1a6bd6bc4d67d05dddd389f89",
+    "causalResultSha256": "b1d331f9725c281f6859ace1b255ed61dcafb7931ed57bcc0636c343d7ec11b2",
+    "causalReviewSha256": "5d5fda3018c0fd55039c9fee94dfb0cbd86eed111b373fe9887d875721377cc5"
+  },
+  "ambientDatabaseOverridesAllowed": false,
+  "externalPublicationOrDeployment": false,
+  "faultScope": "Existing immutable project-owned profile/container/run guards only"
+}

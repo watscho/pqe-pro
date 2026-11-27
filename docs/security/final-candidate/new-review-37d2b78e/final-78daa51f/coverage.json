@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "kind": "independent-static-security-coverage",
+  "reviewer": "Independent PQE static security reviewer - Codex - new-review-37d2b78e",
+  "sourceSha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+  "coverage": "complete-frozen-candidate",
+  "complete": true,
+  "independentReview": true,
+  "formalScannerInvoked": false,
+  "priorCompleteReviewInherited": false,
+  "unresolvedBlockers": 0,
+  "findings": [],
+  "meaning": "Completed manual static assessment of all material maintained trust boundaries and supporting privileged mechanisms after inventory triage. Byte verification, ordinary assertion review, native execution and third-party/legal analysis are distinct activities.",
+  "inventory": {
+    "totalInputs": 595,
+    "sourceInputs": 131,
+    "testInputs": 140,
+    "scripts": 29,
+    "operationsInputs": 268,
+    "nonExecutableNoticePayloadsWithinOperations": 252,
+    "infrastructureInputs": 4,
+    "specificationAndStatusDocuments": 4,
+    "ciWorkflows": 1,
+    "rootAndConfigurationInputs": 18,
+    "everySnapshotHashMatched": true,
+    "hashingTreatedAsSourceAudit": false,
+    "allOrdinaryAssertionsReadLineByLine": false,
+    "allNoticeProseLegallyReviewed": false
+  },
+  "surfaces": [
+    { "id": "preparation-admission-and-ownership", "status": "complete-static", "reportRow": 1 },
+    { "id": "identity-authorization-cursors-and-privacy", "status": "complete-static", "reportRow": 2 },
+    { "id": "authority-generations-budgets-and-acknowledgements", "status": "complete-static", "reportRow": 3 },
+    { "id": "fencing-unidentified-acquisition-and-settlement", "status": "complete-static", "reportRow": 4 },
+    { "id": "postgresql-identity-sql-rls-and-cancellation", "status": "complete-static", "reportRow": 5 },
+    { "id": "http-source-and-durable-provider", "status": "complete-static", "reportRow": 6 },
+    { "id": "protocol-publication-and-backpressure", "status": "complete-static", "reportRow": 7 },
+    { "id": "browser-react-ssr-and-consumers", "status": "complete-static", "reportRow": 8 },
+    { "id": "private-composition-telemetry-and-distribution", "status": "complete-static", "reportRow": 9 },
+    { "id": "legacy-lab-and-local-durable-fleet", "status": "complete-static", "reportRow": 10 },
+    { "id": "bootstrap-privileged-faults-and-cleanup", "status": "complete-static", "reportRow": 11 },
+    { "id": "measurement-soak-and-reporting-helpers", "status": "complete-static", "reportRow": 12 },
+    { "id": "artifact-construction-ci-and-final-evidence", "status": "complete-static", "reportRow": 13 },
+    { "id": "exact-source-78-diagnostic-delta", "status": "complete-static", "evidence": "report.md, Exact diagnostic delta and retained failure" }
+  ],
+  "initialDeferredItems": [
+    { "id": "FINAL-FREEZE", "resolution": "Closed for static security: independently verified selected source-78 snapshot and exact package/image lineage." },
+    { "id": "REMAINING-INVENTORY", "resolution": "Closed for in-scope static assessment: remaining legacy, helper, fault, bootstrap, consumer, measurement and reporting mechanisms inspected; ordinary assertion and notice-prose limits remain explicit." },
+    { "id": "NATIVE-ACK-FAILURE", "resolution": "Retained as an unresolved parent-owned functional qualification issue with unconfirmed cause. Diagnostic source delta reviewed; no security vulnerability established. No failed run reclassified." },
+    { "id": "EXECUTABLE-VALIDATION", "resolution": "Not executed and not required for this explicitly static phase; parent owns all native, browser and measurement acceptance gates." },
+    { "id": "THIRD-PARTY-AND-DEPLOYMENT", "resolution": "Explicitly outside this static review's agreed scope; no fresh advisory, exhaustive third-party, deployment or legal clearance claimed." }
+  ],
+  "openInScopeCoverage": [],
+  "excluded": [
+    "fresh advisory and CVE intelligence",
+    "exhaustive third-party dependency and base-OS implementation audit",
+    "arbitrary downstream deployments, adapters, networks and poolers",
+    "independent executable/native/browser/DB/provider validation",
+    "performance, soak, RC, deployment and production acceptance",
+    "license selection and legal assurance"
+  ],
+  "execution": {
+    "applicationCodeExecuted": false,
+    "testsExecuted": false,
+    "buildsExecuted": false,
+    "formalScannerExecuted": false,
+    "dockerOrDatabaseUsed": false,
+    "browserOrNetworkUsed": false,
+    "privateRuntimeConfigurationAccessed": false,
+    "agentsOrChatsContacted": false
+  }
+}

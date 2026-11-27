@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "status": "proposed_not_authorized",
+  "createdAt": "2026-11-12T20:00:57.318Z",
+  "reason": "The approved plan v2 maximumRuns:1 was consumed by a failed startup invocation before offered workload. Its specific CA prerequisite failure is repaired and affected native/browser/image checks pass. Do not silently discount or overwrite the failed invocation.",
+  "requestedExtension": "Exactly one additional invocation of the original 600-second PG17 control witness on the existing rc12. No additional set, configuration experiment, worker CPU profiling or substitute loaded campaign.",
+  "originalPlan": {
+    "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/readiness-and-target-plan.json",
+    "sha256": "867b55fb21650bcc839626aade8b2e03e36ce4b0b02b44224aa269ddd2f3e978"
+  },
+  "source": {
+    "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/witness-restart-source.json",
+    "sha256": "de2107483abaf234ca636bc0e0c66dfb6cbdecd2426cbb8b244b61b07b4acefb",
+    "files": 855
+  },
+  "priorInvocation": {
+    "path": "docs/evidence/pro/2026-11-12T19-42-46.117Z-performance-pg17-control-witness",
+    "status": "failed_before_active_window",
+    "offeredAttempts": 0,
+    "activeSeconds": 0,
+    "retiredWorkers": 3,
+    "cleanupFailures": [],
+    "unconfirmedCapacityReleased": false,
+    "finalSourceProof": {
+      "source_server_id": "63c1277c-1f94-4ef6-a733-6563105a1111",
+      "database": "pqe_pro_source",
+      "backends": 0,
+      "transactions": 0
+    }
+  },
+  "repairedPrerequisite": {
+    "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/ca-correction.json",
+    "sha256": "0f6d03c7200bc0bd16d22db13e6415e693da2af5d05f8964f8555938d85b7b1c",
+    "results": [
+      "docs/evidence/pro/2026-11-12T19-56-33.753Z-native/outcome.json",
+      "docs/evidence/pro/2026-11-12T19-56-50.392Z-browser-trust/outcome.json",
+      "docs/evidence/pro/2026-11-12T19-57-07.587Z-image-conformance/outcome.json"
+    ]
+  },
+  "command": [
+    "node",
+    "tests/pro/run.mjs",
+    "performance-pg17-control-witness"
+  ],
+  "environment": {
+    "PQE_PRO_QUALIFICATION_SET": "candidate-20261112-m5-rc12",
+    "PQE_PRO_CONTROL_WITNESS_SECONDS": "600",
+    "PQE_PRO_IMAGE_MANIFEST": "/Users/Vacho_Aivazov/Documents/pqe/artifacts/images/6ed32441-3962-4163-b610-1d4c2521121a/manifest.json",
+    "PQE_PG_BIN": "/Users/Vacho_Aivazov/Documents/pqe/.runtime/tools/postgresql-17.6/bin",
+    "PQE_NGINX_BIN": "/Users/Vacho_Aivazov/Documents/pqe/.runtime/tools/nginx-1.29.8/sbin/nginx",
+    "PLAYWRIGHT_BROWSERS_PATH": "/Users/Vacho_Aivazov/Documents/pqe/.cache/playwright"
+  },
+  "unchangedLimits": {
+    "maximumAdditionalInvocations": 1,
+    "maximumActiveSeconds": 600,
+    "logicalQueriesPerSecond": 30,
+    "expectedCompleteOffers": 18000,
+    "preparationBudgetMs": 200,
+    "logicalBudgetMs": 1500,
+    "sourceEnvelope": "63/64",
+    "controlProviderEnvelope": "28/64",
+    "failure": "Stop new offers on first unexpected failure, fsync original evidence and join all owned work/observers/cleanup; never release uncertain capacity",
+    "preconditions": "Same exact physical seals, daemon, package/image bindings, original resource/durability pins, at least 15 GiB host/guest reserve, no concurrent build/test/review/heavy I/O; unchanged host-readiness and source quiescence guards"
+  },
+  "preservation": "Every historical target, debt, key, original certificate/seal, failed invocation and evidence remains. No server/volume replacement, SQL setting change, source retirement, publication, deployment, licensing or delegation.",
+  "nextOnPass": "Continue the already approved remaining PRO scenarios; independent exact final review, complete original 69-stage qualification and sequential uninterrupted 7200-second PG17 then PG18 soaks remain required.",
+  "nextOnFailure": "Stop dependent offered load and preserve evidence. No further witness invocation is authorized by this proposal."
+}

@@ -1,0 +1,241 @@
+import { test, expect, type APIRequestContext } from "@playwright/test";
+import { labStatusSchema } from "../../src/protocol/lab.ts";
+import { aggregatedSchema, enrichmentSchema } from "../../src/protocol/catalog.ts";
+import type { RunResult, Variant } from "../../src/web/client.ts";
+
+declare global {
+  interface Window {
+    pqeLab: { run(variant: Variant): Promise<RunResult>; results(): readonly (RunResult | null)[] };
+  }
+}
+
+async function readStatus(request: APIRequestContext) {
+  return labStatusSchema.parse(await (await request.get("/__lab/status")).json());
+}
+
+test.beforeEach(async ({ page, request }) => {
+  await request.post("/__lab/release");
+  await expect.poll(async () => (await readStatus(request)).simulator.active).toBe(0);
+  await page.goto("/");
+  await expect(page.locator("#route-status")).toContainText("Nginx");
+  expect(await (await request.get("/health")).json()).toMatchObject({ source: "postgres" });
+});
+test.afterEach(async ({ request }) => {
+  await request.post("/__lab/release");
+});
+
+test("Nginx delivers visible initial cards while JSON remains blocked on the same group latch", async ({
+  page,
+  request,
+}, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  const response = await request.get("/health");
+  expect(response.headers()["x-pqe-proxy"]).toBe("nginx");
+  await request.post("/__lab/scenario", { data: { profile: "blocked" } });
+  const progressive = page.evaluate(() => window.pqeLab.run("C"));
+  const json = page.evaluate(() => window.pqeLab.run("B"));
+  const c = page.locator('[data-variant="C"]');
+  const b = page.locator('[data-variant="B"]');
+  await expect(c.locator(".product")).toHaveCount(18);
+  await expect(c.locator('[data-state="pending"]')).toHaveCount(18);
+  await expect.poll(async () => (await readStatus(request)).simulator.active).toBe(2);
+  await expect(b.locator(".product")).toHaveCount(0);
+  await request.post("/__lab/release");
+  const [cResult, bResult] = await Promise.all([progressive, json]);
+  expect(cResult.status).toBe("full");
+  expect(bResult.status).toBe("full");
+  expect(cResult.firstCardsCommitMs).toBeLessThan(bResult.firstCardsCommitMs ?? 0);
+  expect(cResult.events.map((event) => event.type)).toEqual(["initial", "patch", "complete"]);
+  await expect(c.locator('[data-state="ready"]')).toHaveCount(18);
+  expect(
+    await c
+      .locator(".product")
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id"))),
+  ).toEqual(
+    await b
+      .locator(".product")
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id"))),
+  );
+  expect(errors).toEqual([]);
+  if (info.project.name === "chromium") {
+    await page.screenshot({ path: info.outputPath("lab-desktop.png"), fullPage: true });
+  }
+});
+
+test("two-request control reauthorizes IDs, renders root early, and selects root once", async ({
+  page,
+  request,
+}) => {
+  await request.post("/__lab/scenario", { data: { profile: "blocked" } });
+  const before = (await readStatus(request)).counters;
+  const running = page.evaluate(() => window.pqeLab.run("D"));
+  await expect(page.locator('[data-variant="D"] .product')).toHaveCount(18);
+  await expect.poll(async () => (await readStatus(request)).simulator.active).toBe(1);
+  await request.post("/__lab/release");
+  const result = await running;
+  expect(result.httpRequests).toBe(2);
+  expect(result.status).toBe("full");
+  const after = (await readStatus(request)).counters;
+  expect(after.rootCalls - before.rootCalls).toBe(1);
+  expect(after.preparationCalls - before.preparationCalls).toBe(1);
+  expect(after.deliveryCalls - before.deliveryCalls).toBe(1);
+  const denied = await request.post("/api/lab/enrich", {
+    headers: { accept: "application/json" },
+    data: { ids: ["00000000-0000-4000-8000-999999999999"], deliveryContextId: "demo-home" },
+  });
+  expect(denied.status()).toBe(403);
+  expect((await readStatus(request)).counters.deliveryCalls).toBe(after.deliveryCalls);
+  await request.post("/__lab/scenario", { data: { profile: "fast" } });
+  const reversed = await request.post("/api/lab/enrich", {
+    headers: { accept: "application/json" },
+    data: {
+      ids: ["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000001"],
+      deliveryContextId: "demo-home",
+    },
+  });
+  expect(reversed.status()).toBe(200);
+  const supplement = enrichmentSchema.parse(await reversed.json());
+  expect(
+    supplement.items.map((item) =>
+      item.result.status === "ready" ? item.result.value.feeMinor : null,
+    ),
+  ).toEqual(["600", "500"]);
+});
+
+test("group deadline closes pending cells while local cleanup does not claim remote cancellation", async ({
+  page,
+  request,
+}) => {
+  await request.post("/__lab/scenario", { data: { profile: "blocked" } });
+  const result = await page.evaluate(() => window.pqeLab.run("C"));
+  expect(result.status).toBe("partial");
+  await expect(page.locator('[data-variant="C"] .product')).toHaveCount(18);
+  await expect(page.locator('[data-variant="C"] [data-state="error"]')).toHaveCount(18);
+  await expect(page.locator('[data-variant="C"] .delivery').first()).toHaveText("GROUP_TIMEOUT");
+  await expect.poll(async () => (await readStatus(request)).active.delivery).toBe(0);
+  const snapshot = await readStatus(request);
+  expect(snapshot.simulator.active).toBe(1);
+  expect(snapshot.counters.unknownRemoteOutcomes).toBeGreaterThan(0);
+  await request.post("/__lab/release");
+});
+
+test("invalid batch is atomic and never renders a partial ready group", async ({
+  page,
+  request,
+}) => {
+  await request.post("/__lab/scenario", { data: { profile: "invalid" } });
+  const result = await page.evaluate(() => window.pqeLab.run("C"));
+  expect(result.status).toBe("partial");
+  expect(result.events.map((event) => event.type)).toEqual(["initial", "complete"]);
+  await expect(page.locator('[data-variant="C"] [data-state="ready"]')).toHaveCount(0);
+  await expect(page.locator('[data-variant="C"] [data-state="error"]')).toHaveCount(18);
+});
+
+test("cancel and generation replacement preserve the latest page and release local capacity", async ({
+  page,
+  request,
+}) => {
+  await request.post("/__lab/scenario", { data: { profile: "blocked" } });
+  const previous = page.evaluate(() => window.pqeLab.run("C"));
+  await expect(page.locator('[data-variant="C"] .product')).toHaveCount(18);
+  const current = page.evaluate(() => window.pqeLab.run("C"));
+  expect((await previous).status).toBe("interrupted");
+  await expect(page.locator('[data-variant="C"] .phase')).toHaveText("Waiting for delivery");
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  expect((await current).status).toBe("interrupted");
+  await expect(page.locator('[data-variant="C"] [data-state="pending"]')).toHaveCount(0);
+  await expect(page.locator('[data-variant="C"] [data-state="client_error"]')).toHaveCount(18);
+  await expect
+    .poll(async () => (await readStatus(request)).active)
+    .toEqual({
+      preparations: 0,
+      executions: 0,
+      catalog: 0,
+      delivery: 0,
+      quarantine: 0,
+      catalogOperations: 0,
+    });
+});
+
+test("mobile workspace stays within the viewport and all transports complete", async ({
+  page,
+  request,
+}, info) => {
+  await request.post("/__lab/scenario", { data: { profile: "fast" } });
+  await page.setViewportSize({ width: 390, height: 844 });
+  const results = await page.evaluate(() =>
+    Promise.all((["B", "C", "D"] as const).map((variant) => window.pqeLab.run(variant))),
+  );
+  expect(results.every((result) => result.status === "full")).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+  if (info.project.name === "chromium") {
+    await page.screenshot({ path: info.outputPath("lab-mobile.png"), fullPage: true });
+  }
+});
+
+test("HTTP boundary rejects malformed or unauthorized requests before source work", async ({
+  request,
+}) => {
+  const before = (await readStatus(request)).counters;
+  const path = "/api/pqe/v1/query";
+  const headers = { "content-type": "application/json", accept: "application/x-ndjson" };
+  const valid = {
+    protocolVersion: 1,
+    query: "products.list.v1",
+    input: { categoryId: "chairs", pageSize: 18, sort: "newest", deliveryContextId: "demo-home" },
+    defer: ["delivery"],
+  };
+  for (const data of [
+    JSON.stringify({ ...valid, unexpected: true }),
+    JSON.stringify({ ...valid, defer: ["delivery", "delivery"] }),
+    JSON.stringify({ ...valid, input: { ...valid.input, pageSize: "18" } }),
+    '{"query":"products.list.v1","query":"products.list.v1"}',
+  ]) {
+    const response = await request.post(path, { headers, data });
+    expect(response.status()).toBe(400);
+    expect(response.headers()["content-type"]).toContain("application/problem+json");
+  }
+  const unsupported = await request.post(path, {
+    headers: { ...headers, accept: "text/plain" },
+    data: valid,
+  });
+  expect(unsupported.status()).toBe(406);
+  const foreignHost = await request.get("/__lab/status", {
+    headers: { host: "untrusted.example" },
+  });
+  expect(foreignHost.status()).toBe(403);
+  const unauthorized = await request.post(path, {
+    headers,
+    data: { ...valid, input: { ...valid.input, deliveryContextId: "foreign-home" } },
+  });
+  expect(unauthorized.status()).toBe(403);
+  const after = (await readStatus(request)).counters;
+  expect(after.rootCalls).toBe(before.rootCalls);
+  expect(after.deliveryCalls).toBe(before.deliveryCalls);
+});
+
+test("public tenant headers cannot override the trusted PostgreSQL scope", async ({ request }) => {
+  await request.post("/__lab/scenario", { data: { profile: "fast" } });
+  const response = await request.post("/api/pqe/v1/query-json", {
+    headers: {
+      accept: "application/json",
+      "x-tenant-id": "10000000-0000-4000-8000-000000000002",
+      "x-principal-id": "demo-reader-b",
+    },
+    data: {
+      protocolVersion: 1,
+      query: "products.list.v1",
+      input: { categoryId: "chairs", sort: "newest" },
+      defer: [],
+    },
+  });
+  expect(response.status()).toBe(200);
+  const body = aggregatedSchema.parse(await response.json());
+  expect(body.initial.page.items[0]?.name).toBe("Aeris chair");
+  expect(body.initial.page.items[0]?.priceMinor).toBe("12000");
+  const status = await readStatus(request);
+  expect(status.catalog).toMatchObject({ kind: "postgres", debt: 0 });
+});

@@ -1,0 +1,127 @@
+{
+  "name": "progressive-query-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "scripts": {
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:architecture",
+    "check:spec": "node scripts/check-spec.mjs",
+    "build": "npm run build:library && node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:fixture": "PQE_CATALOG=fixture node scripts/dev.mjs",
+    "db:up": "node scripts/postgres.mjs up",
+    "db:down": "node scripts/postgres.mjs down",
+    "db:status": "node scripts/postgres.mjs status",
+    "db:check": "node scripts/check-postgres.mjs",
+    "test:postgres": "node --test --test-concurrency=1 tests/postgres/*.test.ts",
+    "test:resilience": "node --expose-gc --test --test-concurrency=1 tests/resilience/*.test.ts",
+    "test:soak": "node tests/soak/run.ts",
+    "test:soak:smoke": "node tests/soak/run.ts --smoke",
+    "test:fleet": "node --test --test-concurrency=1 tests/fleet/*.test.ts",
+    "test": "node --test --test-concurrency=1 tests/*.test.ts",
+    "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test",
+    "browsers:install": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright install chromium webkit",
+    "benchmark": "node scripts/benchmark.mjs",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit",
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "test:coordinator-recovery": "node --test --test-concurrency=1 tests/coordinator-recovery/*.test.ts",
+    "build:library": "node scripts/build-library.mjs",
+    "test:pro": "node tests/pro/run.mjs",
+    "pack:private": "npm run build && node scripts/package.mjs",
+    "test:consumers": "npm run pack:private && node scripts/test-consumers.mjs",
+    "test:qualification": "node --test --test-concurrency=1 tests/qualification/*.test.mjs tests/pro/performance/pure.test.ts",
+    "verify:pro": "node scripts/verify-pro.mjs",
+    "images:prepare": "node scripts/qualification/build-images.mjs"
+  },
+  "dependencies": {
+    "jose": "6.2.13",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
+    "@types/node": "24.10.1",
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "eslint": "10.13.0",
+    "eslint-config-prettier": "10.1.8",
+    "globals": "17.13.0",
+    "prettier": "3.9.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.0"
+  },
+  "exports": {
+    "./server": {
+      "types": "./dist/exports/server.d.ts",
+      "import": "./dist/exports/server.js",
+      "default": "./dist/exports/server.js"
+    },
+    "./protocol": {
+      "types": "./dist/exports/protocol.d.ts",
+      "import": "./dist/exports/protocol.js",
+      "default": "./dist/exports/protocol.js"
+    },
+    "./node": {
+      "types": "./dist/exports/node.d.ts",
+      "import": "./dist/exports/node.js",
+      "default": "./dist/exports/node.js"
+    },
+    "./postgres": {
+      "types": "./dist/exports/postgres.d.ts",
+      "import": "./dist/exports/postgres.js",
+      "default": "./dist/exports/postgres.js"
+    },
+    "./http": {
+      "types": "./dist/exports/http.d.ts",
+      "import": "./dist/exports/http.js",
+      "default": "./dist/exports/http.js"
+    },
+    "./coordination": {
+      "types": "./dist/exports/coordination.d.ts",
+      "import": "./dist/exports/coordination.js",
+      "default": "./dist/exports/coordination.js"
+    },
+    "./browser": {
+      "types": "./dist/exports/browser.d.ts",
+      "import": "./dist/exports/browser.js",
+      "default": "./dist/exports/browser.js"
+    },
+    "./react": {
+      "types": "./dist/exports/react.d.ts",
+      "import": "./dist/exports/react.js",
+      "default": "./dist/exports/react.js"
+    },
+    "./telemetry": {
+      "types": "./dist/exports/telemetry.d.ts",
+      "import": "./dist/exports/telemetry.js",
+      "default": "./dist/exports/telemetry.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "peerDependencies": {
+    "react": ">=18.3.1 <20"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

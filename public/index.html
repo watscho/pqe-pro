@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    />
+    <title>PQE · Delivery lab</title>
+    <link
+      rel="icon"
+      href="data:,"
+    />
+    <link
+      rel="stylesheet"
+      href="/styles.css"
+    />
+    <script
+      type="module"
+      src="/app.js"
+    ></script>
+  </head>
+  <body>
+    <header>
+      <a
+        class="brand"
+        href="/"
+        >PQE<span>delivery lab</span></a
+      ><span class="local-label">LOCAL VERTICAL SLICE · 01</span>
+    </header>
+    <main>
+      <section
+        class="intro"
+        aria-labelledby="page-title"
+      >
+        <div>
+          <p class="eyebrow">RESPONSE DELIVERY</p>
+          <h1 id="page-title">Same data. Three paths.</h1>
+          <p class="description">
+            Compare when 18 product cards arrive and when delivery becomes available.
+          </p>
+        </div>
+        <p
+          class="route"
+          id="route-status"
+        >
+          Connecting to the lab
+        </p>
+      </section>
+      <section
+        class="toolbar"
+        aria-label="Experiment controls"
+      >
+        <div class="profile-control">
+          <label for="profile">Delivery source</label
+          ><select id="profile">
+            <option value="slow">Slow · 600 ms</option>
+            <option value="fast">Fast · 5 ms</option>
+            <option value="timeout">Timeout · 1200 ms</option>
+            <option value="invalid">Invalid batch</option>
+            <option value="blocked">Hold until released</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button
+            id="release"
+            class="subtle"
+          >
+            Release hold</button
+          ><button
+            id="stop"
+            class="subtle"
+          >
+            Stop</button
+          ><button
+            id="compare"
+            class="primary"
+          >
+            Compare all <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+        <span
+          id="profile-status"
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+          >Slow source selected</span
+        >
+      </section>
+      <div class="legend">
+        <span>First cards = DOM commit, before images or paint</span
+        ><span>One shared 1500 ms client budget · No retries</span>
+      </div>
+      <section
+        class="comparison"
+        aria-label="Transport comparison"
+      >
+        <article
+          data-variant="B"
+          data-status="idle"
+          data-items="0"
+          aria-label="Ordinary JSON"
+        >
+          <div class="variant-heading">
+            <span class="letter">B</span>
+            <h2>Ordinary JSON</h2>
+            <button
+              class="run-one"
+              aria-label="Run ordinary JSON"
+            >
+              Run ↗
+            </button>
+          </div>
+          <p class="variant-description">Root and delivery in one final response.</p>
+          <div class="metrics">
+            <div>
+              <span class="metric-label">FIRST CARDS</span><strong class="first-time">—</strong>
+            </div>
+            <div>
+              <span class="metric-label">COMPLETE</span><strong class="full-time">—</strong>
+            </div>
+          </div>
+          <div
+            class="timeline"
+            aria-hidden="true"
+          >
+            <span class="timeline-all"></span><span class="timeline-root"></span>
+          </div>
+          <div class="panel-status">
+            <span
+              class="phase"
+              role="status"
+              >Ready</span
+            ><span>1 request</span>
+          </div>
+          <p class="event-log">No run yet</p>
+          <div class="empty">Run an experiment to load the catalog.</div>
+          <ol
+            class="products"
+            aria-label="JSON products"
+          ></ol>
+        </article>
+        <article
+          data-variant="C"
+          data-status="idle"
+          data-items="0"
+          aria-label="Progressive NDJSON"
+          class="featured"
+        >
+          <div class="variant-heading">
+            <span class="letter">C</span>
+            <h2>Progressive NDJSON</h2>
+            <button
+              class="run-one"
+              aria-label="Run progressive NDJSON"
+            >
+              Run ↗
+            </button>
+          </div>
+          <p class="variant-description">Root first. One delivery patch. One complete.</p>
+          <div class="metrics">
+            <div>
+              <span class="metric-label">FIRST CARDS</span><strong class="first-time">—</strong>
+            </div>
+            <div>
+              <span class="metric-label">COMPLETE</span><strong class="full-time">—</strong>
+            </div>
+          </div>
+          <div
+            class="timeline"
+            aria-hidden="true"
+          >
+            <span class="timeline-all"></span><span class="timeline-root"></span>
+          </div>
+          <div class="panel-status">
+            <span
+              class="phase"
+              role="status"
+              >Ready</span
+            ><span>1 request</span>
+          </div>
+          <p class="event-log">No run yet</p>
+          <div class="empty">Run an experiment to load the catalog.</div>
+          <ol
+            class="products"
+            aria-label="NDJSON products"
+          ></ol>
+        </article>
+        <article
+          data-variant="D"
+          data-status="idle"
+          data-items="0"
+          aria-label="Two requests"
+        >
+          <div class="variant-heading">
+            <span class="letter">D</span>
+            <h2>Two requests</h2>
+            <button
+              class="run-one"
+              aria-label="Run two requests"
+            >
+              Run ↗
+            </button>
+          </div>
+          <p class="variant-description">Root JSON, then authorized enrichment by ID.</p>
+          <div class="metrics">
+            <div>
+              <span class="metric-label">FIRST CARDS</span><strong class="first-time">—</strong>
+            </div>
+            <div>
+              <span class="metric-label">COMPLETE</span><strong class="full-time">—</strong>
+            </div>
+          </div>
+          <div
+            class="timeline"
+            aria-hidden="true"
+          >
+            <span class="timeline-all"></span><span class="timeline-root"></span>
+          </div>
+          <div class="panel-status">
+            <span
+              class="phase"
+              role="status"
+              >Ready</span
+            ><span>2 requests</span>
+          </div>
+          <p class="event-log">No run yet</p>
+          <div class="empty">Run an experiment to load the catalog.</div>
+          <ol
+            class="products"
+            aria-label="Two-request products"
+          ></ol>
+        </article>
+      </section>
+      <details class="resources">
+        <summary>
+          Resource observation <span>Local counters + independently observed simulator work</span>
+        </summary>
+        <pre id="resource-status">Loading status</pre>
+      </details>
+      <footer>
+        <span id="catalog-source">Checking catalog source</span
+        ><span>Development evidence. Production gates remain open.</span>
+      </footer>
+    </main>
+  </body>
+</html>

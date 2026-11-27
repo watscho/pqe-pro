@@ -1,0 +1,552 @@
+import { createServer, type Server } from "node:https";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { uuidV7 } from "../../../shared/infrastructure/uuid-v7.ts";
+import type {
+  GenericQueryEngine,
+  ExecutionHandle,
+  EnrichmentHandle,
+} from "../../application/generic-engine.ts";
+import type { CallContext, TelemetryPhase } from "../../application/generic-contracts.ts";
+import { TaskFailure } from "../../application/task-boundary.ts";
+import { publicProblem, accepts } from "./problem.ts";
+import { referencePolicy } from "../../domain/query-model.ts";
+import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
+import type { ProgressiveEvent } from "../../../protocol/progressive.ts";
+import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+export async function readRequestBody(
+  request: IncomingMessage,
+  context: CallContext,
+): Promise<unknown> {
+  context.throwIfExpired();
+  if (
+    request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json" ||
+    request.headers["content-encoding"]
+  ) {
+    throw new TaskFailure("INVALID_CONTENT_TYPE");
+  }
+  const length = request.headers["content-length"];
+  if (length !== undefined && (!/^[0-9]{1,8}$/u.test(length) || Number(length) > 16384)) {
+    throw new TaskFailure("REQUEST_LIMIT");
+  }
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  const abort = () => request.destroy();
+  context.signal.addEventListener("abort", abort, { once: true });
+  try {
+    for await (const raw of request) {
+      const chunk: unknown = raw;
+      if (!Buffer.isBuffer(chunk)) {
+        throw new TaskFailure("INVALID_REQUEST");
+      }
+      bytes += chunk.byteLength;
+      if (bytes > 16384) {
+        throw new TaskFailure("REQUEST_LIMIT");
+      }
+      chunks.push(chunk);
+    }
+    context.throwIfExpired();
+    const body = Buffer.concat(chunks, bytes);
+    if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) {
+      throw new TaskFailure("INVALID_REQUEST");
+    }
+    try {
+      return parseBoundedJson(new TextDecoder("utf-8", { fatal: true }).decode(body), {
+        maxDepth: 12,
+        maxKeys: 256,
+        maxArrayItems: 50,
+      });
+    } catch {
+      throw new TaskFailure("INVALID_REQUEST");
+    }
+  } finally {
+    context.signal.removeEventListener("abort", abort);
+  }
+}
+export async function writeBounded(
+  response: ServerResponse,
+  bytes: Uint8Array,
+  idleMs: number,
+  accepted?: (record: { readonly bytes: number; readonly bufferedBytes: number }) => void,
+): Promise<void> {
+  if (response.destroyed || response.writableEnded || bytes.byteLength > 524288) {
+    throw new TaskFailure("WRITE_FAILED");
+  }
+  const immediate = response.write(bytes);
+  try {
+    accepted?.(Object.freeze({ bytes: bytes.byteLength, bufferedBytes: response.writableLength }));
+  } catch {
+    /* Writer observation cannot change backpressure ownership. */
+  }
+  if (immediate) {
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const dispose = () => {
+      clearTimeout(timer);
+      response.off("drain", drain);
+      response.off("close", failed);
+      response.off("error", failed);
+    };
+    const drain = () => {
+      dispose();
+      resolve();
+    };
+    const failed = () => {
+      dispose();
+      response.destroy();
+      reject(new TaskFailure("WRITE_FAILED"));
+    };
+    const timer = setTimeout(failed, idleMs);
+    response.once("drain", drain);
+    response.once("close", failed);
+    response.once("error", failed);
+    if (response.destroyed) {
+      failed();
+    }
+  });
+}
+async function finish(response: ServerResponse, graceMs: number): Promise<void> {
+  if (response.destroyed) {
+    throw new TaskFailure("WRITE_FAILED");
+  }
+  if (response.writableFinished) {
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    const dispose = () => {
+      clearTimeout(timer);
+      response.off("finish", finished);
+      response.off("close", failed);
+      response.off("error", failed);
+    };
+    const finished = () => {
+      dispose();
+      resolve();
+    };
+    const failed = () => {
+      dispose();
+      response.destroy();
+      reject(new TaskFailure("WRITE_FAILED"));
+    };
+    const timer = setTimeout(failed, graceMs);
+    response.once("finish", finished);
+    response.once("close", failed);
+    response.once("error", failed);
+    response.end();
+  });
+}
+export interface QueryServerOptions {
+  readonly tls: { readonly cert: string; readonly key: string };
+  readonly drainMs: number;
+  readonly hardCutoffMs: number;
+  readonly onPhase?: (record: TelemetryPhase) => void;
+  readonly onTerminal?: (record: {
+    readonly requestId: string;
+    readonly route: "stream" | "json" | "enrichment";
+    readonly transport: "finished" | "interrupted";
+    readonly elapsedMs: number;
+    readonly logical: string;
+    readonly cleanup: string;
+    readonly rootElapsedMs: number | null;
+    readonly requestedGroups: number;
+  }) => void;
+  readonly metrics?: (authorization: string | undefined) => unknown;
+  readonly metricsSummary?: (authorization: string | undefined) => unknown;
+  readonly prometheus?: (authorization: string | undefined) => string;
+  readonly onDrain?: (record: {
+    readonly phase: "started" | "grace_expired" | "hard_cutoff" | "released" | "quarantined";
+    readonly handlers: number;
+    readonly owned: number;
+    readonly hardCutoff: boolean;
+  }) => void;
+}
+/** Public transport has no fixture controls, identity defaults, recovery actions or raw error serialization. */
+export class QueryServer {
+  readonly server: Server;
+  #engine: GenericQueryEngine;
+  #options: QueryServerOptions;
+  #handlers = new Set<Promise<void>>();
+  #draining = false;
+  #closing: Promise<void> | undefined;
+  #hardCutoff = false;
+  constructor(engine: GenericQueryEngine, options: QueryServerOptions) {
+    if (
+      !Number.isSafeInteger(options.drainMs) ||
+      !Number.isSafeInteger(options.hardCutoffMs) ||
+      options.drainMs < 0 ||
+      options.hardCutoffMs <= options.drainMs ||
+      options.hardCutoffMs > 10000
+    ) {
+      throw new Error("INVALID_DRAIN_POLICY");
+    }
+    this.#engine = engine;
+    this.#options = Object.freeze({ ...options });
+    this.server = createServer(
+      {
+        ...options.tls,
+        minVersion: "TLSv1.2",
+        handshakeTimeout: 1000,
+        maxHeaderSize: 8192,
+        highWaterMark: 16384,
+        connectionsCheckingInterval: 250,
+      },
+      (request, response) => {
+        const handler = this.#handle(request, response);
+        this.#handlers.add(handler);
+        void handler.then(
+          () => {
+            this.#handlers.delete(handler);
+          },
+          () => {
+            this.#handlers.delete(handler);
+            response.destroy();
+          },
+        );
+      },
+    );
+    this.server.maxConnections = 256;
+    this.server.maxRequestsPerSocket = 64;
+    this.server.headersTimeout = 2000;
+    this.server.requestTimeout = 3000;
+    this.server.keepAliveTimeout = 5000;
+    this.server.setTimeout(3000, (socket) => socket.destroy());
+    this.server.on("clientError", (_error, socket) => socket.destroy());
+  }
+  snapshot() {
+    return Object.freeze({
+      handlers: this.#handlers.size,
+      draining: this.#draining,
+      hardCutoff: this.#hardCutoff,
+    });
+  }
+  #drainRecord(
+    phase: "started" | "grace_expired" | "hard_cutoff" | "released" | "quarantined",
+  ): void {
+    try {
+      this.#options.onDrain?.(
+        Object.freeze({
+          phase,
+          handlers: this.#handlers.size,
+          owned: this.#engine.owned,
+          hardCutoff: this.#hardCutoff,
+        }),
+      );
+    } catch {
+      /* An observer cannot acknowledge or release shutdown ownership. */
+    }
+  }
+  #phase(record: TelemetryPhase): void {
+    if (!this.#options.onPhase) {
+      this.#engine.phase(record);
+      return;
+    }
+    try {
+      this.#options.onPhase(Object.freeze(record));
+    } catch {
+      /* Transport observation cannot change ownership. */
+    }
+  }
+  async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const requestId = uuidV7();
+    const started = performance.now();
+    let queryRequest = false;
+    let interruptionRecorded = false;
+    const phase = (
+      stage: TelemetryPhase["phase"],
+      outcome: TelemetryPhase["outcome"],
+      reason: TelemetryPhase["reason"],
+      since: number,
+      amount = 0,
+    ) => {
+      if (queryRequest) {
+        this.#phase({
+          requestId,
+          operationId: null,
+          phase: stage,
+          kind: "transport",
+          outcome,
+          reason,
+          elapsedMs: performance.now() - since,
+          amount,
+        });
+      }
+    };
+    const interrupted = (reason: "client_closed" | "write_failed") => {
+      if (!interruptionRecorded && queryRequest) {
+        interruptionRecorded = true;
+        phase("interruption", "cancelled", reason, started, 1);
+      }
+    };
+    const write = async (bytes: Uint8Array, idleMs: number, initial = false) => {
+      const writeStarted = performance.now();
+      try {
+        await writeBounded(response, bytes, idleMs, (record) => {
+          phase("writer_accepted", "accepted", "none", performance.now(), record.bytes);
+          phase("writer_buffer", "observed", "none", performance.now(), record.bufferedBytes);
+          if (initial) {
+            phase("initial_write", "accepted", "none", started);
+          }
+        });
+        phase("writer_write", "success", "none", writeStarted);
+      } catch (error) {
+        phase("writer_write", "failed", "write_failed", writeStarted);
+        interrupted("write_failed");
+        throw error;
+      }
+    };
+    response.setHeader("cache-control", "no-store");
+    response.setHeader("x-content-type-options", "nosniff");
+    response.setHeader("x-pqe-request-id", requestId);
+    const json = async (
+      body: unknown,
+      status = 200,
+      mediaType = "application/json",
+      initial = false,
+      maximumBytes = 524288,
+    ) => {
+      const bytes = new TextEncoder().encode(JSON.stringify(body));
+      if (bytes.byteLength > maximumBytes) {
+        throw new TaskFailure("RESPONSE_LIMIT");
+      }
+      response.writeHead(status, { "content-type": mediaType });
+      await write(bytes, referencePolicy.writeIdleTimeoutMs, initial);
+      await finish(response, referencePolicy.terminalWriteGraceMs);
+    };
+    let handle: ExecutionHandle | EnrichmentHandle | undefined;
+    const controller = new AbortController();
+    const close = () => {
+      if (!response.writableFinished) {
+        interrupted("client_closed");
+      }
+      controller.abort(new Error("TRANSPORT_CLOSED"));
+      handle?.transportClosed();
+    };
+    request.once("aborted", close);
+    response.once("close", close);
+    let route: "stream" | "json" | "enrichment" = "stream";
+    let transport: "finished" | "interrupted" = "interrupted";
+    try {
+      if (request.method === "GET" && request.url === "/health/live") {
+        await json({ live: true });
+        return;
+      }
+      if (request.method === "GET" && request.url === "/health/ready") {
+        const ready = !this.#draining && this.#engine.ready;
+        await json({ ready }, ready ? 200 : 503);
+        return;
+      }
+      if (request.method === "GET" && request.url === "/metrics" && this.#options.metrics) {
+        await json(this.#options.metrics(request.headers.authorization));
+        return;
+      }
+      if (
+        request.method === "GET" &&
+        request.url === "/metrics/summary" &&
+        this.#options.metricsSummary
+      ) {
+        await json(
+          this.#options.metricsSummary(request.headers.authorization),
+          200,
+          "application/json",
+          false,
+          65536,
+        );
+        return;
+      }
+      if (
+        request.method === "GET" &&
+        request.url === "/metrics/prometheus" &&
+        this.#options.prometheus
+      ) {
+        const bytes = new TextEncoder().encode(
+          this.#options.prometheus(request.headers.authorization),
+        );
+        if (bytes.byteLength > 262144) {
+          throw new TaskFailure("RESPONSE_LIMIT");
+        }
+        response.writeHead(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8" });
+        await writeBounded(response, bytes, referencePolicy.writeIdleTimeoutMs);
+        await finish(response, referencePolicy.terminalWriteGraceMs);
+        return;
+      }
+      if (this.#draining) {
+        await json({ error: "DRAINING" }, 503);
+        return;
+      }
+      if (
+        request.method !== "POST" ||
+        !["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"].includes(request.url ?? "")
+      ) {
+        await json({ error: "UNKNOWN_ROUTE" }, 404);
+        return;
+      }
+      route =
+        request.url === "/v1/enrichment"
+          ? "enrichment"
+          : request.url === "/v1/query/json"
+            ? "json"
+            : "stream";
+      queryRequest = true;
+      const input = {
+        requestId,
+        signal: controller.signal,
+        deliveryMode: route === "stream" ? ("stream" as const) : ("aggregate" as const),
+        readRequest: async (context: CallContext) => {
+          const mediaType = route === "stream" ? "application/x-ndjson" : "application/json";
+          if (!accepts(request.headers.accept, mediaType)) {
+            throw new TaskFailure("NOT_ACCEPTABLE");
+          }
+          return await readRequestBody(request, context);
+        },
+        readIdentity: (context: CallContext) => {
+          context.throwIfExpired();
+          return Promise.resolve(request.headers.authorization ?? null);
+        },
+      };
+      if (route === "enrichment") {
+        const enrichment = this.#engine.enrich(input);
+        handle = enrichment;
+        await json(await enrichment.result);
+      } else {
+        const execution = this.#engine.execute(input);
+        handle = execution;
+        const events: ProgressiveEvent[] = [];
+        let idleMs = referencePolicy.writeIdleTimeoutMs;
+        let graceMs = referencePolicy.terminalWriteGraceMs;
+        for await (const encoded of execution.events) {
+          if (encoded.event.type === "initial") {
+            const query = this.#engine.options.registry.get(encoded.event.query);
+            idleMs = query.policy.writeIdleTimeoutMs;
+            graceMs = query.policy.terminalWriteGraceMs;
+          }
+          if (route === "stream") {
+            if (!response.headersSent) {
+              response.writeHead(200, {
+                "content-type": "application/x-ndjson",
+                "x-accel-buffering": "no",
+              });
+            }
+            await write(encoded.bytes, idleMs, encoded.event.type === "initial");
+          } else {
+            events.push(encoded.event);
+          }
+        }
+        if (route === "stream") {
+          await finish(response, graceMs);
+        } else {
+          const initial = events[0];
+          const completion = events.at(-1);
+          if (initial?.type !== "initial" || completion?.type !== "complete") {
+            throw new TaskFailure("INVALID_PUBLICATION");
+          }
+          const query = this.#engine.options.registry.get(initial.query);
+          let snapshot;
+          try {
+            snapshot = validatePublicSnapshot(query.contract, initial.pendingGroups, {
+              phase: "complete",
+              initial,
+              patches: events.filter((event) => event.type === "patch"),
+              completion,
+            });
+          } catch (error) {
+            phase("protocol_fault", "failed", "invalid_result", performance.now(), 1);
+            throw error;
+          }
+          await json(snapshot, 200, "application/json", true);
+        }
+      }
+      transport = "finished";
+    } catch (error) {
+      if (response.headersSent && !response.writableFinished) {
+        interrupted("write_failed");
+      }
+      handle?.cancel("write_failed");
+      if (!response.headersSent && !response.destroyed) {
+        try {
+          const problem = publicProblem(error, requestId);
+          if (problem.status === 401) {
+            response.setHeader("www-authenticate", "Bearer");
+          }
+          response.setHeader("connection", "close");
+          await json(problem, problem.status, "application/problem+json");
+        } catch {
+          response.destroy();
+        }
+      } else {
+        response.destroy();
+      }
+    } finally {
+      handle?.transportClosed();
+      request.off("aborted", close);
+      response.off("close", close);
+      if (!request.complete) {
+        request.destroy();
+      }
+      if (handle) {
+        const [logical, cleanup] = await Promise.all([handle.finished, handle.cleanupDone]);
+        try {
+          this.#options.onTerminal?.({
+            requestId,
+            route,
+            transport,
+            elapsedMs: performance.now() - started,
+            logical: logical.status,
+            cleanup: cleanup.disposition,
+            rootElapsedMs: logical.rootElapsedMs,
+            requestedGroups: logical.requestedGroups,
+          });
+        } catch {
+          /* Observability cannot change ownership. */
+        }
+      }
+    }
+  }
+  async listen(host: string, port: number): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.server.once("error", reject);
+      this.server.listen(port, host, () => {
+        this.server.off("error", reject);
+        resolve();
+      });
+    });
+  }
+  close(): Promise<void> {
+    return (this.#closing ??= (async () => {
+      this.#draining = true;
+      this.#engine.drain(false);
+      this.#drainRecord("started");
+      const closed = new Promise<void>((resolve, reject) =>
+        this.server.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        }),
+      );
+      this.server.closeIdleConnections();
+      const cutoff = setTimeout(() => {
+        this.#engine.drain();
+        this.#drainRecord("grace_expired");
+      }, this.#options.drainMs);
+      const hard = setTimeout(() => {
+        this.#hardCutoff = true;
+        this.#engine.drain();
+        this.server.closeAllConnections();
+        this.#drainRecord("hard_cutoff");
+      }, this.#options.hardCutoffMs);
+      try {
+        await closed;
+        await Promise.all([...this.#handlers]);
+        if (this.#engine.owned) {
+          this.#drainRecord("quarantined");
+          throw new Error("DRAIN_OWNERSHIP_UNCONFIRMED");
+        }
+        this.#drainRecord("released");
+      } finally {
+        clearTimeout(cutoff);
+        clearTimeout(hard);
+      }
+    })());
+  }
+}

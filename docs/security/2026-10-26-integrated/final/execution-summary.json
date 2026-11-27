@@ -1,0 +1,49 @@
+{
+  "scanId": "d8446bec-620d-4aae-a6a3-053ae9ef10bb",
+  "scanStatus": "complete; coverage partial",
+  "reportableSecurityFindings": 0,
+  "unresolvedArtifactIntegrityIssues": [
+    "SEC-INTEGRATION-02"
+  ],
+  "resolvedIntegrationIssues": [
+    "SEC-INTEGRATION-01"
+  ],
+  "reviewedProductionModules": 97,
+  "privatePackageSha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+  "focusedPureTests": {
+    "newImageManifestTests": 3,
+    "newImageManifestPassed": 3,
+    "durationMs": 174.055625,
+    "uniquePassingAcrossIntegratedAssessment": 47,
+    "actualGeneratedManifestConsumer": "passed in isolated copied workspace without Docker",
+    "initialMissingFixturePreflight": "retained in execution-checkpoint.json"
+  },
+  "fullOutputChecksumAudit": {
+    "recordedPaths": 3320,
+    "duplicatePaths": 0,
+    "passed": false,
+    "mismatchedPaths": [
+      ".DS_Store",
+      "control/.DS_Store"
+    ]
+  },
+  "contextAudit": {
+    "allRecordedFileHashesMatch": true,
+    "unrecordedControlFiles": [
+      ".DS_Store",
+      "runtime/.DS_Store"
+    ]
+  },
+  "runtimeCurrentHashDriftAtFinalCheck": [],
+  "primarySnapshotHashDrift": [],
+  "selectedExplicitCorrectionAndArtifactHashDrift": [],
+  "nativeOrDockerCommandsExecutedByReviewer": false,
+  "tokenUsage": "unavailable: scan_thread_unavailable",
+  "sealedCopyHashes": {
+    "report.md": "579138b113bc387efe8f75e0b96319bfb4fbd6b73661715020bb180428f4c335",
+    "scan-manifest.json": "47366156446d3df6fb1d90cd47fcfd20f06332272c9303fb7ea804033504c5aa",
+    "findings.json": "0213be05c14cc72bb3805c7237ab5a84d4869639d258e05e9fe8f1fa936386b3",
+    "coverage.json": "1ebc017e3b5e773c23dffd3d797a39677d7b50ae5e158c25e149aab2263054e3",
+    "threatmodel.md": "e42188f136cb5b314efa401e0d4124e3d1f902840226414ded73591c7c6e17fa"
+  }
+}

@@ -1,0 +1,253 @@
+{
+  "version": 1,
+  "kind": "independent-security",
+  "sourceSha256": "7e986c276e3e542ddaf8a00a658077a5a08a2e77a6f64411d2b10ba553484c1a",
+  "packageSha256": "0eac1be10eaf062cf0e205977fbfa347a1ff62290b64fd678476dc626daa8a3f",
+  "imageIds": [
+    "sha256:dba0e91200cdde7808bec32532226485298df8cc6c2157c631d9ab5811500e25",
+    "sha256:83f6c71a9ecf29cdb043c113c8997299bc8aa850b1c7bde46483537739890bb7",
+    "sha256:71bcd75a2ee04cc32f3ba1ea3beda4b29e61349f6db53643c2d1ada30a81213b"
+  ],
+  "reviewer": "Independent PQE static security reviewer - Codex - new-review-37d2b78e",
+  "independentReview": true,
+  "coverage": "complete-frozen-candidate",
+  "unresolvedBlockers": 0,
+  "evidence": [
+    {
+      "sha256": "1fb5644d34b1320e49a4e551fa4ab04dc99f5bf7600f869a23ed875d67c0e58c",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/admission-profile-delta-preliminary/assessment.json"
+    },
+    {
+      "sha256": "4f5d2f3c768be37667800e5badf09c26a11f27dd715498b6a74e2e55487e953b",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/admission-profile-delta-preliminary/review.md"
+    },
+    {
+      "sha256": "9bd07b2ce6f8bac2b2793e1d3ec329c2b52d81b1835350910a0a3c23d5bbf339",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/admission-profile-port-correction/assessment.json"
+    },
+    {
+      "sha256": "914a1629c098df68cd413644372ba3c905b4a535ccbd291ff58d9c78ffa51ae3",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/admission-profile-port-correction/review.md"
+    },
+    {
+      "sha256": "adf82d167b50ab49e2a3f3cc576c9c93193d4a6add6f4aecaf95957fc90a0514",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/cte-delta-20becb0e/assessment.json"
+    },
+    {
+      "sha256": "c07184b5b844e3614d85e1f731b74268166ef36ad7cd53a7ee93e3e992dad5ba",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/cte-delta-20becb0e/review.md"
+    },
+    {
+      "sha256": "82aacfacdd1bb20a2ebfff75cbd2692c4882e77c135c710ad1a1883c21eb90a0",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/bindings.json"
+    },
+    {
+      "sha256": "c12dccfbdde0cced3552063b5484dc1d426405eba7480a6041756449e5798229",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/coverage.json"
+    },
+    {
+      "sha256": "28a377997a6f62aa95ff5d751e381c489d8b1dd2707ee9b8e76133b1e5053d10",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/findings.json"
+    },
+    {
+      "sha256": "6050d27ee5e9e7497c8ae1f897e64647cfcccdc238e6039fe4796e3e410be8da",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/image-manifest.json"
+    },
+    {
+      "sha256": "27eb216a197d22781017d6de7eaac552d458f62f86f12fe3707886de560e17c8",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/initial-artifact-checks.json"
+    },
+    {
+      "sha256": "f2b3a26a3e51996deda4258e91a7c9bc3846027d6c05f6b0288e7822d244e056",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/initial-static-review.md"
+    },
+    {
+      "sha256": "a0914fe4b4fde17b655b95f5080f37f2b2352683b3d631f1ee682c6357395237",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/report.md"
+    },
+    {
+      "sha256": "a572c8118088336c76b0a5e2ec64151e4fdc4a57d899711d9da1ceae0be7beca",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/baseline-78/source-manifest.json"
+    },
+    {
+      "sha256": "d9b69e9543dd72b81ca878a34b2ec424ec44c58c415de951ca44475095a1a321",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/bindings.json"
+    },
+    {
+      "sha256": "2247a8ca0d32b44a116cbb7018d4f646c0431c042d44f20c4526c84b5345b6af",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/coverage.json"
+    },
+    {
+      "sha256": "899c1e1362e9f141009a496475d41b09f3bfaf5db22d50700daf9a7494bd98e6",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/findings.json"
+    },
+    {
+      "sha256": "f98c772551d77e12138f8abc37585136e44f0edd7da5d04422413436a2513af4",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/image-manifest.json"
+    },
+    {
+      "sha256": "e96ad523bd04e37f05c6f11ec3272d6974411dbb9a3eb51d63c3b5486c9231c0",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/mass-cancellation-delta-unfrozen/assessment.json"
+    },
+    {
+      "sha256": "1d08b727161db2d0d145b10fad4c065d1bec7577d5a84be809508a6a931e8a0e",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/mass-cancellation-delta-unfrozen/review.md"
+    },
+    {
+      "sha256": "c57cf7c4f78ca43f07be0e09978780d046389de0d599233996f8ba5f7002b1a2",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/package-manifest.json"
+    },
+    {
+      "sha256": "4bd72fdaaf1295eb983c99cbce0aa47deb119a2a6be468292722dde4a691e171",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/report.md"
+    },
+    {
+      "sha256": "4a74abd83c82c7bfed9e2da4c2ea1c39e6489319b5819ece70bcc3083c1043e7",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/source-manifest.json"
+    },
+    {
+      "sha256": "221e945e9b26d921ae10e2c6bf1021d11fc20aa2d84922e87225d6446b3667df",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/source-review.md"
+    },
+    {
+      "sha256": "d7938d8330ea293c2e4c611295a7fc5aba5d79c865595ce8c47b4207311d0546",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/startup-delta-unfrozen/assessment.json"
+    },
+    {
+      "sha256": "2b0b98ac898f06b891276a21786452b6166523c36cf592271e4f70645c14eca3",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-1069c20f/startup-delta-unfrozen/review.md"
+    },
+    {
+      "sha256": "e52c033372da128d0e8e6cb92b9d88631c5511119dc57386b6dbaf418b50e318",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-7e986c27/bindings.json"
+    },
+    {
+      "sha256": "4eb44ea0e35c04bce530dbac032d8dab27f5858ec711739993557f80f23afff9",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-7e986c27/coverage.json"
+    },
+    {
+      "sha256": "d3918d92a7d5772a721e21f989d53cae8e2166dcd4078b9d339070acfc124696",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-7e986c27/findings.json"
+    },
+    {
+      "sha256": "9fac30a62f9afb6cf9bd057671c8d2bef2c3a4f97b7b7a07dfbf09853df1386a",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/final-7e986c27/report.md"
+    },
+    {
+      "sha256": "3287106d3f769deb1e47b0e24613f8b946eec58f644fd90193bca0f1ac1be78c",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/image-SHA256SUMS"
+    },
+    {
+      "sha256": "c9d7fa77f89cada28d51e83891a94e16780312e3bcf1c5d183643091142b1109",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/image-manifest.json"
+    },
+    {
+      "sha256": "63afc28d8c76582eda57ab9bfaa236cbe36a3fc5d418ae9e1a6eea3667f6674d",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/owner-base-attribution/artifact-audit.json"
+    },
+    {
+      "sha256": "dae9d5ac9a350a264352f7e8599ba2cef9e333455fa907384fbe5ad6c18c8c04",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/owner-base-attribution/report.md"
+    },
+    {
+      "sha256": "ef95d729143ff666e19fd29a98e0349a52638b11a72ba3fbb2beed9e493739b9",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/package-manifest.json"
+    },
+    {
+      "sha256": "0456709030aa3b733bd7e48ba658b2bf161bc9af8504a7a47b15b5653e8d25a4",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/postgres-cancel-5b3ea2f8/assessment.json"
+    },
+    {
+      "sha256": "53269152ed6e68d25bda01809ecdb1c89b64467bac87ab9eb910a87c51f4a864",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/postgres-cancel-5b3ea2f8/review.md"
+    },
+    {
+      "sha256": "307936fd7f3db1998ef9b3b9b34c15b1bcec52c86db8b78e81b66a1a55c00700",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/previous-selected-security.json"
+    },
+    {
+      "sha256": "ccfa1d241012dcc3bb79f08f42532534869a73825b7f749fac4a3b6363b8c563",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-0e7825e2/coverage.json"
+    },
+    {
+      "sha256": "9f590c01228e3d7509fa695d73ba065733a9b5c130cd57c25032b390589483f0",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-0e7825e2/findings.json"
+    },
+    {
+      "sha256": "0038baeb6194e5476324ff80850dce43f498b244c64d97e1ddfd94755ba423ba",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-0e7825e2/handoff.md"
+    },
+    {
+      "sha256": "879024f333dc39cc516fde9b62803d4b0f5a2ab50c7f12b04bafa1085460d438",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-0e7825e2/report.md"
+    },
+    {
+      "sha256": "ef8a52cfac6151656be8ffb89670efac669a5a6f12a1c9c4f29b45a6addf1ac5",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-3aba74cf/coverage.json"
+    },
+    {
+      "sha256": "db97f98780ba23d417c0778c8e59e649fc678d2dc551b72251476ddee1389feb",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-3aba74cf/findings.json"
+    },
+    {
+      "sha256": "d3f40c98c9e733731df3dada216ae23e1f9e82e42184adb7183862a4eed26cd8",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-3aba74cf/handoff.md"
+    },
+    {
+      "sha256": "565efaf598b7f7b2beb4d117094250da38da74ea02becfcf8f036fbc73941040",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-3aba74cf/report.md"
+    },
+    {
+      "sha256": "434085c8819be672515f60dbdf5f39caeea9e2abd29c185b932c2e3dcabd9261",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-6ff62541/coverage.json"
+    },
+    {
+      "sha256": "54f47433bc6aac7369e7bf2f36c31237b38bd14191b2a9e32d153ead77e105e5",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-6ff62541/findings.json"
+    },
+    {
+      "sha256": "75ba877aacc3a06786c2f09e6610523049ceb9f298bcd0348365e40a1e8696df",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-6ff62541/handoff.md"
+    },
+    {
+      "sha256": "3fd8bd7927365e8a5a30b3a36b963340650fe086d9d15f8cb3d0f21171865a90",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-6ff62541/report.md"
+    },
+    {
+      "sha256": "bf9bbd50d1fb41fb1ab7f1166fa719552abbdf4f2a9eba0a94c267e90651e62b",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-7e986c27/coverage.json"
+    },
+    {
+      "sha256": "aa3944f43489efabbd68c1c0c39c3f0caccca59fafe05867fd44e0e44cf76be5",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-7e986c27/findings.json"
+    },
+    {
+      "sha256": "680fc361a6b48a16d04bf386fc24c2d8e22c9e036ee937bf668b6efc61f5646b",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-7e986c27/handoff.md"
+    },
+    {
+      "sha256": "802085277eed4b7009177b631880728313f1b0c322a0d00251d294c854b98fcc",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-7e986c27/report.md"
+    },
+    {
+      "sha256": "1639200632ff3c6ee720b22ba5d306efb60f907d4704398debc4a81fbfa70bb0",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-ebb9030a/coverage.json"
+    },
+    {
+      "sha256": "8e98efb1fbec814c7aaefb1a0de3c52a29e570877d6e28627e10131ffe49be94",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-ebb9030a/findings.json"
+    },
+    {
+      "sha256": "8a6086c51af589946be3f332e1dde238ab8dcc8c220d70dcbcfddc9a67922dc0",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-ebb9030a/handoff.md"
+    },
+    {
+      "sha256": "dc285588180a40d0798e7526450fe4acfb82202816375e702a606d6ba198a835",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/review-ebb9030a/report.md"
+    },
+    {
+      "sha256": "f54f7d91aa9dd4cbbbb9fa07ed96536a327df07a4c69aa432d18386bb602cdeb",
+      "path": "docs/evidence/pro/candidate-20261026-final-review/security-evidence/current-7e986c27/source-manifest.json"
+    }
+  ]
+}

@@ -1,0 +1,2792 @@
+{
+  "version": 1,
+  "scope": "Coordinator statistical attribution only; diagnostic did not reproduce the original failed gate. Profile samples and wall weights are not process CPU microseconds or total GC duration.",
+  "runId": "d35e49b9-4fd5-4ebc-89ab-e3924eb6cb84",
+  "sourceSha256": "878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805",
+  "inputs": {
+    "resultSha256": "3f79a5772ee3d3dd2be83c7e666bc1ca028fcb6493dcc9f0edd79bae1fb7fa1b",
+    "originalResultSha256": "3276eb52fdef5c5254911bc64d0117494e632ecc27055d43c8cf0ce691e469cc",
+    "outcomeSha256": "80a7eebba6f554187dc7cd3e4fc37b6c124774abd31aa7b02fe2f80e7c6aa3f6"
+  },
+  "comparisonSets": [
+    {
+      "set": "1-1",
+      "engineRatioCtoB": 1.0107245721643316,
+      "controlRatioCtoB": 1.0735567935801342,
+      "cpu": {
+        "B": {
+          "workers": 17592483,
+          "control": 7036658,
+          "provider": 1040244
+        },
+        "C": {
+          "workers": 17339026,
+          "control": 7554252,
+          "provider": 1103338
+        },
+        "D": {
+          "workers": 21734323,
+          "control": 8541230,
+          "provider": 1194027
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 10656,
+          "nonIdleSamples": 1525,
+          "gcSamples": 36
+        },
+        "C": {
+          "sampleCount": 10985,
+          "nonIdleSamples": 1614,
+          "gcSamples": 45
+        },
+        "D": {
+          "sampleCount": 11374,
+          "nonIdleSamples": 1560,
+          "gcSamples": 53
+        }
+      }
+    },
+    {
+      "set": "1-2",
+      "engineRatioCtoB": 1.0708723780256946,
+      "controlRatioCtoB": 1.1438340772307622,
+      "cpu": {
+        "B": {
+          "workers": 16089577,
+          "control": 6559148,
+          "provider": 1012910
+        },
+        "C": {
+          "workers": 16751317,
+          "control": 7502577,
+          "provider": 1129098
+        },
+        "D": {
+          "workers": 22707807,
+          "control": 9342986,
+          "provider": 1187151
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 11394,
+          "nonIdleSamples": 1350,
+          "gcSamples": 44
+        },
+        "C": {
+          "sampleCount": 11446,
+          "nonIdleSamples": 1469,
+          "gcSamples": 48
+        },
+        "D": {
+          "sampleCount": 11658,
+          "nonIdleSamples": 1570,
+          "gcSamples": 62
+        }
+      }
+    },
+    {
+      "set": "1-3",
+      "engineRatioCtoB": 0.9989941985839685,
+      "controlRatioCtoB": 1.0622725434123201,
+      "cpu": {
+        "B": {
+          "workers": 16819847,
+          "control": 7075526,
+          "provider": 1054449
+        },
+        "C": {
+          "workers": 16355202,
+          "control": 7516137,
+          "provider": 1039332
+        },
+        "D": {
+          "workers": 21541694,
+          "control": 9271949,
+          "provider": 1157075
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 11037,
+          "nonIdleSamples": 1416,
+          "gcSamples": 40
+        },
+        "C": {
+          "sampleCount": 11036,
+          "nonIdleSamples": 1669,
+          "gcSamples": 36
+        },
+        "D": {
+          "sampleCount": 11665,
+          "nonIdleSamples": 1684,
+          "gcSamples": 91
+        }
+      }
+    },
+    {
+      "set": "2-1",
+      "engineRatioCtoB": 1.0409513235143635,
+      "controlRatioCtoB": 1.1248536024923952,
+      "cpu": {
+        "B": {
+          "workers": 16036379,
+          "control": 6577127,
+          "provider": 998543
+        },
+        "C": {
+          "workers": 16141254,
+          "control": 7398305,
+          "provider": 1054583
+        },
+        "D": {
+          "workers": 20920681,
+          "control": 8860841,
+          "provider": 1100915
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 10894,
+          "nonIdleSamples": 1448,
+          "gcSamples": 39
+        },
+        "C": {
+          "sampleCount": 11101,
+          "nonIdleSamples": 1548,
+          "gcSamples": 48
+        },
+        "D": {
+          "sampleCount": 11419,
+          "nonIdleSamples": 1676,
+          "gcSamples": 67
+        }
+      }
+    },
+    {
+      "set": "2-2",
+      "engineRatioCtoB": 1.017040263314242,
+      "controlRatioCtoB": 1.0924254767413897,
+      "cpu": {
+        "B": {
+          "workers": 15464451,
+          "control": 6179346,
+          "provider": 957022
+        },
+        "C": {
+          "workers": 15262138,
+          "control": 6750475,
+          "provider": 969231
+        },
+        "D": {
+          "workers": 20150878,
+          "control": 8035005,
+          "provider": 1078003
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 10839,
+          "nonIdleSamples": 1446,
+          "gcSamples": 33
+        },
+        "C": {
+          "sampleCount": 11182,
+          "nonIdleSamples": 1532,
+          "gcSamples": 47
+        },
+        "D": {
+          "sampleCount": 11437,
+          "nonIdleSamples": 1509,
+          "gcSamples": 61
+        }
+      }
+    },
+    {
+      "set": "2-3",
+      "engineRatioCtoB": 0.9688328642091476,
+      "controlRatioCtoB": 1.0331812328166279,
+      "cpu": {
+        "B": {
+          "workers": 15876476,
+          "control": 6417905,
+          "provider": 957296
+        },
+        "C": {
+          "workers": 14968670,
+          "control": 6630859,
+          "provider": 974620
+        },
+        "D": {
+          "workers": 19589048,
+          "control": 7803802,
+          "provider": 1061578
+        }
+      },
+      "samples": {
+        "B": {
+          "sampleCount": 10792,
+          "nonIdleSamples": 1468,
+          "gcSamples": 43
+        },
+        "C": {
+          "sampleCount": 11160,
+          "nonIdleSamples": 1442,
+          "gcSamples": 40
+        },
+        "D": {
+          "sampleCount": 11428,
+          "nonIdleSamples": 1509,
+          "gcSamples": 54
+        }
+      }
+    }
+  ],
+  "aggregateByVariant": {
+    "B": {
+      "totalSamples": 65612,
+      "nonIdleSamples": 8653,
+      "gcSamples": 235,
+      "gcFractionOfNonIdleSamples": 0.027158211025078007,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 668,
+          "fractionOfNonIdle": 0.07719865942447705,
+          "sampledWallMicroseconds": 3953009
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 438,
+          "fractionOfNonIdle": 0.05061828267652837,
+          "sampledWallMicroseconds": 2535314
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 275,
+          "fractionOfNonIdle": 0.03178088524211256,
+          "sampledWallMicroseconds": 1566975
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 266,
+          "fractionOfNonIdle": 0.030740783543279786,
+          "sampledWallMicroseconds": 1523955
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 235,
+          "fractionOfNonIdle": 0.027158211025078007,
+          "sampledWallMicroseconds": 1352240
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 208,
+          "fractionOfNonIdle": 0.024037905928579684,
+          "sampledWallMicroseconds": 1187106
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 198,
+          "fractionOfNonIdle": 0.022882237374321046,
+          "sampledWallMicroseconds": 1134667
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 171,
+          "fractionOfNonIdle": 0.01976193227782272,
+          "sampledWallMicroseconds": 976657
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 164,
+          "fractionOfNonIdle": 0.018952964289841674,
+          "sampledWallMicroseconds": 947434
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 154,
+          "fractionOfNonIdle": 0.017797295735583033,
+          "sampledWallMicroseconds": 906171
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 151,
+          "fractionOfNonIdle": 0.017450595169305444,
+          "sampledWallMicroseconds": 872543
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 141,
+          "fractionOfNonIdle": 0.016294926615046803,
+          "sampledWallMicroseconds": 821055
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 133,
+          "fractionOfNonIdle": 0.015370391771639893,
+          "sampledWallMicroseconds": 787017
+        },
+        {
+          "function": "cb",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 36,
+          "samples": 127,
+          "fractionOfNonIdle": 0.014676990639084711,
+          "sampledWallMicroseconds": 743502
+        },
+        {
+          "function": "",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 88,
+          "samples": 122,
+          "fractionOfNonIdle": 0.01409915636195539,
+          "sampledWallMicroseconds": 687321
+        },
+        {
+          "function": "#stamp",
+          "path": "dist/execution/infrastructure/coordination/control-write-preparation.js",
+          "line": 129,
+          "samples": 121,
+          "fractionOfNonIdle": 0.013983589506529528,
+          "sampledWallMicroseconds": 695799
+        },
+        {
+          "function": "_pulseQueue",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 127,
+          "samples": 118,
+          "fractionOfNonIdle": 0.013636888940251935,
+          "sampledWallMicroseconds": 667003
+        },
+        {
+          "function": "get",
+          "path": "node:internal/bootstrap/node",
+          "line": 436,
+          "samples": 118,
+          "fractionOfNonIdle": 0.013636888940251935,
+          "sampledWallMicroseconds": 681309
+        },
+        {
+          "function": "",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 109,
+          "samples": 112,
+          "fractionOfNonIdle": 0.012943487807696753,
+          "sampledWallMicroseconds": 649671
+        },
+        {
+          "function": "now",
+          "path": "",
+          "line": 0,
+          "samples": 112,
+          "fractionOfNonIdle": 0.012943487807696753,
+          "sampledWallMicroseconds": 644619
+        }
+      ],
+      "topNonIdleFiles": [
+        {
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "samples": 723,
+          "fractionOfNonIdle": 0.08355483647289957
+        },
+        {
+          "path": "(program)",
+          "samples": 668,
+          "fractionOfNonIdle": 0.07719865942447705
+        },
+        {
+          "path": "node_modules/pg-pool/index.js",
+          "samples": 625,
+          "fractionOfNonIdle": 0.07222928464116492
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "samples": 549,
+          "fractionOfNonIdle": 0.06344620362879926
+        },
+        {
+          "path": "writev",
+          "samples": 438,
+          "fractionOfNonIdle": 0.05061828267652837
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "samples": 429,
+          "fractionOfNonIdle": 0.0495781809776956
+        },
+        {
+          "path": "node:timers",
+          "samples": 304,
+          "fractionOfNonIdle": 0.035132324049462614
+        },
+        {
+          "path": "node:internal/timers",
+          "samples": 266,
+          "fractionOfNonIdle": 0.030740783543279786
+        },
+        {
+          "path": "dist/shared/application/bounded-json.js",
+          "samples": 240,
+          "fractionOfNonIdle": 0.027736045302207326
+        },
+        {
+          "path": "(garbage collector)",
+          "samples": 235,
+          "fractionOfNonIdle": 0.027158211025078007
+        },
+        {
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "samples": 230,
+          "fractionOfNonIdle": 0.02658037674794869
+        },
+        {
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "samples": 207,
+          "fractionOfNonIdle": 0.02392233907315382
+        },
+        {
+          "path": "node_modules/zod/v4/core/checks.js",
+          "samples": 201,
+          "fractionOfNonIdle": 0.023228937940598635
+        },
+        {
+          "path": "",
+          "samples": 199,
+          "fractionOfNonIdle": 0.02299780422974691
+        },
+        {
+          "path": "node_modules/zod/v4/core/core.js",
+          "samples": 196,
+          "fractionOfNonIdle": 0.022651103663469317
+        }
+      ]
+    },
+    "C": {
+      "totalSamples": 66910,
+      "nonIdleSamples": 9274,
+      "gcSamples": 264,
+      "gcFractionOfNonIdleSamples": 0.028466681043778305,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 769,
+          "fractionOfNonIdle": 0.08291999137373302,
+          "sampledWallMicroseconds": 4505954
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 478,
+          "fractionOfNonIdle": 0.051541945223204655,
+          "sampledWallMicroseconds": 2671360
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 264,
+          "fractionOfNonIdle": 0.028466681043778305,
+          "sampledWallMicroseconds": 1462126
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 243,
+          "fractionOfNonIdle": 0.026202285960750485,
+          "sampledWallMicroseconds": 1382643
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 234,
+          "fractionOfNonIdle": 0.025231830925167134,
+          "sampledWallMicroseconds": 1319405
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 233,
+          "fractionOfNonIdle": 0.025124002587880095,
+          "sampledWallMicroseconds": 1314100
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 217,
+          "fractionOfNonIdle": 0.023398749191287472,
+          "sampledWallMicroseconds": 1210533
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 186,
+          "fractionOfNonIdle": 0.02005607073538926,
+          "sampledWallMicroseconds": 1074225
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 172,
+          "fractionOfNonIdle": 0.018546474013370715,
+          "sampledWallMicroseconds": 987909
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 161,
+          "fractionOfNonIdle": 0.017360362303213285,
+          "sampledWallMicroseconds": 912633
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 158,
+          "fractionOfNonIdle": 0.017036877291352167,
+          "sampledWallMicroseconds": 905004
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 151,
+          "fractionOfNonIdle": 0.016282078930342895,
+          "sampledWallMicroseconds": 859668
+        },
+        {
+          "function": "now",
+          "path": "",
+          "line": 0,
+          "samples": 115,
+          "fractionOfNonIdle": 0.012400258788009488,
+          "sampledWallMicroseconds": 660236
+        },
+        {
+          "function": "runMicrotasks",
+          "path": "",
+          "line": 0,
+          "samples": 113,
+          "fractionOfNonIdle": 0.012184602113435411,
+          "sampledWallMicroseconds": 646304
+        },
+        {
+          "function": "get",
+          "path": "node:internal/bootstrap/node",
+          "line": 436,
+          "samples": 107,
+          "fractionOfNonIdle": 0.011537632089713177,
+          "sampledWallMicroseconds": 607037
+        },
+        {
+          "function": "_pulseQueue",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 127,
+          "samples": 107,
+          "fractionOfNonIdle": 0.011537632089713177,
+          "sampledWallMicroseconds": 614408
+        },
+        {
+          "function": "listOnTimeout",
+          "path": "node:internal/timers",
+          "line": 546,
+          "samples": 106,
+          "fractionOfNonIdle": 0.011429803752426138,
+          "sampledWallMicroseconds": 593475
+        },
+        {
+          "function": "canonical",
+          "path": "dist/execution/infrastructure/coordination/command-hash.js",
+          "line": 3,
+          "samples": 101,
+          "fractionOfNonIdle": 0.010890662065990942,
+          "sampledWallMicroseconds": 567319
+        },
+        {
+          "function": "",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 88,
+          "samples": 99,
+          "fractionOfNonIdle": 0.010675005391416864,
+          "sampledWallMicroseconds": 569677
+        },
+        {
+          "function": "cb",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 36,
+          "samples": 98,
+          "fractionOfNonIdle": 0.010567177054129826,
+          "sampledWallMicroseconds": 563193
+        }
+      ],
+      "topNonIdleFiles": [
+        {
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "samples": 823,
+          "fractionOfNonIdle": 0.08874272158723312
+        },
+        {
+          "path": "(program)",
+          "samples": 769,
+          "fractionOfNonIdle": 0.08291999137373302
+        },
+        {
+          "path": "node_modules/pg-pool/index.js",
+          "samples": 526,
+          "fractionOfNonIdle": 0.05671770541298253
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "samples": 482,
+          "fractionOfNonIdle": 0.05197325857235281
+        },
+        {
+          "path": "writev",
+          "samples": 478,
+          "fractionOfNonIdle": 0.051541945223204655
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "samples": 368,
+          "fractionOfNonIdle": 0.03968082812163037
+        },
+        {
+          "path": "dist/shared/application/bounded-json.js",
+          "samples": 367,
+          "fractionOfNonIdle": 0.039572999784343324
+        },
+        {
+          "path": "node:timers",
+          "samples": 319,
+          "fractionOfNonIdle": 0.03439723959456545
+        },
+        {
+          "path": "(garbage collector)",
+          "samples": 264,
+          "fractionOfNonIdle": 0.028466681043778305
+        },
+        {
+          "path": "node:internal/timers",
+          "samples": 255,
+          "fractionOfNonIdle": 0.027496226008194954
+        },
+        {
+          "path": "node_modules/zod/v4/core/checks.js",
+          "samples": 228,
+          "fractionOfNonIdle": 0.0245848609014449
+        },
+        {
+          "path": "",
+          "samples": 198,
+          "fractionOfNonIdle": 0.021350010782833728
+        },
+        {
+          "path": "node_modules/zod/v4/core/core.js",
+          "samples": 188,
+          "fractionOfNonIdle": 0.020271727409963337
+        },
+        {
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "samples": 182,
+          "fractionOfNonIdle": 0.019624757386241105
+        },
+        {
+          "path": "dist/execution/presentation/node/control-server.js",
+          "samples": 180,
+          "fractionOfNonIdle": 0.019409100711667026
+        }
+      ]
+    },
+    "D": {
+      "totalSamples": 68981,
+      "nonIdleSamples": 9508,
+      "gcSamples": 388,
+      "gcFractionOfNonIdleSamples": 0.04080774084981069,
+      "topNonIdleFrames": [
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 662,
+          "fractionOfNonIdle": 0.069625578460244,
+          "sampledWallMicroseconds": 3595159
+        },
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 523,
+          "fractionOfNonIdle": 0.05500631047538915,
+          "sampledWallMicroseconds": 2990265
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 388,
+          "fractionOfNonIdle": 0.04080774084981069,
+          "sampledWallMicroseconds": 2085986
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 274,
+          "fractionOfNonIdle": 0.02881783761043332,
+          "sampledWallMicroseconds": 1472064
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 217,
+          "fractionOfNonIdle": 0.022822885990744637,
+          "sampledWallMicroseconds": 1195145
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 204,
+          "fractionOfNonIdle": 0.02145561632309634,
+          "sampledWallMicroseconds": 1087282
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 204,
+          "fractionOfNonIdle": 0.02145561632309634,
+          "sampledWallMicroseconds": 1124924
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 200,
+          "fractionOfNonIdle": 0.02103491796381994,
+          "sampledWallMicroseconds": 1093221
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 174,
+          "fractionOfNonIdle": 0.018300378628523347,
+          "sampledWallMicroseconds": 958683
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 166,
+          "fractionOfNonIdle": 0.017458981909970552,
+          "sampledWallMicroseconds": 912208
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 136,
+          "fractionOfNonIdle": 0.01430374421539756,
+          "sampledWallMicroseconds": 731797
+        },
+        {
+          "function": "runChecks",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 34,
+          "samples": 129,
+          "fractionOfNonIdle": 0.013567522086663862,
+          "sampledWallMicroseconds": 692860
+        },
+        {
+          "function": "canonical",
+          "path": "dist/execution/infrastructure/coordination/command-hash.js",
+          "line": 3,
+          "samples": 124,
+          "fractionOfNonIdle": 0.013041649137568364,
+          "sampledWallMicroseconds": 665537
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1199,
+          "samples": 117,
+          "fractionOfNonIdle": 0.012305427008834666,
+          "sampledWallMicroseconds": 637338
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 109,
+          "fractionOfNonIdle": 0.011464030290281868,
+          "sampledWallMicroseconds": 614144
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 104,
+          "fractionOfNonIdle": 0.01093815734118637,
+          "sampledWallMicroseconds": 567225
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1723,
+          "samples": 102,
+          "fractionOfNonIdle": 0.01072780816154817,
+          "sampledWallMicroseconds": 550734
+        },
+        {
+          "function": "runMicrotasks",
+          "path": "",
+          "line": 0,
+          "samples": 99,
+          "fractionOfNonIdle": 0.010412284392090871,
+          "sampledWallMicroseconds": 532661
+        },
+        {
+          "function": "#handle",
+          "path": "dist/execution/presentation/node/control-server.js",
+          "line": 139,
+          "samples": 98,
+          "fractionOfNonIdle": 0.010307109802271772,
+          "sampledWallMicroseconds": 526398
+        },
+        {
+          "function": "encode",
+          "path": "node:internal/encoding",
+          "line": 355,
+          "samples": 94,
+          "fractionOfNonIdle": 0.009886411442995372,
+          "sampledWallMicroseconds": 503847
+        }
+      ],
+      "topNonIdleFiles": [
+        {
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "samples": 1025,
+          "fractionOfNonIdle": 0.1078039545645772
+        },
+        {
+          "path": "writev",
+          "samples": 662,
+          "fractionOfNonIdle": 0.069625578460244
+        },
+        {
+          "path": "(program)",
+          "samples": 523,
+          "fractionOfNonIdle": 0.05500631047538915
+        },
+        {
+          "path": "node_modules/pg-pool/index.js",
+          "samples": 392,
+          "fractionOfNonIdle": 0.04122843920908709
+        },
+        {
+          "path": "(garbage collector)",
+          "samples": 388,
+          "fractionOfNonIdle": 0.04080774084981069
+        },
+        {
+          "path": "dist/shared/application/bounded-json.js",
+          "samples": 378,
+          "fractionOfNonIdle": 0.03975599495161969
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "samples": 335,
+          "fractionOfNonIdle": 0.0352334875893984
+        },
+        {
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "samples": 333,
+          "fractionOfNonIdle": 0.0350231384097602
+        },
+        {
+          "path": "",
+          "samples": 285,
+          "fractionOfNonIdle": 0.029974758098443417
+        },
+        {
+          "path": "node:timers",
+          "samples": 280,
+          "fractionOfNonIdle": 0.029448885149347917
+        },
+        {
+          "path": "node_modules/zod/v4/core/checks.js",
+          "samples": 247,
+          "fractionOfNonIdle": 0.025978123685317628
+        },
+        {
+          "path": "dist/execution/domain/query-model.js",
+          "samples": 221,
+          "fractionOfNonIdle": 0.023243584350021034
+        },
+        {
+          "path": "node:internal/timers",
+          "samples": 204,
+          "fractionOfNonIdle": 0.02145561632309634
+        },
+        {
+          "path": "node_modules/zod/v4/core/core.js",
+          "samples": 197,
+          "fractionOfNonIdle": 0.020719394194362643
+        },
+        {
+          "path": "dist/execution/presentation/node/control-server.js",
+          "samples": 196,
+          "fractionOfNonIdle": 0.020614219604543543
+        }
+      ]
+    }
+  },
+  "profiles": {
+    "comparison-mixed-1-1-B": {
+      "file": "control-cpu-comparison-mixed-1-1-B.jsonl",
+      "sha256": "950c5089acc0b64a959737adb8a8c0f48d2841397a559900ba5cc629c317c232",
+      "bytes": 291776,
+      "sampleCount": 10656,
+      "idleSamples": 9131,
+      "nonIdleSamples": 1525,
+      "gcSamples": 36,
+      "profileDurationUs": 62185656,
+      "sumSampleDeltasUs": 62184408,
+      "offeredDurationSeconds": 60.000155625,
+      "readyToOfferedStartMs": 86.96741600001405,
+      "collectorCpuMicroseconds": 13074,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 145,
+          "sampledWallMicroseconds": 860327
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 72,
+          "sampledWallMicroseconds": 421696
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 64,
+          "sampledWallMicroseconds": 374458
+        },
+        {
+          "function": "",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 88,
+          "samples": 51,
+          "sampledWallMicroseconds": 293596
+        },
+        {
+          "function": "#stamp",
+          "path": "dist/execution/infrastructure/coordination/control-write-preparation.js",
+          "line": 129,
+          "samples": 50,
+          "sampledWallMicroseconds": 290242
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 43,
+          "sampledWallMicroseconds": 256204
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 42,
+          "sampledWallMicroseconds": 241172
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 36,
+          "sampledWallMicroseconds": 213656
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 32,
+          "sampledWallMicroseconds": 185874
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 30,
+          "sampledWallMicroseconds": 179330
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 29,
+          "sampledWallMicroseconds": 174442
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 27,
+          "sampledWallMicroseconds": 156026
+        }
+      ]
+    },
+    "comparison-mixed-1-1-C": {
+      "file": "control-cpu-comparison-mixed-1-1-C.jsonl",
+      "sha256": "cfc821cdc81d857f3d7f9f7877974fe7695c3b874c8ba583e9a0746b9322d13c",
+      "bytes": 331352,
+      "sampleCount": 10985,
+      "idleSamples": 9371,
+      "nonIdleSamples": 1614,
+      "gcSamples": 45,
+      "profileDurationUs": 62179545,
+      "sumSampleDeltasUs": 62178829,
+      "offeredDurationSeconds": 60.000788541999995,
+      "readyToOfferedStartMs": 69.88629200001014,
+      "collectorCpuMicroseconds": 13004,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 114,
+          "sampledWallMicroseconds": 675701
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 83,
+          "sampledWallMicroseconds": 477320
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 45,
+          "sampledWallMicroseconds": 246063
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 44,
+          "sampledWallMicroseconds": 247952
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 34,
+          "sampledWallMicroseconds": 191462
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 33,
+          "sampledWallMicroseconds": 191566
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 33,
+          "sampledWallMicroseconds": 190920
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 32,
+          "sampledWallMicroseconds": 179262
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 32,
+          "sampledWallMicroseconds": 183522
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 32,
+          "sampledWallMicroseconds": 176425
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 32,
+          "sampledWallMicroseconds": 183454
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 30,
+          "sampledWallMicroseconds": 164125
+        }
+      ]
+    },
+    "comparison-mixed-1-1-D": {
+      "file": "control-cpu-comparison-mixed-1-1-D.jsonl",
+      "sha256": "45d1a2c10369ab71b5e3d241144be163d4ca012fbe36f4011aa807d5c0633696",
+      "bytes": 326529,
+      "sampleCount": 11374,
+      "idleSamples": 9814,
+      "nonIdleSamples": 1560,
+      "gcSamples": 53,
+      "profileDurationUs": 62335494,
+      "sumSampleDeltasUs": 62335359,
+      "offeredDurationSeconds": 60.00071304199999,
+      "readyToOfferedStartMs": 71.01116600001114,
+      "collectorCpuMicroseconds": 14271,
+      "topNonIdleFrames": [
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 113,
+          "sampledWallMicroseconds": 614978
+        },
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 84,
+          "sampledWallMicroseconds": 480418
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 53,
+          "sampledWallMicroseconds": 285268
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 39,
+          "sampledWallMicroseconds": 210998
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 35,
+          "sampledWallMicroseconds": 193909
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 30,
+          "sampledWallMicroseconds": 159460
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 30,
+          "sampledWallMicroseconds": 167873
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 30,
+          "sampledWallMicroseconds": 163406
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 30,
+          "sampledWallMicroseconds": 165564
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 28,
+          "sampledWallMicroseconds": 158882
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 27,
+          "sampledWallMicroseconds": 148114
+        },
+        {
+          "function": "canonical",
+          "path": "dist/execution/infrastructure/coordination/command-hash.js",
+          "line": 3,
+          "samples": 26,
+          "sampledWallMicroseconds": 141851
+        }
+      ]
+    },
+    "comparison-mixed-1-2-B": {
+      "file": "control-cpu-comparison-mixed-1-2-B.jsonl",
+      "sha256": "762df01089e514ef6f29b38930149314c9129241ab209c65c434d6e6a31be047",
+      "bytes": 310420,
+      "sampleCount": 11394,
+      "idleSamples": 10044,
+      "nonIdleSamples": 1350,
+      "gcSamples": 44,
+      "profileDurationUs": 62553420,
+      "sumSampleDeltasUs": 62549647,
+      "offeredDurationSeconds": 60.00025237499998,
+      "readyToOfferedStartMs": 88.01008300000103,
+      "collectorCpuMicroseconds": 14173,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 79,
+          "sampledWallMicroseconds": 453243
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 78,
+          "sampledWallMicroseconds": 425278
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 48,
+          "sampledWallMicroseconds": 261298
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 44,
+          "sampledWallMicroseconds": 239409
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 33,
+          "sampledWallMicroseconds": 177672
+        },
+        {
+          "function": "cb",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 36,
+          "samples": 26,
+          "sampledWallMicroseconds": 139032
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 24,
+          "sampledWallMicroseconds": 129747
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 23,
+          "sampledWallMicroseconds": 122565
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 22,
+          "sampledWallMicroseconds": 121485
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 22,
+          "sampledWallMicroseconds": 119324
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 22,
+          "sampledWallMicroseconds": 123627
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 22,
+          "sampledWallMicroseconds": 121161
+        }
+      ]
+    },
+    "comparison-mixed-1-2-C": {
+      "file": "control-cpu-comparison-mixed-1-2-C.jsonl",
+      "sha256": "619ba13e1e62b99119258a2251d118371580d611459482bb2c4d483194c10cb5",
+      "bytes": 306363,
+      "sampleCount": 11446,
+      "idleSamples": 9977,
+      "nonIdleSamples": 1469,
+      "gcSamples": 48,
+      "profileDurationUs": 62383260,
+      "sumSampleDeltasUs": 62378644,
+      "offeredDurationSeconds": 60.000754666999974,
+      "readyToOfferedStartMs": 89.15533300000243,
+      "collectorCpuMicroseconds": 13036,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 98,
+          "sampledWallMicroseconds": 546796
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 95,
+          "sampledWallMicroseconds": 512771
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 48,
+          "sampledWallMicroseconds": 258513
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 36,
+          "sampledWallMicroseconds": 195345
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 36,
+          "sampledWallMicroseconds": 192188
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 34,
+          "sampledWallMicroseconds": 187054
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 31,
+          "sampledWallMicroseconds": 169955
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 24,
+          "sampledWallMicroseconds": 132389
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1723,
+          "samples": 23,
+          "sampledWallMicroseconds": 125442
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 22,
+          "sampledWallMicroseconds": 118109
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 20,
+          "sampledWallMicroseconds": 108551
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 19,
+          "sampledWallMicroseconds": 104357
+        }
+      ]
+    },
+    "comparison-mixed-1-2-D": {
+      "file": "control-cpu-comparison-mixed-1-2-D.jsonl",
+      "sha256": "56f24a0d01b8f55507a8881ff896d3fbcefc476dc33090cc81dfe98a2f99a7dd",
+      "bytes": 333208,
+      "sampleCount": 11658,
+      "idleSamples": 10088,
+      "nonIdleSamples": 1570,
+      "gcSamples": 62,
+      "profileDurationUs": 62572445,
+      "sumSampleDeltasUs": 62571003,
+      "offeredDurationSeconds": 60.00068924999999,
+      "readyToOfferedStartMs": 80.74225000001024,
+      "collectorCpuMicroseconds": 13860,
+      "topNonIdleFrames": [
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 128,
+          "sampledWallMicroseconds": 685810
+        },
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 73,
+          "sampledWallMicroseconds": 408511
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 62,
+          "sampledWallMicroseconds": 331162
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 39,
+          "sampledWallMicroseconds": 208552
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 38,
+          "sampledWallMicroseconds": 198880
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 31,
+          "sampledWallMicroseconds": 164177
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 30,
+          "sampledWallMicroseconds": 161103
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 28,
+          "sampledWallMicroseconds": 150531
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 26,
+          "sampledWallMicroseconds": 138397
+        },
+        {
+          "function": "canonical",
+          "path": "dist/execution/infrastructure/coordination/command-hash.js",
+          "line": 3,
+          "samples": 25,
+          "sampledWallMicroseconds": 133564
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1723,
+          "samples": 24,
+          "sampledWallMicroseconds": 127982
+        },
+        {
+          "function": "check._a.check",
+          "path": "node_modules/zod/v4/core/checks.js",
+          "line": 343,
+          "samples": 22,
+          "sampledWallMicroseconds": 115504
+        }
+      ]
+    },
+    "comparison-mixed-1-3-B": {
+      "file": "control-cpu-comparison-mixed-1-3-B.jsonl",
+      "sha256": "5c596af106c89ec72543f39e4591bd30ee5ddb3ad0f579eb181b573bf3496219",
+      "bytes": 298800,
+      "sampleCount": 11037,
+      "idleSamples": 9621,
+      "nonIdleSamples": 1416,
+      "gcSamples": 40,
+      "profileDurationUs": 62736269,
+      "sumSampleDeltasUs": 62731222,
+      "offeredDurationSeconds": 60.00218241699994,
+      "readyToOfferedStartMs": 88.38041600002907,
+      "collectorCpuMicroseconds": 13772,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 95,
+          "sampledWallMicroseconds": 555873
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 79,
+          "sampledWallMicroseconds": 453125
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 45,
+          "sampledWallMicroseconds": 256864
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 41,
+          "sampledWallMicroseconds": 228645
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 40,
+          "sampledWallMicroseconds": 226817
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 37,
+          "sampledWallMicroseconds": 207039
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 34,
+          "sampledWallMicroseconds": 185525
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 32,
+          "sampledWallMicroseconds": 181766
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 32,
+          "sampledWallMicroseconds": 176909
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 30,
+          "sampledWallMicroseconds": 171723
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 26,
+          "sampledWallMicroseconds": 154260
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 24,
+          "sampledWallMicroseconds": 135082
+        }
+      ]
+    },
+    "comparison-mixed-1-3-C": {
+      "file": "control-cpu-comparison-mixed-1-3-C.jsonl",
+      "sha256": "ad3e1fced55af14a06ae55f2f4eb17e97574a4a48ae7b9215cfa2bd23b367bc7",
+      "bytes": 323221,
+      "sampleCount": 11036,
+      "idleSamples": 9367,
+      "nonIdleSamples": 1669,
+      "gcSamples": 36,
+      "profileDurationUs": 62771129,
+      "sumSampleDeltasUs": 62770581,
+      "offeredDurationSeconds": 60.000531708,
+      "readyToOfferedStartMs": 93.88133300002664,
+      "collectorCpuMicroseconds": 13019,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 147,
+          "sampledWallMicroseconds": 862002
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 83,
+          "sampledWallMicroseconds": 458256
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 44,
+          "sampledWallMicroseconds": 258073
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 43,
+          "sampledWallMicroseconds": 251375
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 42,
+          "sampledWallMicroseconds": 242384
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 39,
+          "sampledWallMicroseconds": 226831
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 37,
+          "sampledWallMicroseconds": 207599
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 36,
+          "sampledWallMicroseconds": 196140
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 34,
+          "sampledWallMicroseconds": 196507
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 32,
+          "sampledWallMicroseconds": 181283
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1199,
+          "samples": 25,
+          "sampledWallMicroseconds": 146494
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 25,
+          "sampledWallMicroseconds": 147473
+        }
+      ]
+    },
+    "comparison-mixed-1-3-D": {
+      "file": "control-cpu-comparison-mixed-1-3-D.jsonl",
+      "sha256": "d4ff470d677ca3a1a28abdc817108495c7d9c6fddc54c27688c0fd3885034ca8",
+      "bytes": 343709,
+      "sampleCount": 11665,
+      "idleSamples": 9981,
+      "nonIdleSamples": 1684,
+      "gcSamples": 91,
+      "profileDurationUs": 62621502,
+      "sumSampleDeltasUs": 62621034,
+      "offeredDurationSeconds": 60.000643791000066,
+      "readyToOfferedStartMs": 85.88045900000725,
+      "collectorCpuMicroseconds": 13361,
+      "topNonIdleFrames": [
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 120,
+          "sampledWallMicroseconds": 641173
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 91,
+          "sampledWallMicroseconds": 478336
+        },
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 85,
+          "sampledWallMicroseconds": 470439
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 49,
+          "sampledWallMicroseconds": 267057
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 46,
+          "sampledWallMicroseconds": 245465
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 44,
+          "sampledWallMicroseconds": 233923
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 37,
+          "sampledWallMicroseconds": 194852
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 34,
+          "sampledWallMicroseconds": 183054
+        },
+        {
+          "function": "runChecks",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 34,
+          "samples": 28,
+          "sampledWallMicroseconds": 148799
+        },
+        {
+          "function": "parseBoundedJson",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 2,
+          "samples": 27,
+          "sampledWallMicroseconds": 141101
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1199,
+          "samples": 26,
+          "sampledWallMicroseconds": 138826
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 26,
+          "sampledWallMicroseconds": 138560
+        }
+      ]
+    },
+    "comparison-mixed-2-1-B": {
+      "file": "control-cpu-comparison-mixed-2-1-B.jsonl",
+      "sha256": "ff255a8b1b5e96b491074e60b40f35f02a6a7e52326009a7cb69ef24b4ce4307",
+      "bytes": 287749,
+      "sampleCount": 10894,
+      "idleSamples": 9446,
+      "nonIdleSamples": 1448,
+      "gcSamples": 39,
+      "profileDurationUs": 62932955,
+      "sumSampleDeltasUs": 62928921,
+      "offeredDurationSeconds": 60.00088508300006,
+      "readyToOfferedStartMs": 90.77741699991748,
+      "collectorCpuMicroseconds": 13082,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 87,
+          "sampledWallMicroseconds": 519602
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 84,
+          "sampledWallMicroseconds": 498259
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 46,
+          "sampledWallMicroseconds": 268820
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 39,
+          "sampledWallMicroseconds": 226002
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 37,
+          "sampledWallMicroseconds": 212027
+        },
+        {
+          "function": "_pulseQueue",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 127,
+          "samples": 36,
+          "sampledWallMicroseconds": 204031
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 36,
+          "sampledWallMicroseconds": 206773
+        },
+        {
+          "function": "",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 203,
+          "samples": 32,
+          "sampledWallMicroseconds": 190905
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 32,
+          "sampledWallMicroseconds": 182477
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 28,
+          "sampledWallMicroseconds": 169503
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 27,
+          "sampledWallMicroseconds": 155095
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 26,
+          "sampledWallMicroseconds": 149521
+        }
+      ]
+    },
+    "comparison-mixed-2-1-C": {
+      "file": "control-cpu-comparison-mixed-2-1-C.jsonl",
+      "sha256": "76f3ce25d572577ee5f6059d958b9417c18665cacccb2129224ed0bdc4830ad1",
+      "bytes": 304504,
+      "sampleCount": 11101,
+      "idleSamples": 9553,
+      "nonIdleSamples": 1548,
+      "gcSamples": 48,
+      "profileDurationUs": 63032787,
+      "sumSampleDeltasUs": 63032312,
+      "offeredDurationSeconds": 60.00041950000008,
+      "readyToOfferedStartMs": 180.6455830000341,
+      "collectorCpuMicroseconds": 13361,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 133,
+          "sampledWallMicroseconds": 782156
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 68,
+          "sampledWallMicroseconds": 388154
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 48,
+          "sampledWallMicroseconds": 266108
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 41,
+          "sampledWallMicroseconds": 233334
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 41,
+          "sampledWallMicroseconds": 234991
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 39,
+          "sampledWallMicroseconds": 215850
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 39,
+          "sampledWallMicroseconds": 226497
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 38,
+          "sampledWallMicroseconds": 216056
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 32,
+          "sampledWallMicroseconds": 180044
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 27,
+          "sampledWallMicroseconds": 158494
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 27,
+          "sampledWallMicroseconds": 155659
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 24,
+          "sampledWallMicroseconds": 141570
+        }
+      ]
+    },
+    "comparison-mixed-2-1-D": {
+      "file": "control-cpu-comparison-mixed-2-1-D.jsonl",
+      "sha256": "78e62783c9bc03e35380f2d0e8d276c1d02f2a722772a3c1fbb07a7fece2c75f",
+      "bytes": 324112,
+      "sampleCount": 11419,
+      "idleSamples": 9743,
+      "nonIdleSamples": 1676,
+      "gcSamples": 67,
+      "profileDurationUs": 63145149,
+      "sumSampleDeltasUs": 63140036,
+      "offeredDurationSeconds": 60.00075295800006,
+      "readyToOfferedStartMs": 188.25491699995473,
+      "collectorCpuMicroseconds": 12653,
+      "topNonIdleFrames": [
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 122,
+          "sampledWallMicroseconds": 671365
+        },
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 90,
+          "sampledWallMicroseconds": 519918
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 67,
+          "sampledWallMicroseconds": 362504
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 64,
+          "sampledWallMicroseconds": 346407
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 43,
+          "sampledWallMicroseconds": 243655
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 38,
+          "sampledWallMicroseconds": 218473
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 37,
+          "sampledWallMicroseconds": 204642
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 36,
+          "sampledWallMicroseconds": 193810
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 36,
+          "sampledWallMicroseconds": 195846
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 27,
+          "sampledWallMicroseconds": 154253
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 26,
+          "sampledWallMicroseconds": 143975
+        },
+        {
+          "function": "inst._zod.parse",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 1199,
+          "samples": 24,
+          "sampledWallMicroseconds": 129590
+        }
+      ]
+    },
+    "comparison-mixed-2-2-B": {
+      "file": "control-cpu-comparison-mixed-2-2-B.jsonl",
+      "sha256": "881171590c96da2be1efb3c6a9e05e697a615d9b8363eb556ef5501db8e089dd",
+      "bytes": 283310,
+      "sampleCount": 10839,
+      "idleSamples": 9393,
+      "nonIdleSamples": 1446,
+      "gcSamples": 33,
+      "profileDurationUs": 63232900,
+      "sumSampleDeltasUs": 63228384,
+      "offeredDurationSeconds": 60.000538084,
+      "readyToOfferedStartMs": 202.75600000005215,
+      "collectorCpuMicroseconds": 12600,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 131,
+          "sampledWallMicroseconds": 778105
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 65,
+          "sampledWallMicroseconds": 375411
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 59,
+          "sampledWallMicroseconds": 336683
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 49,
+          "sampledWallMicroseconds": 286319
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 48,
+          "sampledWallMicroseconds": 277104
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 37,
+          "sampledWallMicroseconds": 211393
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 34,
+          "sampledWallMicroseconds": 193591
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 33,
+          "sampledWallMicroseconds": 193968
+        },
+        {
+          "function": "get",
+          "path": "node:internal/bootstrap/node",
+          "line": 436,
+          "samples": 31,
+          "sampledWallMicroseconds": 181148
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 30,
+          "sampledWallMicroseconds": 171472
+        },
+        {
+          "function": "dataFields",
+          "path": "dist/shared/infrastructure/database-query-observation.js",
+          "line": 38,
+          "samples": 26,
+          "sampledWallMicroseconds": 152043
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 26,
+          "sampledWallMicroseconds": 159365
+        }
+      ]
+    },
+    "comparison-mixed-2-2-C": {
+      "file": "control-cpu-comparison-mixed-2-2-C.jsonl",
+      "sha256": "774df325e63c2fd68ac0f15e9fa9f3b808a168fe0e084dc264f5121c3c6f5db7",
+      "bytes": 302797,
+      "sampleCount": 11182,
+      "idleSamples": 9650,
+      "nonIdleSamples": 1532,
+      "gcSamples": 47,
+      "profileDurationUs": 63202217,
+      "sumSampleDeltasUs": 63202165,
+      "offeredDurationSeconds": 60.00121891699999,
+      "readyToOfferedStartMs": 177.4230830000015,
+      "collectorCpuMicroseconds": 13861,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 135,
+          "sampledWallMicroseconds": 794358
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 90,
+          "sampledWallMicroseconds": 502576
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 47,
+          "sampledWallMicroseconds": 268869
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 42,
+          "sampledWallMicroseconds": 238053
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 40,
+          "sampledWallMicroseconds": 223626
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 39,
+          "sampledWallMicroseconds": 218913
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 35,
+          "sampledWallMicroseconds": 205575
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 33,
+          "sampledWallMicroseconds": 187878
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 32,
+          "sampledWallMicroseconds": 181799
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 29,
+          "sampledWallMicroseconds": 167104
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 26,
+          "sampledWallMicroseconds": 148345
+        },
+        {
+          "function": "runMicrotasks",
+          "path": "",
+          "line": 0,
+          "samples": 21,
+          "sampledWallMicroseconds": 123837
+        }
+      ]
+    },
+    "comparison-mixed-2-2-D": {
+      "file": "control-cpu-comparison-mixed-2-2-D.jsonl",
+      "sha256": "26e3a769d3ebae08612743095723d621ac55da43aab2484907305da7a1d3dc2f",
+      "bytes": 316857,
+      "sampleCount": 11437,
+      "idleSamples": 9928,
+      "nonIdleSamples": 1509,
+      "gcSamples": 61,
+      "profileDurationUs": 63373039,
+      "sumSampleDeltasUs": 63371595,
+      "offeredDurationSeconds": 60.001119499999916,
+      "readyToOfferedStartMs": 178.23816700000316,
+      "collectorCpuMicroseconds": 14058,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 82,
+          "sampledWallMicroseconds": 479086
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 80,
+          "sampledWallMicroseconds": 440554
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 61,
+          "sampledWallMicroseconds": 330358
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 50,
+          "sampledWallMicroseconds": 265654
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 42,
+          "sampledWallMicroseconds": 229077
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 40,
+          "sampledWallMicroseconds": 220256
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 37,
+          "sampledWallMicroseconds": 200469
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 33,
+          "sampledWallMicroseconds": 177963
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 29,
+          "sampledWallMicroseconds": 155859
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 26,
+          "sampledWallMicroseconds": 139229
+        },
+        {
+          "function": "now",
+          "path": "",
+          "line": 0,
+          "samples": 24,
+          "sampledWallMicroseconds": 129953
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 22,
+          "sampledWallMicroseconds": 119954
+        }
+      ]
+    },
+    "comparison-mixed-2-3-B": {
+      "file": "control-cpu-comparison-mixed-2-3-B.jsonl",
+      "sha256": "150a5cc0835f9a7073472dc0e5af63eb1115d53f2e4f306206e7bba280a03fa9",
+      "bytes": 288902,
+      "sampleCount": 10792,
+      "idleSamples": 9324,
+      "nonIdleSamples": 1468,
+      "gcSamples": 43,
+      "profileDurationUs": 63396649,
+      "sumSampleDeltasUs": 63396051,
+      "offeredDurationSeconds": 60.000798249999995,
+      "readyToOfferedStartMs": 196.02674999996088,
+      "collectorCpuMicroseconds": 13009,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 131,
+          "sampledWallMicroseconds": 785859
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 68,
+          "sampledWallMicroseconds": 408783
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 46,
+          "sampledWallMicroseconds": 270338
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 46,
+          "sampledWallMicroseconds": 261717
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 43,
+          "sampledWallMicroseconds": 251281
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 43,
+          "sampledWallMicroseconds": 252388
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 36,
+          "sampledWallMicroseconds": 211949
+        },
+        {
+          "function": "get",
+          "path": "node:internal/bootstrap/node",
+          "line": 436,
+          "samples": 33,
+          "sampledWallMicroseconds": 193442
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 28,
+          "sampledWallMicroseconds": 172116
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 27,
+          "sampledWallMicroseconds": 158446
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 26,
+          "sampledWallMicroseconds": 146834
+        },
+        {
+          "function": "listOnTimeout",
+          "path": "node:internal/timers",
+          "line": 546,
+          "samples": 25,
+          "sampledWallMicroseconds": 143640
+        }
+      ]
+    },
+    "comparison-mixed-2-3-C": {
+      "file": "control-cpu-comparison-mixed-2-3-C.jsonl",
+      "sha256": "a7b4aa7cb1351c5d6b2e5146f30b36b241ad25c465e38e177223b4d736f60d35",
+      "bytes": 285507,
+      "sampleCount": 11160,
+      "idleSamples": 9718,
+      "nonIdleSamples": 1442,
+      "gcSamples": 40,
+      "profileDurationUs": 63629229,
+      "sumSampleDeltasUs": 63624550,
+      "offeredDurationSeconds": 60.000244416000086,
+      "readyToOfferedStartMs": 196.34845900000073,
+      "collectorCpuMicroseconds": 13082,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 142,
+          "sampledWallMicroseconds": 844941
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 59,
+          "sampledWallMicroseconds": 332283
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 49,
+          "sampledWallMicroseconds": 284171
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 47,
+          "sampledWallMicroseconds": 262884
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 47,
+          "sampledWallMicroseconds": 263882
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 40,
+          "sampledWallMicroseconds": 226433
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 32,
+          "sampledWallMicroseconds": 176683
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 31,
+          "sampledWallMicroseconds": 180999
+        },
+        {
+          "function": "init",
+          "path": "node_modules/zod/v4/core/core.js",
+          "line": 50,
+          "samples": 27,
+          "sampledWallMicroseconds": 156029
+        },
+        {
+          "function": "connect",
+          "path": "node_modules/pg-pool/index.js",
+          "line": 190,
+          "samples": 24,
+          "sampledWallMicroseconds": 140243
+        },
+        {
+          "function": "get",
+          "path": "node:internal/bootstrap/node",
+          "line": 436,
+          "samples": 22,
+          "sampledWallMicroseconds": 124494
+        },
+        {
+          "function": "",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 88,
+          "samples": 21,
+          "sampledWallMicroseconds": 121644
+        }
+      ]
+    },
+    "comparison-mixed-2-3-D": {
+      "file": "control-cpu-comparison-mixed-2-3-D.jsonl",
+      "sha256": "f29c1c24a8b1f5a819f3b65b10979ab5979d5d0724a47dbb375a8b9564d55e3e",
+      "bytes": 323244,
+      "sampleCount": 11428,
+      "idleSamples": 9919,
+      "nonIdleSamples": 1509,
+      "gcSamples": 54,
+      "profileDurationUs": 63351643,
+      "sumSampleDeltasUs": 63349363,
+      "offeredDurationSeconds": 60.00122325000004,
+      "readyToOfferedStartMs": 194.96074999985285,
+      "collectorCpuMicroseconds": 12766,
+      "topNonIdleFrames": [
+        {
+          "function": "(program)",
+          "path": "",
+          "line": 0,
+          "samples": 109,
+          "sampledWallMicroseconds": 631893
+        },
+        {
+          "function": "writev",
+          "path": "",
+          "line": 0,
+          "samples": 99,
+          "sampledWallMicroseconds": 541279
+        },
+        {
+          "function": "(garbage collector)",
+          "path": "",
+          "line": 0,
+          "samples": 54,
+          "sampledWallMicroseconds": 298358
+        },
+        {
+          "function": "#flush",
+          "path": "dist/execution/infrastructure/coordination/control-write-coalescer.js",
+          "line": 91,
+          "samples": 43,
+          "sampledWallMicroseconds": 244547
+        },
+        {
+          "function": "unenroll",
+          "path": "node:timers",
+          "line": 71,
+          "samples": 42,
+          "sampledWallMicroseconds": 233474
+        },
+        {
+          "function": "inst._zod.run",
+          "path": "node_modules/zod/v4/core/schemas.js",
+          "line": 97,
+          "samples": 38,
+          "sampledWallMicroseconds": 206530
+        },
+        {
+          "function": "value",
+          "path": "dist/shared/application/bounded-json.js",
+          "line": 36,
+          "samples": 31,
+          "sampledWallMicroseconds": 171189
+        },
+        {
+          "function": "",
+          "path": "",
+          "line": 3,
+          "samples": 30,
+          "sampledWallMicroseconds": 162317
+        },
+        {
+          "function": "#autocommitQuery",
+          "path": "dist/execution/infrastructure/coordination/postgres-store.js",
+          "line": 888,
+          "samples": 30,
+          "sampledWallMicroseconds": 167535
+        },
+        {
+          "function": "canonical",
+          "path": "dist/execution/infrastructure/coordination/command-hash.js",
+          "line": 3,
+          "samples": 25,
+          "sampledWallMicroseconds": 138236
+        },
+        {
+          "function": "connect",
+          "path": "dist/execution/infrastructure/postgres/fenced-pool.js",
+          "line": 94,
+          "samples": 23,
+          "sampledWallMicroseconds": 125394
+        },
+        {
+          "function": "cpuUsage",
+          "path": "",
+          "line": 0,
+          "samples": 22,
+          "sampledWallMicroseconds": 120463
+        }
+      ]
+    }
+  },
+  "limits": {
+    "wholeProfileIncludesQuiescence": true,
+    "samplingIntervalMicroseconds": 5000,
+    "observerSharesCoordinatorCgroup": true,
+    "originalCauseEstablished": false
+  }
+}

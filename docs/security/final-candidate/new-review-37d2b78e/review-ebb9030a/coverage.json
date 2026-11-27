@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "kind": "independent-static-current-source-coverage",
+  "sourceSha256": "ebb9030aeeeb0a800fbcf7a697067e0c3710dc176307ee96b28626c68bfbd6bd",
+  "snapshotRoot": "docs/evidence/pro/2026-10-27-rc1-review-source/source",
+  "sourceManifest": "docs/evidence/pro/2026-10-27-rc1-review-source/source-manifest.json",
+  "manifestAggregateIndependentlyRecomputed": true,
+  "staticSourceInspectionComplete": true,
+  "candidateClearance": false,
+  "selectedReceiptUpdated": false,
+  "currentPackageAndImagesBound": false,
+  "baseline": {
+    "sourceSha256": "3aba74cff9ee1c2811391fabf9ed7257eb7cdef0f8cf78f760b45dd8186976d5",
+    "assessmentBySameIndependentReviewer": true,
+    "unchangedInputs": 583,
+    "modifiedInputs": 19,
+    "addedInputs": 2,
+    "removedInputs": 0,
+    "declaredDeltaEqualsActualManifestDelta": true,
+    "previouslyReviewedExactPostgresCorrectionIdentitiesMatch": 2,
+    "targetedChangedFileHashMatches": 21
+  },
+  "inventory": {
+    "totalInputs": 604,
+    "sourceInputs": 132,
+    "testInputs": 148,
+    "scripts": 29,
+    "operationsInputs": 268,
+    "infrastructureInputs": 4,
+    "specificationAndStatusDocuments": 4,
+    "ciWorkflows": 1,
+    "rootAndConfigurationInputs": 18,
+    "whole604FileRepeatHashSweepPerformed": false,
+    "wholeImageTreeRepeatHashSweepPerformed": false,
+    "hashingTreatedAsSemanticAudit": false
+  },
+  "surfaces": [
+    { "id": "runtime-authorization-resource-protocol-browser-and-artifact-boundaries", "status": "complete-earlier-independent-baseline-plus-exact-unchanged-manifest-continuity" },
+    { "id": "cte-mutations-admission-classification-and-evidence-v2", "status": "complete-source-3aba-assessment-carried-by-exact-unchanged-manifest-identities" },
+    { "id": "postgres-control-statement-and-late-cancel-ordering", "status": "reviewed-static-exact-5b-correction-and-current-source-guards" },
+    { "id": "strict-native-zero-late-cancel-assertions", "status": "reviewed-static-with-original-identity-absence-and-following-tenant-checks-retained" },
+    { "id": "authority-existing-identity-bookkeeping", "status": "reviewed-all-client-control-paths-separate-500ms-primary-interval-existing-250ms-lookup-no-new-grant" },
+    { "id": "post-acquired-deadline-dispatch-and-original-ownership", "status": "reviewed-source-facade-physical-operations-postgres-and-http-context" },
+    { "id": "six-actual-authority-client-controlled-tests", "status": "all-297-lines-reviewed-not-native-settlement-proof" },
+    { "id": "server-only-contract-and-canonical-specification", "status": "reviewed-static-no-public-protocol-identity-or-credential-change" },
+    { "id": "four-finite-physical-profile-sets", "status": "reviewed-static-exact-rc1-offset-path-and-independent-retained-ledgers" },
+    { "id": "watchdog-ci-verifier-interruption-and-collector-guards", "status": "reviewed-static-rc1-set-ports-and-source-outcome-binding-preserved" },
+    { "id": "english-current-status-and-acceptance-limits", "status": "reviewed-one-nonblocking-old-case-count-wording-observation" }
+  ],
+  "evidenceRead": [
+    "docs/evidence/pro/2026-10-27-authority-ownership-correction/regression.json",
+    "docs/evidence/pro/2026-10-27-rc1-integration/checks.json",
+    "docs/evidence/pro/2026-10-27-corrected-rc1-profile/initial-inventory.json",
+    "docs/evidence/pro/2026-10-27T06-57-08.482Z-postgres-races/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/manifest.json",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/outcome.json",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/performance-result.json",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/performance.jsonl",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/assertions.jsonl",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/test.log",
+    "docs/evidence/pro/2026-10-27T07-07-01.448Z-performance-pg17-smoke/cleanup-5d672b73-0104-4abf-bbf9-a3b45078596e.json"
+  ],
+  "openItems": [
+    { "id": "ARTIFACT-BINDING", "status": "final-frozen-source-and-actual-package-three-images-pending" },
+    { "id": "FAILED-PREFLIGHT", "status": "rc1-pg17-smoke-failed-constituent-predicate-unestablished-harness-diagnostics-delta-not-yet-frozen-or-reviewed" },
+    { "id": "QUALIFICATION", "status": "parent-owned-full-pipeline-comparison-stress-skew-and-soaks-unaccepted" }
+  ],
+  "reviewerExecution": {
+    "testsProjectScriptsBuildsOrScanners": false,
+    "dockerDatabasesBrowsersOrNetwork": false,
+    "workloadsOrFaults": false,
+    "privateRuntimeCredentialsAccessed": false,
+    "maintainedInputsOrLedgersChanged": false,
+    "priorReceiptsChanged": false,
+    "otherAgentsOrChatsContacted": false
+  },
+  "excluded": [
+    "fresh advisory intelligence and exhaustive third-party/base-OS implementation audit",
+    "arbitrary downstream deployments and provider adapters",
+    "independent executable/native/measurement/soak qualification",
+    "license selection and legal assurance"
+  ]
+}

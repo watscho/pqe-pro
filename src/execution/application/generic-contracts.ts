@@ -1,0 +1,364 @@
+import type { Clock } from "./ports.ts";
+import type { SourceOperationSettlement } from "./source-operation-settlement.ts";
+import type {
+  Entity,
+  ExecutionPolicy,
+  InferSchema,
+  Page,
+  QueryLimits,
+  Schema,
+} from "../domain/query-model.ts";
+import type { LoaderResult } from "../domain/query-model.ts";
+export type { Failure, LoaderResult } from "../domain/query-model.ts";
+
+export type Schemas = Readonly<Record<string, Schema<unknown>>>;
+export type GroupValues<S extends Schemas> = { readonly [K in keyof S]: InferSchema<S[K]> };
+export type GroupName<S extends Schemas> = Extract<keyof S, string>;
+export interface PublicContract<I, B extends Entity, S extends Schemas> {
+  readonly id: string;
+  readonly input: Schema<I>;
+  readonly base: Schema<B>;
+  readonly groups: S;
+  readonly limits: Readonly<QueryLimits>;
+}
+export interface VerifiedIdentity<H = unknown> {
+  readonly tenantId: string;
+  readonly principalId: string | null;
+  readonly authScopeVersion: string;
+  readonly context: H;
+}
+export interface CallContext {
+  readonly requestId: string;
+  readonly operationId: string;
+  readonly tenantId: string;
+  readonly kind: "identity" | "authorization" | "root" | "group" | "startup" | "cancel" | "probe";
+  readonly signal: AbortSignal;
+  readonly deadlineAtMs: number;
+  readonly clock: Clock;
+  remainingMs(): number;
+  throwIfExpired(): void;
+}
+export interface SourceSettlement {
+  readonly state: "settled" | "debt";
+  readonly unknownRemoteOutcomes: number;
+  readonly resourceIdentity?: Readonly<Record<string, string | number>>;
+}
+export interface SourceOperation {
+  readonly result: Promise<unknown>;
+  readonly settled: Promise<SourceOperationSettlement>;
+  cancel(reason: Error): void;
+}
+export interface SourceContext extends CallContext {
+  /** Registers an owned acquisition; the original task deadline still guards later business work. */
+  acquired(identity: Readonly<Record<string, string | number>>): Promise<void>;
+}
+/** An owned local slot; reserving it must not create a connection or dispatch remote work. */
+export interface SourceReservation {
+  readonly registeredIdentity?: Readonly<Record<string, string | number>>;
+  start(input: unknown, context: SourceContext): SourceOperation;
+  /** Returns only positively unstarted or physically settled local ownership; idempotent. */
+  release(): void;
+}
+export interface SourceAdapter {
+  readonly id: string;
+  readonly kind: "postgres" | "http";
+  readonly capacity: number;
+  readonly rootReserve: number;
+  readonly maxQueuedTasks: number;
+  /** Defaults to queue; immediate refusal applies only before optional source ownership begins. */
+  readonly optionalAdmission?: "queue" | "reject_if_busy";
+  readonly maxBatchSize: number;
+  readonly maxDurationMs: number;
+  readonly capacityScope: "local_io" | "local_and_remote";
+  readonly remoteSettlement?: {
+    readonly verified: true;
+    readonly maxDurationMs: number;
+    readonly guardMs: number;
+  };
+  readonly featureEnabled?: (kind: CallContext["kind"]) => boolean;
+  readonly healthy?: () => boolean;
+  readonly intentIdentity?: (context: CallContext) => Readonly<Record<string, string | number>>;
+  /** Bounded local ownership only; absent registered identity requires the ordinary intent path. */
+  reserve?(context: CallContext): Promise<SourceReservation>;
+  readonly breaker?: {
+    readonly samples: number;
+    readonly failureRatio: number;
+    readonly cooldownMs: number;
+  };
+  start(input: unknown, context: SourceContext): SourceOperation;
+}
+export interface TaskContext<A, H = unknown> extends CallContext {
+  readonly identity: VerifiedIdentity<H>;
+  readonly authorized: A;
+  call<T>(source: string, input: unknown, output: Schema<T>): Promise<T>;
+}
+export interface GroupDefinition<I, B extends Entity, V, A, H> {
+  readonly source: string;
+  readonly timeoutMs: number;
+  readonly maxBatchSize: number;
+  readonly maxBusinessCalls: 1;
+  load(
+    args: GroupArguments<I, B>,
+    context: TaskContext<A, H>,
+  ): Promise<readonly { readonly id: string; readonly result: LoaderResult<V> }[]>;
+}
+export type GroupArguments<I, B extends Entity> =
+  | {
+      readonly mode: "query";
+      readonly input: I;
+      readonly items: readonly B[];
+      readonly ids: readonly string[];
+    }
+  | { readonly mode: "enrichment"; readonly input: I; readonly ids: readonly string[] };
+export interface QueryDefinition<I, B extends Entity, S extends Schemas, A, H> {
+  /** The domain authorizer checks every requested ID on the independent second boundary. */
+  readonly enrichment?: true;
+  readonly contract: PublicContract<I, B, S>;
+  readonly identityContext: Schema<H>;
+  readonly authorizationOutput: Schema<A>;
+  readonly authorizationSources: readonly string[];
+  readonly authorizationMaxBusinessCalls: 0 | 1;
+  authorize(
+    request: {
+      readonly input: I;
+      readonly groups: readonly GroupName<S>[];
+      readonly ids?: readonly string[];
+    },
+    context: TaskContext<null, H>,
+  ): Promise<A>;
+  pageSize(input: I): number;
+  readonly root: {
+    readonly source: string;
+    readonly timeoutMs: number;
+    readonly maxBusinessCalls: 1;
+    load(input: I, context: TaskContext<A, H>): Promise<Page<B>>;
+  };
+  readonly groups: { readonly [K in keyof S]: GroupDefinition<I, B, InferSchema<S[K]>, A, H> };
+  readonly policy: Readonly<ExecutionPolicy>;
+}
+export interface RuntimeQuery {
+  readonly enrichment: boolean;
+  readonly id: string;
+  readonly contract: PublicContract<unknown, Entity, Schemas>;
+  readonly policy: Readonly<ExecutionPolicy>;
+  readonly authorizationSources: readonly string[];
+  readonly authorizationMaxBusinessCalls: 0 | 1;
+  readonly root: { readonly source: string; readonly timeoutMs: number };
+  readonly groups: Readonly<
+    Record<
+      string,
+      { readonly source: string; readonly timeoutMs: number; readonly maxBatchSize: number }
+    >
+  >;
+  prepare(
+    raw: unknown,
+    groups: readonly string[],
+    identity: VerifiedIdentity,
+    context: TaskContext<null>,
+    ids?: readonly string[],
+  ): Promise<{
+    readonly input: unknown;
+    readonly authorized: unknown;
+    readonly pageSize: number;
+    readonly identity: VerifiedIdentity;
+  }>;
+  loadRoot(input: unknown, context: TaskContext<unknown>): Promise<Page<Entity>>;
+  loadGroup(
+    name: string,
+    args: GroupArguments<unknown, Entity>,
+    context: TaskContext<unknown>,
+  ): Promise<readonly { readonly id: string; readonly result: LoaderResult<unknown> }[]>;
+}
+export interface TelemetryEvent {
+  readonly name: string;
+  readonly value: number;
+  readonly labels: Readonly<Record<string, string>>;
+}
+export interface Telemetry {
+  emit(event: TelemetryEvent): void;
+  span?(event: SourceTrace): void;
+  phase?(event: TelemetryPhase): void;
+  preDispatchDebt?(raw: unknown): void;
+}
+export interface SourceTrace {
+  readonly requestId: string;
+  readonly operationId: string;
+  readonly sourceId: string;
+  readonly kind: CallContext["kind"];
+  readonly phase: "logical" | "physical";
+  readonly outcome: "success" | "failed" | "settled" | "debt";
+  readonly elapsedMs: number;
+}
+export interface OperationReceipt {
+  readonly generation: string;
+  readonly operationId: string;
+  readonly sourceId: string;
+}
+export interface OperationAuthority {
+  /** Commits intent and its supplied identity before acquisition, within the task deadline. */
+  begin(
+    context: CallContext,
+    source: string,
+    intent?: Readonly<Record<string, string | number>>,
+  ): Promise<OperationReceipt>;
+  /** Atomically binds intent to an exact durably registered resource before business dispatch. */
+  beginRegistered?(
+    context: CallContext,
+    source: string,
+    identity: Readonly<Record<string, string | number>>,
+  ): Promise<OperationReceipt>;
+  /** Ensures the exact acquired identity is durable; a matching prebound intent needs no new write. */
+  acquired(
+    receipt: OperationReceipt,
+    identity: Readonly<Record<string, string | number>>,
+  ): Promise<void>;
+  /** Unconfirmed acknowledgement retains ownership even after local resource settlement. */
+  settle(receipt: OperationReceipt, settlement: SourceSettlement): Promise<void>;
+  healthy(): boolean;
+}
+
+export const telemetryPhases = Object.freeze([
+  "preparation_admission",
+  "preparation_envelope",
+  "preparation_identity",
+  "preparation",
+  "execution_admission",
+  "source_queue",
+  "source_reservation",
+  "source_intent_ack",
+  "source_acquired_ack",
+  "source_settle_ack",
+  "source_dispatch",
+  "loader",
+  "initial_enqueue",
+  "publication",
+  "initial_write",
+  "writer_accepted",
+  "writer_write",
+  "writer_buffer",
+  "group_outcome",
+  "cell_outcome",
+  "cleanup",
+  "cancellation_cleanup",
+  "late_cleanup",
+  "interruption",
+  "protocol_fault",
+  "remote_unknown",
+] as const);
+export const telemetryOutcomes = Object.freeze([
+  "success",
+  "failed",
+  "rejected",
+  "cancelled",
+  "accepted",
+  "observed",
+  "ready",
+  "unavailable",
+  "error",
+  "skipped",
+  "released",
+  "quarantined",
+] as const);
+export const telemetryReasons = Object.freeze([
+  "none",
+  "deadline",
+  "overloaded",
+  "circuit_open",
+  "feature_disabled",
+  "not_found",
+  "not_applicable",
+  "client_closed",
+  "write_failed",
+  "server_shutdown",
+  "transport_missing",
+  "physical_debt",
+  "control_unavailable",
+  "control_rejected",
+  "generation_fenced",
+  "stale_authority",
+  "invalid_result",
+  "remote_unknown",
+  "upstream_error",
+  "response_limit",
+  "other",
+] as const);
+export interface TelemetryPhase {
+  readonly requestId: string;
+  readonly operationId: string | null;
+  readonly phase: (typeof telemetryPhases)[number];
+  readonly kind: CallContext["kind"] | "request" | "transport" | "cleanup";
+  readonly outcome: (typeof telemetryOutcomes)[number];
+  readonly reason: (typeof telemetryReasons)[number];
+  readonly elapsedMs: number;
+  readonly amount: number;
+}
+/** Observation has no authority to mutate resource ownership or throw into execution. */
+export function emitTelemetryPhase(telemetry: Telemetry | undefined, event: TelemetryPhase): void {
+  try {
+    telemetry?.phase?.(Object.freeze(event));
+  } catch {
+    /* A failed observer never changes grants, deadlines or settlement. */
+  }
+}
+export function telemetryFailure(error: unknown): Pick<TelemetryPhase, "outcome" | "reason"> {
+  try {
+    const descriptor =
+      typeof error === "object" && error !== null
+        ? Object.getOwnPropertyDescriptor(error, "code")
+        : undefined;
+    const code: unknown = descriptor && "value" in descriptor ? descriptor.value : undefined;
+    if (code === "CANCELLED") {
+      return { outcome: "cancelled", reason: "client_closed" };
+    }
+    if (code === "OVERLOADED" || code === "DRAINING") {
+      return { outcome: "rejected", reason: "overloaded" };
+    }
+    if (
+      code === "DEADLINE_EXCEEDED" ||
+      code === "GROUP_TIMEOUT" ||
+      code === "PREPARATION_TIMEOUT" ||
+      code === "UPSTREAM_TIMEOUT"
+    ) {
+      return { outcome: "failed", reason: "deadline" };
+    }
+    if (code === "FEATURE_DISABLED") {
+      return { outcome: "rejected", reason: "feature_disabled" };
+    }
+    if (code === "CIRCUIT_OPEN") {
+      return { outcome: "rejected", reason: "circuit_open" };
+    }
+    if (code === "SOURCE_DEBT") {
+      return { outcome: "failed", reason: "physical_debt" };
+    }
+    if (code === "CONTROL_UNAVAILABLE") {
+      return { outcome: "failed", reason: "control_unavailable" };
+    }
+    if (code === "CONTROL_REJECTED") {
+      return { outcome: "failed", reason: "control_rejected" };
+    }
+    if (code === "GENERATION_FENCED") {
+      return { outcome: "failed", reason: "generation_fenced" };
+    }
+    if (code === "STALE_AUTHORITY_EPOCH") {
+      return { outcome: "failed", reason: "stale_authority" };
+    }
+    if (code === "SERVER_SHUTDOWN") {
+      return { outcome: "cancelled", reason: "server_shutdown" };
+    }
+    if (code === "WRITE_FAILED") {
+      return { outcome: "failed", reason: "write_failed" };
+    }
+    if (code === "INVALID_RESULT") {
+      return { outcome: "failed", reason: "invalid_result" };
+    }
+    if (code === "UPSTREAM_ERROR") {
+      return { outcome: "failed", reason: "upstream_error" };
+    }
+    if (code === "RESPONSE_LIMIT") {
+      return { outcome: "failed", reason: "response_limit" };
+    }
+  } catch {
+    /* Exotic failures carry no trusted telemetry attributes. */
+  }
+  return { outcome: "failed", reason: "other" };
+}

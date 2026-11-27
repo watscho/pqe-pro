@@ -1,0 +1,1 @@
+// Licenses has just one valid version suffix.

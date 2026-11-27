@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "runId": "8eeb82ff-ca40-4130-9175-68fe0cd05746",
+  "status": "passed",
+  "node": "v24.13.0",
+  "browser": "156.0.8078.4",
+  "daemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+  "trust": {
+    "type": "isolated_chromium_user_certificate_database",
+    "certificateSha256": "d4de3618d50cfc8e917f7a8a9433a6b335fdfdf4067a3eaa66d0ce6b554f254f",
+    "clusterId": "63c1277c-1f94-4ef6-a733-6563105a1111",
+    "trust": "exact leaf certificate; standard hostname/validity verification remains active",
+    "databaseVersion": 1,
+    "systemTrustChanged": false,
+    "ignoreHTTPSErrors": false
+  },
+  "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0",
+  "bundleSealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+  "bundleBefore": {
+    "mode": "--verify",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "entryCount": 683,
+    "regularFileBytes": 731255764,
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "verified": true
+  },
+  "bundleAfter": {
+    "mode": "--verify",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "entryCount": 683,
+    "regularFileBytes": 731255764,
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "verified": true
+  },
+  "sourceFiles": {
+    "/Users/Vacho_Aivazov/Documents/pqe/docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-causal-churn-v4.mjs": "e8519cb0147df7b10dea338678cf607f752026d4bd108f12bea463df7792197a",
+    "/Users/Vacho_Aivazov/Documents/pqe/docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-causal-trusted-browser-v1.mjs": "3682c483cb9495bca8cf1630c3e325b588b305d3b26466a951b689723fff18df",
+    "/Users/Vacho_Aivazov/Documents/pqe/tests/pro/proxy-fixture.ts": "dd98bd8511f61c0f6887abe79cba1b339e1accb10fa156ac9ee722bcc8036a47",
+    "/Users/Vacho_Aivazov/Documents/pqe/tests/pro/trusted-browser.ts": "1dab28656a52f1a75415acaa7eadf3790f0a37a4437d0e14e613afe3a25a9ecf"
+  },
+  "bounds": {
+    "maximumRequests": 10000,
+    "concurrency": 16,
+    "requestTimeoutMs": 3000,
+    "workloadAndObserverSupervisorMs": 120000,
+    "maximumActiveRecords": 32,
+    "connectionRecords": 64,
+    "failureRecords": 16
+  },
+  "offeredStarted": true,
+  "proxyConfigSha256": "c70a04e67aeb225f0a6638d30602d039122affd3a2ff458eecd081fbec3738e6",
+  "navigationProtocol": "h2",
+  "result": {
+    "offered": 10000,
+    "completed": 10000,
+    "failed": [],
+    "elapsedMs": 12360
+  },
+  "connections": [
+    {
+      "connectionId": 72,
+      "protocol": "h2",
+      "responses": 998,
+      "firstIndex": 0,
+      "lastIndex": 997
+    },
+    {
+      "connectionId": 5105,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 998,
+      "lastIndex": 1997
+    },
+    {
+      "connectionId": 10112,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 1998,
+      "lastIndex": 2997
+    },
+    {
+      "connectionId": 15129,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 2999,
+      "lastIndex": 3997
+    },
+    {
+      "connectionId": 20134,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 3998,
+      "lastIndex": 4997
+    },
+    {
+      "connectionId": 25143,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 4998,
+      "lastIndex": 5997
+    },
+    {
+      "connectionId": 30152,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 5998,
+      "lastIndex": 6997
+    },
+    {
+      "connectionId": 35157,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 6998,
+      "lastIndex": 7997
+    },
+    {
+      "connectionId": 40164,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 7999,
+      "lastIndex": 8997
+    },
+    {
+      "connectionId": 45176,
+      "protocol": "h2",
+      "responses": 1000,
+      "firstIndex": 8998,
+      "lastIndex": 9996
+    },
+    {
+      "connectionId": 50189,
+      "protocol": "h2",
+      "responses": 2,
+      "firstIndex": 9998,
+      "lastIndex": 9999
+    }
+  ],
+  "failures": [],
+  "consoleErrors": 0,
+  "pageErrors": 0,
+  "upstream": {
+    "uniqueArrivals": 10000,
+    "countsSha256": "684ad25fdc2bbb80cbc910dd1bde6d5499ccf860ca6ee44704b77ec445271353",
+    "invalid": false
+  },
+  "observer": {
+    "invalid": false,
+    "maximumActive": 16,
+    "remainingActive": 0,
+    "requestsSha256": "684ad25fdc2bbb80cbc910dd1bde6d5499ccf860ca6ee44704b77ec445271353",
+    "responsesSha256": "684ad25fdc2bbb80cbc910dd1bde6d5499ccf860ca6ee44704b77ec445271353",
+    "finishesSha256": "684ad25fdc2bbb80cbc910dd1bde6d5499ccf860ca6ee44704b77ec445271353"
+  },
+  "cleanup": {
+    "browserClosed": true,
+    "proxyClosed": true,
+    "upstreamClosed": true,
+    "experimentJoined": true,
+    "guardsReleased": true
+  },
+  "scope": "One finite default HTTP2 connection-churn verification on the exact local patched browser. No business SQL/provider or PRO workload acceptance; no claim that stock Chromium is repaired. Workload/observer timeout stops offers; cleanup is joined through the original browser/proxy/server owners."
+}

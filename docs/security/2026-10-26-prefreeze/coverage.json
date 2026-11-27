@@ -1,0 +1,109 @@
+{
+  "completeness": "partial",
+  "deferred": [
+    {
+      "id": "final-frozen-security",
+      "paths": [
+        "ops/containers/",
+        "ops/ci/",
+        ".github/workflows/",
+        "src/telemetry/",
+        "tests/pro/",
+        "scripts/"
+      ],
+      "reason": "Final integrated artifact changes and unreviewed snapshot paths require a complete independent frozen-candidate review; this component assessment cannot pass PRO-25."
+    }
+  ],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Review the final frozen candidate's image copy/mount graphs, CI credential permissions, scoped bootstrap chain, distribution hashes and new distributed recovery paths; rerun focused security tests after fixes."
+    },
+    {
+      "question": "Inspect remaining legacy and test/bootstrap files in the exact final inventory or explicitly exclude nonproduction assets with source graph evidence."
+    }
+  ],
+  "scanId": "c51760d1-9e9b-4efa-bc57-c0634a44a4d0",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "query-boundary",
+      "label": "Public query/preparation and response privacy",
+      "notes": "ExecutionOwner acquires preparation and memory before readRequest (src/execution/application/execution-owner.ts:310-332), bounds request/evidence before identity, then validates per-query host and authorization contexts. Public problem mapper emits fixed codes only (src/execution/presentation/node/problem.ts:91-103). QueryServer has bounded header/socket/body/write paths and no recovery route. No unauthenticated arbitrary loader/SQL dispatch established.",
+      "receiptRefs": [],
+      "riskArea": "Authentication, authorization and resource exhaustion"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "tenant-identity",
+      "label": "OIDC, domain authorization, keyset cursors and RLS",
+      "notes": "jwtVerify fixes issuer/audience/algorithms/required exp+iat with a bounded local public keyring (src/execution/infrastructure/identity/oidc.ts:104-113). Catalog and Work authorization recheck scope and requested enrichment IDs; SQL variants are fixed/parameterized. FORCE RLS uses trusted transaction-local tenant scope (tests/pro/source-schema.sql:12-21; src/execution/infrastructure/postgres/source.ts:383). Fifteen selected pure tests passed, including JWT/key rotation/cursor binding; no real DB proof executed in this audit. Category/price-list single choices are explicit literal schemas, so SQL's fixed selection is not a filter bypass.",
+      "receiptRefs": [],
+      "riskArea": "Cross-tenant disclosure / injection"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "authority-budget",
+      "label": "Control authority, generation credentials, idempotency and retirement",
+      "notes": "Worker HTTPS endpoint exposes only boot/begin/acquired/settle and scoped lookup; generation bearer authentication precedes store mutations (src/execution/application/coordination-service.ts:123-159). Owner-only admit/budget/retire are not network commands. Store fences epoch in the transaction and locks budget rows (src/execution/infrastructure/coordination/postgres-store.ts:691-740); retirement checks trusted runtime receipt, positive source proof and rechecks resource/operation sets under locks (531-624). Lookup is generation+command-hash scoped. This is static reasoning, not distributed fault qualification.",
+      "receiptRefs": [],
+      "riskArea": "Split ownership / unsafe resource release"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "physical-sources",
+      "label": "PostgreSQL cancellation, bounded materialization and physical debt",
+      "notes": "Pinned driver/parser guard rejects incompatible cancellation key shape before allocation (src/execution/infrastructure/postgres/bounded-client.ts:58-66). Cancel requires SSLRequest plus verified TLS without plaintext fallback. Source holds through original SQL/rollback/cancel and independent PID/start absence; uncertain cancel remains debt (src/execution/infrastructure/postgres/source.ts:403-442). Fenced control pools reject queued/future acquisition after uncertainty. Selected wire split/oversize tests passed offline; no TLS/database race campaign executed here.",
+      "receiptRefs": [],
+      "riskArea": "Premature capacity release / transport secrecy"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "runtime-fencing",
+      "label": "Trusted Docker receipt, journal and source-settlement probes",
+      "notes": "Docker fencer checks immutable runtime/container/image/labels, no restart policy, persists intent/exited/complete and signs binding (src/execution/infrastructure/coordination/docker-fencer.ts:106-221). Public verifier accepts signed binding/artifact/image only; phase records are MAC protected. Unknown acquiring identity remains charged (postgres-store.ts:547-551). Source probes use configured trusted destinations and original PID/start; empty current counters alone do not retire.",
+      "receiptRefs": [],
+      "riskArea": "Forged or foreign fencing evidence"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "http-provider",
+      "label": "HTTP local versus strict remote ownership and durable provider",
+      "notes": "HTTP source uses fixed HTTPS endpoint, verified TLS and no redirects; decoded response bytes capped. local_io unknown outcomes remain explicit. Strict mode verifies provider identity/conformance and releases only settled status, not cancel ACK (src/execution/infrastructure/http/source.ts:225-325). Durable provider begin precedes business, cancel tombstones block dispatch replay, finish follows original promise; unknown restart state requires signed fenced-owner reconciliation. Shared provider capability credential is server-side trusted deployment authority; no public caller control of that credential established.",
+      "receiptRefs": [],
+      "riskArea": "Remote cancellation debt / replay"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "browser-ssr",
+      "label": "Browser generations, hydration and executable-data boundary",
+      "notes": "Generic reducer rejects duplicate/extraneous IDs/groups/sequence and resolves every pending cell. Store checks generation+abort for callbacks (src/browser/store.ts:163-164,207-244); actual UI changes key on identity/context/domain/variant. Public snapshot serializer validates then escapes HTML/script delimiters (src/protocol/snapshot.ts:34-51). React renders external values as text. Completed request-scoped SSR snapshots do not fetch automatically. Selected store/SSR/structure tests pass; no browser engine executed in this review.",
+      "receiptRefs": [],
+      "riskArea": "XSS / stale tenant data / resource ownership"
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "configuration-package",
+      "label": "Private configuration, startup logging and private packaging",
+      "notes": "Private config opens no-follow/nonblocking once, verifies regular bounded file/private mode, checks mutation and parses bounded JSON (src/shared/infrastructure/private-configuration.ts:8-49). Process wrapper emits fixed sanitized errors. Production compile rejects lab graph; package checks private/no publish scripts, explicit packed paths, runtime lock/version/integrity and compiled hashes (scripts/build-library.mjs:26-39; scripts/package.mjs:7-15,138-173). No source-backed live credential exposure found in inspected paths; generated keys in test helpers are not embedded deployment secrets.",
+      "receiptRefs": [],
+      "riskArea": "Secrets / filesystem / supply chain"
+    },
+    {
+      "disposition": "needs_follow_up",
+      "id": "final-candidate",
+      "label": "Final integrated artifact, CI/images and unreviewed snapshot files",
+      "notes": "Snapshot predates peers' final operations/images/CI integration and parent's distributed-fault changes. Whole-directory coverage is partial: legacy lab and all remaining scripts/tests were not exhaustively audited. Dependencies/generated images/tarball contents were not independently analyzed. Final integrated snapshot and packed image source graphs need independent re-review before PRO-25 can pass.",
+      "receiptRefs": [],
+      "riskArea": "Release completeness"
+    }
+  ]
+}

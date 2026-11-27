@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "kind": "independent-static-candidate-binding",
+  "verifierRunId": "275b6398-1b91-458b-babe-73b487608103",
+  "source": {
+    "root": "docs/evidence/pro/2026-10-27T04-55-23.126Z-verification/source",
+    "manifest": "docs/evidence/pro/2026-10-27T04-55-23.126Z-verification/source-manifest.json",
+    "manifestSha256": "a572c8118088336c76b0a5e2ec64151e4fdc4a57d899711d9da1ceae0be7beca",
+    "sha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+    "aggregateIndependentlyRecomputed": true,
+    "inputs": 595,
+    "fileHashesMatched": 595,
+    "fileHashFailures": 0,
+    "archive": "docs/evidence/pro/2026-10-27T04-55-23.126Z-verification/source.tar.gz",
+    "archiveSha256": "0d22a7971d36834fdf667dcd288ad4c6cb4700adb4c21fe13264e2fcf1a184c0",
+    "priorIndependentlyReviewedSha256": "37d2b78e7fcb621451206bada55bcc253f5418e634cc721b51c624245b3fc8cf",
+    "delta": {
+      "added": [],
+      "removed": [],
+      "changed": [
+        {
+          "path": "tests/pro/control-acknowledgement.test.ts",
+          "priorSha256": "f7009eba0a23d24a31c833238da1e0bbadb27f5c8b2012cb2ee78ff1b5f79743",
+          "sha256": "1a7383bf09de51dc00f3e5c4b4c778e2a556e4c71953ab045f9bb2972d454240",
+          "disposition": "complete-static-diff-review-no-production-behavior-change"
+        }
+      ]
+    }
+  },
+  "package": {
+    "path": "docs/evidence/pro/2026-10-27T04-55-23.126Z-verification/package.tgz",
+    "sha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+    "manifest": "docs/evidence/pro/2026-10-27T04-55-23.126Z-verification/package-manifest.json",
+    "manifestSha256": "8e3e08afe64d622a85560c73a25cd8184574d165bf431305f81b921775ec48e5",
+    "sameBytesAsInitiallyInspectedPackage": true,
+    "independentCompilationOrPackageExecution": false
+  },
+  "images": {
+    "manifest": "artifacts/images/0fe94f4e-030a-46fe-9f15-ac9675000cf2/manifest.json",
+    "manifestSha256": "6050d27ee5e9e7497c8ae1f897e64647cfcccdc238e6039fe4796e3e410be8da",
+    "priorInspectedManifest": "artifacts/images/cfadd084-5835-4c4f-a6d3-bd1feb18d83f/manifest.json",
+    "priorInspectedManifestSha256": "38246bbd0b03d3b62132db5470e9158927ea5aebe497aac7e0a183c74f01c523",
+    "roleImageConfigArtifactAndContextRecordsEqual": true,
+    "priorChecksumEntriesMatched": 8142,
+    "priorPrimaryContextEntriesMatched": 4065,
+    "priorRecipeHashesRecomputed": 3,
+    "largeChecksumPassRepeatedForCurrentManifest": false,
+    "independentDockerInspectionOrBuildExecution": false,
+    "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+    "roles": [
+      {
+        "role": "worker",
+        "imageId": "sha256:3f7f4247749b3ce2f412f23b8133c52786d17bf1c0f77e9569561cb57c2519d2",
+        "configId": "sha256:73a237d264c4758f139959310f3be206baa362a340c60a553218c9ba604b3acb",
+        "artifactHash": "83b3e95a684f7f1d1bd77d2d1bec5408328bfc0a793eed85bb01e12220c09445"
+      },
+      {
+        "role": "control",
+        "imageId": "sha256:35fe9b493c5c19501d7be7fbec6c632059282dc0aaaa2999eebbf69534b326d1",
+        "configId": "sha256:82b2a9405d4c8e9f9c6d26c40e2f7820bd724bc86b49a3b731fddf332b26ff51",
+        "artifactHash": "740c0d92c5f72890112a2c54c88134958c8d0f446afeb104dcafb4cd8f70d37f"
+      },
+      {
+        "role": "provider",
+        "imageId": "sha256:b501ff0ad2ac357ad84ac076f95ffa2c18e6d7f832a28fff1a0dc4f3eea54e9b",
+        "configId": "sha256:e027217d3e7caa68b1cba7e983823089adb25f1a359a41c551438b0be1acfebd",
+        "artifactHash": "454fb2523b2b8ced8b0fef2c95d40d37c083850204cd649408de7336d122fb91"
+      }
+    ]
+  },
+  "securityAssessment": {
+    "coverage": "complete-frozen-candidate",
+    "unresolvedBlockers": 0,
+    "formalScannerExecuted": false,
+    "nativeQualificationExecutedByReviewer": false,
+    "fullPipelineAcceptanceClaimed": false,
+    "rcReadinessClaimed": false,
+    "legalAssurance": false,
+    "pqeLicensing": "undecided",
+    "retainedParentVerifierPassed": false,
+    "retainedParentFailedStep": "native-mass-cancellation",
+    "retainedParentFailure": "PG17 owned provider readiness before cancellation test body; cause unconfirmed"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "selectedRun": "f13e7190-c082-4a6b-9971-b81bfc7f5764",
+  "declaredNonInputs": [
+    ".DS_Store"
+  ],
+  "packageSha256": "1692ee7c0c5538a2ef1d18b7858e850b2825603d6a19d184dd3e84756d174d7b",
+  "recordedChecksumPaths": 3317,
+  "mismatches": [],
+  "duplicatePaths": [],
+  "excludedMetadataIncorrectlyRecorded": [],
+  "nonregularRecordedPaths": [],
+  "contexts": [
+    {
+      "role": "worker",
+      "recordedFiles": 1124,
+      "changed": [],
+      "unrecordedInputs": [],
+      "nonregularInputs": [],
+      "excludedMetadataObserved": [],
+      "runtimeContents": {
+        "root": "/opt/pqe",
+        "files": 1122,
+        "directories": 119,
+        "metadataFiles": 0,
+        "projectSourcesAbsent": true,
+        "projectTestsAbsent": true
+      },
+      "imageId": "sha256:2c55bff121ca2feb74c2c1d28e038189845336c847cfbd4313c4ae43960e4b3b",
+      "artifactHash": "1923e7bb0c4b8f2d59057f4dc71bc96f1611f2021af1835a93e8460da8498fed"
+    },
+    {
+      "role": "control",
+      "recordedFiles": 1090,
+      "changed": [],
+      "unrecordedInputs": [],
+      "nonregularInputs": [],
+      "excludedMetadataObserved": [],
+      "runtimeContents": {
+        "root": "/opt/pqe",
+        "files": 1088,
+        "directories": 107,
+        "metadataFiles": 0,
+        "projectSourcesAbsent": true,
+        "projectTestsAbsent": true
+      },
+      "imageId": "sha256:f73f495253a633f2165a1bdbe7ad6a2660509180e3ac1168c6190053a0190ed5",
+      "artifactHash": "5d0e7276727f2a9646fbd1ce704a26e5e50080c9a476f521b31d8a4eb7582b83"
+    },
+    {
+      "role": "provider",
+      "recordedFiles": 1092,
+      "changed": [],
+      "unrecordedInputs": [],
+      "nonregularInputs": [],
+      "excludedMetadataObserved": [],
+      "runtimeContents": {
+        "root": "/opt/pqe",
+        "files": 1090,
+        "directories": 110,
+        "metadataFiles": 0,
+        "projectSourcesAbsent": true,
+        "projectTestsAbsent": true
+      },
+      "imageId": "sha256:3fcdbf0385090501f7dd1df5e05bf874f4ff575ebf50f8ff67a7504e8c140bdd",
+      "artifactHash": "2ffce7a2a8da83c7f67bbbcdde4ede3cfc52bd961929866bebbd7b4e96118348"
+    }
+  ],
+  "scope": "Independent read-only byte/context/recipe checks; runtimeContents are parent-run offline image-probe receipts, not independently executed Docker proof.",
+  "passed": true
+}

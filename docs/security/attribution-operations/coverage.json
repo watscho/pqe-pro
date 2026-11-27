@@ -1,0 +1,101 @@
+{
+  "completeness": "partial",
+  "deferred": [],
+  "documentType": "codex-security.coverage",
+  "excludePaths": [],
+  "explicitExclusions": [
+    {
+      "pattern": "src/**",
+      "reason": "Supporting context and97-module exact continuity only; no fresh complete runtime security audit."
+    },
+    {
+      "pattern": "docs/operations/**",
+      "reason": "Runbook anchors and synthetic/live claims supporting review only; no live operational exercise."
+    },
+    {
+      "pattern": "package*.json",
+      "reason": "Dependency/import context only; no advisory/database lookup or full dependency audit."
+    },
+    {
+      "pattern": "src/**",
+      "reason": "Supporting source hash continuity only, not new whole-runtime audit"
+    }
+  ],
+  "includePaths": [
+    "."
+  ],
+  "inventoryStrategy": "directory",
+  "mode": "repository",
+  "openQuestions": [
+    {
+      "question": "Final source/artifact/threshold freeze and complete RC gates are not part of this delta review."
+    },
+    {
+      "question": "Legal rights clearance and owner acceptance remain explicitly false; no legal assurance is issued."
+    },
+    {
+      "question": "No Docker/native pipeline/live scrape/render/delivery was independently executed. Supplied image/probe/promtool receipts were checked offline."
+    },
+    {
+      "question": "Source has no new public entry point in the reviewed delta. Source/daemon/operator compromise already carrying the same authority is not invented as an exploit."
+    }
+  ],
+  "scanId": "7cf3e342-dbc9-4e39-ba31-16ae413355d4",
+  "schemaVersion": "1.0",
+  "surfaces": [
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-84427278f1a282e3",
+      "label": "Bounded attribution filesystem and model admission",
+      "notes": "base-attribution.mjs strict pins/sets/unique-before-Map/no-follow single-link bounded reads and stat rechecks reject malformed bytes, traversal, duplicates and mutation; 12 focused attribution tests included in 32 passing tests.",
+      "receiptRefs": [
+        "artifacts/pure-tests.log",
+        "artifacts/independent-audit.json"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-7b6f6f8ca3f572e7",
+      "label": "Actual image recipe, notices, SBOM and full checksum correspondence",
+      "notes": "4,077 exact checksum paths; three context and recomputed recipe digests; 253 notices/1,414,257 bytes each; manifest/rebuild/config receipts; 146 base installed instances,88 OS,10 bundles and dependency-reference checks per role. No Docker executed independently.",
+      "receiptRefs": [
+        "artifacts/independent-audit.json",
+        "artifacts/independent-audit.mjs"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-bc264f1eb58c52f9",
+      "label": "Operator-local offline tool execution and owned cleanup",
+      "notes": "observability.mjs fixed local Desktop endpoint and cached immutable image; no pull/network; read-only non-root constrained container; bounded exec output/timeouts; removal guards project/role/run/image, lock retained if cleanup unconfirmed. locks.mjs lends only direct verification parent. No remote arbitrary invocation boundary established.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-b4146819ec64ed3d",
+      "label": "Synthetic alert/dashboard qualification and telemetry privacy",
+      "notes": "14 reference plus4 synthetic alerts,27 scenarios89asserts24 exact dashboard expressions; parent outcome asset hashes independently match. No scrape/remote-write/notification targets; no credential-bearing mounts. Bounded raw tool logs are not a general redactor; fixed trusted fixture scope is essential. No Grafana/live delivery claim.",
+      "receiptRefs": [
+        "artifacts/pure-tests.log",
+        "artifacts/handoff.md"
+      ]
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-c49b3d784ef642b2",
+      "label": "Prospective source freeze and maintained formatting configuration",
+      "notes": "plan.mjs binds added root configuration, tool/assets and dependencies; only exact .DS_Store metadata non-input exclusion. Parent metadata-correction child glob permits maintained handoffs while preserving old sealed records. Focused pure freeze/lock/archive tests pass.",
+      "receiptRefs": []
+    },
+    {
+      "disposition": "no_issue_found",
+      "id": "surface-808862d325e45608",
+      "label": "Integrated production hash continuity and remaining release boundaries",
+      "notes": "97 source modules and194 JS/declarations unchanged vs prior review; private package1692ee7c... unchanged. All441 snapshot inputs unchanged. No human legal approval/baseLicenseReviewPassed inferred; RC/image-native/performance/soak/final candidate remain parent-owned and unqualified here.",
+      "receiptRefs": [
+        "artifacts/independent-audit.json",
+        "artifacts/input-hashes.json"
+      ]
+    }
+  ]
+}

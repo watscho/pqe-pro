@@ -1,0 +1,286 @@
+{
+  "evidenceVersion": 2,
+  "status": "passed",
+  "profile": "pg17",
+  "mode": "skew",
+  "summaries": [
+    {
+      "id": "warmup",
+      "attempted": 3600,
+      "offered": 3600,
+      "dropped": 0,
+      "outcomes": {
+        "full": 3600
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 13.068166333332556,
+      "actualActiveSeconds": 120.001065125,
+      "comparison": null,
+      "cpuMicroseconds": {
+        "workers": 38027451,
+        "control": 14217410,
+        "provider": 2617193
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 645.9,
+            "upperMs": 646,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 650.3,
+            "upperMs": 650.4,
+            "count": 600
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 50.1,
+            "upperMs": 50.2,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 59.1,
+            "upperMs": 59.2,
+            "count": 600
+          }
+        },
+        {
+          "key": "C:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 25,
+            "upperMs": 25.1,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 633.9,
+            "upperMs": 634,
+            "count": 600
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 23.8,
+            "upperMs": 23.9,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 39.2,
+            "upperMs": 39.3,
+            "count": 600
+          }
+        },
+        {
+          "key": "D:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 31.4,
+            "upperMs": 31.5,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 664.4,
+            "upperMs": 664.5,
+            "count": 600
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 28.6,
+            "upperMs": 28.7,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 71.4,
+            "upperMs": 71.5,
+            "count": 600
+          }
+        }
+      ]
+    },
+    {
+      "id": "tenant-skew-90-percent",
+      "attempted": 3600,
+      "offered": 3600,
+      "dropped": 0,
+      "outcomes": {
+        "cancelled": 482,
+        "full": 3118
+      },
+      "cancellationIntended": 1080,
+      "cancellationFired": 482,
+      "maxSchedulingLagMs": 11.483333666663384,
+      "actualActiveSeconds": 120.000580542,
+      "comparison": null,
+      "cpuMicroseconds": {
+        "workers": 37324996,
+        "control": 13091147,
+        "provider": 2972781
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 480,
+            "cancelled": 120
+          },
+          "initialSamples": 480,
+          "completeSamples": 480,
+          "firstP95": {
+            "lowerMs": 642.4,
+            "upperMs": 642.5,
+            "count": 480
+          },
+          "fullP95": {
+            "lowerMs": 647.1,
+            "upperMs": 647.2,
+            "count": 480
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 47.6,
+            "upperMs": 47.7,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 55.6,
+            "upperMs": 55.7,
+            "count": 600
+          }
+        },
+        {
+          "key": "C:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "cancelled": 240,
+            "full": 360
+          },
+          "initialSamples": 600,
+          "completeSamples": 360,
+          "firstP95": {
+            "lowerMs": 22.9,
+            "upperMs": 23,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 631.1,
+            "upperMs": 631.2,
+            "count": 360
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 23.1,
+            "upperMs": 23.2,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 37.3,
+            "upperMs": 37.4,
+            "count": 600
+          }
+        },
+        {
+          "key": "D:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "cancelled": 120,
+            "full": 480
+          },
+          "initialSamples": 600,
+          "completeSamples": 480,
+          "firstP95": {
+            "lowerMs": 28.9,
+            "upperMs": 29,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 661.1,
+            "upperMs": 661.2,
+            "count": 480
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 598,
+            "cancelled": 2
+          },
+          "initialSamples": 600,
+          "completeSamples": 598,
+          "firstP95": {
+            "lowerMs": 27.3,
+            "upperMs": 27.4,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 69.5,
+            "upperMs": 69.6,
+            "count": 598
+          }
+        }
+      ]
+    }
+  ],
+  "violations": [],
+  "failure": null,
+  "scope": "declared frozen local profile only"
+}

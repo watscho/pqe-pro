@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "kind": "preliminary-independent-static-delta-review",
+  "baselineSourceSha256": "78daa51f93a9b683cf7ba0380da9c155d35a5eb965f213521bce45eb5b1e51d5",
+  "currentCandidateFrozen": false,
+  "completeCandidateAssessment": false,
+  "selectedReceiptUpdated": false,
+  "findings": [],
+  "disposition": "No reportable security issue established in the observed five-file startup diagnostic delta. A new exact source/package/image binding and review of further changes are required before replacing the historical source-78 receipt.",
+  "observedFiles": {
+    "src/shared/infrastructure/startup-diagnostic.ts": "bf6ec27886e96980268551b07b50781324bc715e33f6b27b2371183a3a65ac84",
+    "src/reference-provider/runtime.ts": "3af14cdcb2c8f2d40ab49333199084d6f7899ce30e16936dc39e9feb466a48f6",
+    "tests/pro/provider-startup-evidence.ts": "d4270d258eabcde9744cda2a73631ec41d84e7bd1f8f2d1d23d34260471e2ddc",
+    "tests/pro/provider-fixture.ts": "7461229ce986dc9b1c944285d792437e4f29d48021fcd83855f75b99285766b7",
+    "tests/pro-startup-diagnostic.test.ts": "5818a7e69e208725098ecb9d39b4f4c446c9cfc15dd007eb9c7d30b2aeade5b8"
+  },
+  "pending": [
+    "next immutable source snapshot and exact delta comparison",
+    "actual new package and role image bindings",
+    "parent-owned native startup diagnosis and full qualification"
+  ],
+  "applicationOrProjectCodeExecuted": false,
+  "testsExecuted": false,
+  "formalScannerExecuted": false,
+  "dockerDatabaseBrowserOrNetworkUsed": false,
+  "maintainedInputsOrRuntimeStateChanged": false
+}

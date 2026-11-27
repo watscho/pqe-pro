@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "preparedAt": "2026-11-13T15:34:05.856Z",
+  "question": "Attribute coordinator CPU by execution stacks and sampled VM states in the original failed PG17 comparison; do not infer cause from totals alone.",
+  "maximumInvocations": 1,
+  "sourceSha256": "878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805",
+  "qualificationSet": "candidate-20261112-m5-rc12",
+  "suite": "performance-pg17-comparison",
+  "command": [
+    "node",
+    "tests/pro/run.mjs",
+    "performance-pg17-comparison"
+  ],
+  "additionalEnvironment": {
+    "PQE_PRO_COMPARISON_CPU_PROFILE": "1"
+  },
+  "windows": [
+    {
+      "id": "warmup",
+      "durationSeconds": 120,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "mixed",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": false
+    },
+    {
+      "id": "comparison-mixed-1-1-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-1-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-1-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-2-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-2-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-2-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-3-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-3-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-1-3-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-1-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-1-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-1-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-2-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-2-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-2-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-3-D",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "D",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-3-B",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "B",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    },
+    {
+      "id": "comparison-mixed-2-3-C",
+      "durationSeconds": 60,
+      "rate": 30,
+      "mix": "balanced",
+      "variant": "C",
+      "domain": "mixed",
+      "cancellation": false,
+      "measured": true
+    }
+  ],
+  "limits": {
+    "logicalBudgetMs": 1500,
+    "clientCap": 128,
+    "maximumSchedulingLagMs": 100,
+    "sampleIntervalMs": 1000,
+    "sampleDeadlineMs": 1000,
+    "cleanupDeadlineMs": 10000,
+    "rssBytes": 805306368,
+    "heapBytes": 402653184,
+    "retainedGrowthBytes": 16777216,
+    "maximumJournalQueueBytes": 1048576,
+    "firstRatio": 1.05,
+    "firstAllowanceMs": 10,
+    "fullRatio": 1.05,
+    "fullAllowanceMs": 10,
+    "cpuRatio": 1.1,
+    "rssRatio": 1.2,
+    "rootRatio": 1.05,
+    "rootAllowanceMs": 5,
+    "failureIncrease": 0.005,
+    "benefitFraction": 0.2,
+    "benefitMs": 100
+  },
+  "artifacts": {
+    "worker": {
+      "image": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "artifactHash": "0d680afef43ef062ecf6a6b2dfe1e3766d6155f02fa160b0a57d014415c1d0a6",
+      "production": true
+    },
+    "control": {
+      "image": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "artifactHash": "f042b7e83b385922c566c3f79af1ad258082b287411d2776e856d2db4c4d3119",
+      "production": true
+    },
+    "provider": {
+      "image": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "artifactHash": "2a9e53e3d3d457a2f327988f67925950652b7da816b50ee292c3ba8e481f0c15",
+      "production": true
+    },
+    "production": true,
+    "packageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480"
+  },
+  "browserArtifact": {
+    "label": "pqe-local-chromium-goaway-f842f52e",
+    "browserVersion": "156.0.8078.4",
+    "revision": "f842f52ef39fd97b449eb27cff414bf05a98ddce",
+    "patchSha256": "38edc3989b29fbaf37d4eab727e1f864cd895cb68a2e204ff6fb642adfc5c895",
+    "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "executableSha256": "a8fc620e9697396cf52e71d540896577079f15f1a6bd6bc4d67d05dddd389f89",
+    "causalResultSha256": "b1d331f9725c281f6859ace1b255ed61dcafb7931ed57bcc0636c343d7ec11b2",
+    "causalReviewSha256": "5d5fda3018c0fd55039c9fee94dfb0cbd86eed111b373fe9887d875721377cc5"
+  },
+  "controlCapture": {
+    "role": "control",
+    "maximumCaptures": 18,
+    "maximumCaptureMs": 90000,
+    "samplingIntervalMicroseconds": 5000,
+    "maximumOutputBytesPerCapture": 16785408,
+    "privateInspectorOnly": true
+  },
+  "stop": "First original workload/acceptance/observer failure; join accepted work and owned cleanup; no automatic repeat.",
+  "qualificationEligible": false,
+  "guardRecoverySha256": "920f568a14308b025cc2262966289feffee382b72f083b87c32ba939ee14f2ff",
+  "diagnosticReviewSha256": "c1b3a3f2a2bf72ce75108b3e44c3c8ec2528c33d0a715ca371973947538eafab",
+  "custodyReviewSha256": "30f43b680332ce8ee769b9737e728e20c9270d5a6406bf0ca7cc155b8a3f9b73",
+  "hostClockPreflightSha256": "7ff31c7a2c0f34b2c4c20b69975e33eb74ed53bdc464f8b9c30101172fb5e274",
+  "memoryReadiness": "Original native runner owns 3 quiet5-second intervals with4GiB available and at most5MiB/s paging; no extra readiness loop."
+}

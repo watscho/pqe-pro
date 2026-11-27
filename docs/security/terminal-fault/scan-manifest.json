@@ -1,0 +1,102 @@
+{
+  "documentType": "codex-security.scan-manifest",
+  "scan": {
+    "artifacts": [
+      {
+        "mediaType": "application/json",
+        "path": "findings.json",
+        "sha256": "9f248ca280bea6e159387f28a8df081d92492d5aea2bfd81462ce50640fa3970"
+      },
+      {
+        "mediaType": "application/json",
+        "path": "coverage.json",
+        "sha256": "b0a46265033ecd43dc388e4cd2df0966c082f1ed836e26f6908a3650dd6f5869"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/handoff.md",
+        "sha256": "b4f95a4cc078151a899c035ad1ea9d870880c7125465b870f6dc9692591310d9"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/plan-tests.log",
+        "sha256": "4a2602a1998657890ee7a4dba060e0cbcf6bf22e4ba8562d21000c636ed89d3f"
+      },
+      {
+        "mediaType": "application/octet-stream",
+        "path": "artifacts/syntax.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "completedAt": "2026-10-26T21:05:40.025841Z",
+    "coverageRef": "coverage.json",
+    "findingsRef": "findings.json",
+    "id": "5491e117-9d1c-4849-972e-14b82b9c27c2",
+    "preservedSources": {
+      "checkpoint-heads/2eaa8eccc7a6189c4a4a26d211f6bfd9b5fe945edd7abbc08a19b7fd9f93f0e1.json": "2eaa8eccc7a6189c4a4a26d211f6bfd9b5fe945edd7abbc08a19b7fd9f93f0e1",
+      "checkpoints/1e53a266246e08439fe1049d9cf67569ba606ab7e6b84dc844cb58b464c5542a.json": "1e53a266246e08439fe1049d9cf67569ba606ab7e6b84dc844cb58b464c5542a",
+      "checkpoints/203a89bc90ae854d659a96fb0266e909cb241c3cf11b16fa916b9591e8354832.json": "203a89bc90ae854d659a96fb0266e909cb241c3cf11b16fa916b9591e8354832",
+      "checkpoints/6f1522f3be28b8f79b809dcb56bf5d6abd23583dd4348e826134a482001f0a46.json": "5d684f4d166fbea003d41bd0e0f09bbd54f5d2ed1c0282135abd0d4e5d100ad5",
+      "checkpoints/dd6fa80da3d8c1be5a2510e15710fa4cc29c9da239190b0d886b1e464b57c0f1.json": "c61d06795222598df6d0e1f85f36c5cecb98de862f83be352eddac14f804c807",
+      "source-order/46e2b44ab3c3dae187ccb8bfad8d7c01a57041220cc8e9e445262499699bee85.json": "46e2b44ab3c3dae187ccb8bfad8d7c01a57041220cc8e9e445262499699bee85"
+    },
+    "producer": {
+      "name": "codex-security-plugin",
+      "version": "0.1.32"
+    },
+    "scope": {
+      "artifactsReviewed": [
+        "artifacts/handoff.md",
+        "artifacts/plan-tests.log",
+        "artifacts/syntax.log",
+        "artifacts/input-hashes.json"
+      ],
+      "excludePaths": [],
+      "includePaths": [
+        "."
+      ],
+      "limitations": [
+        "60-file snapshot contains supporting imports, not a new whole-runtime security audit.",
+        "No independent baseline subworker under explicit no-additional-agent scope.",
+        "No Docker/PG/network/native/fault/build/fullchecks; completeRC not certified."
+      ],
+      "runtimeStatus": "No actual terminal fault executed.",
+      "summary": "Static safety review of terminal source-interruption test/watchdog, explicit relevant fixture/profile/retirement integration and release registry/ordering. No fault/helper import or execution.",
+      "validationMode": "Static source tracing; node --check; six pure plan contracts in separate disposable copy"
+    },
+    "sealedAt": "2026-10-26T21:05:40.025841Z",
+    "startedAt": "2026-10-26T21:03:28.648899Z",
+    "status": "completed",
+    "target": {
+      "displayName": "source",
+      "kind": "directory_snapshot",
+      "snapshotDigest": "codex-security-snapshot/v1:sha256:f8e469bd60aa946bad05603722501a3b4708883870e292cfd879ace7a5a083a4",
+      "targetId": "target_sha256_7179bd5b0f997df08fb0ccce0e15111848871df531715ad2d6196ec2369d3597"
+    },
+    "threatModel": {
+      "assets": [
+        "Only owned candidate source availability; preserved data/volumes; controller/provider/unrelated DBs excluded; exact generation allocation and unidentified-intent debt; honest failed/pass evidence."
+      ],
+      "assumptions": [
+        "Static-only no-import/no-execution fault boundary. No native timing/process-loss guarantee from source review.",
+        "Existing fixture/fencer/store/probe imported code reviewed only for relevant retirement/settlement integration, not complete runtime reassessment.",
+        "No independent baseline worker because further agents forbidden. Sequential audit fallback.",
+        "Docker unavailable/original storage unavailable can make restoration unconfirmed and remains hard failure. Clock/timer scheduling is not proof of source settlement."
+      ],
+      "attackerCapabilities": [
+        "Malformed IPC/profile/evidence and stale/mismatched source observations considered. Caller already requires private project/Docker operator authority; no public remote fault endpoint introduced. Same-authority operator changing files/daemon is not invented privilege escalation."
+      ],
+      "securityObjectives": [
+        "Never target another container/DB or bootstrap/reset; owned SIGINT only; detached8s safety restore and12s cutoff; preserve primary failure and physical/debt uncertainty; no business replay; terminal executed after all nominalwork."
+      ],
+      "summary": "Operator-only LAST qualification deliberately sends SIGINT to exactly owned candidate PG17/18 source container PID1, observes original SQL promises and retained allocation, and restores the same source via detached watchdog. Static-only review; no faults executed.",
+      "trustBoundaries": [
+        "tests/pro/postgres-restore-watchdog.mjs:16-33 gates candidate qualification/evidence/lock/profile and pinned pg; :73-150 binds exact container/image/labels/mounts/port/daemon before signal/start.",
+        "tests/pro/postgres-restore-watchdog.mjs:153-222 verified-TLS least-privilege diagnostics and exact PID/backend-start wait witnesses; :250-420 owns restore timers, IPC and strict message command processing.",
+        "tests/pro/postgres-interruption.test.ts:222-243 restore fallback records original failure before replacement; unknown-intent retirement/fixture-close assertions retain13source6provider allocation.",
+        "scripts/qualification/plan.mjs:18-20 appends terminal after bothsoaks; tests/pro/suite-registry.mjs binds only explicit terminal selector."
+      ]
+    }
+  },
+  "schemaVersion": "1.0"
+}

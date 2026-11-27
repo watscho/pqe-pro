@@ -1,0 +1,1 @@
+// sometimes licenses are known by different names, reduce them

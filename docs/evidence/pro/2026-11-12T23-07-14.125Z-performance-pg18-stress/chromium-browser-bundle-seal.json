@@ -1,0 +1,3450 @@
+{
+  "version": 1,
+  "bundlePath": "/Users/Vacho_Aivazov/Documents/pqe/.runtime/chromium-goaway-f842f52e/src/out/PQEGoAway/Chromium.app",
+  "executablePath": "/Users/Vacho_Aivazov/Documents/pqe/.runtime/chromium-goaway-f842f52e/src/out/PQEGoAway/Chromium.app/Contents/MacOS/Chromium",
+  "browserVersion": "156.0.8078.4",
+  "bundleIdentifier": "org.chromium.Chromium",
+  "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0",
+  "buildOutcomeSha256": "96cbbee55c697d981c00a9d604d4196f9a3922b89591245b5c753f964c752bc0",
+  "buildTimeExtensionBoundSha256": "42dc330eb57628f4d9c18f822795ec6ece1c558a68a9f0b8e243b5642b87dd00",
+  "buildTimeExtensionAuthorizationSha256": "81709dff144eeae58c1da62d24968a763da9a0881b918ece00a19bbde27806ab",
+  "buildTimeExtensionIntentSha256": "68c18422c5384fff0a553ef959f129341cee230d75b395d4654c9e746d3cab12",
+  "entryCount": 683,
+  "regularFileBytes": 731255764,
+  "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+  "entries": {
+    ".": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Chromium Framework": {
+      "mode": 493,
+      "kind": "symlink",
+      "target": "Versions/Current/Chromium Framework"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Helpers": {
+      "mode": 493,
+      "kind": "symlink",
+      "target": "Versions/Current/Helpers"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Libraries": {
+      "mode": 493,
+      "kind": "symlink",
+      "target": "Versions/Current/Libraries"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Resources": {
+      "mode": 493,
+      "kind": "symlink",
+      "target": "Versions/Current/Resources"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Chromium Framework": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 609484624,
+      "sha256": "2aafc6c7bde5037678bd4dbee2c24c5cbcea727005763cc294b7d070941d958d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1843,
+      "sha256": "60b8f59884203e154e169db78169fd465737df07820e38373880cfafe227fad2"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/MacOS/Chromium Helper (Alerts)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 83424,
+      "sha256": "cb3b877e34c79b32fc572d703ff8deefbed3b311af9296235001ce7afba791c5"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Resources": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Resources/Assets.car": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 437192,
+      "sha256": "961218f6eef627cad9b6ef7401f1774efd9c1cbcd3eebd299d7843415a1fcbb7"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Resources/app.icns": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 85977,
+      "sha256": "a1c2b17191234ee4ab1259d4fb5056ef340cc64345c1a7d2b504c632812ff062"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Resources/base.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Alerts).app/Contents/Resources/base.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 77,
+      "sha256": "0eac983c68bd9edf1994a988643229899767361b2fd6c674f62e89945aed7930"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1870,
+      "sha256": "1518a123164adbd98535af945646c1b17f13380443472e2773806818c7df48a9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/MacOS/Chromium Helper (Aperitif Alerts)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 33648,
+      "sha256": "2a07354e8fa6cb53678dd8d20ec5a362ba2cda2c063813e0dc1b3b8b4be2b44d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Resources": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Resources/Assets.car": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 437192,
+      "sha256": "961218f6eef627cad9b6ef7401f1774efd9c1cbcd3eebd299d7843415a1fcbb7"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Resources/app.icns": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 85977,
+      "sha256": "a1c2b17191234ee4ab1259d4fb5056ef340cc64345c1a7d2b504c632812ff062"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Resources/base.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Alerts).app/Contents/Resources/base.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 77,
+      "sha256": "0eac983c68bd9edf1994a988643229899767361b2fd6c674f62e89945aed7930"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1545,
+      "sha256": "cfeb286de7494ebac27c0dfa1bf4822484eb24095e4fc29f4ff014d6469e4f4c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app/Contents/MacOS/Chromium Helper (Aperitif GPU)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 33632,
+      "sha256": "b2d1485c8f21de7e4dd5546f19fd59c9c9d6530e6f205587bddec79858d7cbaf"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif GPU).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1569,
+      "sha256": "628eab1d1f895bcd23c3492c2416bf64ee0c2d77e367ac141e32c978671986b8"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app/Contents/MacOS/Chromium Helper (Aperitif Renderer)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 33648,
+      "sha256": "c761eed766d805274851793f2464877235623f4446eb1e20795fc45379ad5b3d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif Renderer).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1533,
+      "sha256": "4b55880aed6541f852ae391ed6c3b2c7327a7a8d16a5ee8f6fd2487bac5628ec"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app/Contents/MacOS/Chromium Helper (Aperitif)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 33632,
+      "sha256": "21bff98e89f27bc86d0344421f95711526e388ea6baa72e7f56d2989da24d27c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Aperitif).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1518,
+      "sha256": "0a7f7a6e11ea87dbdd4259736e0686d910fa9271ae3c2672ac3c91627829449c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app/Contents/MacOS/Chromium Helper (GPU)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 83424,
+      "sha256": "cf708e6b6bdb89bd23b59999d0ad889791b1b04b7d86134fadb11baa2bfb2a61"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (GPU).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1542,
+      "sha256": "282a20be5391accca03eddd373facca3f62d15cd6b8b83930e96b12d995ba41a"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app/Contents/MacOS/Chromium Helper (Renderer)": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 83424,
+      "sha256": "50fdfc60739ac0b8e1c328a0bcfa9ea4b2588cf55c5ac8ad2c0f0093b8d6b1a3"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper (Renderer).app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app/Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1500,
+      "sha256": "9637478edd7efbe2aa4e047a16ee1a4f024f21506ecd1b7067a346a5c4b65dbd"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app/Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app/Contents/MacOS/Chromium Helper": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 83408,
+      "sha256": "a05a9ba7067cdb075afd1d595b72d629a7feef12b432d90a12d03a282720178c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/Chromium Helper.app/Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/app_mode_loader": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 1760992,
+      "sha256": "c8c154ccfb13dcc0782ddaf99ae7757cc5279442d82ccc68ee43bc4ba3a379c9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/chrome_crashpad_handler": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 3463472,
+      "sha256": "90b56e1782d11e48ded82fee1f4efb8a25749bf471078f9c930174c9a676c4a9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Helpers/web_app_shortcut_copier": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 33520,
+      "sha256": "4a0e9565b5dea2bb4500555b42a96e3adfce8333545370574b573b05afa3a5d4"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/IwaKeyDistribution": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/IwaKeyDistribution/iwa-key-distribution.pb": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 3793,
+      "sha256": "db1b46bcb253793ecc2cb734e2eb7c04ee6a69acfe3548abe27c4ea62a3b402a"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/IwaKeyDistribution/manifest.json": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 114,
+      "sha256": "2de00b641c03834a89f9c9c06327cb72a948dc59a18a5c2d28ddd617eb64ff9d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/MEIPreload": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/MEIPreload/manifest.json": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 238,
+      "sha256": "44844cf3dde6e80087ae0e6bf0d9326d7ef7d23326d24ac83af0850be26923d2"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/MEIPreload/preloaded_data.pb": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8254,
+      "sha256": "c6070a157b4e28d16fbccbd233e93846ddb070c85e1a1bc64469b7a5f1424fad"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/PrivacySandboxAttestationsPreloaded": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/PrivacySandboxAttestationsPreloaded/manifest.json": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 122,
+      "sha256": "51c311a4ba03140bcd1c827f8d93dba50cadda736925903b26e95609275dbffd"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/PrivacySandboxAttestationsPreloaded/privacy-sandbox-attestations.dat": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 7624,
+      "sha256": "59e345dc13aedee9ea46b92e58300ecaca944aaea9384c7af885400ac2ae8806"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/libaperitif.dylib": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 83488,
+      "sha256": "ace41b35aa98257fa0642c0a0ed14d9d1cad6f179f193718928800bb70b3a5f9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/libvk_swiftshader.dylib": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 22060512,
+      "sha256": "f2bf1b231188a46fd66d844cf6c48311fa54240e52e7497631d044f481acc700"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/libvulkan.dylib": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 558576,
+      "sha256": "52e46934246d82443cd9b8ed25d67dc4c5d5f0ea8ebedcdd214ca1406637f646"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Libraries/vk_swiftshader_icd.json": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 110,
+      "sha256": "d717d915e31e7c27948b80b36ab34e2d897888114c5c7d0af835f93eb53e58f5"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1070,
+      "sha256": "d071d67b228c85bb5eeba496381424b781bce9104cb63a3de9cee3bef77e8017"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 648184,
+      "sha256": "05ae2f9d39ad3407c4c749f0f621480b181f7cb56c2390df72ed1d86ecb967d1"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/af_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1039640,
+      "sha256": "b341df08bfc21c8b5977337cb94473f50a9192fe2cf617b4f5f6dae099eef41e"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/am_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/app_mode-Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1589,
+      "sha256": "30e23984c0a8d862fa836cafe049ac9a28425a2306c18af1fcc6556706f159f3"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1153196,
+      "sha256": "f4d0b65b11228b100cd3c22a472e24d4bd2761eb8300bc7d2268ff0666666ee9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1074731,
+      "sha256": "f870df332661d558aafb809cf21d7282a86420029b42af265f8b84b1f46e1b39"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ar_XB_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1190821,
+      "sha256": "ca7c89afbcfeb47d18ed7c1f0c407346f7e727ecfbe85bcf6dfdfae2369b1e0a"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bg_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1518734,
+      "sha256": "5b17053546d7958758c55572c7c3225f6ef5be0ff69a7b10a602c6601949adbf"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/bn_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 737922,
+      "sha256": "d8d66f6c7a083e82fe0ab75fcc57a79b70e3d156fc3ef7215531be8e71b4c178"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ca_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/chrome_100_percent.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 525569,
+      "sha256": "3b6760467eb6fdf0297a794b5c3e5c75c836f468e4d5290cc1d784aea9b37799"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/chrome_200_percent.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1013201,
+      "sha256": "506cf314b217d9c9fba20ab3c656423a1758523a86ac820741d4170bc2d902b5"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 758413,
+      "sha256": "b6721e16f7139a63c870d92988f9608aa657f6f76e0b907818b9d18a2ebd6901"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/cs_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 683415,
+      "sha256": "08ddffdbdb29a752cb0bf7bbdfd41d7f91dcbf587d83128e05b111324e21183d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/da_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 739438,
+      "sha256": "9de3be435af049f5171bc80003f4fcf4e7e6ab01017d0fd45366bdb4a853caa1"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/de_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1306238,
+      "sha256": "1e150d1ffb053ddd643ad7fa087afd8e76715790497cc6b6035a0b8e5e65dc65"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/el_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 601728,
+      "sha256": "ccec183ca7be93761a668ba82fc4803411ac13f28a228de410d288fb0f7a83d3"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 593330,
+      "sha256": "c5812383afb564d316831a622daba5ee029ef84cc56caa7c6a493ba6696661ad"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_GB_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1344204,
+      "sha256": "ce3f019eb8487696393e5f4364ce4ded6ef1cd1c313c0193a8beaaceb06efbae"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/en_XA_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 717808,
+      "sha256": "c7081bc31071c3c637304bf7df6c6407db1c4b3b9a97a7a0e9ad9428ebed19fa"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 723469,
+      "sha256": "1acc9726ade9191f87cf23fdb853f18ee83d8cffb9ddbc7211bd7b8a8cf7f9de"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_419_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/es_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 659312,
+      "sha256": "755b9e3ff80c6f0abcf64f4d8c2e8bf1e9db6344d81dd87e36612cf32d07de1c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/et_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1075407,
+      "sha256": "6aedd8c369c1d55ab9fb8befb181e38f4b84c6268b52fa516b68b1d52f324a72"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fa_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 670468,
+      "sha256": "5ae2327cca255cbbd0a11457ba93785a99714ffd345d9aba73fd73495792893f"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fi_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 756760,
+      "sha256": "ef27f7c9e31d19921cbd7a532ef00f9538a8f711d3a7b35c2e70366e0fb8b03d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fil_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 783851,
+      "sha256": "6f0fb7c8e8895db5ef5c139b5a93b626ab0e7aa884d5d48bff79d5860cbf7775"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/fr_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gpu_shader_cache.bin": {
+      "mode": 292,
+      "kind": "file",
+      "bytes": 968826,
+      "sha256": "d3fc3a27c1d9a651f5d470e0f6ef2e06094ec5ad58c68b497b22b312442fdb8d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1505774,
+      "sha256": "ffaef99eaab225a13d3c33ffc59b6e21783f5e043158194a5f2b4fe24252affe"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/gu_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 946019,
+      "sha256": "5365538eb8f61ea3e396a3916da94dc3e989e181535bb7de123e25af733cacd5"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/he_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1602519,
+      "sha256": "77a58155d980802774dacd4894a37580093ffd9a13485440909b20c1388f3833"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hi_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 730256,
+      "sha256": "a7738e870b0222d59f483c5390a97946f9c1b3f1e740e51f0fed63e788e76066"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hr_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 779984,
+      "sha256": "c3a3eaa561b361c3b1ccff7cb0c900a7a7b8d87187dec2e8f43f12b4f9688af9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/hu_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/icudtl.dat": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 10822000,
+      "sha256": "319501bd0fdf9c9cb9926c0d0fd64ed95961118af700fbb4342981f088e73e8c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 651492,
+      "sha256": "7462a23c67f72a7514a76387898d70f39b993cd649516b63319ed3d5836e6620"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/id_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/install.sh": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 6377,
+      "sha256": "1b541faca17a7a1a124d9e288fd27bf66785f3667d788243383ab17700489b69"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 714009,
+      "sha256": "b5d2c79b89c0deee2c292c5ea62c72f13cf3837c51187d7d9aca05b053680393"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/it_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 861117,
+      "sha256": "cdd5f7c067d4718b211781f3160ca483173a00447830f7985e47154336926403"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ja_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1726364,
+      "sha256": "69624f9aa4356a3d186123d02f3c19453f54c72b2ce5752f2167f4f3f7241e5c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/kn_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 734918,
+      "sha256": "1211d1b57c443189ccf18261297e673511acf5d77ba43deaddcd980b85eb1703"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ko_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 794472,
+      "sha256": "74d02e3a7ae46a203d1777fecd3b42015a36c79f7d6b06a6a27ba1b40c08cf23"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lt_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 790926,
+      "sha256": "b54c9cddbf09ece14cb74e20e3806b6d5796dd6d9c909d88e1147a76f98b1888"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/lv_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1775329,
+      "sha256": "f9f4bcdae63cd524de3de029a833ae2920ace6659d68ab10e4200f9c06dbeeb0"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ml_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1472348,
+      "sha256": "3e77b8e8fe81ee822ae4534763d40f52f94549a340b50b714554c261f492a67d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/mr_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 685163,
+      "sha256": "6711eac0dae19257786e90ae090f778edf24cdb75ba45560bc05e03c277bc888"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ms_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 650971,
+      "sha256": "954d05a84679ca6a8d46e3834036d9e9df35a9625248d6a36e995089e322395d"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nb_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 678647,
+      "sha256": "046ad29ea72e0c4130acfc8a8f400ac3c334797652fabdac9d34f8b779bc6177"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/nl_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 758546,
+      "sha256": "806b42b8547398cd6059955fcddcde56bdf2e5b6a29d813361e9e1ef9e72f4bb"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pl_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/product_logo_32.png": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 822,
+      "sha256": "c29f2c754d619246062db49e4ba1c3b8e96fcce18ec4524f5ef371172af385ad"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 711930,
+      "sha256": "b7700ad175abcd96bc2d6094df2e81f8cf01e835ceac757896a1ae17af85a9c3"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_BR_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 715858,
+      "sha256": "2661357cc5ed41c9d1453cb514fa87d0c6de1a613b89aef572a5828bd8efc6ff"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/pt_PT_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/resources.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 20715850,
+      "sha256": "6ab907abb207f5924fdda4aabbe477b5744c72e63778cd9f77f5fe457d42b34b"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 741077,
+      "sha256": "fe26657d6daa00710b49ace3623f01515f611be5e23259c5eaf3f97c4a62572c"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ro_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1215691,
+      "sha256": "648de0c9a147b6860ed93cbf1e6a7bd3100cc7438f5e42ab93ddcebe80a07d49"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ru_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 771010,
+      "sha256": "913bd027db2f19c64752cbe5a76750b662ed1b7dc409bd5e739eb4206ce9764f"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sk_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 736497,
+      "sha256": "b51f02e76b245717dc4d63c72fa691626d4ab64b3851c203035f2ea69260c1f5"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sl_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1124468,
+      "sha256": "aacaf36bb939a989e2e283ab4ea9aa0669df03498d2374257f522aae7f45c458"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sr_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 661527,
+      "sha256": "ffb7509430ac03a700c15ca3fbb829e9c6c6bf15057dfb54f59eff44edc8f8c3"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sv_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 701340,
+      "sha256": "7bab9e987a91fb3106e502399657fbbe88e60b17c2b0a9af4951a5c9f563b4e1"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/sw_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1765047,
+      "sha256": "de6b22230cd9d29769cdbdf1d66207938fb2844e93aad27c5e76ba763cc5a666"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ta_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1638044,
+      "sha256": "e9e4c98a4efabe6842ad2e49b161791ab3bf1c71e30f5f882a51adfb0bffb437"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/te_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1370470,
+      "sha256": "dc62615c4c833af22a585ba3b5e871effadf5c8807d8fc0458c7a5dbbd8a2a19"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/th_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 714025,
+      "sha256": "4f22728247fff5218efef6934ff5143535e5816551be09da15df7ec6bd9d0844"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/tr_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1224771,
+      "sha256": "806e2c10ce21b41522722bf830fb3f37d7c7702b80235abe7e4fed4023e07a2b"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/uk_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1056331,
+      "sha256": "79c0865137c1943ab709bdf661608ac5a0bcc8e8153c807de4359593d79cb8fa"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/ur_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/v8_context_snapshot.arm64.bin": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 3082648,
+      "sha256": "a3debfa4e3f6804d9b20167f41be2fcb79bad2d42d2fd60c1549e59f0a62fae8"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 842676,
+      "sha256": "59dc37293a1fedb56a6bdb355159dd47e1061f9a62d934c2e890a6691010a0d9"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/vi_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 608514,
+      "sha256": "3b700b10cabadf77b449f25c92b88409efb919d5accd9b655a85e204576c23f4"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_CN_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 601933,
+      "sha256": "6d8827398105df192ccea13bd3b44ef2db6975f551442b71b6fa1dc776a5b3a2"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_FEMININE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_FEMININE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_MASCULINE.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_MASCULINE.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_NEUTER.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/156.0.8078.4/Resources/zh_TW_NEUTER.lproj/locale.pak": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18,
+      "sha256": "ca73097bd968b363b7145e86b64f3c595e533808b0763dc8863a27fc363cfa51"
+    },
+    "Contents/Frameworks/Chromium Framework.framework/Versions/Current": {
+      "mode": 493,
+      "kind": "symlink",
+      "target": "156.0.8078.4"
+    },
+    "Contents/Info.plist": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 18350,
+      "sha256": "909dfce21d49d1b39467645b8d542ddab225d5f6045bb11b67c875237297377c"
+    },
+    "Contents/MacOS": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/MacOS/Chromium": {
+      "mode": 493,
+      "kind": "file",
+      "bytes": 76032,
+      "sha256": "a8fc620e9697396cf52e71d540896577079f15f1a6bd6bc4d67d05dddd389f89"
+    },
+    "Contents/PkgInfo": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 8,
+      "sha256": "c03e793ff8a6b3a8ba2d0bfb36e24c527396ec58b8d246538f1e53651d70c66e"
+    },
+    "Contents/Resources": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/Assets.car": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 437192,
+      "sha256": "961218f6eef627cad9b6ef7401f1774efd9c1cbcd3eebd299d7843415a1fcbb7"
+    },
+    "Contents/Resources/af.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/af.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1078,
+      "sha256": "87adf3216a8dfe4918dc19cffb4e945176027c9de4710eb0a62b51ea9a76dd29"
+    },
+    "Contents/Resources/am.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/am.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1726,
+      "sha256": "1163d393f932b789544de18bdccec319c98529e7d7e04f9dde9bc4bd3d94cccc"
+    },
+    "Contents/Resources/app.icns": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 85977,
+      "sha256": "a1c2b17191234ee4ab1259d4fb5056ef340cc64345c1a7d2b504c632812ff062"
+    },
+    "Contents/Resources/ar.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ar.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1973,
+      "sha256": "6fe3ec2d62f74f1b1b4918ebaf5930d619f32c9a7332bc87a096cbd77cf08db3"
+    },
+    "Contents/Resources/ar_XB.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ar_XB.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1847,
+      "sha256": "f2210b0940550d2a1e009bade258f7b8ac5d60f43bcabe69b51e3bccfca82b3e"
+    },
+    "Contents/Resources/bg.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/bg.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1790,
+      "sha256": "9018b8db51e9f7e8a8906042ea65ee1dcafd006bda8858febcb3236cb9687bfe"
+    },
+    "Contents/Resources/bn.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/bn.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2323,
+      "sha256": "9477a9f080b3f94647f210cc240c425e20f4e3c616626438d27996c659691621"
+    },
+    "Contents/Resources/ca.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ca.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1142,
+      "sha256": "267755bb6a1f8f155c9d97669a281dd0509c7aa53621ee59f2ef7c840fc1ccfe"
+    },
+    "Contents/Resources/cs.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/cs.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1217,
+      "sha256": "f96d4ebbb2d9f222790feddbb620d0eb9cd8dcec151e7545b4cadb423dfd2305"
+    },
+    "Contents/Resources/da.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/da.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1072,
+      "sha256": "e81c136a7faa664a3027184ee711046be353c5ea5a23991e8d5ebf7d74ee9042"
+    },
+    "Contents/Resources/de.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/de.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1130,
+      "sha256": "6d98f12445b8740fe9c067faa6694f170b38cc40cc6e68968b08ad55e9aedcea"
+    },
+    "Contents/Resources/el.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/el.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1989,
+      "sha256": "fecfdbced8c7af6f5aa84d73aad4da3f184c548c3ac555c28fef5952b6803ae6"
+    },
+    "Contents/Resources/en.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/en.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1121,
+      "sha256": "649af320dc41cf73b4c49df5d0fa8cb29bb02f85c035bc35bbc888e2a5d00e18"
+    },
+    "Contents/Resources/en_GB.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/en_GB.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1121,
+      "sha256": "21b3d29c3b807a54f17b482376e0efd0805ae8ca9ca96f6f059e9351b7e39772"
+    },
+    "Contents/Resources/en_XA.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/en_XA.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2242,
+      "sha256": "572d6635db5fd431cbf2566dea9465d75688f67b7f904034ac397ea17fa57c43"
+    },
+    "Contents/Resources/es.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/es.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1231,
+      "sha256": "078b30859b01e9fea41ba5423f7ecf8f3c68404badd49320efdb3224aea0b467"
+    },
+    "Contents/Resources/es_419.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/es_419.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1209,
+      "sha256": "000785f6d98cd3d573cb3a6ff0e8dfc93c215b09f26cda8a6d0ad74f854a02d6"
+    },
+    "Contents/Resources/et.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/et.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1270,
+      "sha256": "75f8996683da74ec830000791d5b20ebd0631c211047896d6fc8690e3a8ca3db"
+    },
+    "Contents/Resources/fa.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/fa.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1809,
+      "sha256": "68a01034cc81bbee53a13a392fd4289a6173afddbffa0012d22fb4da23c79ffb"
+    },
+    "Contents/Resources/fi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/fi.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1189,
+      "sha256": "44a63439739a870d2b0c9aec40dada2f9fb852db6419233bc84fcc4019bd803e"
+    },
+    "Contents/Resources/fil.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/fil.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1312,
+      "sha256": "230df108b4d373541e020aaa7787c892fc5ab34264cab8855ea6b3f73115cce2"
+    },
+    "Contents/Resources/fr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/fr.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1508,
+      "sha256": "a66a952537e970eb31426114a730f5854b0afeec679c5291802d8d61b9d83213"
+    },
+    "Contents/Resources/gu.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/gu.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2100,
+      "sha256": "371b964fe2b34957158abfa864d9fe77c41d0f1fb7169945b6a030f3e36b8007"
+    },
+    "Contents/Resources/he.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/he.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1326,
+      "sha256": "39db06ee47d3d50270cfb5767c24a43a46255887741897e8684ef7c4ab75e2c7"
+    },
+    "Contents/Resources/hi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/hi.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2140,
+      "sha256": "6e1c59370ecb28cf4607d660917fb687a5e333bfbf0010b7138f9e6ac21cc7e9"
+    },
+    "Contents/Resources/hr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/hr.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1158,
+      "sha256": "6e4bbc688213c5516eb0711cfceca5b14613e4576cdb8636c9d8a10375a3cb38"
+    },
+    "Contents/Resources/hu.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/hu.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1327,
+      "sha256": "fa54b6de94df112ed101046f12034309610159933341d8594a50f2d063a7b09e"
+    },
+    "Contents/Resources/id.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/id.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1177,
+      "sha256": "04983bba240268df4cfba7f00f5f7ac184a7cb97e7da5a2de980503bdd3e341c"
+    },
+    "Contents/Resources/it.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/it.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1245,
+      "sha256": "85d0fcf6a0f0307c5528ea4de98d0a3a036625dce43ec4c32a180d7f318b0e5f"
+    },
+    "Contents/Resources/ja.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ja.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1610,
+      "sha256": "ea92ba432bbd746bb87bf3e8e07dceb04224594cb6d95c10cfe488bd5f5dcb27"
+    },
+    "Contents/Resources/kn.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/kn.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2857,
+      "sha256": "5c10f7f5fed30f77118da50557890bfd1844ff400970fc17b5ea26caa441092e"
+    },
+    "Contents/Resources/ko.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ko.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1480,
+      "sha256": "b7bdf6c6bff52ce9125fd2d74c3c90fd61cdfd0498673f0eead3011d48f5411e"
+    },
+    "Contents/Resources/lt.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/lt.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1487,
+      "sha256": "8e075167991b34512e795f52c07bac91d0cc520ccbd1f9bcc7dedcb7d24d6663"
+    },
+    "Contents/Resources/lv.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/lv.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1275,
+      "sha256": "ff63cd501f73cb5d363d6bdad58521bfb6d6052e9d382980d6ced8c825f23a50"
+    },
+    "Contents/Resources/ml.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ml.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2751,
+      "sha256": "0d32eb978a1c317628a0541e76adcee0f674b0a30d324b9a0076b0c3dcbcac2e"
+    },
+    "Contents/Resources/mr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/mr.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2166,
+      "sha256": "d4982e74bdb515b7ced2a845e5651f9860499aab002be0dfbf9c5f82553a3a28"
+    },
+    "Contents/Resources/ms.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ms.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1274,
+      "sha256": "8249ac6d18888261a1e5543ce9ba6d3a8f9115203dbff17ad79cc7e89df8a8b5"
+    },
+    "Contents/Resources/nb.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/nb.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1118,
+      "sha256": "cfb42610c08bd89c5acccdc043fa67941a5a1afef80317d9d35f69de06011529"
+    },
+    "Contents/Resources/nl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/nl.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1119,
+      "sha256": "498c9621c66ef8f8a2d7ed239696d5250afe556a52fc458758b7e6281637d5ae"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest/Contents": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest/Contents/Resources": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest/Contents/Resources/en.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest/Contents/Resources/en.lproj/Localizable.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 387855,
+      "sha256": "a6bd1d354fe0402a34e0b15f847e7dfd3c6bb75e020455b3e5130bff422a67cb"
+    },
+    "Contents/Resources/org.chromium.Chromium.manifest/Contents/Resources/org.chromium.Chromium.manifest": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 174033,
+      "sha256": "b3f820ea0f3478a39b4fbb6bf307214ec3367b37a0fb72a09e8fc3479cb854f2"
+    },
+    "Contents/Resources/pl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/pl.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1207,
+      "sha256": "70662972f8c3f070d5d872bdaddcf735a359f0d12ed6a5cfeb9469b4f885193d"
+    },
+    "Contents/Resources/pt_BR.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/pt_BR.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1141,
+      "sha256": "f18fb51bb19df594a0b1c440104e311f95a81a4093025e6aca297999338100e2"
+    },
+    "Contents/Resources/pt_PT.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/pt_PT.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1219,
+      "sha256": "83c243e5ad81c48b0c07d75e1793f47639ca3e70fb4c3f4ef52e4358e4b28994"
+    },
+    "Contents/Resources/ro.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ro.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1228,
+      "sha256": "19ef1539641ba816059882678cbc37027cb3cab7ad213b9092c345c74e362827"
+    },
+    "Contents/Resources/ru.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ru.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1780,
+      "sha256": "a199aa758832b97e0e6f819ce0d20d33cc3f1f27f2cd837088f70d1efd47ea79"
+    },
+    "Contents/Resources/scripting.sdef": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 16777,
+      "sha256": "cd0453c2e166a0b664f8ea1d1ac04b53a54eed14835569b6104a7823dbb950f2"
+    },
+    "Contents/Resources/sk.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/sk.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1155,
+      "sha256": "ecc79cf05cd23c807973e318b8171e7d8487bb0179d270fe7e052f3f4c50aee4"
+    },
+    "Contents/Resources/sl.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/sl.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1257,
+      "sha256": "74ce730f1d28cf0f7bfe7bc815bffc888dfd6ababa4c87688c0a6bd57ed46de9"
+    },
+    "Contents/Resources/sr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/sr.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1611,
+      "sha256": "4157c6f53b146995ab8494722a9e6fd91caf156628048debe6d22e187cce11fb"
+    },
+    "Contents/Resources/sv.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/sv.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1161,
+      "sha256": "9e639d22f152439a23f4e374ca265c54269ec23476135207fedb947356537925"
+    },
+    "Contents/Resources/sw.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/sw.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1166,
+      "sha256": "252e6a25a1224580203f7eb0625dec3c127a8142d054625fc1b163e042f710fa"
+    },
+    "Contents/Resources/ta.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ta.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2592,
+      "sha256": "44b043612064ec37047103ec60def919a78ed4a5742a7a9bc4aa586c47e9bb1d"
+    },
+    "Contents/Resources/te.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/te.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2922,
+      "sha256": "6615b840fb916035e322b21f7758444db80a2bb4e1bc09aa55882ef40f4ff810"
+    },
+    "Contents/Resources/th.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/th.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 2326,
+      "sha256": "c1c5c0ff9e895f3fcaab88e099cac66bc9d2d06f25c79977e87a85c60dc51389"
+    },
+    "Contents/Resources/tr.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/tr.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1348,
+      "sha256": "b128605d2fa997bd1995a63990cb2bae26236b20d715b8270bccd4e27dd45da8"
+    },
+    "Contents/Resources/uk.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/uk.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1705,
+      "sha256": "24a4701b9136be559272269b9a44c5ebda4d921c448065ec9268524be39dde2e"
+    },
+    "Contents/Resources/ur.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/ur.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1609,
+      "sha256": "1f562d02e94a58467ea0337039bb04c9232798064bc520271b946cccbd98a3aa"
+    },
+    "Contents/Resources/vi.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/vi.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1523,
+      "sha256": "18bfb388e347fc110161c35e423eb5ae17287887c6dcd9b16570da4d9cccaa64"
+    },
+    "Contents/Resources/zh_CN.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/zh_CN.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1259,
+      "sha256": "b3d2c2568165c25504eb9c59637725c33b0c5d8c2d851880832bcd6ba5eb0dc2"
+    },
+    "Contents/Resources/zh_TW.lproj": {
+      "mode": 493,
+      "kind": "directory"
+    },
+    "Contents/Resources/zh_TW.lproj/InfoPlist.strings": {
+      "mode": 420,
+      "kind": "file",
+      "bytes": 1105,
+      "sha256": "675513d0c83241157091618a913554dd3a6c802d535a1f22568731e195bb18b3"
+    }
+  },
+  "recordedAt": "2026-11-13T12:18:04.261060+00:00",
+  "scope": "Complete local patched browser bundle, regular-file bytes/modes and contained relative links; no stock Chromium repair or PRO qualification claim."
+}

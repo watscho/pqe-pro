@@ -1,0 +1,140 @@
+{
+  "groups": [
+    {
+      "name": "pqe-reference-safety",
+      "interval": "15s",
+      "rules": [
+        {
+          "alert": "PqeSourceCancellationDebt",
+          "expr": "pqe_source_cancellation_debt > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Unconfirmed source settlement retains capacity; stop replacement scaling.",
+            "runbook": "docs/operations/recovery.md#cancellation-debt"
+          }
+        },
+        {
+          "alert": "PqeQuarantinedOwnership",
+          "expr": "pqe_quarantine_units > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Execution cleanup ownership is quarantined.",
+            "runbook": "docs/operations/recovery.md#cancellation-debt"
+          }
+        },
+        {
+          "alert": "PqeRssLimitExceeded",
+          "expr": "pqe_process_rss_bytes > 805306368",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Reference worker RSS exceeds the frozen 768 MiB gate.",
+            "runbook": "docs/operations/recovery.md#memory-growth"
+          }
+        },
+        {
+          "alert": "PqeHeapLimitExceeded",
+          "expr": "pqe_process_heap_used_bytes > 402653184",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Sampled worker heap exceeds the frozen 384 MiB gate.",
+            "runbook": "docs/operations/recovery.md#memory-growth"
+          }
+        },
+        {
+          "alert": "PqeWorkerNotReady",
+          "expr": "pqe_ready == 0 and on(job,instance) pqe_draining == 0",
+          "for": "30s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "A non-draining worker is not ready; inspect authority, source health and debt.",
+            "runbook": "docs/operations/drain-and-rollback.md#readiness-and-liveness"
+          }
+        },
+        {
+          "alert": "PqeTelemetryRejected",
+          "expr": "increase(pqe_telemetry_rejected_total[5m]) > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "warning",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Instrumentation rejected a malformed or out-of-policy payload.",
+            "runbook": "docs/operations/telemetry.md#privacy-and-retention"
+          }
+        },
+        {
+          "alert": "PqeMetricsUnavailable",
+          "expr": "up{job=~\"pqe-worker|pqe-control|pqe-provider\"} == 0",
+          "for": "30s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Protected reference worker, control or provider metrics cannot be observed; do not substitute zero.",
+            "runbook": "docs/operations/telemetry.md#scrape-boundary"
+          }
+        },
+        {
+          "alert": "PqeProtocolFault",
+          "expr": "increase(pqe_phase_observations_total{stage=\"protocol_fault\",outcome=\"failed\"}[5m]) > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "A validated server publication/aggregate boundary rejected protocol data; stop rollout.",
+            "runbook": "docs/operations/recovery.md#isolation-protocol-or-buffering-incident"
+          }
+        },
+        {
+          "alert": "PqeLocalRemoteOutcomeUnknown",
+          "expr": "increase(pqe_source_remote_outcomes_unknown_total{capacity_scope=\"local_io\"}[5m]) > 0",
+          "for": "0s",
+          "labels": {
+            "severity": "warning",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "Local-only cleanup cannot confirm remote shutdown; this is not a remote active-task count.",
+            "runbook": "docs/operations/recovery.md#provider-restart-or-lost-acknowledgement"
+          }
+        },
+        {
+          "alert": "PqeMissingMetricsRole",
+          "expr": "absent(up{job=\"pqe-worker\"}) or absent(up{job=\"pqe-control\"}) or absent(up{job=\"pqe-provider\"})",
+          "for": "30s",
+          "labels": {
+            "severity": "critical",
+            "component": "pqe"
+          },
+          "annotations": {
+            "summary": "A required reference metrics role has no scrape series; restore observation before assessing health.",
+            "runbook": "docs/operations/reference-alert-adoption.md#missing-role-and-scrape-failures"
+          }
+        }
+      ]
+    }
+  ]
+}

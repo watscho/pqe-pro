@@ -1,0 +1,107 @@
+import { z } from "zod";
+import {
+  defineQuery,
+  QueryRegistry,
+  GenericQueryEngine,
+  referencePolicy,
+  type QueryDefinition,
+  type TaskContext,
+} from "progressive-query-engine/server";
+import { defineContract } from "progressive-query-engine/protocol";
+import { ndjsonEncoder, systemClock } from "progressive-query-engine/node";
+
+const input = z.strictObject({ board: z.string(), size: z.number().int().positive() });
+const base = z.strictObject({ id: z.string(), title: z.string() });
+const groups = { activity: z.strictObject({ count: z.number().int() }) };
+const host = z.strictObject({ role: z.enum(["viewer", "editor"]) });
+const authorized = z.strictObject({ board: z.string() });
+const contract = defineContract({ id: "unrelated.work.v1", input, base, groups });
+type Definition = QueryDefinition<
+  z.infer<typeof input>,
+  z.infer<typeof base>,
+  typeof groups,
+  z.infer<typeof authorized>,
+  z.infer<typeof host>
+>;
+const definition: Definition = {
+  contract,
+  policy: referencePolicy,
+  identityContext: host,
+  authorizationOutput: authorized,
+  authorizationSources: [],
+  authorizationMaxBusinessCalls: 0,
+  async authorize(request, context) {
+    const role: "viewer" | "editor" = context.identity.context.role;
+    return { board: role === "editor" ? request.input.board : "public" };
+  },
+  pageSize: (value) => value.size,
+  root: {
+    source: "data",
+    timeoutMs: 700,
+    maxBusinessCalls: 1,
+    async load(_input, context) {
+      const board: string = context.authorized.board;
+      return {
+        items: [{ id: "WK-non-UUID", title: board }],
+        pageInfo: { endCursor: null, hasNextPage: false },
+      };
+    },
+  },
+  groups: {
+    activity: {
+      source: "data",
+      timeoutMs: 900,
+      maxBatchSize: 50,
+      maxBusinessCalls: 1,
+      async load(args) {
+        return args.ids.map((id) => ({
+          id,
+          result: { status: "ready" as const, value: { count: 1 } },
+        }));
+      },
+    },
+  },
+};
+const query = defineQuery(definition);
+const registry = new QueryRegistry([query]);
+const engine = new GenericQueryEngine({
+  registry,
+  clock: systemClock,
+  encoder: ndjsonEncoder(),
+  sources: [],
+  identity: {
+    sources: [],
+    maxBusinessCalls: 0,
+    async resolve() {
+      return {
+        tenantId: "t",
+        principalId: "p",
+        authScopeVersion: "v",
+        context: { role: "editor" },
+      };
+    },
+  },
+  authority: {
+    healthy: () => true,
+    async begin(context, sourceId) {
+      return { operationId: context.operationId, sourceId, generation: "g" };
+    },
+    async acquired() {},
+    async settle() {},
+  },
+  telemetry: { emit() {} },
+});
+const handle = engine.execute({
+  requestId: "server-types",
+  async readRequest() {
+    return {
+      protocolVersion: 1,
+      query: contract.id,
+      input: { board: "b", size: 1 },
+      defer: ["activity"],
+    };
+  },
+});
+handle.transportClosed();
+export { definition, contract };
+export type AuthorizedContext = TaskContext<z.infer<typeof authorized>, z.infer<typeof host>>;
