@@ -81,6 +81,7 @@ dist/
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/bc-control-path-analysis.md
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/control-cpu-analysis-v1.json
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/control-cpu-stack-analysis.md
+!/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-failure-integration-analysis.md
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/failed-window-process-analysis.md
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/outcome.json
 !/docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/performance-report.md
