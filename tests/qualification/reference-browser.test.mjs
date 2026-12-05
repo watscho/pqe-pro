@@ -18,6 +18,7 @@ import {
   assertQualificationBrowsersClosed,
   referenceChromiumLaunchOptions,
   openReferenceBrowserGuard,
+  sameGuardFile,
 } from "../../scripts/qualification/reference-browser.ts";
 import {
   EvidenceReader,
@@ -306,4 +307,32 @@ test("pipeline rejects changed historical verifier bytes even when the version a
     inspectPipelineBrowser(new EvidenceReader(root), pipeline),
     /FINAL_EVIDENCE_HASH_MISMATCH/u,
   );
+});
+
+test("session lock identity ignores host change-time updates and still detects replacement or tampering", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "pqe-guard-identity-"));
+  t.after(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
+  const path = join(directory, "resilience.lock");
+  await writeFile(path, "owner\n", { mode: 0o600, flag: "wx" });
+  const initial = await lstat(path);
+
+  assert.equal(sameGuardFile(initial, await lstat(path)), true);
+  assert.equal(
+    sameGuardFile(initial, { ...initial, ctimeMs: initial.ctimeMs + 1404, ctime: new Date() }),
+    true,
+  );
+
+  for (const change of [
+    { dev: initial.dev + 1 },
+    { ino: initial.ino + 1 },
+    { size: initial.size + 1 },
+    { mtimeMs: initial.mtimeMs + 1 },
+    { mode: initial.mode ^ 0o040 },
+    { uid: initial.uid + 1 },
+    { nlink: 2 },
+  ]) {
+    assert.equal(sameGuardFile(initial, { ...initial, ...change }), false);
+  }
 });

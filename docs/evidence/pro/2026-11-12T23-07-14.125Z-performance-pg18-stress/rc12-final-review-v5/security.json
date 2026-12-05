@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "sourceSha256": "b1ccd28aa5ba4fa276c1d1f15bd3c5b4009c21009c551e02842fd08eae5d617b",
+  "packageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+  "imageIds": [
+    "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+    "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+    "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5"
+  ],
+  "reviewer": "Claude claude-fable-5-2 independent local static reviewer",
+  "kind": "independent-security",
+  "independentReview": true,
+  "coverage": "complete-frozen-candidate",
+  "unresolvedBlockers": 0,
+  "evidence": [
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/report.md",
+      "sha256": "b52cf1821ae374e29118e5b6d0edf52e2c9a96ad2c6883c7cfca0eb45a4e9350"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/request.md",
+      "sha256": "a98c381bd85c5bfa93574ffac2f8e92a3a28e3776f77b80e6bbe90724b758846"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/binding.json",
+      "sha256": "45f6d3ffd2c3a0d0a878fa8bbdd2a17c231166bd4deb398be9a4ac410a556e92"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/source-manifest.json",
+      "sha256": "8884447c9ad0e0bccb4ade280ecc374180e53a8ef6a31fb85c1cf5bf58f82c08"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/candidate-delta.patch",
+      "sha256": "7403a3c9ed0012b5d501fe77fd155d63c21690b247574cceb0e11172f0b35f3d"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/root-static-checks.log",
+      "sha256": "7e4a86d2917df38e3387ec856b2472ff94327f37cc4dc368c62c3c771aeac324"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/root-contract-tests.log",
+      "sha256": "07b6647530401f12b6d7763974e4849df0c39553702cd41922c378c100957e76"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T08-19-46.903Z-verification/outcome.json",
+      "sha256": "6f7f6094df74774b8ee705b34e060fabe9f1618085a63db8207436199b20d363"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T08-19-46.903Z-verification/legacy-proxy-browser.log",
+      "sha256": "b2cc9281cb178f8d35a7b4f02f17e25140a88f5cd85ad4f9668bc0441010b6fd"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T081944Z/guard-release-intent.json",
+      "sha256": "a130d000154025aaec5b955666a69e279ad4c0151944b2df55adf9ca33ef3a39"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T081944Z/guard-release-outcome.json",
+      "sha256": "0542107dc613009b111d54ec4c9a632e6c59e313d554d11435178834dda95d4b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/report.md",
+      "sha256": "cc6318acdb9cb3379936f8063a08a38e16d14743f7dd43639a46c826a755c15b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/request.md",
+      "sha256": "fe06c52858a8fed02051c0d0d2baab6ea9b631ffdabddecde85d6b3495900520"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/binding.json",
+      "sha256": "8a6c51808469cc260d82a4a56e53440da2d1b94a83bfbdbc73ba3505a9736282"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/source-manifest.json",
+      "sha256": "7e52b34b8b2a1ee657c476f9972e06f368fa6f2bfd3edf2646441ac1970dd79f"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/candidate-delta.patch",
+      "sha256": "e165e39662a773835efafa8d2a22d6c56a88035024d40f56ba3f35fb627e3633"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/security.json",
+      "sha256": "d50a0f4497554fe652a4be4470378739363a5b50991facf047752cebce8d90ec"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/base-review.json",
+      "sha256": "e62371fc9c5eaf765c3bd38345979b87ac38a1ab743183d4669b4decaa81d714"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/report.md",
+      "sha256": "f5f922f86650f748a59806774477b97b8d1e2e54fc476d8604efebb8a6caadc4"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/request.md",
+      "sha256": "4c9eca0fc812090792f31ac04115ab38c927c9e713e700c6f5173b44fb08a494"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/binding.json",
+      "sha256": "fa1e19db98396433a37c6986e77b72284d88d22209fe849b31c07f388c0e47eb"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/source-manifest.json",
+      "sha256": "0eac781cbb70f8713abf0ab38ff94e516ffcd8bc6c97c29363006786b59cd966"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/candidate-delta.patch",
+      "sha256": "50f16580c96965b92050befba76501884ff3725686c18d662467454a65ab5326"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/report.md",
+      "sha256": "768a07378b4d0ed389fc990807b64f183cce5d2af5b617abc761fc13659eb019"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/binding.json",
+      "sha256": "a717c35127cd60413a554c5bcab309e5f53a17ac0eb1d1901cd1c30b50470ca8"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/source-manifest.json",
+      "sha256": "d2f822f899dcda508c83111eff0c09b4355eaa61ba700ea518ae84f5fdbcd997"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/security.json",
+      "sha256": "157442d83a350781bcc8f9a11274d700f2f25d58de9bfa0a8ef252f21e020e64"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-review.json",
+      "sha256": "b036687893e658cd26027cea285222be6a038a5ddb23d556590595ac5b7d6818"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+      "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+      "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-SHA256SUMS",
+      "sha256": "c27d9dab782d8217f2c52155c458276253bfd4bfa100e3093f8da7bafdfba105"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-attribution.json",
+      "sha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-os-notices.json",
+      "sha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/worker.sbom.cdx.json",
+      "sha256": "2ad6db2cec5adbe13823ed052967d2e377eb1679feafe9966da39f363c587019"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/control.sbom.cdx.json",
+      "sha256": "d51b7d30fa9d67c46944bc2f6ee28edaa87f87425da3ec4fffec1af6868ae44b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/provider.sbom.cdx.json",
+      "sha256": "ecf9b5a3785a8657f9b2397f3db98110259cd96714ea16a8d2c355f022c38e72"
+    }
+  ]
+}

@@ -102,7 +102,8 @@ async function bytes(path, maximum = 2 * 1024 * 1024) {
   assert.equal(before.uid, process.getuid(), "CONTROL_V6_INPUT_OWNER");
   const value = await readFile(path);
   const after = await lstat(path);
-  for (const field of ["dev", "ino", "size", "mtimeMs", "ctimeMs"]) {
+  // The change time is not compared: on the reference host it moves without any write by this project.
+  for (const field of ["dev", "ino", "size", "mtimeMs", "mode", "nlink"]) {
     assert.equal(after[field], before[field], "CONTROL_V6_INPUT_CHANGED");
   }
   assert.equal(value.length, before.size, "CONTROL_V6_INPUT_CHANGED");

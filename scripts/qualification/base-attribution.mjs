@@ -429,6 +429,7 @@ export function assertBaseAttributionModel(value, inventory) {
   return manifest;
 }
 
+// The change time is not compared: on the reference host it moves without any write by this project.
 function sameStat(before, after) {
   return (
     before.dev === after.dev &&
@@ -436,8 +437,7 @@ function sameStat(before, after) {
     before.size === after.size &&
     before.mode === after.mode &&
     before.nlink === after.nlink &&
-    before.mtimeNs === after.mtimeNs &&
-    before.ctimeNs === after.ctimeNs
+    before.mtimeNs === after.mtimeNs
   );
 }
 

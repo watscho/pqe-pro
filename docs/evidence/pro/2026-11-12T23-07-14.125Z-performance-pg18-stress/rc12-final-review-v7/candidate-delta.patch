@@ -1,0 +1,277 @@
+diff -ruN rc12-final-review-v5/source/AGENTS.md rc12-final-review-v7/source/AGENTS.md
+--- reviewed-v5/AGENTS.md	2026-11-28 12:49:37
++++ successor-v7/AGENTS.md	2026-11-28 16:52:10
+@@ -1,6 +1,6 @@
+ # PQE contributor and AI-agent instructions
+ 
+-Current finite supersession, 28 November 2026 (Asia/Tbilisi): the human resumed the paused PRO goal in a Claude Code session with "Нужно продолжить работу и довести до конца чтобы было 10/10" and then directly approved, in order: the single PG17 comparison host-tier observation ("Да, запускай"); the M5 reference-host memory successor after the host upgrade from macOS 26.7.2 to 27.2.1 ("Да, обновляй"); its correction with exact recovery of one run lock and one replacement invocation ("Да, повторяй"), bound to [proposal v2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json), SHA-256 `56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c`; the PG17 and PG18 comparisons under the quiet-host condition ("сделал"); one synthetic VM scheduling-tier check ("Да, проверь"); the successor freeze with exactly one independent local reviewer ("Да, готовь"); and, after that review returned blocked on the final receipt collector, its correction with a further freeze and exactly one further independent review ("Да, исправляй"); a pre-run rebuild comparison of package and images ("Да, пересобери"); the complete qualification ("Да, запускай"), which stopped at stage 10 when the host changed the change-time of the fresh session lock; and the browser-guard correction with another freeze, exactly one further review and one new qualification start ("Да, исправляй"). The [workplan](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md) records each exact question, answer and hash. `scripts/qualification/docker-host.mjs` now accepts daemon-visible memory of exactly 8306868224 bytes, the value recorded under macOS 26.7.2 and still present in the rc12 image manifest, or within 65536 bytes of 8308129792, the value of macOS 27.2.1 boots; every other reference-host field is unchanged. The final receipt collector now validates the runner's `control_preflight` record and `providerLocal` in `quiescent`, and `scripts/verify-pro.mjs` refuses the diagnostic selectors before any stage. The browser session guard in `scripts/qualification/reference-browser.ts` compares the lock by device, inode, size, mtime, mode, owner, link count and bytes without ctime, because macOS 27.2.1 may update the change-time of a recently created file by itself. The blocked review is preserved in `rc12-final-review-v3` and the clean review of the superseded freeze in `rc12-final-review-v4`; release review receipts for this candidate belong in `rc12-final-review-v5`. Reviewer sessions cannot write files, so the root stores each reviewer report verbatim with a transcription note. The earlier delegation grants name Codex chats that are not reachable from this operator; only the one reviewer of each of these three freezes is authorized. No new target, profile, witness, debt release, old-target action, threshold, deadline, resource or workload change, publication, deployment or licensing decision is authorized by these answers. One new start of the complete qualification under the measurement host condition is covered by the last answer; after a failure nothing is repeated without a new decision.
++Current finite supersession, 28 November 2026 (Asia/Tbilisi): the human resumed the paused PRO goal in a Claude Code session with "Нужно продолжить работу и довести до конца чтобы было 10/10" and then directly approved, in order: the single PG17 comparison host-tier observation ("Да, запускай"); the M5 reference-host memory successor after the host upgrade from macOS 26.7.2 to 27.2.1 ("Да, обновляй"); its correction with exact recovery of one run lock and one replacement invocation ("Да, повторяй"), bound to [proposal v2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json), SHA-256 `56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c`; the PG17 and PG18 comparisons under the quiet-host condition ("сделал"); one synthetic VM scheduling-tier check ("Да, проверь"); the successor freeze with exactly one independent local reviewer ("Да, готовь"); and, after that review returned blocked on the final receipt collector, its correction with a further freeze and exactly one further independent review ("Да, исправляй"); a pre-run rebuild comparison of package and images ("Да, пересобери"); the complete qualification ("Да, запускай"), which stopped at stage 10 when the change-time of the fresh session lock moved without any write by the pipeline; and the browser-guard correction with another freeze, exactly one further review and one new qualification start ("Да, исправляй"). While away the human wrote "ладно я отхожу щас и если что сам запускай разрешаю чтобы не ждал меня", which covered that start and no further review. That start passed 30 stages and stopped at stage 31 on a missing retained worker image binding. The human then approved a five-step stabilization plan ("Да, выполняй"): the recorded release of the retained operator lock, the missing binding, the prepared stage 30 guard correction, scoped runs of stages 31 to 59, and one successor freeze with exactly one further review and one new qualification start. The [workplan](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md) records each exact question, answer and hash. `scripts/qualification/docker-host.mjs` now accepts daemon-visible memory of exactly 8306868224 bytes, the value recorded under macOS 26.7.2 and still present in the rc12 image manifest, or within 65536 bytes of 8308129792, the value of macOS 27.2.1 boots; every other reference-host field is unchanged. The final receipt collector now validates the runner's `control_preflight` record and `providerLocal` in `quiescent`, and `scripts/verify-pro.mjs` refuses the diagnostic selectors before any stage. The browser session guard in `scripts/qualification/reference-browser.ts` compares the lock by device, inode, size, mtime, mode, owner, link count and bytes without ctime, also across each read of the lock, and the quiet-audit conformance guard in `tests/pro/quiet-audit-conformance-worker.ts` keeps ctime out of its retained identity while still comparing it across each read. On this host under macOS 27.2.1 the change-time of a recently created file has moved without any write by this project; the acting component is not identified. `tests/pro/control-v6-shared-history.ts` retains the binding of the first rc12 worker build, artifact `6a48027c208e119a589d805b34f1d1195786b928b84a3da3c1f9b1d4b128b948` to image `sha256:854633251d762badba80e506657ed950db49ea9d3abbb4678e272d162721410f`, whose 49 retired generations stay read-only history in the rc12 control database. The blocked review is preserved in `rc12-final-review-v3`, the clean reviews with receipts of the two superseded freezes in `rc12-final-review-v4` and `rc12-final-review-v5`, and a prepared successor that was never reviewed in `rc12-final-review-v6`; release review receipts for this candidate belong in `rc12-final-review-v7`. Reviewer sessions cannot write files, so the root stores each reviewer report verbatim with a transcription note. The earlier delegation grants name Codex chats that are not reachable from this operator; only the one reviewer of each of these four reviewed freezes is authorized. No new target, profile, witness, debt release, old-target action, threshold, deadline, resource or workload change, publication, deployment or licensing decision is authorized by these answers. One new start of the complete qualification under the measurement host condition is covered by the last answer; after a failure nothing is repeated without a new decision.
+ 
+ Measurement host condition, retained for every rc12 performance and soak interval: the [host-tier observation](docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) and the [quiet-host comparisons](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) show that guest CPU per unit of work follows the core tier and instruction rate the host scheduler gives the VM, and that these shift with other host applications. Before offered load, close every other interactive application, in particular Codex and ChatGPT, browsers, editors and messengers; keep AC power and a held power assertion; do not interact with the host; and attach `scripts/qualification/host-cpu-observer.py` to the VM process as a passive required observer whose output is stored beside the run. The operator's own agent session stays idle and wakes only on completion. A `taskpolicy` tier promotion of the VM process has no effect and is not used. Performance stages need `PQE_PRO_IMAGE_MANIFEST` and `PQE_NGINX_BIN` in addition to the explicit qualification set. Never disable macOS security or indexing services to quiet the host; a triplet that coincides with a recorded system-service burst is reported with the observer evidence and decided by the human. The 13 November PG17 comparison failure remains failed evidence of the earlier host state.
+ 
+diff -ruN rc12-final-review-v5/source/docs/PRO-Acceptance-Matrix.md rc12-final-review-v7/source/docs/PRO-Acceptance-Matrix.md
+--- reviewed-v5/docs/PRO-Acceptance-Matrix.md	2026-11-28 12:49:37
++++ successor-v7/docs/PRO-Acceptance-Matrix.md	2026-11-28 16:52:10
+@@ -1,6 +1,6 @@
+ # PRO release acceptance matrix
+ 
+-Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. The first complete qualification start then passed nine stages and stopped at stage 10 before any browser test, because the host had changed the change-time of the fresh session lock; the browser guard now compares that lock without ctime. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. The first complete qualification start then passed nine stages and stopped at stage 10 before any browser test, because the change-time of the fresh session lock had moved without any write by the pipeline; the browser guard now compares and reads that lock without ctime, and the stage 30 quiet-audit conformance guard keeps ctime out of its retained identity. The second start passed 30 stages and stopped at stage 31: the rc12 control history holds 49 retired generations of the first rc12 worker build, and the frozen source had no retained image binding for it, so their fencing receipts were rejected; the binding is now retained with its contract test. Stages 31 to 59 are exercised with their scoped runners on the corrected bytes before the next freeze. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
+ 
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+diff -ruN rc12-final-review-v5/source/docs/implementation-status.md rc12-final-review-v7/source/docs/implementation-status.md
+--- reviewed-v5/docs/implementation-status.md	2026-11-28 12:49:37
++++ successor-v7/docs/implementation-status.md	2026-11-28 16:52:10
+@@ -1,6 +1,6 @@
+ # PRO implementation checkpoints
+ 
+-Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. The first complete qualification start then passed nine stages and stopped at stage 10 before any browser test, because the host had changed the change-time of the fresh session lock; the browser guard now compares that lock without ctime. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. The first complete qualification start then passed nine stages and stopped at stage 10 before any browser test, because the change-time of the fresh session lock had moved without any write by the pipeline; the browser guard now compares and reads that lock without ctime, and the stage 30 quiet-audit conformance guard keeps ctime out of its retained identity. The second start passed 30 stages and stopped at stage 31: the rc12 control history holds 49 retired generations of the first rc12 worker build, and the frozen source had no retained image binding for it, so their fencing receipts were rejected; the binding is now retained with its contract test. Stages 31 to 59 are exercised with their scoped runners on the corrected bytes before the next freeze. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
+ 
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+diff -ruN rc12-final-review-v5/source/scripts/qualification/plan.mjs rc12-final-review-v7/source/scripts/qualification/plan.mjs
+--- reviewed-v5/scripts/qualification/plan.mjs	2026-11-28 12:49:37
++++ successor-v7/scripts/qualification/plan.mjs	2026-11-28 16:52:10
+@@ -5,9 +5,9 @@
+ export const profiles = Object.freeze(["component", "release"]);
+ export const releaseReviewPaths = Object.freeze({
+   security:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/security.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/security.json",
+   baseReview:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/base-review.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/base-review.json",
+ });
+ 
+ /** These selectors instrument or redirect a performance stage; no qualification run may inherit them. */
+diff -ruN rc12-final-review-v5/source/scripts/qualification/reference-browser.ts rc12-final-review-v7/source/scripts/qualification/reference-browser.ts
+--- reviewed-v5/scripts/qualification/reference-browser.ts	2026-11-28 12:49:37
++++ successor-v7/scripts/qualification/reference-browser.ts	2026-11-28 16:52:10
+@@ -79,8 +79,9 @@
+ }
+ 
+ /**
+- * The session lock is held across a whole browser run. The host may rewrite inode metadata of a
+- * recently created file by itself, so ctime is not part of its identity; replacement, rewriting and
++ * The session lock is held across a whole browser run. On the reference host the change time of a
++ * recently created file has moved without any write by this project, and the acting component is
++ * not identified, so ctime is not part of the lock's identity; replacement, rewriting and
+  * permission, owner or link changes are.
+  */
+ export function sameGuardFile(
+@@ -98,7 +99,7 @@
+   );
+ }
+ 
+-async function boundedFile(path: string, maximum = 4 * 1024 * 1024) {
++async function boundedFile(path: string, maximum = 4 * 1024 * 1024, same = sameFile) {
+   if ((await realpath(path)) !== path) {
+     throw new Error("REFERENCE_BROWSER_PROOF_SYMLINK");
+   }
+@@ -120,7 +121,7 @@
+       offset += read.bytesRead;
+     }
+ 
+-    if (!sameFile(initial, await handle.stat()) || !sameFile(initial, await lstat(path))) {
++    if (!same(initial, await handle.stat()) || !same(initial, await lstat(path))) {
+       throw new Error("REFERENCE_BROWSER_PROOF_CHANGED");
+     }
+ 
+@@ -188,7 +189,7 @@
+     }
+ 
+     const initial = await handle.stat();
+-    const bytes = await boundedFile(lockPath, 4096);
++    const bytes = await boundedFile(lockPath, 4096, sameGuardFile);
+     requireReferenceBrowserGuardToken(bytes.toString("utf8"), owned ? ownBody : expectedOwner);
+     const parsed: unknown = JSON.parse(bytes.toString("utf8"));
+     const owner = ownerSchema.parse(parsed);
+@@ -203,7 +204,7 @@
+     async function check() {
+       if (
+         !sameGuardFile(initial, await lstat(lockPath)) ||
+-        !bytes.equals(await boundedFile(lockPath, 4096))
++        !bytes.equals(await boundedFile(lockPath, 4096, sameGuardFile))
+       ) {
+         throw new Error("REFERENCE_BROWSER_GUARD_CHANGED");
+       }
+diff -ruN rc12-final-review-v5/source/tests/pro/control-v6-shared-history.ts rc12-final-review-v7/source/tests/pro/control-v6-shared-history.ts
+--- reviewed-v5/tests/pro/control-v6-shared-history.ts	2026-11-28 12:49:37
++++ successor-v7/tests/pro/control-v6-shared-history.ts	2026-11-28 16:52:10
+@@ -233,6 +233,11 @@
+     artifactHash: "09f987875671afba06d609a44663b0eb8761ca199acaada4da7e1799d24a2253",
+     image: "sha256:a8754a517f9bf48a9087e74126671a38f009f100714339eb79963d9059698f84",
+   }),
++  // Exact first rc12 build from manifest 6ed32441; its retired generations stay read-only history.
++  Object.freeze({
++    artifactHash: "6a48027c208e119a589d805b34f1d1195786b928b84a3da3c1f9b1d4b128b948",
++    image: "sha256:854633251d762badba80e506657ed950db49ea9d3abbb4678e272d162721410f",
++  }),
+ ]);
+ const settledUnknownOperationSchema = z.strictObject({
+   operation_id: z.string().min(1).max(256),
+diff -ruN rc12-final-review-v5/source/tests/pro/quiet-audit-conformance-worker.ts rc12-final-review-v7/source/tests/pro/quiet-audit-conformance-worker.ts
+--- reviewed-v5/tests/pro/quiet-audit-conformance-worker.ts	2026-11-28 12:49:37
++++ successor-v7/tests/pro/quiet-audit-conformance-worker.ts	2026-11-28 16:52:10
+@@ -57,7 +57,6 @@
+   gid: z.number().int().nonnegative(),
+   mode: z.literal(0o600),
+   mtimeMs: z.number().nonnegative(),
+-  ctimeMs: z.number().nonnegative(),
+ });
+ export const quietConformanceGuardSchema = z.strictObject({
+   path: z.string().min(1).max(4096),
+@@ -130,7 +129,13 @@
+   return z.string().min(1).max(256).parse(output.stdout.trim());
+ }
+ 
+-/** Capture exact guard custody without following a final link or accepting a rewritten inode. */
++/**
++ * Capture exact guard custody without following a final link or accepting a rewritten inode.
++ *
++ * The change time is compared across the read only. The retained identity is compared again seconds
++ * to minutes later, and on the reference host the change time of a recently created file has moved
++ * without any write by this project, so it is not part of that identity.
++ */
+ export async function captureQuietConformanceGuard(path: string): Promise<QuietConformanceGuard> {
+   assert.equal(await realpath(path), resolve(path), "QUIET_CONFORMANCE_GUARD_SYMLINK");
+   const before = await lstat(path);
+@@ -173,7 +178,6 @@
+         gid: before.gid,
+         mode: before.mode & 0o777,
+         mtimeMs: before.mtimeMs,
+-        ctimeMs: before.ctimeMs,
+       },
+     });
+   } finally {
+diff -ruN rc12-final-review-v5/source/tests/qualification/contracts.test.mjs rc12-final-review-v7/source/tests/qualification/contracts.test.mjs
+--- reviewed-v5/tests/qualification/contracts.test.mjs	2026-11-28 12:49:37
++++ successor-v7/tests/qualification/contracts.test.mjs	2026-11-28 16:52:10
+@@ -219,7 +219,7 @@
+ 
+ test("release receipt arguments select the new exact review without rewriting historical selections", () => {
+   const directory =
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5";
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7";
+   const expected = {
+     security: directory + "/security.json",
+     baseReview: directory + "/base-review.json",
+diff -ruN rc12-final-review-v5/source/tests/qualification/control-v6-shared-history.test.mjs rc12-final-review-v7/source/tests/qualification/control-v6-shared-history.test.mjs
+--- reviewed-v5/tests/qualification/control-v6-shared-history.test.mjs	2026-11-28 12:49:37
++++ successor-v7/tests/qualification/control-v6-shared-history.test.mjs	2026-11-28 16:52:10
+@@ -427,6 +427,10 @@
+     "2a3e81be9186d6316706f851611dcb76b6f87fa87d5f411c5e18b2aed8f782e7",
+     "sha256:3b06e1daa0e4f0919182b528a4146da021a9b85cef958b2fe1141ea65e43ab95",
+   ],
++  [
++    "6a48027c208e119a589d805b34f1d1195786b928b84a3da3c1f9b1d4b128b948",
++    "sha256:854633251d762badba80e506657ed950db49ea9d3abbb4678e272d162721410f",
++  ],
+ ]) {
+   test(`the frozen worker retains its exact historical image binding: ${artifactHash}`, async () => {
+     const value = fixture([generation(generationId, owner, { artifactHash }, image)]);
+diff -ruN rc12-final-review-v5/source/tests/qualification/quiet-conformance-guard.test.mjs rc12-final-review-v7/source/tests/qualification/quiet-conformance-guard.test.mjs
+--- reviewed-v5/tests/qualification/quiet-conformance-guard.test.mjs	1970-01-01 04:00:00
++++ successor-v7/tests/qualification/quiet-conformance-guard.test.mjs	2026-11-28 16:52:10
+@@ -0,0 +1,99 @@
++import assert from "node:assert/strict";
++import test from "node:test";
++import {
++  chmod,
++  link,
++  lstat,
++  mkdtemp,
++  realpath,
++  rename,
++  rm,
++  truncate,
++  utimes,
++  writeFile,
++} from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { setTimeout as delay } from "node:timers/promises";
++import {
++  assertQuietConformanceGuard,
++  captureQuietConformanceGuard,
++  quietConformanceGuardSchema,
++} from "../pro/quiet-audit-conformance-worker.ts";
++
++const body = "custody A\n";
++
++async function fixture(context) {
++  const directory = await realpath(await mkdtemp(join(tmpdir(), "pqe-quiet-conformance-guard-")));
++  context.after(() => rm(directory, { recursive: true, force: true }));
++  const path = join(directory, "operator.lock");
++  await writeFile(path, body, { mode: 0o600, flag: "wx" });
++
++  return { path, captured: await captureQuietConformanceGuard(path) };
++}
++
++test("retained conformance guard identity survives a change-time update without any write", async (t) => {
++  const { path, captured } = await fixture(t);
++  const before = await lstat(path);
++
++  await delay(20);
++  await chmod(path, 0o400);
++  await chmod(path, 0o600);
++  const after = await lstat(path);
++
++  assert.ok(after.ctimeMs > before.ctimeMs, "the fixture must move the change time");
++  assert.equal(after.mtimeMs, before.mtimeMs);
++  await assertQuietConformanceGuard(captured);
++
++  assert.deepEqual(Object.keys(captured.identity).sort(), [
++    "dev",
++    "gid",
++    "ino",
++    "mode",
++    "mtimeMs",
++    "size",
++    "uid",
++  ]);
++  assert.equal(
++    quietConformanceGuardSchema.safeParse({
++      ...captured,
++      identity: { ...captured.identity, ctimeMs: before.ctimeMs },
++    }).success,
++    false,
++  );
++});
++
++for (const [name, change, expected] of [
++  [
++    "rewritten bytes",
++    (path) => writeFile(path, "custody B\n"),
++    /QUIET_CONFORMANCE_GUARD_BYTES_CHANGED/u,
++  ],
++  ["truncation", (path) => truncate(path, 3), /QUIET_CONFORMANCE_GUARD_BYTES_CHANGED/u],
++  [
++    "replacement by an equal file",
++    async (path) => {
++      await writeFile(`${path}.next`, body, { mode: 0o600, flag: "wx" });
++      await rename(`${path}.next`, path);
++    },
++    /QUIET_CONFORMANCE_GUARD_METADATA_CHANGED/u,
++  ],
++  [
++    "a moved modification time",
++    async (path) => {
++      const current = await lstat(path);
++      await utimes(path, current.atime, new Date(current.mtimeMs + 5000));
++    },
++    /QUIET_CONFORMANCE_GUARD_METADATA_CHANGED/u,
++  ],
++  ["wider permissions", (path) => chmod(path, 0o640), /QUIET_CONFORMANCE_GUARD_MODE/u],
++  ["a hard link", (path) => link(path, `${path}.alias`), /QUIET_CONFORMANCE_GUARD_FILE/u],
++]) {
++  test(`retained conformance guard identity still detects ${name}`, async (t) => {
++    const { path, captured } = await fixture(t);
++
++    await change(path);
++
++    await assert.rejects(assertQuietConformanceGuard(captured), expected);
++  });
++}

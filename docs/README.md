@@ -48,7 +48,8 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 Scripts and tests depend on these. Moving or renaming one breaks the pipeline, a test or a generated report.
 
-- `README.md`, `NOTICE.md`, `PQE-PRO-Implementation-Plan.md`, `Progressive-Query-Engine-Production-Design.md`, `PRO-Acceptance-Matrix.md`, `implementation-status.md`: hashed by `sourceManifest()` in `scripts/qualification/plan.mjs`. The specification's anchors are also checked by `scripts/check-spec.mjs`.
+- `README.md`, `NOTICE.md`, `Progressive-Query-Engine-Production-Design.md`: hashed by `sourceManifest()` in `scripts/qualification/plan.mjs`, which throws if one is missing. The specification's anchors are also checked by `scripts/check-spec.mjs`.
+- `PQE-PRO-Implementation-Plan.md`, `PRO-Acceptance-Matrix.md`, `implementation-status.md`: no longer hashed, but many documents, generated reports and `AGENTS.md` link to them. `scripts/report-resilience.mjs` and `scripts/report-soak.mjs` write links to `implementation-status.md`.
 - `development-quality.md`, `development-workflow.md`, `soak-plan.md`, `PRO-Quality-Target.md`, everything under `adr/`: linked from generated reports and from the specification. Keep the heading "Failures, diagnostics and reruns" in the workflow document.
 - `operations/recovery.md`, `telemetry.md`, `drain-and-rollback.md`, `observability-qualification.md`, `reference-alert-adoption.md`: alert rules under `ops/observability*` link to ten of their headings, and tests check that those headings exist. See the [operations index](operations/README.md).
 - `release/` must stay a real directory; `evidence/` and `handoff/` must stay where they are.

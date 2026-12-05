@@ -13,7 +13,7 @@ Reference:
 | Page                                         | Covers                                                                   |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
 | [pipeline.md](pipeline.md)                   | the 69 stages, invocation, records, failure semantics, rehearsal         |
-| [host.md](host.md)                           | the reference host and the measurement host condition                    |
+| [host.md](host.md)                           | the reference host, the measurement host condition and the launcher      |
 | [stands.md](stands.md)                       | qualification sets, locks, capacity envelopes, debt, lifecycle           |
 | [freeze-and-review.md](freeze-and-review.md) | source binding, freezes, review receipts, package and images             |
 | [lessons.md](lessons.md)                     | what went wrong between 26 October and 29 November 2026, and the answers |

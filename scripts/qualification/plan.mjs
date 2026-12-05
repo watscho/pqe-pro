@@ -5,10 +5,24 @@ import { join } from "node:path";
 export const profiles = Object.freeze(["component", "release"]);
 export const releaseReviewPaths = Object.freeze({
   security:
-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/security.json",
+    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/security.json",
   baseReview:
-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-review.json",
+    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/base-review.json",
 });
+
+/** These selectors instrument or redirect a performance stage; no qualification run may inherit them. */
+export const diagnosticEnvironmentSelectors = Object.freeze([
+  "PQE_PRO_COMPARISON_CPU_PROFILE",
+  "PQE_PRO_V8_PROFILE",
+  "PQE_PRO_WORKER_CPU_INDEX",
+  "PQE_PRO_PROVIDER_TRANSPORT",
+]);
+
+export function assertNoDiagnosticEnvironment(environment = process.env) {
+  if (diagnosticEnvironmentSelectors.some((name) => Object.hasOwn(environment, name))) {
+    throw new Error("QUALIFICATION_DIAGNOSTIC_ENVIRONMENT");
+  }
+}
 
 export const releaseSuites = Object.freeze([
   "image-conformance",
@@ -207,18 +221,18 @@ export async function sourceManifest() {
   }
   for (const name of (await readdir(".")).sort()) {
     if (
-      /^(?:package(?:-lock)?\.json|tsconfig.*\.json|eslint\.config\.mjs|playwright\.config\.ts|\.prettierrc(?:\.json)?|\.prettierignore|\.editorconfig|\.npmrc|\.nvmrc|AGENTS\.md)$/u.test(
+      /^(?:package(?:-lock)?\.json|tsconfig.*\.json|eslint\.config\.mjs|playwright\.config\.ts|\.prettierrc(?:\.json)?|\.prettierignore|\.editorconfig|\.npmrc|\.nvmrc)$/u.test(
         name,
       )
     ) {
       await visit(name);
     }
   }
+  // Instruction and status documents (AGENTS.md, the plan, the acceptance matrix, the status
+  // journal) are not execution inputs, so editing them never makes a different candidate. The
+  // specification is executed by check:spec, and README.md and NOTICE.md ship in the package.
   for (const path of [
-    "docs/PQE-PRO-Implementation-Plan.md",
     "docs/Progressive-Query-Engine-Production-Design.md",
-    "docs/PRO-Acceptance-Matrix.md",
-    "docs/implementation-status.md",
     "README.md",
     "NOTICE.md",
   ]) {

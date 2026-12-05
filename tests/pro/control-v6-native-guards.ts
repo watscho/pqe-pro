@@ -111,7 +111,8 @@ async function boundedFile(path: string, maximum = 2 * 1024 * 1024) {
   assert.equal(before.uid, uid());
   const bytes = await readFile(path);
   const after = await lstat(path);
-  for (const field of ["dev", "ino", "size", "mtimeMs", "ctimeMs"] as const) {
+  // The change time is not compared: on the reference host it moves without any write by this project.
+  for (const field of ["dev", "ino", "size", "mtimeMs", "mode", "nlink"] as const) {
     assert.equal(after[field], before[field]);
   }
   assert.equal(bytes.byteLength, before.size);
