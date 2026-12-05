@@ -82,3 +82,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Proposal put to the owner: stop the v8 chain; take `rc12-v9` as the base; set up CI on GitHub Actions (static checks, fast tests, integration tests against PostgreSQL 16, 17 and 18 in service containers, the packed-consumer test); run the v9 database tests in CI and fix what fails; simplify `AGENTS.md` and the process to ordinary package development; decide separately on licence, publication and package contents.
 - Answer: "Даваай".
 - Effect: the PRO qualification programme is parked. Its records, stands and evidence stay as history and are not deleted. The v8 chain (rehearsal and complete start) will not run. The rc12 stand is stopped with its data kept. Work continues on `rc12-v9` with CI as the verification path. The licence, publication and package-contents decisions stay open.
+
+### 5 December 2026 — simpler agent instructions
+
+- Answer: "Упростить AGENTS.md" (choosing between simplifying the instructions and deciding the package contents).
+- Effect: `AGENTS.md` now describes ordinary package development: commits and pushes of working branches are free, pushes to `main`, publication, licence and breaking changes need the owner. The qualification rules moved to `docs/archive/2026-12-05-AGENTS.md`, verbatim.

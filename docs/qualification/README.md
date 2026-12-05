@@ -1,5 +1,7 @@
 # PRO qualification
 
+The programme is parked: the goal is now a reusable package verified in CI. [state.md](state.md) and [decisions.md](decisions.md) stay current; the other pages describe the qualification as it was and apply only if the owner resumes it.
+
 The PRO programme qualifies the engine, its packages and its reference deployment as one release candidate on a reference host. These pages say how that work is decided, run and recorded.
 
 Read in this order:
