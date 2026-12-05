@@ -61,15 +61,15 @@ Three things are easy to miss. The operation functions are PL/pgSQL text held in
 
 ### Generations and their states
 
-| State      | Set by           | Worker may `begin`, `acquired` | Worker may `settle` | Reservation |
-| ---------- | ---------------- | ------------------------------ | ------------------- | ----------- |
-| `active`   | `admit`          | yes                            | yes                 | charged     |
-| `draining` | `transition`     | no                             | yes                 | charged     |
-| `orphan`   | `transition`     | no                             | yes                 | charged     |
-| `fenced`   | no code in `src` | no                             | no                  | charged     |
-| `retired`  | `retire`         | no                             | no                  | released    |
+| State      | Set by       | Worker may `begin`, `acquired` | Worker may `settle` | Reservation |
+| ---------- | ------------ | ------------------------------ | ------------------- | ----------- |
+| `active`   | `admit`      | yes                            | yes                 | charged     |
+| `draining` | `transition` | no                             | yes                 | charged     |
+| `orphan`   | `transition` | no                             | yes                 | charged     |
+| `fenced`   | an operator  | no                             | no                  | charged     |
+| `retired`  | `retire`     | no                             | no                  | released    |
 
-`transition` sets a generation that is `active`, `draining` or `orphan` to `draining` or `orphan`; nothing returns a generation to `active`. `retire` accepts a generation in any of those three states, so the order "draining, fence, orphan, retire" is the convention of the qualification fixture (`retire` in `tests/pro/application-fixture.ts`), not a rule the store enforces. Credentials of `fenced` and `retired` generations fail authentication.
+`transition` sets a generation that is `active`, `draining` or `orphan` to `draining` or `orphan`; nothing returns a generation to `active`. `retire` accepts a generation in any of those three states or `fenced`, so the order "draining, fence, orphan, retire" is the convention of the qualification fixture (`retire` in `tests/pro/application-fixture.ts`), not a rule the store enforces. No store method writes `fenced`; an operator may set it, and `retire` with a verified receipt is its only way out (specification §10.7). Credentials of `fenced` and `retired` generations fail authentication.
 
 ### Admission of whole generations
 
@@ -146,7 +146,7 @@ Fencing means making an old owner unable to act. Three mechanisms carry the name
 1. The receipt must verify: a valid signature over evidence whose binding and image match the trusted artifact map (`UNTRUSTED_RUNTIME_RECEIPT` otherwise).
 2. The generation must have at most 128 unsettled operations and at most 65,536 recorded PostgreSQL resources (`SETTLEMENT_PROOF_BUDGET_EXHAUSTED` otherwise), and each unsettled operation must have an identity. One unidentified acquisition stops retirement (`UNIDENTIFIED_ACQUISITION_REMAINS_CHARGED`).
 3. The settlement probe must confirm every recorded PostgreSQL resource and every unsettled operation identity as gone (`SOURCE_SETTLEMENT_UNCONFIRMED` otherwise).
-4. Inside one transaction, under the authority check and exclusive budget locks: the generation must not be `retired` or `fenced` (`GENERATION_FENCED`); the receipt's runtime, container and artifact must equal the generation's (`FOREIGN_RUNTIME_RECEIPT`); and the resources and unsettled operations must be exactly those that were probed (`RETIREMENT_RACED_RESOURCE_ACQUISITION`, `RETIREMENT_RACED_NEW_OPERATION`).
+4. Inside one transaction, under the authority check and exclusive budget locks: the generation must not be `retired` (`GENERATION_FENCED`), while `active`, `draining`, `orphan` and `fenced` are accepted; the receipt's runtime, container and artifact must equal the generation's (`FOREIGN_RUNTIME_RECEIPT`); and the resources and unsettled operations must be exactly those that were probed (`RETIREMENT_RACED_RESOURCE_ACQUISITION`, `RETIREMENT_RACED_NEW_OPERATION`).
 5. The remaining operations become `settled`, the generation becomes `retired`, and the receipt is stored as `fencing_evidence`.
 
 Steps 1 to 3 run before the transaction and write nothing; a refusal there leaves the ledger as it was.
@@ -256,15 +256,11 @@ Installed function versions are immutable. A behaviour change is a new version b
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
+In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 10.7 (the owner path: budgets, admission, transitions, fencing, retirement and late settlement), 14.10 (scoped to the lab adapter; packaged debt leaves only by retirement), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
 
 ## Known divergences and open questions
 
-- **No normative section and no `src` composition for the owner path.** The specification does not define `admit`, `retire`, the fencer or the fencing journal; the rules above come from the code and from section C of the implementation plan. Admission, budget configuration, fencing and retirement with real probes are wired only in the qualification fixture.
 - **`quiescent` receipts cannot retire anything.** `RuntimeReceipt.action` allows `"fenced"` or `"quiescent"` and the implementation plan allows retirement after "irreversible quiescence", but both verifiers accept only evidence whose action is `"fenced"`, and nothing in `src` produces a quiescent receipt.
-- **The `fenced` generation state is never written by `src`.** The table constraint, authentication, the SQL functions and metrics know it, and tests seed it directly, but no store method sets it. `retire` would refuse a generation in that state.
-- **Section 14.10 describes a different recovery.** "Explicit debt recovery" there is a process-local `reconcile()` of a local adapter, which matches the lab executor `src/catalog/infrastructure/postgres-executor.ts`. The coordination recovery path is retirement.
 - **Owner-command errors are classified by message text.** `#transaction` maps a thrown message containing `EXHAUSTED`, `GENERATION` or `BOOT_BINDING` to an `AuthorityError` code, unlike the typed map used for operation rejections. As a result `admit` reports `GENERATION_SLOTS_EXHAUSTED` and `SOURCE_BUDGET_EXHAUSTED` as `not_started` with code `OVERLOADED`.
-- **A debt row can be settled later without proof.** `operation_settle_v8` accepts `settle` for any operation that is not `settled`, including one in `debt`, so a second `settle` with state `settled` would clear a debt row on the worker's word. No worker path reviewed sends one (`PhysicalOperations.run` and `SourceFacades` each settle an operation once, and the client forgets the receipt after a committed `settle`), and the generation's reservation stays charged until `retire` either way. Whether the function should refuse `debt` to `settled` is an open question for the owner.
 - **Redispatch timer wording.** Section 10.5 says no new timer is created. The client creates no delay timer, but a redispatched `begin` or `begin_registered` arms a fresh response-expiry timer for the original absolute deadline (`ownControlResponse`). The deadline is unchanged; only the wording differs.
 - **Uneven test coverage of refusals.** `SOURCE_BUDGET_EXHAUSTED`, `BUDGET_PROFILE_IMMUTABLE`, `SETTLEMENT_PROOF_BUDGET_EXHAUSTED`, `SOURCE_SETTLEMENT_UNCONFIRMED`, `FOREIGN_RUNTIME_RECEIPT`, `RETIREMENT_RACED_*` and `RUNTIME_EXIT_UNCONFIRMED` appear in no test by name.
