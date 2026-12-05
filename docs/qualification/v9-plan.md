@@ -52,6 +52,20 @@ Decided by the owner on 5 December ("Да, дедлайн"): a business statemen
 
 Hard-coded host paths remain outside this batch: `scripts/qualification/m5-profile-seal.mjs`, `scripts/qualification/docker-host.mjs`, `ops/ci/runner-contract.json`, `tests/qualification/m5-reference-host.test.mjs`.
 
+## Batch 3: implemented, Long suites pending
+
+Commit `7fccbb7` on `rc12-v9`, pushed. Of the 37 section 3 items left after batches 1 and 2, 29 are done, 2 partly and 6 skipped; the section 5 specification corrections are done except G1-09 and G4-04, which hang on open owner decisions. `npm run check`, `check:spec` and all 1,251 fast tests pass; `test:qualification` has only the 8 known worktree evidence failures.
+
+Choices to confirm or revisit:
+
+- Unknown route answers 404 `QUERY_NOT_FOUND` (closest existing code); drain answers 503 `OVERLOADED`. A dedicated `NOT_FOUND` code is still an open decision.
+- `scripts/dev.mjs` refuses while another session holds the run lock but does not take it, because `test:e2e` and `benchmark` start the dev server before taking the lock themselves.
+- `GENERATION_TRANSITION_REJECTED` keeps its classification as `GENERATION_FENCED`; changing it is an outcome-classification decision.
+
+Skipped: G2-20 (changes the stand's fixture schema, needs re-provisioning), G1-07 (changes a telemetry reason, belongs with owner decision 13), G1-22/G1-29 (timers that measured stages depend on), and the native-only refusal-code tests (`SOURCE_SETTLEMENT_UNCONFIRMED`, `UNTRUSTED_PROVIDER_FENCE`, `PROVIDER_OPERATIONS_REMAIN_CHARGED`).
+
+Long suites this batch needs later: `test:pro http`, `domains`, provider and coordination native suites, `test:postgres`, `test:resilience`, `test:soak:smoke`, `test:fleet`, `benchmark`, `test:e2e`, packed consumers, an image rebuild, and the provider stress and skew stages.
+
 ## Still open
 
 The other owner questions in [divergences-v8.md](divergences-v8.md), section 4, have recommendations but no decision yet. The specification corrections in section 5 go into the same freeze. Items in section 3 not listed above follow batch 1.
