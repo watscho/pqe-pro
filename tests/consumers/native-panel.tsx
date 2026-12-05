@@ -1,5 +1,5 @@
-import { createQueryStore } from "@pqe/browser";
-import { useOwnedQuery } from "@pqe/react";
+import { createQueryStore } from "@pqe-pro/browser";
+import { useOwnedQuery } from "@pqe-pro/react";
 import { nativeContract, nativeGroups } from "./native-contract.ts";
 
 function createNativeStore(initial: unknown) {

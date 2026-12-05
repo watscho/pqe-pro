@@ -8,7 +8,7 @@ import { promisify } from "node:util";
 
 const execute = promisify(execFile);
 const require = createRequire(import.meta.url);
-const packageRequire = createRequire(require.resolve("@pqe/source-postgres"));
+const packageRequire = createRequire(require.resolve("@pqe-pro/source-postgres"));
 const driverRequire = createRequire(packageRequire.resolve("pg"));
 const path = await realpath(
   join(dirname(driverRequire.resolve("pg-protocol")), "..", "package.json"),
@@ -26,7 +26,7 @@ try {
     execute(process.execPath, [
       "--input-type=module",
       "-e",
-      'await import("@pqe/source-postgres")',
+      'await import("@pqe-pro/source-postgres")',
     ]),
     (error) =>
       error.code === 1 && error.stderr.includes("UNSUPPORTED_POSTGRES_DRIVER_DEPENDENCIES"),

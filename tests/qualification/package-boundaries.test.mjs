@@ -20,7 +20,7 @@ test("the workspace packages satisfy every package boundary rule", () => {
   assert.deepEqual(analysis.violations, []);
   assert.deepEqual(
     analysis.packages.map((entry) => entry.name),
-    workspacePackages.map((definition) => `@pqe/${definition.directory}`),
+    workspacePackages.map((definition) => `@pqe-pro/${definition.directory}`),
   );
 });
 
@@ -38,14 +38,14 @@ test("every reachable module belongs to exactly one package", () => {
       );
     }
   }
-  // Modules shared by unrelated packages belong to @pqe/core.
+  // Modules shared by unrelated packages belong to @pqe-pro/core.
   for (const path of ["src/protocol/problem.ts", "src/protocol/contract.ts"]) {
-    assert.equal(analysis.owners.get(path), "@pqe/core", path);
+    assert.equal(analysis.owners.get(path), "@pqe-pro/core", path);
   }
 });
 
 test("browser packages reach no Node built-in and no server-only dependency", () => {
-  for (const name of ["@pqe/core", "@pqe/browser", "@pqe/react"]) {
+  for (const name of ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"]) {
     const entry = analysis.byName.get(name);
     assert.equal(entry.platform, "neutral");
     for (const path of entry.reachable) {
@@ -81,7 +81,7 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
   assert.equal(workspace.exports, undefined, "the workspace root is not a package");
   for (const entry of analysis.packages) {
     const manifest = entry.manifest;
-    assert.equal(manifest.name, `@pqe/${entry.directory}`);
+    assert.equal(manifest.name, `@pqe-pro/${entry.directory}`);
     assert.equal(manifest.version, workspace.version);
     assert.equal(manifest.private, undefined);
     assert.deepEqual(manifest.publishConfig, {
@@ -109,7 +109,7 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
     for (const [name, version] of Object.entries(manifest.dependencies)) {
       assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
     }
-    const expectedPeers = entry.name === "@pqe/react" ? { react: ">=18.3.1 <20" } : undefined;
+    const expectedPeers = entry.name === "@pqe-pro/react" ? { react: ">=18.3.1 <20" } : undefined;
     assert.deepEqual(manifest.peerDependencies, expectedPeers);
     // sideEffects: false is declared exactly where no owned module runs top-level statements.
     const effectful = [];
@@ -185,7 +185,7 @@ async function fixture({ files, manifests }) {
     await mkdir(join(directory, "packages", name), { recursive: true });
     await writeFile(
       join(directory, "packages", name, "package.json"),
-      JSON.stringify({ name: `@pqe/${name}`, version: "0.1.0", ...manifest }),
+      JSON.stringify({ name: `@pqe-pro/${name}`, version: "0.1.0", ...manifest }),
     );
   }
   return directory;
@@ -219,7 +219,7 @@ const validFiles = {
 };
 const validManifests = {
   core: { exports: { ...entry("core"), ...internal } },
-  left: { exports: entry("left"), dependencies: { "@pqe/core": "0.1.0" } },
+  left: { exports: entry("left"), dependencies: { "@pqe-pro/core": "0.1.0" } },
   right: { exports: entry("right") },
 };
 
@@ -239,7 +239,7 @@ test("a module shared by unrelated packages is refused unless core owns it", asy
   );
   assert.ok(
     violations.some((item) =>
-      item.startsWith("src/shared/helper.ts: reached by @pqe/left, @pqe/right"),
+      item.startsWith("src/shared/helper.ts: reached by @pqe-pro/left, @pqe-pro/right"),
     ),
     violations.join("\n"),
   );
@@ -257,12 +257,15 @@ test("an import of a sibling's module needs a direct declared dependency", async
     },
     {
       ...validManifests,
-      left: { exports: { ...entry("left"), ...internal }, dependencies: { "@pqe/core": "0.1.0" } },
-      right: { exports: entry("right"), dependencies: { "@pqe/left": "0.1.0" } },
+      left: {
+        exports: { ...entry("left"), ...internal },
+        dependencies: { "@pqe-pro/core": "0.1.0" },
+      },
+      right: { exports: entry("right"), dependencies: { "@pqe-pro/left": "0.1.0" } },
     },
   );
   assert.deepEqual(violations, [
-    "@pqe/right: src/exports/right.ts imports src/shared/value.ts of undeclared @pqe/core",
+    "@pqe-pro/right: src/exports/right.ts imports src/shared/value.ts of undeclared @pqe-pro/core",
   ]);
 });
 
@@ -272,7 +275,9 @@ test("a browser package reaching a Node built-in is refused", async () => {
     validManifests,
   );
   assert.ok(
-    violations.includes("@pqe/right: reaches Node built-in node:fs through src/exports/right.ts"),
+    violations.includes(
+      "@pqe-pro/right: reaches Node built-in node:fs through src/exports/right.ts",
+    ),
     violations.join("\n"),
   );
 });
@@ -283,7 +288,7 @@ test("an undeclared or inexact third-party dependency is refused", async () => {
     validManifests,
   );
   assert.ok(
-    undeclared.includes("@pqe/right: src/exports/right.ts imports undeclared dependency zod"),
+    undeclared.includes("@pqe-pro/right: src/exports/right.ts imports undeclared dependency zod"),
     undeclared.join("\n"),
   );
   const inexact = await violationsOf(
@@ -309,12 +314,12 @@ test("reference applications and lab modules are refused from every package", as
   );
   assert.ok(
     violations.includes(
-      "@pqe/right: reaches reference application module src/reference/runtime.ts",
+      "@pqe-pro/right: reaches reference application module src/reference/runtime.ts",
     ),
     violations.join("\n"),
   );
   assert.ok(
-    violations.includes("@pqe/right: reaches lab module src/server/app.ts"),
+    violations.includes("@pqe-pro/right: reaches lab module src/server/app.ts"),
     violations.join("\n"),
   );
 });
@@ -325,6 +330,6 @@ test("the internal subpath is exported exactly by packages that siblings import"
     core: { exports: entry("core") },
     right: { exports: { ...entry("right"), ...internal } },
   });
-  assert.ok(violations.some((item) => item.startsWith("@pqe/core: ./internal/*")));
-  assert.ok(violations.some((item) => item.startsWith("@pqe/right: ./internal/*")));
+  assert.ok(violations.some((item) => item.startsWith("@pqe-pro/core: ./internal/*")));
+  assert.ok(violations.some((item) => item.startsWith("@pqe-pro/right: ./internal/*")));
 });

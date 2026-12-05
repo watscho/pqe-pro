@@ -1,6 +1,6 @@
 import { createElement, useState } from "react";
-import { createQueryStore } from "@pqe/browser";
-import { useQueryStore, useOwnedQuery } from "@pqe/react";
+import { createQueryStore } from "@pqe-pro/browser";
+import { useQueryStore, useOwnedQuery } from "@pqe-pro/react";
 import { contract, events, initialSnapshot } from "./fixture.mjs";
 export const observed = { opens: 0, closes: 0, aborts: 0, hold: false, store: null };
 function Subscription({ store }) {
