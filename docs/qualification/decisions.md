@@ -127,3 +127,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: what next, with five proposals: read CI on `main`; a user README and package metadata, released as 0.1.1; decide `./internal/*`; PostgreSQL 18 and the adapter suites in CI (one to three days, an owner decision); clean up the documents naming the old single package. Answer: "Делай все".
 - Effect: all five are in scope. Operator's choice where the answer named none: `./internal/*` stays and is documented as not a public interface (closing it needs another way for sibling packages to share modules). The CI host mode for the PRO database suites is approved by this answer, selected explicitly and never as a fallback.
 - Does not permit by itself: pushing to `main` or publishing 0.1.1; each is asked by name.
+
+### 5 December 2026 — merge `package-polish` and publish 0.1.1
+
+- Question: merge `package-polish` into `main` (fast-forward) and publish 0.1.1? Answer: "Да, мержить и публиковать".
+- Effect: `main` fast-forwarded to `30d9ade`; the owner published 0.1.1 locally; all eight packages verified against the local pack; tag `v0.1.1` pushed. Used up with this release.
