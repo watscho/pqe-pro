@@ -109,6 +109,19 @@ export function parseReferenceDockerHost(endpoint, raw, environment = process.en
     ) {
       throw new Error("M5_DOCKER_REFERENCE_HOST_MISMATCH");
     }
+  } else if (environment.PQE_PRO_DOCKER_HOST !== undefined) {
+    // CI host mode: selected explicitly, never a fallback. A GitHub-hosted Linux runner's own Docker
+    // Engine may carry only the disposable component profiles, never a qualification set.
+    if (
+      environment.PQE_PRO_DOCKER_HOST !== "github-actions" ||
+      environment.GITHUB_ACTIONS !== "true" ||
+      environment.PQE_PRO_QUALIFICATION_SET !== "component" ||
+      process.platform !== "linux" ||
+      local !== "unix:///var/run/docker.sock" ||
+      !/^Ubuntu \d/u.test(host.OperatingSystem)
+    ) {
+      throw new Error("CI_DOCKER_HOST_MISMATCH");
+    }
   } else if (!/Docker Desktop/u.test(host.OperatingSystem)) {
     throw new Error("QUALIFICATION_DOCKER_HOST_MATRIX");
   }
