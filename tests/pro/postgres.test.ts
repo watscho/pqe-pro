@@ -558,6 +558,97 @@ for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
     }
   });
 }
+for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
+  void test(`${profile}: the RLS guard refuses permissive policies that ignore pqe.tenant_id`, async () => {
+    const manifest = await guardProfile(profile);
+    const owner = new Client(await connectionConfig(profile, "pqe_pro_owner"));
+    // A disposable schema of the owned component profile; dropped below, existing tables untouched.
+    const schema = `rls_guard_${randomUUID().replaceAll("-", "")}`;
+    const ca = await readFile(join(manifest.directory, "ca.crt"), "utf8");
+    const verify = async (relation: string) => {
+      const generation = randomUUID();
+      const authority: OperationAuthority = {
+        healthy: () => true,
+        begin: (context, sourceId) =>
+          Promise.resolve({ generation, operationId: context.operationId, sourceId }),
+        acquired: () => Promise.resolve(),
+        settle: () => Promise.resolve(),
+      };
+      const source = new PostgresSource(
+        {
+          id: "native-rls-guard",
+          serverId: manifest.id,
+          host: "127.0.0.1",
+          port: manifest.port,
+          database: manifest.database,
+          user: "pqe_pro_reader",
+          password: manifest.readerPassword,
+          servername: "localhost",
+          ca,
+          expectedMajor: profile === "pg17" ? 17 : 18,
+          rlsRelations: [`${schema}.${relation}`],
+          generation,
+          capacity: 2,
+          rootReserve: 1,
+          maxQueuedTasks: 4,
+          maxDurationMs: 1500,
+          cleanupMs: 1000,
+        },
+        variants,
+        new PhysicalOperations(authority, systemClock, generation),
+      );
+      try {
+        await source.verify();
+        return { verified: true, stage: undefined };
+      } catch (error) {
+        assert.match(String(error), /POSTGRES_STARTUP_UNCONFIRMED/u);
+        return { verified: false, stage: source.snapshot().firstAcquisitionFailure?.stage };
+      } finally {
+        await source.close();
+      }
+    };
+    await owner.connect();
+    try {
+      await owner.query(`CREATE SCHEMA ${schema}`);
+      for (const [table, policies] of [
+        ["scoped", ["USING (tenant_id=current_setting('pqe.tenant_id',true))"]],
+        ["open", ["USING (true)"]],
+        ["mixed", ["USING (tenant_id=current_setting('pqe.tenant_id',true))", "USING (true)"]],
+        ["foreign", ["USING (tenant_id=current_user)"]],
+        ["unpolicied", []],
+      ] as const) {
+        await owner.query(`CREATE TABLE ${schema}.${table}(tenant_id text NOT NULL)`);
+        await owner.query(`ALTER TABLE ${schema}.${table} ENABLE ROW LEVEL SECURITY`);
+        await owner.query(`ALTER TABLE ${schema}.${table} FORCE ROW LEVEL SECURITY`);
+        for (const [index, policy] of policies.entries()) {
+          await owner.query(
+            `CREATE POLICY p${index} ON ${schema}.${table} FOR SELECT TO pqe_pro_reader ${policy}`,
+          );
+        }
+      }
+      // A permissive policy for another role does not apply to the session role and is not judged.
+      await owner.query(`CREATE ROLE ${schema}_other NOLOGIN`);
+      await owner.query(
+        `CREATE POLICY other ON ${schema}.scoped FOR SELECT TO ${schema}_other USING (true)`,
+      );
+      await owner.query(`GRANT USAGE ON SCHEMA ${schema} TO pqe_pro_reader`);
+      await owner.query(`GRANT SELECT ON ALL TABLES IN SCHEMA ${schema} TO pqe_pro_reader`);
+
+      assert.deepEqual(await verify("scoped"), { verified: true, stage: undefined });
+      for (const relation of ["open", "mixed", "foreign", "unpolicied"]) {
+        assert.deepEqual(
+          await verify(relation),
+          { verified: false, stage: "startup_policy" },
+          `${relation} must fail POSTGRES_FORCE_RLS_GUARD`,
+        );
+      }
+    } finally {
+      await owner.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      await owner.query(`DROP ROLE IF EXISTS ${schema}_other`);
+      await owner.end();
+    }
+  });
+}
 void test("write native TLS qualification evidence without credentials", async () => {
   assert.equal(evidence.length, 2);
   const directory = resolve(
