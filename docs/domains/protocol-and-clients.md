@@ -1,0 +1,253 @@
+# Protocol and clients
+
+This page describes wire protocol v1 as the code implements it, the runtime schemas that define every public DTO, the browser store with its React binding, and the package export facets. Read it before changing anything under `src/protocol`, `src/browser`, `src/react` or `src/exports`, and before writing a client of the engine. The fixed short form of the protocol rule is in [AGENTS.md](../../AGENTS.md) under "Invariants"; this page is the detail.
+
+## Purpose and scope
+
+- `src/protocol` is the published language between Query Execution and its clients. It decides whether a sequence of events is valid, complete or broken. It performs no I/O and decides no deadline, admission, HTTP status or rendering.
+- `src/browser` is the client SDK. It owns one run of one registered query at a time: the run generation, the client time budget, cancellation, the local reader, and the mapping of failures to client error codes.
+- `src/react` binds a store to React component lifetime.
+- `src/exports` is the package surface: one barrel file per import facet, with no logic.
+
+Not covered here: how the server produces events (the `QueryPublication` aggregate and the event channel are in [query execution](query-execution.md)); HTTP routes, headers and status mapping ([execution adapters](execution-adapters.md)); the reference browser workspace ([reference runtime](reference-runtime.md)); and the three historical files `src/protocol/catalog.ts`, `reducer.ts` and `lab.ts` ([legacy lab](legacy-lab.md)).
+
+## Where the code is
+
+None of these directories has layer subfolders, and none is a composition root.
+
+| Path                                     | Contents                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------- |
+| `src/protocol/contract.ts`               | `defineContract`: builds and freezes a public contract                            |
+| `src/protocol/progressive.ts`            | Event schemas and types, `summarize`, and the state machine `ProgressiveReducer`  |
+| `src/protocol/snapshot.ts`               | `validatePublicSnapshot`, `serializePublicSnapshot`                               |
+| `src/protocol/enrichment.ts`             | `validateEnrichment` for the second response of the two-request control           |
+| `src/protocol/byte-parser.ts`            | `parseNdjson` (bytes to unknown values) and `PqeFramingError`                     |
+| `src/browser/store.ts`                   | `QueryStore`, `createQueryStore`, the `BrowserTransport` port, `ClientError`      |
+| `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                           |
+| `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events  |
+| `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                  |
+| `src/exports/*.ts`                       | The nine facets listed under [Package facets](#package-facets)                    |
+| `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes` |
+| `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`         |
+
+The server uses the same validators on its own output: `ExecutionOwner` feeds every event it publishes through a `ProgressiveReducer`, `executeSsr` (`src/execution/application/ssr.ts`) returns only a reducer snapshot, and the aggregate route of `QueryServer` calls `validatePublicSnapshot` before writing.
+
+## Language
+
+| Term             | Meaning                                                                                                    | Defined in                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Public contract  | The client-safe half of a registered query: `id`, `input`, `base`, `groups`, `limits`                      | `PublicContract` in `generic-contracts.ts` |
+| Group            | A named optional enrichment of the root page, with its own value schema                                    | `contract.groups`                          |
+| Requested groups | The ordered, unique subset of contract groups one execution asked for (`defer` in the request)             | `ProgressiveReducer.requested`             |
+| Cell             | The outcome of one group for one root item                                                                 | `LoaderResult` in `query-model.ts`         |
+| Pending group    | A requested group that has neither a patch nor a resolution yet                                            | `ProgressiveReducer`                       |
+| Public snapshot  | Immutable `{phase, initial, patches, completion}`; `phase` is `connecting`, `streaming` or `complete`      | `PublicSnapshot` in `progressive.ts`       |
+| Run              | One call of `QueryStore.run`: one request (two for control D) under one abort signal and one client budget | `ClientRun` in `store.ts`                  |
+| Generation       | The run number of a store, starting at 0 and incremented by each `run`                                     | `StoreSnapshot.generation`                 |
+| Owner            | A holder registered with `retainOwner`; the store disposes itself after the last one releases              | `QueryStore.retainOwner`                   |
+| Controls B, C, D | B: one aggregate JSON response. C: progressive stream. D: root JSON, then a separately authorized request  | Specification section 24.3                 |
+
+The [glossary](glossary.md) holds the project-wide vocabulary.
+
+## Wire protocol v1
+
+### Events
+
+Every event is a strict object (unknown keys are rejected) that carries `protocolVersion` (literal `1`), `requestId` (1 to 64 characters) and `seq` (integer 0 to 5).
+
+| Event      | Position       | Other fields                                                                                               |
+| ---------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `initial`  | First, `seq` 0 | `query` (the contract id), `page` (`items`, `pageInfo.endCursor`, `pageInfo.hasNextPage`), `pendingGroups` |
+| `patch`    | Zero or more   | `group`, `items`: one `{id, result}` row for every item of the initial page                                |
+| `complete` | Last           | `status`, `reason`, `pendingResolution`, `summary`, `elapsedMs`                                            |
+
+A cell (`result`) is one of four outcomes.
+
+| `status`      | Carries                                                                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`       | `value`, validated by the group schema; optional `observedAt` (ISO date-time)                                                                               |
+| `unavailable` | `reason`: `not_found` or `not_applicable`                                                                                                                   |
+| `error`       | `code`: `GROUP_TIMEOUT`, `DEADLINE_EXCEEDED`, `UPSTREAM_TIMEOUT`, `UPSTREAM_ERROR`, `INVALID_RESULT`, `RESPONSE_LIMIT`, `SERVER_SHUTDOWN`, `INTERNAL_ERROR` |
+| `skipped`     | `reason`: `overloaded`, `circuit_open` or `feature_disabled`                                                                                                |
+
+`complete.status` is `full`, `partial` or `failed`; `complete.reason` is `finished`, `deadline`, `resource_limit`, `server_shutdown` or `internal_error`. `pendingResolution` closes every group that received no patch with one `error` or `skipped` cell that applies to all its items. `summary` counts `entities`, `requestedCells` (entities times the pending groups of the initial event), `ready`, `unavailable`, `error` and `skipped`.
+
+### Sequence, completion and interruption
+
+`ProgressiveReducer.accept` validates one event against the contract and everything accepted before it. The state is replaced only after the whole event passes, and every accepted event is deeply frozen, so a rejected event leaves the previous snapshot intact.
+
+- The order is `initial`, then at most one `patch` per requested group in any order, then `complete`. `seq` starts at 0 and increases by exactly 1. A stream has at most requested groups plus 2 events, so at most 6.
+- A stream is complete only when a valid `complete` event has been accepted (`phase: "complete"`). Nothing is accepted after it.
+- `full` requires reason `finished`, no resolution and no `error` or `skipped` cell. `partial` requires at least one `error` or `skipped` cell and a reason other than `internal_error`. `failed` requires reason `internal_error`, and every resolution must be `error` with code `INTERNAL_ERROR`.
+- An interruption is the end of the byte stream without an accepted `complete`: `ProgressiveReducer.end` throws `MISSING_COMPLETE`. A partial last line fails earlier, in framing, with `TRUNCATED_EVENT`. What was accepted before stays valid; pending groups stay pending.
+- There is no heartbeat, retry, replay or resume. A new run is a new request with a new request id.
+
+### Framing
+
+`parseNdjson` turns byte chunks into unknown values and knows nothing about events. One JSON value per line, each terminated by LF; CRLF is accepted; a line may be split across chunks at any byte. It rejects an empty line, a byte-order mark, invalid UTF-8, a line or a response over its limit, more values than `maxEvents`, trailing bytes without LF, and JSON that is malformed or has duplicate object keys (checked on the raw text by `parseBoundedJson` before `JSON.parse`). Failures are `PqeFramingError` with a `code` from `FramingErrorCode`.
+
+### Four delivery forms, one reducer
+
+| Form       | Server route (`QueryServer`)                                       | Body                                                                         | Client side                                                               |
+| ---------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| C, stream  | `POST /v1/query/ndjson`                                            | `application/x-ndjson`, one event per line                                   | `fetchTransport` with `format: "ndjson"`                                  |
+| B, JSON    | `POST /v1/query/json`                                              | One completed public snapshot                                                | `fetchTransport` with `format: "json"`: validates, then re-encodes events |
+| D, control | `POST /v1/query/json` with `defer: []`, then `POST /v1/enrichment` | Snapshot, then an `EnrichmentResponse`                                       | `twoRequestTransport`: synthesizes `patch` and `complete` events          |
+| SSR        | None: `executeSsr` runs in process                                 | `serializePublicSnapshot` output inside an `application/json` script element | `initialSnapshot` option of the store                                     |
+
+Every form ends in the same `ProgressiveReducer`, so one set of rules judges all of them. In form B the snapshot's request id must also equal the `x-pqe-request-id` header (`RESPONSE_ID_MISMATCH`). `serializePublicSnapshot` validates first and escapes `<`, `>`, `&`, U+2028 and U+2029.
+
+In control D the enrichment request body is the root request plus the root page's `ids`. The enrichment response's `requestId` must equal that response's own `x-pqe-request-id` header; the synthesized `patch` and `complete` events are then stamped with the root request id, so the reducer sees one stream.
+
+## Runtime schemas
+
+The contract supplies the item and group value schemas (any object with a `parse` method; the reference contracts use zod). The protocol supplies the envelopes.
+
+| DTO                          | Schema or validator                                                                                | File                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Public contract              | `defineContract` with `identifier`, `groupIdentifier`, `limitsSchema`, `validatePublicationBudget` | `contract.ts`, `query-model.ts` |
+| `initial`, `patch` envelopes | `initialEnvelope`, `patchEnvelope` (module-private)                                                | `progressive.ts`                |
+| `complete`                   | `completeSchema`, with `summarySchema`                                                             | `progressive.ts`                |
+| Root page                    | `rawPageSchema`, `pageInfoSchema`, then `contract.base` through `snapshot`                         | `query-model.ts`                |
+| Patch rows and cells         | `rawBatchSchema`, `exactIds`, then `parseCell` with the group schema                               | `query-model.ts`                |
+| Completed public snapshot    | `validatePublicSnapshot`: envelope check, then replay through a new reducer                        | `snapshot.ts`                   |
+| Enrichment response          | `validateEnrichment`                                                                               | `enrichment.ts`                 |
+| Byte framing                 | `parseNdjson` with `FramingLimits`                                                                 | `byte-parser.ts`                |
+
+`snapshot` checks the byte size before parsing, after parsing and after a JSON round trip, so a schema transformation cannot hide or create an oversized value.
+
+## Invariants
+
+| #   | Statement                                                                                                                                                                        | Enforced in (thrown code)                                                                                          | Covered by                                                                                                        |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | A contract has a valid id and group names, limits within the reference maxima, at most `maxGroups` groups and a publication budget that fits                                     | `defineContract` (`TOO_MANY_GROUPS`, `INSUFFICIENT_PUBLICATION_BUDGET`)                                            | `tests/pro-registration.test.ts`                                                                                  |
+| 2   | An event has the request id of its transport and the next sequence number; nothing follows `complete`                                                                            | `ProgressiveReducer.accept` (`INVALID_SEQUENCE`)                                                                   | Accepted sequences only: `tests/pro-engine.test.ts`                                                               |
+| 3   | There is one `initial`; its `query` is the contract id; every item passes the base schema within `maxBaseItemBytes`; ids are unique, 1 to 128 UTF-8 bytes, no control characters | `accept` (`INVALID_INITIAL`), `snapshot` (`DTO_BYTE_LIMIT`), `exactIds` (`INVALID_ENTITY_ID`, `INVALID_BATCH_IDS`) | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                                                  |
+| 4   | `pendingGroups` equals the requested set when the page has items and is empty when it has none; an empty page cannot claim a next page                                           | `accept` (`INVALID_INITIAL_GROUPS`)                                                                                | Accepted sequences only: `tests/pro-engine.test.ts`                                                               |
+| 5   | A patch follows `initial`, names a requested group that is still pending, and carries exactly the initial ids (any order); every cell passes the group schema                    | `accept` (`MISSING_INITIAL`, `DUPLICATE_OR_UNREQUESTED_PATCH`), `exactIds`, `parseCell`                            | `tests/pro-engine.test.ts` (accepted orders; an invalid cell value)                                               |
+| 6   | `complete` resolves exactly the still-pending groups; its summary equals a recomputation; status and reason are consistent                                                       | `accept` (`INVALID_PENDING_RESOLUTION`, `INVALID_SUMMARY`, `INVALID_COMPLETION`)                                   | Accepted sequences only: `tests/pro-engine.test.ts`                                                               |
+| 7   | A rejected event changes nothing; accepted state is deeply frozen                                                                                                                | `accept` assigns state last; `freezePlain`                                                                         | `tests/pro-engine.test.ts`                                                                                        |
+| 8   | The event value, re-serialized as JSON, plus one byte for the line feed fits `maxEventBytes`, within the structure limits of an event                                            | `accept` (`EVENT_TOO_LARGE`), `plainBytes`                                                                         | Structure limits: `tests/pro-public-structure.test.ts`; the byte limit has no named test                          |
+| 9   | The end of a stream without `complete` is a failure                                                                                                                              | `ProgressiveReducer.end` (`MISSING_COMPLETE`)                                                                      | `tests/pro-engine.test.ts`, `tests/pro-browser-store.test.ts`                                                     |
+| 10  | Framing is bounded and rejects duplicate keys, a byte-order mark and truncation                                                                                                  | `parseNdjson`                                                                                                      | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                                                        |
+| 11  | A public snapshot is accepted only when complete, within `maxResponseBytes`, and valid when replayed event by event                                                              | `validatePublicSnapshot` (`SNAPSHOT_BYTE_LIMIT`)                                                                   | Replay: `tests/pro-browser-store.test.ts`, `tests/pro-public-structure.test.ts`; the byte limit has no named test |
+| 12  | An enrichment response names the contract and the request id, carries exactly the requested groups and ids, and its summary and status equal a recomputation                     | `validateEnrichment`                                                                                               | `tests/pro-public-structure.test.ts`                                                                              |
+| 13  | Only the current generation of a store changes its state                                                                                                                         | `isCurrent` checks in `QueryStore.run`                                                                             | `tests/pro-browser-store.test.ts`                                                                                 |
+| 14  | A run stays owned until the transport's `close` has settled                                                                                                                      | `finally` block of `QueryStore.run`                                                                                | `tests/pro-browser-store.test.ts`                                                                                 |
+
+These are enforced at run time by the named functions; no static tool checks them. Where the last column says "accepted sequences only", the test proves that every legal combination is accepted and no test asserts the rejection.
+
+## Browser store
+
+`createQueryStore({contract, groups, transport, clientBudgetMs, initialSnapshot?})` returns a `QueryStore`. Its snapshot is `{generation, status, execution, error}`, where `execution` is a `PublicSnapshot` and `status` is one of the following.
+
+| `status`    | Meaning                                                                                                  |
+| ----------- | -------------------------------------------------------------------------------------------------------- |
+| `idle`      | Created without an initial snapshot; nothing has run                                                     |
+| `running`   | A run is open; `execution` advances with each accepted event                                             |
+| `complete`  | The reducer accepted `complete` and the stream ended, or the store was created from a completed snapshot |
+| `cancelled` | The run was aborted; `error` is `CANCELLED` or `CLIENT_DEADLINE`                                         |
+| `error`     | The run failed; `error` is `PROTOCOL_ERROR` or `TRANSPORT_ERROR`                                         |
+| `disposed`  | Terminal; `run`, `subscribe` and `retainOwner` throw                                                     |
+
+**Generations.** `run(input)` validates the input against `contract.input`, takes the next generation number, aborts every active run with `CANCELLED`, and publishes a fresh `running` snapshot. Every later step of the run checks that the store is not disposed, that the generation is still current and that its signal is not aborted before it touches state; a stale run only closes its transport. `run` returns `{generation, settled, cancel}`.
+
+**Error classification.** A failure of an aborted run is `CLIENT_DEADLINE` when the client budget fired and `CANCELLED` otherwise. A failure before the response was opened and its request id accepted is `TRANSPORT_ERROR`; the store accepts a request id only if it matches `^[a-zA-Z0-9._:-]{1,64}$` (`INVALID_RESPONSE_ID`). Any later failure is `PROTOCOL_ERROR`; this includes framing and reducer errors, a missing `complete`, and a network error while reading the body. On failure the store keeps the last valid `execution`; it does not rewrite pending cells. A `close` that rejects on a run that was not aborted sets `error` with `TRANSPORT_ERROR`, even after `complete`.
+
+**Ownership.** The store is an external store for `useSyncExternalStore`: `subscribe`, `getSnapshot`, and `getServerSnapshot` (fixed at construction). Notifications are coalesced into one microtask, and a throwing subscriber is ignored. `retainOwner` returns a release function; when the last owner releases, the store disposes itself in the next microtask, so a release followed by a re-acquire in the same turn (React StrictMode) keeps it alive. `dispose` aborts runs, drops listeners and is terminal.
+
+**Hydration.** `initialSnapshot` must pass `validatePublicSnapshot`. The store then starts as `complete` at generation 0 and never fetches by itself; a refresh is an explicit `run`.
+
+**Transports.** `BrowserTransport.open(request, signal)` returns `{requestId, chunks, close}`. `fetchTransport` sends `POST` with `{protocolVersion: 1, query, input, defer}`, `credentials: "same-origin"`, `cache: "no-store"` and `redirect: "error"`; it writes `content-type` and `accept` after the caller-supplied headers, so a caller's lowercase keys of those names are replaced. It requires a 2xx status and the exact media type, reads the request id from the `x-pqe-request-id` response header, and releases its reader exactly once. A non-2xx body is cancelled, not read. `twoRequestTransport` requires the root response to complete as `full`, skips the second request when the page is empty or no group was requested, and uses the same signal and budget for both requests.
+
+## React binding
+
+- `useQueryStore(store)` only subscribes. The caller keeps `run`, `cancel` and `dispose`.
+- `useOwnedQuery(create)` creates the store once per component instance, retains ownership in an effect and returns `{store, snapshot}`. Unmounting releases ownership, which disposes the store and aborts its run. It never calls `run`.
+
+`react` is an optional peer dependency (`package.json`). The hooks have no unit test: they are exercised through the packed package under React 18 and 19 (`tests/consumers`) and by the reference workspace.
+
+## Package facets
+
+The package `progressive-query-engine` is private and ESM-only, with no root entry. `package.json` `exports` lists exactly nine subpaths, and each is backed by one barrel file `src/exports/<facet>.ts` that only re-exports. The full list of what each facet exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client facets and the facet mechanism.
+
+| Facet                                 | Contents described in                           |
+| ------------------------------------- | ----------------------------------------------- |
+| `/protocol`, `/browser`, `/react`     | This page                                       |
+| `/server`                             | [Query execution](query-execution.md)           |
+| `/node`, `/postgres`, part of `/http` | [Execution adapters](execution-adapters.md)     |
+| The provider classes of `/http`       | [Delivery provider](delivery-provider.md)       |
+| `/coordination`                       | [Coordination](coordination.md)                 |
+| `/telemetry`                          | [Shared and telemetry](shared-and-telemetry.md) |
+
+- `/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure` and the event, snapshot, contract and model types.
+- `/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
+- `/react` publishes `useQueryStore` and `useOwnedQuery`.
+- `twoRequestTransport` is in no facet. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
+- The package program (`tsconfig.package.json`) also compiles three process entries that are not facets: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
+
+The build guards that keep lab code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
+
+| Guard                                                                                                                                                                       | Enforced by                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Every one of the nine facets imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                                                          | `tests/consumers/imports.mjs`                   |
+| The browser declarations type-check with DOM libraries only and pull in no `@types/node` and no `infrastructure` module                                                     | `scripts/test-consumers.mjs`                    |
+| A consumer browser bundle contains no `node:` module, no `infrastructure` or `reference-provider` file, and none of `generic-engine`, `query-definition` or `source-facade` | `scripts/test-consumers.mjs`                    |
+| The hooks work in packed consumers under React 18 and React 19                                                                                                              | `scripts/test-consumers.mjs`, `tests/consumers` |
+
+## Dependencies
+
+- `src/protocol` imports `zod`, `src/execution/domain` (values), `PublicContract` from `src/execution/application` (types only) and `parseBoundedJson` from `src/shared/application`.
+- `src/browser` imports `src/protocol`, the same execution modules and `parseBoundedJson`, and uses the platform Fetch, stream, abort and timer APIs. `src/react` imports `react` and types.
+- Enforced by `scripts/check-architecture.mjs` and `eslint.config.mjs`: a `domain` file may not import `src/protocol`. Application code may, and `ExecutionOwner` does.
+- Convention, not checked by a tool: protocol and browser code import no Node API, database driver or source adapter. The architecture script classifies files by a `domain` or `application` path segment, so it applies no rule to these four directories.
+- `src/execution` and `src/protocol` import each other at directory level. The context map in [README.md](README.md) records this as a known tension.
+
+## Bounds, deadlines and cancellation
+
+| Bound                               | Value                                                           | Set by                                        |
+| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| Events per stream                   | Requested groups plus 2, at most 6                              | `ProgressiveReducer.accept`, `parseNdjson`    |
+| Event bytes, response bytes         | `maxEventBytes` 65,536; `maxResponseBytes` 524,288              | `referenceLimits`; hard caps in `parseNdjson` |
+| Page size, groups                   | `maxPageSize` 50; `maxGroups` 4                                 | `referenceLimits`, `limitsSchema`             |
+| Base item bytes, group value bytes  | 1,024; 768                                                      | `referenceLimits`                             |
+| Public value structure              | Depth 6, 64 keys, 200 array items, 256 nodes                    | `publicValueStructure`                        |
+| Framing JSON structure              | Depth 12, 4,096 keys, 200 array items                           | `parseNdjson`                                 |
+| Client budget                       | Integer 1 to 10,000 ms, required; aborts with `CLIENT_DEADLINE` | `StoreOptions.clientBudgetMs`                 |
+| Unsettled runs, subscribers, owners | 2; 64; 64                                                       | `QueryStore` (`STORE_RUN_LIMIT` and related)  |
+| Run input                           | 16,384 bytes                                                    | `QueryStore.run`                              |
+| Endpoint                            | Same-origin path or `https://` URL, at most 2,048 characters    | `fetchTransport`, `twoRequestTransport`       |
+
+The client budget uses the browser timer and is cleared when the run settles. Cancelling a run aborts the fetch and cancels the local reader; it proves nothing about the server. The general rules are in [resource ownership](../engineering/resource-ownership.md).
+
+## How to change it
+
+| Change                                   | Read first                                                                        | Tests that cover it                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| An event field or a completion rule      | `progressive.ts`, `QueryPublication` in `query-model.ts`, `execution-owner.ts`    | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                   |
+| The cell vocabulary                      | `failureSchema` and `parseCell` in `query-model.ts`; `src/telemetry/phase.ts`     | `tests/pro-engine.test.ts`, `tests/pro-telemetry.test.ts`                          |
+| A size or structure limit                | `limitsSchema`, `json-structure.ts`, the caps in `parseNdjson`                    | `tests/pro-public-structure.test.ts`, `tests/pro-registration.test.ts`             |
+| Framing                                  | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                        | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
+| Store status, generations, error mapping | `store.ts`                                                                        | `tests/pro-browser-store.test.ts`                                                  |
+| A transport                              | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                  | `tests/pro-public-structure.test.ts`                                               |
+| A facet symbol or a new facet            | `src/exports/<facet>.ts`, `package.json` `exports`, `tests/consumers/imports.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
+
+Protocol v1 is fixed: a change to event shapes or sequence rules is a new protocol version and needs a human decision, not an edit. Every file named here is frozen source in the PRO qualification ([AGENTS.md](../../AGENTS.md), "PRO qualification").
+
+## Specification sections
+
+In [the design specification](../Progressive-Query-Engine-Production-Design.md): 6.3 and 6.4 (headers, aggregate control), 7.5 (package facets), 11 (wire protocol v1), 12.1 (reference bounds), 17 (browser SDK, reducer, React), 24.3 (the four controls), 28 (repository and build), Appendix A (reference contracts) and Appendix B (bounded framing parser).
+
+## Known divergences
+
+1. **Interruption in the store.** The specification (17.2, 17.3) gives the client an `interrupted` phase and closes pending cells with a client-only error. `QueryStore` has no such status: a stream that ends without `complete` becomes `status: "error"` with `PROTOCOL_ERROR`, and pending cells stay pending. A test in `tests/pro-browser-store.test.ts` is titled "EOF without complete is interruption" and asserts `PROTOCOL_ERROR`.
+2. **Client state names.** The specification lists phases `idle`, `connecting`, `streaming`, `complete`, `interrupted`, `protocol_error` and client codes `CLIENT_INTERRUPTED`, `CLIENT_TIMEOUT`, `PROTOCOL_ERROR`. The code splits this into store `status` and reducer `phase`, with codes `CANCELLED`, `CLIENT_DEADLINE`, `PROTOCOL_ERROR`, `TRANSPORT_ERROR`. The specification's names are those of the lab client in `src/web/client.ts` ([legacy lab](legacy-lab.md)).
+3. **Network failure mid-body.** It is reported as `PROTOCOL_ERROR`, because the store classifies by whether parsing had started, not by the kind of failure.
+4. **Headers and routes.** The specification names the response headers `X-Request-Id` and `X-PQE-Protocol-Version` and the route `POST /api/pqe/v1/query` (6.1, 6.3). The SDK reads `x-pqe-request-id`, expects no version header, and calls the `QueryServer` routes `/v1/query/ndjson`, `/v1/query/json` and `/v1/enrichment`. The specification's names are those of the [legacy lab](legacy-lab.md).
+5. **Problem bodies.** The specification (17.1) says to read a pre-initial problem body with a cap. `fetchTransport` discards it.
+6. **Patch order.** The specification (11.3) says patch rows should follow root order. The reducer checks set equality only, and `ProgressiveReducer.group` returns rows in patch order.
+7. **`elapsedMs` in control D.** The synthesized `complete` carries client-measured elapsed time, not the server's.
+8. **`previousData` mode** (17.4) is not implemented.
+9. **Facet contents.** `/browser` also exports `defineContract`; `/protocol` also exports `defineContract`, `summarize` and the structure limits. Section 7.5 does not list them. Section 28 still shows the historical directory layout, without `browser`, `react` or `exports`.
+10. **Event size is measured on re-serialized JSON** of the parsed value, not on received bytes; received bytes are bounded separately by `parseNdjson`. No document states the reason.
+11. **Rejection paths are thinly tested.** For the generic reducer and the SDK, tests assert by name only `MISSING_COMPLETE`, `INVALID_BATCH_IDS`, `TRUNCATED_EVENT`, `INVALID_JSON`, `DTO_BYTE_LIMIT`, `DTO_ARRAY_LIMIT`, `STORE_RUN_LIMIT` and the two contract codes. The sequence, pending-group, resolution, summary and completion rejections are asserted only for the legacy lab reducer (`tests/core.test.ts`), and the client deadline has no test.
