@@ -153,21 +153,25 @@ void test("pair framing rejects duplicate, missing, foreign and extra indexes be
   }
 });
 
-void test("coalescing retains all original work until executor settlement and close drains it", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("coalescing retains all original work until executor settlement and close drains it", async () => {
+  const timers = new ManualClock();
   const entered = deferred<readonly PendingControlWrite[]>();
   const release = deferred<undefined>();
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    entered.resolve(writes);
-    await release.promise;
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      entered.resolve(writes);
+      await release.promise;
 
-    for (const write of writes) {
-      write.prepare(write.commandId)();
-    }
-  });
+      for (const write of writes) {
+        write.prepare(write.commandId)();
+      }
+    },
+    undefined,
+    timers,
+  );
   const first = coalescer.submit("a", query(), (payload) => payload);
   const second = coalescer.submit("b", query(), (payload) => payload);
-  t.mock.timers.tick(1);
+  timers.advance(1);
   const writes = await entered.promise;
 
   assert.equal(writes.length, 2);
@@ -186,24 +190,28 @@ void test("coalescing retains all original work until executor settlement and cl
   controlWriteDiagnosticsSchema.parse(coalescer.diagnostics());
 });
 
-void test("different owners never share a statement and the 64-work bound includes in-flight SQL", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("different owners never share a statement and the 64-work bound includes in-flight SQL", async () => {
+  const timers = new ManualClock();
   const release = deferred<undefined>();
   const entered = deferred<undefined>();
   const sizes: number[] = [];
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    sizes.push(writes.length);
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      sizes.push(writes.length);
 
-    if (sizes.length === 64) {
-      entered.resolve(undefined);
-    }
+      if (sizes.length === 64) {
+        entered.resolve(undefined);
+      }
 
-    await release.promise;
+      await release.promise;
 
-    for (const write of writes) {
-      write.prepare(null)();
-    }
-  });
+      for (const write of writes) {
+        write.prepare(null)();
+      }
+    },
+    undefined,
+    timers,
+  );
   const calls = Array.from({ length: 64 }, (_value, index) => {
     return coalescer.submit(
       String(index),
@@ -211,7 +219,7 @@ void test("different owners never share a statement and the 64-work bound includ
       () => null,
     );
   });
-  t.mock.timers.tick(1);
+  timers.advance(1);
   await entered.promise;
 
   assert.deepEqual(
@@ -229,14 +237,18 @@ void test("different owners never share a statement and the 64-work bound includ
   assert.equal(coalescer.diagnostics().owned, 0);
 });
 
-void test("close rejects queued writes without dispatch and an expired budget starts no work", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("close rejects queued writes without dispatch and an expired budget starts no work", async () => {
+  const timers = new ManualClock();
   const clock = new ManualClock();
   const controller = new AbortController();
   let executions = 0;
-  const coalescer = new ControlWriteCoalescer(async () => {
-    executions++;
-  });
+  const coalescer = new ControlWriteCoalescer(
+    async () => {
+      executions++;
+    },
+    undefined,
+    timers,
+  );
   const queued = coalescer.submit("queued", query(), () => null);
   const rejection = assert.rejects(
     queued,
@@ -244,7 +256,7 @@ void test("close rejects queued writes without dispatch and an expired budget st
   );
   await coalescer.close();
   await rejection;
-  t.mock.timers.tick(1);
+  timers.advance(1);
   assert.equal(executions, 0);
 
   const expired = { clock, deadlineAtMs: clock.now(), signal: controller.signal };
@@ -254,15 +266,19 @@ void test("close rejects queued writes without dispatch and an expired budget st
 });
 
 void test("a ready compatible pair dispatches without advancing the batching timer", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const timers = new ManualClock();
   const groups: string[][] = [];
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    groups.push(writes.map((write) => write.commandId));
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      groups.push(writes.map((write) => write.commandId));
 
-    for (const write of writes) {
-      write.prepare(write.commandId)();
-    }
-  });
+      for (const write of writes) {
+        write.prepare(write.commandId)();
+      }
+    },
+    undefined,
+    timers,
+  );
   t.after(async () => await coalescer.close());
   const result = Promise.all([
     coalescer.submit("first", query(), (value) => value),
@@ -274,22 +290,26 @@ void test("a ready compatible pair dispatches without advancing the batching tim
   assert.deepEqual(groups, [["first", "second"]]);
   assert.deepEqual(await result, ["first", "second"]);
   await coalescer.close();
-  t.mock.timers.tick(100);
+  timers.advance(100);
   await Promise.resolve();
   assert.deepEqual(groups, [["first", "second"]], "The cancelled timer must not redispatch");
   assert.equal(coalescer.diagnostics().owned, 0);
 });
 
 void test("incompatible scopes retain the original fallback without sharing a dispatch", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const timers = new ManualClock();
   const groups: string[][] = [];
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    groups.push(writes.map((write) => write.commandId));
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      groups.push(writes.map((write) => write.commandId));
 
-    for (const write of writes) {
-      write.prepare(write.commandId)();
-    }
-  });
+      for (const write of writes) {
+        write.prepare(write.commandId)();
+      }
+    },
+    undefined,
+    timers,
+  );
   t.after(async () => await coalescer.close());
   const result = Promise.all([
     coalescer.submit("first", query(), (value) => value),
@@ -300,7 +320,7 @@ void test("incompatible scopes retain the original fallback without sharing a di
 
   assert.deepEqual(groups, []);
   assert.equal(coalescer.diagnostics().owned, 2);
-  t.mock.timers.tick(1);
+  timers.advance(1);
   assert.deepEqual(await result, ["first", "second"]);
   await coalescer.close();
   assert.deepEqual(groups, [["first"], ["second"]]);
@@ -308,15 +328,19 @@ void test("incompatible scopes retain the original fallback without sharing a di
 });
 
 void test("a ready pair behind an incompatible prefix preserves order and scope boundaries", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const timers = new ManualClock();
   const groups: string[][] = [];
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    groups.push(writes.map((write) => write.commandId));
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      groups.push(writes.map((write) => write.commandId));
 
-    for (const write of writes) {
-      write.prepare(write.commandId)();
-    }
-  });
+      for (const write of writes) {
+        write.prepare(write.commandId)();
+      }
+    },
+    undefined,
+    timers,
+  );
   t.after(async () => await coalescer.close());
   const result = Promise.all([
     coalescer.submit("prefix", query(), (value) => value),
@@ -329,20 +353,24 @@ void test("a ready pair behind an incompatible prefix preserves order and scope 
   assert.deepEqual(groups, [["prefix"], ["first", "second"]]);
   assert.deepEqual(await result, ["prefix", "first", "second"]);
   await coalescer.close();
-  t.mock.timers.tick(100);
+  timers.advance(100);
   await Promise.resolve();
   assert.deepEqual(groups, [["prefix"], ["first", "second"]]);
 });
 
 void test("distinct generations share a ready pair while retaining every bound generation and credential", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const timers = new ManualClock();
   const observed: PendingControlWrite[][] = [];
-  const coalescer = new ControlWriteCoalescer(async (writes) => {
-    observed.push([...writes]);
-    for (const write of writes) {
-      write.prepare(write.commandId)();
-    }
-  });
+  const coalescer = new ControlWriteCoalescer(
+    async (writes) => {
+      observed.push([...writes]);
+      for (const write of writes) {
+        write.prepare(write.commandId)();
+      }
+    },
+    undefined,
+    timers,
+  );
   t.after(async () => await coalescer.close());
   const left = query();
   const right = query(otherGeneration);
@@ -360,7 +388,7 @@ void test("distinct generations share a ready pair while retaining every bound g
   assert.deepEqual(paired.values, [...(left.values ?? []), ...(right.values ?? [])]);
   assert.ok(paired.text.includes("ORDER BY g.id"));
   await coalescer.close();
-  t.mock.timers.tick(100);
+  timers.advance(100);
   await Promise.resolve();
   assert.equal(observed.length, 1);
   assert.equal(coalescer.diagnostics().owned, 0);

@@ -1021,7 +1021,7 @@ export class PostgresSource implements SourceAdapter {
             }
             this.#cancelRequests++;
             try {
-              await sendTlsCancel(this.#config, cancelKey, 250);
+              await sendTlsCancel(this.#config, cancelKey, 250, this.#physical.clock);
               return { state: "settled", value: undefined };
             } catch {
               return { state: "debt", error: new TaskFailure("CANCEL_TRANSPORT_UNCONFIRMED") };

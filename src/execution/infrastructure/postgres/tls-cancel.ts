@@ -2,6 +2,8 @@ import { createConnection } from "node:net";
 import { connect as tlsConnect, checkServerIdentity, type TLSSocket } from "node:tls";
 import { z } from "zod";
 import type { PoolClient } from "pg";
+import type { Clock } from "../../application/ports.ts";
+import { systemClock } from "../clock.ts";
 
 const int32 = z.number().int().min(-2147483648).max(2147483647);
 export interface CancelIdentity {
@@ -26,6 +28,7 @@ export function sendTlsCancel(
   endpoint: VerifiedTlsEndpoint,
   identity: CancelIdentity,
   timeoutMs: number,
+  clock: Pick<Clock, "schedule"> = systemClock,
 ): Promise<void> {
   if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 1000) {
     return Promise.reject(new Error("INVALID_CANCEL_TIMEOUT"));
@@ -34,13 +37,16 @@ export function sendTlsCancel(
     const raw = createConnection({ host: endpoint.host, port: endpoint.port });
     let tls: TLSSocket | undefined;
     let completed = false;
-    const timer = setTimeout(() => finish(new Error("CANCEL_TRANSPORT_TIMEOUT")), timeoutMs);
+    const stopTimer = clock.schedule(
+      () => finish(new Error("CANCEL_TRANSPORT_TIMEOUT")),
+      timeoutMs,
+    );
     const finish = (error?: Error) => {
       if (completed) {
         return;
       }
       completed = true;
-      clearTimeout(timer);
+      stopTimer();
       raw.destroy();
       tls?.destroy();
       if (error) {
