@@ -41,3 +41,25 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Answer: "Да, всю цепочку".
 - Permits: exactly that chain, including the package and image rebuild the freeze needs and starting the existing rc12 stand.
 - Does not permit: a push, a second review round, a second complete start after offered load, any new set, threshold or deadline change.
+
+### 5 December 2026 — order of v8 run and v9 fixes
+
+- Question: run the complete qualification on freeze v8 as it is and put the fixes from the divergence review into v9, or first make v9 with the main fixes?
+- Answer: "Сначала v8".
+- Effect: the v8 chain continues unchanged once the host is quiet. The run report must state what a pass does not prove (tenant predicates, interrupted-stream handling, untested refusal paths). The divergence review is kept as the input for v9.
+
+### 5 December 2026 — v9 decisions and the v9 worktree
+
+- Question: use the waiting time to take owner decisions for v9 and start v9 in a separate worktree?
+- Answer: "Решения + v9 в worktree".
+- Decisions, each the recommended option of [divergences-v8.md](divergences-v8.md) section 4:
+  - G1-05: "Отдельный класс" (separate preparation class below root at the source gate).
+  - G1-14: "Вычитать запас" (cleanup reserve subtracted from `statement_timeout`).
+  - G1-19, G3-04, G4-30: "Да, всё это" (protocol version, charset and cache headers; specification renames the request id header).
+  - Lab legacy: "Отгородить сейчас" (fence it off now, delete later).
+- Permits: implementing v9 batch 1 and these decisions in branch `rc12-v9`, with static checks and fast tests. Does not permit committing, freezing or running Long suites for v9.
+
+### 5 December 2026 — status always as text in git
+
+- Message: "так же проконтролиру, чтобы весь наш статус был бы текстом всегда, чтобы можно было легко продолжать работу на другом компзе спулив с гита".
+- Effect: everything needed to continue lives as text in the repository (`state.md`, `decisions.md`, `v9-plan.md`, evidence records already allowlisted). The operator commits these status documents after every change of state. Pushing to `origin` needs the owner's word.
