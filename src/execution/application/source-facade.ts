@@ -97,6 +97,9 @@ export class SourceFacades {
         adapter.maxBatchSize < 1 ||
         !Number.isSafeInteger(adapter.maxDurationMs) ||
         adapter.maxDurationMs <= 0 ||
+        !Number.isSafeInteger(adapter.maxQueuedTasks) ||
+        adapter.maxQueuedTasks < 0 ||
+        adapter.maxQueuedTasks > 128 ||
         !validOptionalAdmission(adapter.optionalAdmission) ||
         !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
         (adapter.kind === "postgres" && adapter.capacityScope !== "local_and_remote") ||

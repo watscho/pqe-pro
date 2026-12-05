@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { providerStartupDiagnostic } from "../src/shared/infrastructure/startup-diagnostic.ts";
+import {
+  controlStartupDiagnostic,
+  providerStartupDiagnostic,
+} from "../src/shared/infrastructure/startup-diagnostic.ts";
+import { classifyDatabaseError } from "../src/shared/infrastructure/database-diagnostic.ts";
 import { ProviderStoreError } from "../src/reference-provider/application/store-error.ts";
 import { providerStartupLogEvidence } from "./pro/provider-startup-evidence.ts";
 
@@ -152,5 +156,41 @@ void test("provider startup evidence accepts only bounded exact diagnostic recor
     providerStartupLogEvidence(Array.from({ length: 16 }, () => JSON.stringify(record)).join("\n"))
       .records.length,
     8,
+  );
+});
+
+void test("startup causes derive from the one database failure table", () => {
+  for (const code of ["ECONNREFUSED", "ENETUNREACH", "EHOSTUNREACH", "ENOTFOUND"]) {
+    const error = Object.assign(new Error("private host"), { code });
+    assert.equal(classifyDatabaseError(error).category, "connection");
+    assert.equal(providerStartupDiagnostic("store_verify", error).cause, "connection_failure");
+  }
+  for (const code of ["57014", "55P03"]) {
+    const error = Object.assign(new Error("private SQL"), { code });
+    assert.deepEqual(classifyDatabaseError(error), { category: "postgres", sqlState: code });
+    assert.equal(providerStartupDiagnostic("store_verify", error).cause, "sql_timeout");
+  }
+  const reset = Object.assign(new Error("private"), { code: "57P01" });
+  assert.equal(providerStartupDiagnostic("store_verify", reset).cause, "other");
+});
+
+void test("control startup failures are recorded with a stage and a fixed cause", () => {
+  assert.deepEqual(
+    controlStartupDiagnostic("authority_election", new Error("AUTHORITY_ALREADY_OWNED")),
+    {
+      event: "control_startup_failed",
+      stage: "authority_election",
+      cause: "authority_already_owned",
+      transactionDisposition: null,
+    },
+  );
+  const verify = Object.assign(new Error("CONTROL_STORE_IDENTITY_GUARD"), { detail: "private" });
+  const record = controlStartupDiagnostic("store_verify", verify);
+  assert.equal(record.cause, "identity_guard");
+  assert.equal(Object.isFrozen(record), true);
+  assert.doesNotMatch(JSON.stringify(record), /private/u);
+  assert.equal(
+    controlStartupDiagnostic("store_verify", new Error("CONTROL_STORE_DURABILITY_GUARD")).cause,
+    "durability_guard",
   );
 });

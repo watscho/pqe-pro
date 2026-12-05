@@ -406,7 +406,8 @@ void test("the first business overrun record is immutable and survives later sim
   assert.equal(fixture.provider.snapshot().contractViolations, 2);
   assert.deepEqual(captures, [firstId]);
   assert.equal(fixture.provider.snapshot().active, 2);
-  assert.equal(fixture.provider.snapshot().debt, 2);
+  assert.equal(fixture.provider.snapshot().debt, 0);
+  assert.equal(fixture.provider.snapshot().overdue, 2);
   assert.equal(Object.isFrozen(record), true);
   assert.equal(Object.isFrozen(record.timing), true);
   assert.throws(() => Object.assign(record, { phase: "PRIVATE" }), TypeError);
@@ -416,6 +417,7 @@ void test("the first business overrun record is immutable and survives later sim
   assert.equal(fixture.provider.snapshot().firstContractViolation, record);
   assert.equal(record.timing?.businessSettledMs, null);
   assert.equal(fixture.provider.snapshot().debt, 2);
+  assert.equal(fixture.provider.snapshot().overdue, 0);
   assert.equal(fixture.provider.ready, false);
   await assert.rejects(fixture.provider.drain(), /PROVIDER_DEBT_REMAINS_CHARGED/u);
 });
@@ -437,13 +439,39 @@ void test("a settlement transaction overrun retains the original metadata lease 
   assert.equal(record.metadataQueued, 0);
   assert.deepEqual(fixture.provider.snapshot().mutations, { active: 1, queued: 0 });
   assert.equal(fixture.provider.snapshot().active, 1);
+  assert.equal(fixture.provider.snapshot().overdue, 1);
+  assert.equal(fixture.provider.snapshot().debt, 0);
 
   finish.resolve(undefined);
   await done;
   assert.equal(fixture.provider.snapshot().firstContractViolation, record);
   assert.equal(fixture.provider.snapshot().contractViolations, 1);
+  assert.equal(fixture.provider.snapshot().overdue, 0);
   assert.equal(fixture.provider.snapshot().debt, 0);
   await fixture.provider.drain();
+});
+
+void test("a thrown business error settles as rejected and an aborted business call as cancelled", async () => {
+  const failing = deferred<unknown>();
+  const rejected = controlledProvider({ business: failing.promise });
+  const first = rejected.dispatch(secondId);
+  await flush();
+  failing.reject(new Error("UNKNOWN_DESTINATION"));
+  const failed = await first;
+  assert.equal(failed.state === "settled" ? failed.outcome : failed.state, "rejected");
+
+  const aborted = deferred<unknown>();
+  const cancelled = controlledProvider({ business: aborted.promise });
+  const second = cancelled.dispatch(secondId);
+  await flush();
+  const acknowledgement = cancelled.provider.cancel(secondId, generation);
+  assert.equal(cancelled.signals[0]?.aborted, true);
+  aborted.reject(new Error("PROVIDER_CANCELLED"));
+  const stopped = await second;
+  assert.equal(stopped.state === "settled" ? stopped.outcome : stopped.state, "cancelled");
+  assert.deepEqual(await acknowledgement, { accepted: true });
+  assert.equal(rejected.provider.snapshot().debt, 0);
+  assert.equal(cancelled.provider.snapshot().debt, 0);
 });
 
 void test("settlement queue expiry records its own phase and retains unresolved physical debt", async () => {

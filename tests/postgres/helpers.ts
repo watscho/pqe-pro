@@ -14,6 +14,30 @@ import {
 import { BoundedGate, systemClock } from "../../src/execution/infrastructure/resources.ts";
 import type { LabTaskContext } from "../../src/execution/application/ports.ts";
 
+/** Statement that counts client backends of the current database outside an owned prefix. */
+export const foreignClientsSql =
+  "SELECT count(*)::integer AS count FROM pg_stat_activity WHERE datname=current_database() AND backend_type='client backend' AND pid<>pg_backend_pid() AND application_name NOT LIKE $1";
+
+/** Refuses before offered load when another session still uses the shared test database. */
+export async function assertNoForeignClients(
+  client: {
+    query(config: { text: string; values: string[] }): Promise<{ rows: { count?: unknown }[] }>;
+  },
+  ownPrefix: string,
+): Promise<void> {
+  if (!/^pqe\.[a-z]+\.$/u.test(ownPrefix)) {
+    throw new Error("INVALID_OWN_APPLICATION_PREFIX");
+  }
+  const result = await client.query({
+    text: foreignClientsSql,
+    values: [`${ownPrefix}%`],
+  });
+  const count = result.rows[0]?.count;
+  if (count !== 0) {
+    throw new Error("FOREIGN_DATABASE_CLIENTS");
+  }
+}
+
 export async function observer(): Promise<Client> {
   const target = localPostgresTarget();
   const ownerFile = join(target.directory, "owner.json");

@@ -9,7 +9,8 @@ export interface RuntimeBinding {
   readonly artifactHash: string;
 }
 export interface RuntimeReceipt extends RuntimeBinding {
-  readonly action: "fenced" | "quiescent";
+  /** Only a fence has a defined proof; quiescence is not implemented. */
+  readonly action: "fenced";
   readonly proof: string;
 }
 export interface RuntimeReceiptVerifier {

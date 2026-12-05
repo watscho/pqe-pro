@@ -10,10 +10,13 @@ import { qualificationSet } from "./profiles.mjs";
 import { prepareQuietAuditSession } from "./quiet-audit-session.ts";
 import { assertNoQuietAuditCustody, quietAuditOperatorPath } from "./quiet-audit-state.ts";
 import { waitForHostMemoryReadiness } from "./host-memory-readiness.ts";
+import { assertActiveQualification } from "./active-qualification.ts";
 const selected = process.argv[2];
 if (!Object.hasOwn(suites, selected)) {
   throw new Error(`Use run.mjs <suite>; available: ${Object.keys(suites).join("|")}`);
 }
+// A scoped run uses only the explicitly named active stand, never the component default.
+assertActiveQualification();
 await inspectReferenceDockerHost();
 const runId = randomUUID();
 const directory = resolve(

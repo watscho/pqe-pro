@@ -6,6 +6,7 @@ import {
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { platform, release, arch } from "node:os";
+import { driverVersion } from "./observed-versions.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH = resolve(".cache/playwright");
 const { chromium } = await import("@playwright/test");
@@ -100,8 +101,10 @@ try {
     month: "long",
     day: "numeric",
   }).format(generated);
+  const driver = await driverVersion();
   const report = {
     generatedAt: generated.toISOString(),
+    driver,
     userDate,
     timezone: "Asia/Tbilisi",
     node: process.version,
@@ -128,7 +131,7 @@ try {
     results,
     limitations: [
       after.catalog.kind === "postgres"
-        ? "Real local PostgreSQL 17.6 with seeded synthetic data and fixed trusted lab identity"
+        ? `Real local PostgreSQL ${String(after.catalog.serverVersion)} with seeded synthetic data and fixed trusted lab identity`
         : "Fixture catalog and fixed local demo identity",
       "Local HTTP/1.1 Nginx route, not a production CDN/WAF topology",
       "Delivery remains a same-process HTTP simulator, not a real provider",
@@ -146,7 +149,7 @@ try {
         `| ${row.variant} | ${row.samples} | ${row.full} | ${fmt(row.firstCardsMedianMs)} | ${fmt(row.firstCardsP95Ms)} | ${fmt(row.completeMedianMs)} | ${fmt(row.completeP95Ms)} | ${row.httpRequests} |`,
     )
     .join("\n");
-  const markdown = `# Local ${after.catalog.kind} browser/proxy comparison\n\nDate: ${dateLabel} (Asia/Tbilisi). Generated at ${report.generatedAt}.\n\nB = ordinary JSON; C = progressive NDJSON; D = root JSON followed by independently authorized enrichment by ID.\n\nExecuted in Chromium ${report.browser}, Node ${report.node}, ${report.os}, through ${baseUrl} with the verified Nginx response header. Catalog: ${after.catalog.kind}${after.catalog.kind === "postgres" ? ` ${after.catalog.serverVersion}, pg 8.23.1, direct read-only/RLS connection` : ""}. Artificial root delay: ${report.artificialRootDelayMs} ms. HTTP simulator delay: 600 ms. Shared client end-to-end budget: 1500 ms. Three warmup runs per variant; ${samples} sequential measured rounds per variant, with order rotated each round.\n\n| Variant | Samples | Full | First cards median ms | First cards p95 ms | Complete median ms | Complete p95 ms | HTTP requests |\n|---|---:|---:|---:|---:|---:|---:|---:|\n${table}\n\nMeasured application counter deltas: ${JSON.stringify(counterDelta)}. PostgreSQL deltas: ${JSON.stringify(postgresDelta)}. Both D boundaries and reauthorization are included. Final local resources: ${JSON.stringify(after.active)}. Final catalog pool: ${JSON.stringify(after.catalog)}. Browser page errors: ${pageErrors.length}.\n\nThe latch E2E proves ordering independently of these timings. This is no production SLO, capacity claim, statistical C/D superiority or architecture sign-off. The earlier fixture run is preserved separately; its artificial 25 ms root delay prevents attributing the between-stage difference solely to PostgreSQL.\n\n## Evidence limits\n\n${report.limitations.map((value) => `- ${value}`).join("\n")}\n\nRaw observations: [benchmark.json](benchmark.json).\n`;
+  const markdown = `# Local ${after.catalog.kind} browser/proxy comparison\n\nDate: ${dateLabel} (Asia/Tbilisi). Generated at ${report.generatedAt}.\n\nB = ordinary JSON; C = progressive NDJSON; D = root JSON followed by independently authorized enrichment by ID.\n\nExecuted in Chromium ${report.browser}, Node ${report.node}, ${report.os}, through ${baseUrl} with the verified Nginx response header. Catalog: ${after.catalog.kind}${after.catalog.kind === "postgres" ? ` ${after.catalog.serverVersion}, ${driver}, direct read-only/RLS connection` : ""}. Artificial root delay: ${report.artificialRootDelayMs} ms. HTTP simulator delay: 600 ms. Shared client end-to-end budget: 1500 ms. Three warmup runs per variant; ${samples} sequential measured rounds per variant, with order rotated each round.\n\n| Variant | Samples | Full | First cards median ms | First cards p95 ms | Complete median ms | Complete p95 ms | HTTP requests |\n|---|---:|---:|---:|---:|---:|---:|---:|\n${table}\n\nMeasured application counter deltas: ${JSON.stringify(counterDelta)}. PostgreSQL deltas: ${JSON.stringify(postgresDelta)}. Both D boundaries and reauthorization are included. Final local resources: ${JSON.stringify(after.active)}. Final catalog pool: ${JSON.stringify(after.catalog)}. Browser page errors: ${pageErrors.length}.\n\nThe latch E2E proves ordering independently of these timings. This is no production SLO, capacity claim, statistical C/D superiority or architecture sign-off. The earlier fixture run is preserved separately; its artificial 25 ms root delay prevents attributing the between-stage difference solely to PostgreSQL.\n\n## Evidence limits\n\n${report.limitations.map((value) => `- ${value}`).join("\n")}\n\nRaw observations: [benchmark.json](benchmark.json).\n`;
   await writeFile("docs/evidence/benchmark.md", markdown);
   await page.screenshot({ path: "docs/evidence/lab-comparison.png", fullPage: true });
   const archive = `docs/evidence/${after.catalog.kind}`;

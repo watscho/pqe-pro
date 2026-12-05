@@ -8,8 +8,10 @@ import {
   QueryRegistry,
 } from "../src/execution/application/query-definition.ts";
 import {
+  engineLimitsSchema,
   GenericQueryEngine,
   referenceEngineLimits,
+  type EngineLimits,
   type ExecutionHandle,
 } from "../src/execution/application/generic-engine.ts";
 import type {
@@ -104,6 +106,7 @@ function harness(
     readonly group?: Promise<unknown>;
     readonly root?: Promise<unknown>;
     readonly memoryBytes?: number;
+    readonly limits?: Partial<EngineLimits>;
   } = {},
 ) {
   const clock = new ManualClock();
@@ -194,6 +197,7 @@ function harness(
       executions: 2,
       executionQueue: 2,
       memoryBytes: options.memoryBytes ?? referenceEngineLimits.memoryBytes,
+      ...options.limits,
     },
   });
   const execute = (groups: readonly string[] = []) =>
@@ -676,5 +680,55 @@ void test("SSR cleanup cutoff rejects without returning a partial snapshot and r
   await flush();
   assert.equal(run.engine.quarantined, 0);
   assert.equal(run.engine.owned, 0);
+  assert.equal(run.engine.memory.used, 0);
+});
+
+void test("a preparation queue requires an admission timeout and a queued wait past it is OVERLOADED", async () => {
+  assert.equal(
+    engineLimitsSchema.safeParse({ ...referenceEngineLimits, preparationQueue: 1 }).success,
+    false,
+  );
+  assert.equal(
+    engineLimitsSchema.safeParse({
+      ...referenceEngineLimits,
+      preparationQueue: 1,
+      preparationAdmissionTimeoutMs: 201,
+    }).success,
+    false,
+  );
+  const blocked = deferred<unknown>();
+  const run = harness({
+    limits: { preparations: 1, preparationQueue: 1, preparationAdmissionTimeoutMs: 25 },
+  });
+  let reads = 0;
+  const input = (id: string) => ({
+    requestId: id,
+    async readRequest() {
+      reads++;
+      return await blocked.promise;
+    },
+  });
+  const first = run.engine.execute(input("one"));
+  const queued = run.engine.execute(input("two"));
+  await flush();
+  assert.equal(reads, 1);
+  run.clock.advance(25);
+  await flush();
+  await assert.rejects(
+    (async () => {
+      for await (const encoded of queued.events) {
+        assert.fail(`Queued request published ${encoded.event.type}`);
+      }
+    })(),
+    { code: "OVERLOADED" },
+  );
+  assert.equal((await queued.finished).status, "preinitial_failed");
+  assert.equal(reads, 1);
+  assert.equal(run.identityCalls(), 0);
+  queued.transportClosed();
+  first.cancel("consumer_closed");
+  first.transportClosed();
+  blocked.resolve(null);
+  await Promise.all([first.cleanupDone, queued.cleanupDone]);
   assert.equal(run.engine.memory.used, 0);
 });

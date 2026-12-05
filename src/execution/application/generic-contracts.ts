@@ -76,6 +76,8 @@ export interface SourceAdapter {
   readonly maxBatchSize: number;
   readonly maxDurationMs: number;
   readonly capacityScope: "local_io" | "local_and_remote";
+  /** Appendix A: how cancellation reaches physical work. */
+  readonly cancellation?: "local_abort" | "active_cancel";
   readonly remoteSettlement?: {
     readonly verified: true;
     readonly maxDurationMs: number;
