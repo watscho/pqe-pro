@@ -1,5 +1,5 @@
 {
-  "name": "@pqe/source-postgres",
+  "name": "@pqe-pro/source-postgres",
   "version": "0.1.0",
   "description": "Scoped, bounded PostgreSQL source for the Progressive Query Engine.",
   "license": "MIT",
@@ -28,7 +28,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe/core": "0.1.0",
+    "@pqe-pro/core": "0.1.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },

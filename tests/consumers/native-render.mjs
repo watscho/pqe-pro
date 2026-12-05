@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createElement, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
-import { serializePublicSnapshot } from "@pqe/core/protocol";
+import { serializePublicSnapshot } from "@pqe-pro/core/protocol";
 import { NativePanel, nativeObserved } from "./native-panel.tsx";
 import { nativeContract, nativeGroups } from "./native-contract.ts";
 

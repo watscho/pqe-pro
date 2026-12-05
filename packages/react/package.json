@@ -1,5 +1,5 @@
 {
-  "name": "@pqe/react",
+  "name": "@pqe-pro/react",
   "version": "0.1.0",
   "description": "React hooks for the Progressive Query Engine browser store.",
   "license": "MIT",
@@ -24,8 +24,8 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe/browser": "0.1.0",
-    "@pqe/core": "0.1.0"
+    "@pqe-pro/browser": "0.1.0",
+    "@pqe-pro/core": "0.1.0"
   },
   "peerDependencies": {
     "react": ">=18.3.1 <20"

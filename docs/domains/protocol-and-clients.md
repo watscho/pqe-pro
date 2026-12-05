@@ -165,23 +165,23 @@ These are enforced at run time by the named functions; no static tool checks the
 - `useQueryStore(store)` only subscribes. The caller keeps `run`, `cancel` and `dispose`.
 - `useOwnedQuery(create)` creates the store once per component instance, retains ownership in an effect and returns `{store, snapshot}`. Unmounting releases ownership, which disposes the store and aborts its run. It never calls `run`.
 
-`react` is a peer dependency of `@pqe/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
+`react` is a peer dependency of `@pqe-pro/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
 
 ## Package facets
 
-The library is split into private, ESM-only `@pqe` packages. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
+The library is split into private, ESM-only `@pqe-pro` packages. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
 
-| Entry                                                                | Contents described in                           |
-| -------------------------------------------------------------------- | ----------------------------------------------- |
-| `@pqe/core/protocol`, `@pqe/browser`, `@pqe/react`                   | This page                                       |
-| `@pqe/core`                                                          | [Query execution](query-execution.md)           |
-| `@pqe/node`, `@pqe/oidc`, `@pqe/source-postgres`, `@pqe/source-http` | [Execution adapters](execution-adapters.md)     |
-| `@pqe/coordination`                                                  | [Coordination](coordination.md)                 |
-| `@pqe/core/telemetry`                                                | [Shared and telemetry](shared-and-telemetry.md) |
+| Entry                                                                                | Contents described in                           |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`                       | This page                                       |
+| `@pqe-pro/core`                                                                      | [Query execution](query-execution.md)           |
+| `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http` | [Execution adapters](execution-adapters.md)     |
+| `@pqe-pro/coordination`                                                              | [Coordination](coordination.md)                 |
+| `@pqe-pro/core/telemetry`                                                            | [Shared and telemetry](shared-and-telemetry.md) |
 
-- `@pqe/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
-- `@pqe/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
-- `@pqe/react` publishes `useQueryStore` and `useOwnedQuery`.
+- `@pqe-pro/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
+- `@pqe-pro/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
+- `@pqe-pro/react` publishes `useQueryStore` and `useOwnedQuery`.
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are not facets: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
@@ -189,7 +189,7 @@ The build guards that keep lab code out of the package and server code out of br
 
 | Guard                                                                                                                                                                       | Enforced by                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Every explicit subpath of each installed `@pqe` package imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                               | `tests/consumers/imports.mjs`                   |
+| Every explicit subpath of each installed `@pqe-pro` package imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                           | `tests/consumers/imports.mjs`                   |
 | The browser declarations type-check with DOM libraries only and pull in no `@types/node` and no `infrastructure` module                                                     | `scripts/test-consumers.mjs`                    |
 | A consumer browser bundle contains no `node:` module, no `infrastructure` or `reference-provider` file, and none of `generic-engine`, `query-definition` or `source-facade` | `scripts/test-consumers.mjs`                    |
 | The hooks work in packed consumers under React 18 and React 19                                                                                                              | `scripts/test-consumers.mjs`, `tests/consumers` |

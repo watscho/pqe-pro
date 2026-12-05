@@ -29,9 +29,9 @@ for (const tarball of Object.values(packed.packages)) {
 }
 /** The packed packages each consumer installs from local tarballs, never from a registry. */
 const consumerPackages = {
-  node: ["@pqe/core", "@pqe/node", "@pqe/source-postgres"],
-  react18: ["@pqe/core", "@pqe/browser", "@pqe/react"],
-  react19: ["@pqe/core", "@pqe/browser", "@pqe/react"],
+  node: ["@pqe-pro/core", "@pqe-pro/node", "@pqe-pro/source-postgres"],
+  react18: ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"],
+  react19: ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"],
 };
 const evidence = resolve("artifacts/consumers", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(evidence, { recursive: true });
@@ -93,7 +93,7 @@ async function stockBrowserSession() {
 
 const temporaryRoot = portable ? await realpath(tmpdir()) : "/private/tmp";
 
-/** Installs one consumer with its frozen lockfile plus the packed @pqe tarballs it names. */
+/** Installs one consumer with its frozen lockfile plus the packed @pqe-pro tarballs it names. */
 async function installConsumer(branch) {
   const temporary = await mkdtemp(join(temporaryRoot, "pqe-packed-consumer-"));
   const root = JSON.parse(await readFile(`tests/consumers/${branch}/package.json`, "utf8"));
@@ -135,13 +135,13 @@ async function installConsumer(branch) {
       );
     }
   }
-  // Every @pqe package, including transitive siblings, must come from a local tarball.
+  // Every @pqe-pro package, including transitive siblings, must come from a local tarball.
   for (const [path, info] of Object.entries(consumerLock.packages)) {
-    if (/(?:^|\/)node_modules\/@pqe\//u.test(path)) {
+    if (/(?:^|\/)node_modules\/@pqe-pro\//u.test(path)) {
       assert.match(
         info.resolved ?? "",
         /^file:/u,
-        `@pqe package not from a local tarball: ${path}`,
+        `@pqe-pro package not from a local tarball: ${path}`,
       );
     }
   }
@@ -374,7 +374,7 @@ try {
       );
     }
     await cp(join(temporary, "package-lock.json"), join(evidence, `${branch}-consumer-lock.json`));
-    assert.ok((await stat(require.resolve("@pqe/browser"))).isFile());
+    assert.ok((await stat(require.resolve("@pqe-pro/browser"))).isFile());
   }
 } finally {
   browserVerification = await browserSession.finish();
