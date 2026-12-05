@@ -14,6 +14,7 @@ import {
   reservedCapacity,
 } from "../../src/execution/domain/fleet.ts";
 import { observer, until } from "../postgres/helpers.ts";
+import { observedVersions } from "../../scripts/observed-versions.mjs";
 import { Coordinator, Worker, FleetProxy, launch, type RpcChild } from "./owners.ts";
 import { cohort, query, stream, workerBase, input } from "./http.ts";
 import { workerSnapshotSchema } from "./contracts.ts";
@@ -222,6 +223,9 @@ before(async () => {
     "SELECT current_setting('max_connections')::integer AS max",
   );
   assert.equal(limits.rows[0]?.max, 64);
+  const serverVersion = (
+    await admin.query<{ version: string }>("SELECT current_setting('server_version') AS version")
+  ).rows[0]?.version;
   assert.equal(
     (await db()).length,
     0,
@@ -255,6 +259,7 @@ before(async () => {
         plan: localFleetPlan,
         envelope: connectionEnvelope(),
         sourceSha256: sourceHashes,
+        versions: await observedVersions(serverVersion),
         scope:
           "Three local admitted workers, canonical single-host journal, no surge. SIGSTOP targets one verified owned PG backend with an independent 15-second SIGCONT watchdog. Supervisor restart is graceful; worker crash is SIGKILL.",
       },

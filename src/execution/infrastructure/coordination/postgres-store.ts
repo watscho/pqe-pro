@@ -215,6 +215,38 @@ const operationRejectionCodes: Readonly<
   REGISTERED_RESOURCE_UNSUPPORTED: "CONTROL_REJECTED",
   REGISTERED_RESOURCE_NOT_REGISTERED: "CONTROL_REJECTED",
 });
+/**
+ * Owner-command failures by exact message. It keeps the classification of every message the
+ * former substring rules matched; any other message is CONTROL_REJECTED.
+ */
+const ownerRejectionCodes: Readonly<Record<string, AuthorityError["code"]>> = Object.freeze({
+  STALE_AUTHORITY_EPOCH: "STALE_AUTHORITY_EPOCH",
+  FENCER_ADMISSION_EXHAUSTED: "OVERLOADED",
+  GENERATION_SLOTS_EXHAUSTED: "OVERLOADED",
+  OPERATION_INTENT_BUDGET_EXHAUSTED: "OVERLOADED",
+  OPERATION_STORAGE_BUDGET_EXHAUSTED: "OVERLOADED",
+  PHYSICAL_SERVER_BUDGET_EXHAUSTED: "OVERLOADED",
+  PROVIDER_JOURNAL_QUOTA_EXHAUSTED: "OVERLOADED",
+  SETTLEMENT_PROOF_BUDGET_EXHAUSTED: "OVERLOADED",
+  SOURCE_BUDGET_EXHAUSTED: "OVERLOADED",
+  FLEET_GENERATION_ALREADY_CLAIMED: "GENERATION_FENCED",
+  FLEET_GENERATION_NOT_CLAIMED: "GENERATION_FENCED",
+  FLEET_GENERATION_NOT_EXITED: "GENERATION_FENCED",
+  FLEET_GENERATION_NOT_RUNNING: "GENERATION_FENCED",
+  FLEET_GENERATION_UNKNOWN: "GENERATION_FENCED",
+  FOREIGN_PROVIDER_GENERATION: "GENERATION_FENCED",
+  FOREIGN_RESOURCE_GENERATION: "GENERATION_FENCED",
+  GENERATION_FENCED: "GENERATION_FENCED",
+  GENERATION_TRANSITION_REJECTED: "GENERATION_FENCED",
+  RESOURCE_OUTSIDE_GENERATION_BUDGET: "GENERATION_FENCED",
+  WORKER_BOOT_BINDING_CONFLICT: "GENERATION_FENCED",
+});
+export function ownerRejectionCode(error: unknown): AuthorityError["code"] {
+  const message = error instanceof Error ? error.message : "";
+  return Object.hasOwn(ownerRejectionCodes, message)
+    ? (ownerRejectionCodes[message] ?? "CONTROL_REJECTED")
+    : "CONTROL_REJECTED";
+}
 const rollbackAbortStates = new Set(["57014", "55P03", "40P01", "40001"]);
 function rollbackEligibleServerAbort(error: unknown, client: PoolClient): boolean {
   if (
@@ -1519,15 +1551,7 @@ export class PostgresCoordinationStore {
         this.#verified = false;
         this.#pool.fence();
       }
-      const message = error instanceof Error ? error.message : "";
-      const code =
-        message === "STALE_AUTHORITY_EPOCH"
-          ? "STALE_AUTHORITY_EPOCH"
-          : message.includes("EXHAUSTED")
-            ? "OVERLOADED"
-            : message.includes("GENERATION") || message.includes("BOOT_BINDING")
-              ? "GENERATION_FENCED"
-              : "CONTROL_REJECTED";
+      const code = ownerRejectionCode(error);
       if (uncertain || committing) {
         throw new AuthorityError("uncertain", "CONTROL_UNAVAILABLE", { cause: error });
       }

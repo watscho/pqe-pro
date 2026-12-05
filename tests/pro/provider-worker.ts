@@ -55,7 +55,7 @@ const ownerReceipt = z.strictObject({
   runtimeId: z.string(),
   containerId: z.string(),
   artifactHash: z.string(),
-  action: z.enum(["fenced", "quiescent"]),
+  action: z.literal("fenced"),
   proof: z.string(),
 });
 const { providerStoreConfigSchema } =

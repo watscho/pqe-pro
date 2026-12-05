@@ -237,20 +237,20 @@ export class BoundedTelemetry implements Telemetry {
   preDispatchDebt(raw: unknown): void {
     try {
       if (!plainTelemetryTree(raw)) {
-        this.#dropped++;
+        this.#reject();
         return;
       }
 
       const parsed = preDispatchDebtSchema.safeParse(raw);
 
       if (!parsed.success) {
-        this.#dropped++;
+        this.#reject();
         return;
       }
 
       this.#firstPreDispatchDebt ??= parsed.data;
     } catch {
-      this.#dropped++;
+      this.#reject();
     }
   }
 

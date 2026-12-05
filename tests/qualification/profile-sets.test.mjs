@@ -1225,3 +1225,39 @@ void test("rc11 binds the exact approved targets and preserves retained debt and
     }
   }
 });
+
+void test("profile I/O and the scoped harness refuse an unset qualification set before any I/O", async () => {
+  const environment = { ...process.env };
+  delete environment.PQE_PRO_QUALIFICATION_SET;
+  const program = `
+    const profile = await import(${JSON.stringify(moduleUrl)});
+    let code = "none";
+    try { await profile.readProfile("pg17"); } catch (error) { code = error.message; }
+    let main = "none";
+    try { await profile.main("status", "pg17"); } catch (error) { main = error.message; }
+    process.stdout.write(JSON.stringify({ set: profile.qualificationSet, code, main }));
+  `;
+  const imported = await execute(process.execPath, ["--input-type=module", "-e", program], {
+    env: environment,
+    timeout: 5000,
+    maxBuffer: 65536,
+  });
+  assert.deepEqual(JSON.parse(imported.stdout), {
+    set: "component",
+    code: "EXPLICIT_OWNED_QUALIFICATION_REQUIRED",
+    main: "EXPLICIT_OWNED_QUALIFICATION_REQUIRED",
+  });
+  const harness = fileURLToPath(new URL("../pro/run.mjs", import.meta.url));
+  await assert.rejects(
+    execute(process.execPath, [harness, "domains"], {
+      env: environment,
+      timeout: 10000,
+      maxBuffer: 65536,
+    }),
+    (error) => {
+      assert.match(String(error.stderr), /EXPLICIT_OWNED_QUALIFICATION_REQUIRED/u);
+      assert.doesNotMatch(String(error.stderr), /DOCKER|resilience\.lock/u);
+      return true;
+    },
+  );
+});

@@ -1,4 +1,9 @@
-import type { BrowserTransport, BrowserRequest, BrowserResponse } from "./store.ts";
+import {
+  TransportInterruption,
+  type BrowserTransport,
+  type BrowserRequest,
+  type BrowserResponse,
+} from "./store.ts";
 import type { PublicContract, Schemas } from "../execution/application/generic-contracts.ts";
 import type { Entity } from "../execution/domain/query-model.ts";
 import { ProgressiveReducer } from "../protocol/progressive.ts";
@@ -6,7 +11,7 @@ import { parseNdjson } from "../protocol/byte-parser.ts";
 import { validateEnrichment } from "../protocol/enrichment.ts";
 import { parseBoundedJson, type JsonLimits } from "../shared/application/bounded-json.ts";
 import { publicEnvelopeStructure } from "../execution/domain/json-structure.ts";
-import { fetchTransport } from "./fetch-transport.ts";
+import { fetchTransport, readProblem } from "./fetch-transport.ts";
 async function boundedJson(
   response: Response,
   maxBytes: number,
@@ -18,24 +23,34 @@ async function boundedJson(
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
   let bytes = 0;
-  let ended = false;
-  try {
-    if (
-      !response.ok ||
-      response.headers.get("content-type")?.split(";")[0] !== "application/json"
-    ) {
-      throw new Error("ENRICHMENT_REJECTED");
-    }
+  // Set from the reader closure; an object keeps the flow analysis from pinning it to false.
+  const reading = { ended: false };
+  const read = async function* (): AsyncGenerator<Uint8Array, void, unknown> {
     for (;;) {
-      const value = await reader.read();
+      const value = await reader.read().catch((error: unknown) => {
+        // A rejected read leaves the stream errored: it is settled and has nothing to cancel.
+        reading.ended = true;
+        throw new TransportInterruption(error);
+      });
       if (value.done) {
-        ended = true;
-        break;
+        reading.ended = true;
+        return;
       }
       const chunk: unknown = value.value;
       if (!(chunk instanceof Uint8Array)) {
         throw new Error("INVALID_ENRICHMENT_CHUNK");
       }
+      yield chunk;
+    }
+  };
+  try {
+    if (!response.ok) {
+      throw await readProblem(response, read());
+    }
+    if (response.headers.get("content-type")?.split(";")[0] !== "application/json") {
+      throw new Error("ENRICHMENT_REJECTED");
+    }
+    for await (const chunk of read()) {
       bytes += chunk.byteLength;
       if (bytes > maxBytes) {
         throw new Error("ENRICHMENT_BYTE_LIMIT");
@@ -54,7 +69,7 @@ async function boundedJson(
     );
   } finally {
     try {
-      if (!ended) {
+      if (!reading.ended) {
         await reader.cancel();
       }
     } finally {
@@ -98,7 +113,10 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
           })) {
             reducer.accept(event);
           }
-          reducer.end();
+          if (reducer.snapshot.phase !== "complete") {
+            // §17.3: the end of the root body without complete is an interruption.
+            throw new TransportInterruption(new Error("MISSING_COMPLETE"));
+          }
           const initial = reducer.snapshot.initial;
           if (!initial || reducer.snapshot.completion?.status !== "full") {
             throw new Error("D_ROOT_REJECTED");
@@ -123,6 +141,9 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
             cache: "no-store",
             credentials: "same-origin",
             redirect: "error",
+          }).catch((error: unknown) => {
+            // The initial is already published: a failed second request interrupts the run.
+            throw new TransportInterruption(error);
           });
           const result = validateEnrichment(
             contract,

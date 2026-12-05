@@ -294,6 +294,7 @@ export function createPostgresAcquisitionFailure(
 }
 export class PostgresSource implements SourceAdapter {
   readonly kind = "postgres";
+  readonly cancellation = "active_cancel";
   readonly capacityScope = "local_and_remote";
   readonly maxBatchSize = 50;
   readonly id: string;
@@ -369,7 +370,7 @@ export class PostgresSource implements SourceAdapter {
         variant.maxRows > 50 ||
         !Number.isSafeInteger(variant.maxBytes) ||
         variant.maxBytes <= 0 ||
-        variant.maxBytes > 524288 ||
+        variant.maxBytes > 65536 ||
         variant.text.length > 16384 ||
         !/^\s*(SELECT|WITH)\s/iu.test(variant.text) ||
         variant.text.includes(";")

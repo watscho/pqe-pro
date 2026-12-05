@@ -1,8 +1,17 @@
+import { classifyDatabaseError } from "./database-diagnostic.ts";
+
 export type ProviderStartupStage =
   | "store_verify"
   | "store_claim"
   | "store_reconcile"
   | "provider_construct"
+  | "application_listen"
+  | "metrics_listen";
+
+export type ControlStartupStage =
+  | "store_verify"
+  | "authority_election"
+  | "control_construct"
   | "application_listen"
   | "metrics_listen";
 
@@ -14,6 +23,7 @@ type StartupCause =
   | "identity_guard"
   | "durability_guard"
   | "stale_owner"
+  | "authority_already_owned"
   | "transaction_not_started"
   | "transaction_uncertain"
   | "other";
@@ -24,38 +34,30 @@ function ownValue(error: Error, key: string): unknown {
 
 function category(error: Error): StartupCause {
   const message = ownValue(error, "message");
-  const code = ownValue(error, "code");
+  const facts = classifyDatabaseError(error);
 
+  // A statement or lock timeout is an SQL timeout; every other transport fact comes from one table.
   if (
-    message === "timeout expired" ||
-    message === "timeout exceeded when trying to connect" ||
-    message === "Connection terminated due to connection timeout" ||
-    code === "ETIMEDOUT"
+    message === "Query read timeout" ||
+    facts.sqlState === "57014" ||
+    facts.sqlState === "55P03"
   ) {
-    return "connection_timeout";
-  }
-  if (message === "Query read timeout" || code === "57014" || code === "55P03") {
     return "sql_timeout";
   }
-  if (
-    code === "CERT_HAS_EXPIRED" ||
-    code === "CERT_NOT_YET_VALID" ||
-    code === "ERR_TLS_CERT_ALTNAME_INVALID" ||
-    code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" ||
-    code === "SELF_SIGNED_CERT_IN_CHAIN" ||
-    code === "DEPTH_ZERO_SELF_SIGNED_CERT"
-  ) {
+  if (facts.category === "timeout") {
+    return "connection_timeout";
+  }
+  if (facts.category === "tls") {
     return "tls_verification";
   }
-  if (
-    code === "ECONNREFUSED" ||
-    code === "ECONNRESET" ||
-    code === "EPIPE" ||
-    message === "Connection terminated unexpectedly"
-  ) {
+  if (facts.category === "connection") {
     return "connection_failure";
   }
-  if (message === "PROVIDER_STORE_IDENTITY_GUARD" || message === "FOREIGN_PROVIDER_IDENTITY") {
+  if (
+    message === "PROVIDER_STORE_IDENTITY_GUARD" ||
+    message === "FOREIGN_PROVIDER_IDENTITY" ||
+    message === "CONTROL_STORE_IDENTITY_GUARD"
+  ) {
     return "identity_guard";
   }
   if (
@@ -66,6 +68,9 @@ function category(error: Error): StartupCause {
   }
   if (message === "STALE_PROVIDER_OWNER" || message === "UNTRUSTED_PROVIDER_FENCE") {
     return "stale_owner";
+  }
+  if (message === "AUTHORITY_ALREADY_OWNED") {
+    return "authority_already_owned";
   }
   if (message === "PROVIDER_STORE_REJECTED") {
     const disposition = ownValue(error, "disposition");
@@ -79,8 +84,7 @@ function category(error: Error): StartupCause {
   return "other";
 }
 
-/** Emit only fixed categories; never copy messages, stacks, SQL, configuration or provider bodies. */
-export function providerStartupDiagnostic(stage: ProviderStartupStage, failure: unknown) {
+function startupCause(failure: unknown) {
   const visited = new Set<Error>();
   let current: unknown = failure;
   let cause: StartupCause = "other";
@@ -103,5 +107,15 @@ export function providerStartupDiagnostic(stage: ProviderStartupStage, failure: 
     current = ownValue(current, "cause");
   }
 
-  return Object.freeze({ event: "provider_startup_failed", stage, cause, transactionDisposition });
+  return { cause, transactionDisposition };
+}
+
+/** Emit only fixed categories; never copy messages, stacks, SQL, configuration or provider bodies. */
+export function providerStartupDiagnostic(stage: ProviderStartupStage, failure: unknown) {
+  return Object.freeze({ event: "provider_startup_failed", stage, ...startupCause(failure) });
+}
+
+/** The control process records the same fixed categories for its own startup stages. */
+export function controlStartupDiagnostic(stage: ControlStartupStage, failure: unknown) {
+  return Object.freeze({ event: "control_startup_failed", stage, ...startupCause(failure) });
 }

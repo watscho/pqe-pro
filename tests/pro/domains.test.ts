@@ -436,6 +436,34 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           workEvents.forEach((event) => workReducer.accept(event));
           workReducer.end();
           assert.equal(workReducer.snapshot.completion?.summary.ready, 72);
+          const workJson = JSON.stringify(workEvents);
+          for (const privateField of [
+            "workspaceRole",
+            "principal-",
+            "scope_version",
+            "authorization",
+            "tenant-",
+          ]) {
+            assert.equal(workJson.includes(privateField), false, privateField);
+          }
+
+          // A viewer receives audit as not_applicable; the other groups stay ready.
+          const viewerEvents = await run(
+            workItemsContract.id,
+            { boardId: `board-${tenant}`, pageSize: 18 },
+            ["activity", "audit"],
+            await token(tenant, { work: { workspaceRole: "viewer" } }),
+          );
+          const auditPatch = viewerEvents.find(
+            (event) => event.type === "patch" && event.group === "audit",
+          );
+          if (auditPatch?.type !== "patch") {
+            assert.fail("Viewer audit patch required");
+          }
+          assert.equal(auditPatch.items.length, 18);
+          for (const row of auditPatch.items) {
+            assert.deepEqual(row.result, { status: "unavailable", reason: "not_applicable" });
+          }
           if (tenant === 1) {
             const root = await run(catalogContract.id, input, [], authorization);
             const first = root[0];
@@ -480,6 +508,31 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               "INVALID_REQUEST",
             );
             assert.equal(intentCount("authorization"), authorizationsBefore);
+
+            // Work Items D: an item outside the authorized board is FORBIDDEN before any group call.
+            const workGroupsBefore = intentCount("group");
+            const outside = engine.enrich({
+              requestId: randomUUID(),
+              async readRequest() {
+                return {
+                  protocolVersion: 1,
+                  query: workItemsContract.id,
+                  input: { boardId: "board-1", pageSize: 18 },
+                  ids: [workInitial.page.items[0]?.id, "WK-999999"],
+                  defer: ["activity"],
+                };
+              },
+              async readIdentity() {
+                return authorization;
+              },
+            });
+            try {
+              await assert.rejects(outside.result, { code: "FORBIDDEN" });
+            } finally {
+              outside.transportClosed();
+            }
+            assert.equal((await outside.cleanupDone).disposition, "released");
+            assert.equal(intentCount("group"), workGroupsBefore);
 
             // §18.1: the Work Items cursor continues with its pageSize and restarts with another.
             const workCursorValue = workInitial.page.pageInfo.endCursor;

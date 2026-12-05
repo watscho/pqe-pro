@@ -1,6 +1,7 @@
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { resolve, relative } from "node:path";
+import { renderVersions } from "./observed-versions.mjs";
 
 const directory = resolve(process.argv[2] ?? "");
 if (!directory.startsWith(resolve("docs/evidence/fleet") + "/")) {
@@ -86,7 +87,7 @@ Date: 26 October 2026 (Asia/Tbilisi). Run: **${result.runId}**. Outcome: **${pas
 
 ## Scope and method
 
-Two, then three separate Node application/simulator processes use the real Catalog and Query Execution composition, PostgreSQL 17.6 (Homebrew), pg 8.23.1 and Nginx 1.29.8 on macOS arm64 with Node 24.13.0. The only database is the guarded project-owned 127.0.0.1:55432/pqe_local_test cluster. Proxy port 9680 routes to applications 9681/9691/9701; each owns its adjacent simulator port. The normal preview and other DB suites are stopped. No seed/schema reset, cluster stop or external service fault occurs.
+Two, then three separate Node application/simulator processes use the real Catalog and Query Execution composition and Nginx, with the versions recorded in the manifest: ${renderVersions(manifest.versions)}. The only database is the guarded project-owned 127.0.0.1:55432/pqe_local_test cluster. Proxy port 9680 routes to applications 9681/9691/9701; each owns its adjacent simulator port. The normal preview and other DB suites are stopped. No seed/schema reset, cluster stop or external service fault occurs.
 
 The [manifest](${prefix}manifest.json) records the executable profile and scoped source hashes before traffic. A separate coordinator process owns one canonical cluster-bound journal under ignored .runtime/fleet/, not a fresh per-run ledger. A private owner directory and PostgreSQL session advisory lock reject duplicate local ownership. Mutations validate strict generation identities and persist with file fsync, atomic rename and directory fsync before acknowledging admission. Each worker is bound once to an OS PID before it may connect. Diagnostics/faults use trusted parent IPC, with no public coordination or fault endpoint. See the [decision](${prefix ? "../../" : "../../../"}adr/002-local-fleet-reservations.md).
 

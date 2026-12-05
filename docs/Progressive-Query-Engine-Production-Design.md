@@ -156,7 +156,7 @@ This document specifies a library. It does not certify an implemented runtime. T
 
 Node 24 is an LTS family. [S01] This is a compatibility choice, not a claim to use the newest major. Lockfiles are mandatory. Runtime, driver, schema library, or framework major upgrades require regression checks. Revalidate exact versions before release.
 
-The one-CPU PRO reference control container uses the pinned Node image with `--single-threaded` to keep V8 background scheduling within its CPU profile. Its image entrypoint and qualification composition share one fixed launch policy. CPU, memory, heap, queue and deadline bounds remain unchanged. This reference policy requires qualification with the exact Node binary; it does not change the host application's V8 settings through the engine API. See the [controller CPU repair evidence](evidence/pro/2026-11-01T01-53-04.055Z-performance-pg17-comparison/intent-diagnostics/control-cpu-module-closure.md) for the executed scope and remaining release gates.
+The one-CPU PRO reference containers of all three roles (worker, control and provider) use the pinned Node image with `--single-threaded` to keep V8 background scheduling within their CPU profiles. Each role's image entrypoint and qualification composition share one fixed launch policy (`scripts/qualification/runtime-node-policy.mjs`). CPU, memory, heap, queue and deadline bounds remain unchanged. This reference policy requires qualification with the exact Node binary; it does not change the host application's V8 settings through the engine API. See the [controller CPU repair evidence](evidence/pro/2026-11-01T01-53-04.055Z-performance-pg17-comparison/intent-diagnostics/control-cpu-module-closure.md) for the executed scope and remaining release gates.
 
 The current local slice uses real PostgreSQL for synthetic catalog/authorization data, with a separate project-owned cluster. The third stage adds bounded load/fault injection and explicit local debt recovery. Delivery remains an HTTP simulator, and identity comes from trusted lab composition. See [implementation status](implementation-status.md), [native evidence](evidence/postgres/qualification.md) and [load/fault report](evidence/resilience/report.md) for exact executed scope. The earlier fixture stage is historical. These stages do not qualify real authentication or a production topology.
 
@@ -240,7 +240,7 @@ Browser: byte parser → protocol validator → reducer → UI store
 
 ### 5.1. Bounded contexts and dependency direction
 
-Use a small modular monolith with explicit ports and adapters. Catalog owns product visibility, price/currency rules, delivery context authorization, and business availability. Query Execution owns preparation/execution admission, lifecycle, deadlines, publication invariants, source leases, and cleanup. The protocol maps validated application results into public DTOs; Node and browser adapters own HTTP/framing/rendering.
+Use a small modular monolith with explicit ports and adapters. Catalog owns product visibility, price/currency rules, delivery context authorization, and business availability. Work Items owns board membership, work-item pages and their four optional groups. The reference Delivery Provider (`src/reference-provider`) owns durable delivery operations and their receipts; the reference roots (`src/reference` for the worker, `src/reference-control` for control) compose the contexts with their adapters. Query Execution owns preparation/execution admission, lifecycle, deadlines, publication invariants, source leases, and cleanup. The protocol maps validated application results into public DTOs; Node and browser adapters own HTTP/framing/rendering.
 
 Domain rules live in domain/, orchestration and ports in application/, concrete I/O in infrastructure/, and HTTP/UI integration in presentation adapters. Dependencies point inward. Domain code does not import Node, HTTP, Nginx, React, a database pool, or browser APIs. Pure model validation is allowed. Composition roots wire concrete adapters. Do not add generic repositories, CQRS/event buses, event sourcing, microservices, or a DI framework without a demonstrated need.
 
@@ -268,10 +268,12 @@ Core imports no React, Express, Next.js, ORM, or global pool. Loaders are truste
 ### 6.1. Request
 
 ```http
-POST /api/pqe/v1/query
+POST /v1/query/ndjson
 Content-Type: application/json
 Accept: application/x-ndjson
 ```
+
+The shipped `QueryServer` serves three POST routes: `/v1/query/ndjson` (progressive stream), `/v1/query/json` (aggregated, §6.4) and `/v1/enrichment` (the independently authorized second request of control D, §24.3). The `/api/pqe/v1/query` paths of earlier revisions belong to the historical lab client.
 
 ```json
 {
@@ -319,7 +321,7 @@ Unsupported Accept →406; media type/encoding →415; protocol version →400 U
 
 ### 6.4. Aggregated rollout control
 
-POST /api/pqe/v1/query-json MAY execute the same plan/loaders/deadlines and return {initial, patches, complete} after logical completion. It is the same reading algorithm. Never start fallback after an accepted initial: transport selection occurs before fetch or on a new explicit reload. The two-request benchmark is a separate control (§24.3), not stream resume.
+POST /v1/query/json MAY execute the same plan/loaders/deadlines and return {initial, patches, complete} after logical completion. It is the same reading algorithm. Never start fallback after an accepted initial: transport selection occurs before fetch or on a new explicit reload. The two-request benchmark is a separate control (§24.3), not stream resume.
 
 <a id="section-7"></a>
 
@@ -399,17 +401,17 @@ The planner normalizes an allowed request, checks groups, binds sources, calcula
 
 The private ESM package has exactly nine explicit import facets. There is no root wildcard or supported deep import. Declarations are generated from maintained sources; packed consumer positives/negatives and browser bundle isolation are release gates.
 
-| Import facet                            | Supported composition boundary                                                                                                                                         |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `progressive-query-engine/server`       | `defineContract`, `defineQuery`, `QueryRegistry`, `GenericQueryEngine`, direct `executeSsr`, validated policies/limits and typed execution/source ports                |
-| `progressive-query-engine/protocol`     | Generic reducer, public snapshot/enrichment validation, serialization and bounded NDJSON parser; no loaders or source credentials                                      |
-| `progressive-query-engine/node`         | HTTPS `QueryServer`, bounded body/writer adapters, NDJSON encoder, OIDC identity adapter, monotonic clock and reference worker composition                             |
-| `progressive-query-engine/postgres`     | Scoped, bounded `PostgresSource` and its fixed SQL variant/configuration contracts                                                                                     |
-| `progressive-query-engine/http`         | Bounded HTTP source, durable cooperative provider/store/server and reference provider composition                                                                      |
-| `progressive-query-engine/coordination` | Authority/store/client contracts, trusted runtime fencing/receipt verification, positive settlement probes, physical budget compiler and reference control composition |
-| `progressive-query-engine/browser`      | `createQueryStore`, stable `QueryStore`, browser transport and client ownership contracts                                                                              |
-| `progressive-query-engine/react`        | Subscription-only `useQueryStore` and owning `useOwnedQuery`, using `useSyncExternalStore`                                                                             |
-| `progressive-query-engine/telemetry`    | Bounded terminal/source/phase records, strict phase schema, finite aggregate collector and host-owned resource renderer                                                |
+| Import facet                            | Supported composition boundary                                                                                                                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `progressive-query-engine/server`       | `defineContract`, `defineQuery`, `QueryRegistry`, `GenericQueryEngine`, direct `executeSsr`, validated policies/limits and typed execution/source ports                                                                                                   |
+| `progressive-query-engine/protocol`     | `defineContract`, generic reducer and `summarize`, public snapshot/enrichment validation, serialization, bounded NDJSON parser and the public JSON structure bounds (`publicValueStructure`, `publicEnvelopeStructure`); no loaders or source credentials |
+| `progressive-query-engine/node`         | HTTPS `QueryServer`, bounded body/writer adapters, NDJSON encoder, OIDC identity adapter, monotonic clock and reference worker composition                                                                                                                |
+| `progressive-query-engine/postgres`     | Scoped, bounded `PostgresSource` and its fixed SQL variant/configuration contracts                                                                                                                                                                        |
+| `progressive-query-engine/http`         | Bounded HTTP source, durable cooperative provider/store/server and reference provider composition                                                                                                                                                         |
+| `progressive-query-engine/coordination` | Authority/store/client contracts, trusted runtime fencing/receipt verification, positive settlement probes, physical budget compiler and reference control composition                                                                                    |
+| `progressive-query-engine/browser`      | `createQueryStore`, stable `QueryStore`, `defineContract`, `fetchTransport`, the transport interruption and rejection types, and client ownership contracts                                                                                               |
+| `progressive-query-engine/react`        | Subscription-only `useQueryStore` and owning `useOwnedQuery`, using `useSyncExternalStore`                                                                                                                                                                |
+| `progressive-query-engine/telemetry`    | Bounded terminal/source/phase records, strict phase schema, finite aggregate collector and host-owned resource renderer                                                                                                                                   |
 
 `defineQuery` infers input, base entity, group-schema map, authorization output and host-context types. `authorize({input, groups, ids?}, context)` receives a `TaskContext<null, HostContext>`; its returned plain value becomes a separately validated immutable `TaskContext<Authorized, HostContext>.authorized`. The context contains stable trusted identity keys and separately validated host context. It never exposes a source client. `context.call(source, input, outputSchema)` checks the declared source, business-call token, monotonic deadline, bounded result and physical ownership. Batch validation checks arrays and duplicate IDs before any ID map.
 
@@ -472,7 +474,7 @@ PLANNED → QUEUED → RUNNING → VALIDATING → SUCCEEDED
              └─────────────────────────► SKIPPED / TIMED_OUT
 ```
 
-Logical state does not release a physical lease. Resource states are not_acquired, acquiring, owned, draining, released, quarantined. One synchronous tryTerminalize owns terminal transitions. Resolve/reject/timer/disconnect/shutdown callbacks all use it; no await between testing and setting terminal state.
+Logical state does not release a physical lease. The state names in §8.1 and §8.2, and the resource states not_acquired, acquiring, owned, draining, released and quarantined, are descriptive; the code need not name them. The required property is that one synchronous, first-wins transition owns each terminal outcome (in the reference, the abort of the execution controller). Resolve/reject/timer/disconnect/shutdown callbacks all go through it, with no await between testing and setting terminal state.
 
 Durable intent admission (`begin`) uses the original task deadline. Registering the identity of an already acquired resource (`acquired`) is ownership bookkeeping; it grants no new connection, business-call token or capacity. The reference authority client gives that one registration a separate bounded 500 ms acknowledgement interval, matching its existing settlement acknowledgement bound. Logical timeout and cancellation remain effective while bookkeeping continues. Recheck the original task deadline and signal after acknowledgement and before any business SQL. Keep the original mutation and any bounded committed-outcome lookup observed; an unconfirmed acknowledgement retains ownership and closes readiness. This rule alone does not permit mutation replay. Only the definite non-dispatch exception in section 10.5 can dispatch the same metadata command once more; no new business attempt, extended result acceptance or release of historical unidentified debt is permitted. Physical cleanup cutoffs and bounded quarantine remain in force.
 
@@ -576,7 +578,7 @@ Apply HTTP connection/body/rate/auth limits; preparation concurrency/queue/conte
 
 Reference: 32 active preparations, queue 0; 128 active execution slots, admission queue 64; 2 concurrent groups/execution; ≤4 groups; source task queue≤128; authorized DTO≤4 KiB inside its owner's memory reservation. Tenant/principal policies are mandatory where applicable; unknown identity uses the ingress cap, never raw tenant headers. Single-tenant deployments use an explicitly shared cap.
 
-catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: local_io capacity 16. These numbers are not a QPS estimate.
+catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: `local_and_remote` capacity 6 with root reserve 0 in the PRO reference profile (§8.2, §15.1); the earlier `local_io` capacity 16 figure belongs to the historical lab profile. These numbers are not a QPS estimate.
 
 ### 10.2. Two admission gates
 
@@ -608,7 +610,7 @@ Each selected source's maxBatchSize must cover the operation's allowed max page.
 
 Business retries and hedging are off, including HTTP SDK and proxy retry. A delivery breaker MAY use the last 20 completed samples, minimum 20, ≥50% transport/5xx failures, 5 s cooldown, one half-open probe. Business unavailable/local waiting cancellation are not provider failures. Optional open breaker→skipped:circuit_open; required source→503. Probes obey normal caps/deadlines. These are unqualified starting parameters.
 
-The server-only authority client defaults to `metadataRedispatch: "disabled"`. The approved reference composition explicitly selects `"once_after_not_started"`: at most one additional serial dispatch of `begin`, `begin_registered`, `acquired` or `settle` after an authenticated, schema-valid reply for that exact command states `not_started/OVERLOADED`. Preserve one immutable command UUID/body/hash, the original absolute task or bookkeeping deadline, the existing admission lease and the two-socket bound. Close the first response before the additional attempt and recheck expiry/drain; an aborted or expired begin receives no new grant. The second rejection ends the operation. No new timer, backoff or deadline is created.
+The server-only authority client defaults to `metadataRedispatch: "disabled"`. The approved reference composition explicitly selects `"once_after_not_started"`: at most one additional serial dispatch of `begin`, `begin_registered`, `acquired` or `settle` after an authenticated, schema-valid reply for that exact command states `not_started/OVERLOADED`. Preserve one immutable command UUID/body/hash, the original absolute task or bookkeeping deadline, the existing admission lease and the two-socket bound. Close the first response before the additional attempt and recheck expiry/drain; an aborted or expired begin receives no new grant. The second rejection ends the operation. No new delay, backoff or deadline is created; each attempt owns one expiry timer for the original absolute deadline.
 
 This exception excludes administrative boot, local admission failure, transport errors/timeouts, invalid or foreign replies, uncertain outcomes and lookup misses. Committed-outcome lookup and charged debt retain their original uncertainty semantics. Bookkeeping may finish after request cancellation only within its original independent acknowledgement interval. No authorizer, loader, source business request or business SQL is repeated. Bounded private counters expose all control/lookup attempts and redispatch attempts; qualification must include their cost. Passing component cases does not establish nominal-load or soak acceptance.
 
@@ -855,12 +857,12 @@ source lease
   → deadline check
   → one parameterized business SELECT
   → bounded row mapping
-  → COMMIT
+  → ROLLBACK (or COMMIT)
   → release client and physical source lease
   → return DTO to core validation
 ```
 
-Use one checked-out pg client throughout BEGIN/settings/SELECT/COMMIT/ROLLBACK, never separate pool.query calls. [S11] On failure, bounded ROLLBACK and release only a known healthy client; destroy damaged/uncertain clients. Transaction-local set_config(...,true) must not leak. [S12] Calculate statement timeout from remaining budget minus cleanup reserve immediately before business SQL. If no positive remainder remains, do not execute. Control round-trips also consume time, so server timeout is a backstop, not clock synchronization.
+Use one checked-out pg client throughout BEGIN/settings/SELECT/COMMIT/ROLLBACK, never separate pool.query calls. [S11] Either ROLLBACK or COMMIT ends a successful READ ONLY transaction; the reference adapter uses ROLLBACK, which also discards the transaction-local settings. On failure, bounded ROLLBACK and release only a known healthy client; destroy damaged/uncertain clients. Transaction-local set_config(...,true) must not leak. [S12] Calculate statement timeout from remaining budget minus cleanup reserve immediately before business SQL. If no positive remainder remains, do not execute. Control round-trips also consume time, so server timeout is a backstop, not clock synchronization.
 
 The reference adapter computes `statement_timeout = floor(min(maxDurationMs, remaining)) − cleanupReserveMs` after BEGIN and sets `lock_timeout` to at most that value. `cleanupReserveMs` is a source setting from 1 to 200 ms, default 50; it is not a deadline and leaves every deadline unchanged. When the result is not positive, the adapter sends no settings and no business SQL, rolls back and fails the task with the outcome of its own deadline: `PREPARATION_TIMEOUT` for identity and authorization, `GROUP_TIMEOUT` for a group, `DEADLINE_EXCEEDED` otherwise. It repeats the check after the settings round trip. A business statement ended by SQLSTATE 57014 without a CancelRequest from the adapter is that statement timeout and receives the same deadline outcome. The time-based socket cutoff at deadline plus `cleanupMs` remains a separate last resort.
 
@@ -981,7 +983,7 @@ LEFT JOIN catalog_review_stats s
 ORDER BY r.ord;
 ```
 
-accessible=false becomes unavailable:not_found without ACL details. Missing stats means zero reviews only if the domain guarantees it. The reference fixture requires a stats row for every accessible product; absence is INVALID_RESULT. Explicitly map/check numeric/bigint driver values and row cardinality; preserve money strings.
+accessible=false becomes unavailable:not_found without ACL details. Missing stats means zero reviews only if the domain guarantees it. The reference fixture requires a stats row for every accessible product; absence is INVALID_RESULT. The rule is general: a loader that requires one enrichment row per authorized ID (every Work Items group, Catalog reviews) answers INVALID_RESULT for the whole group when a row is missing. Explicitly map/check numeric/bigint driver values and row cardinality; preserve money strings.
 
 ### 14.7. Plans and migrations
 
@@ -1026,7 +1028,7 @@ Declare cancellation=local_abort. Fetch/reader abort ends local waiting and init
 | local_io         | Local acquiring/running/draining HTTP operations/resources            | Release after proven local settlement/cleanup; remote outcome may remain unknown and provider concurrency/cost is not guaranteed |
 | local_and_remote | Local operations plus potentially continuing remote work reservations | Requires verified remoteSettlement:bounded; transfer uncertain operations atomically to debt until confirmed/bounded settlement  |
 
-Reference delivery uses local_io capacity 16. Record unknown outcomes in bounded final telemetry and pqe_http_remote_outcomes_unknown_total, not unbounded per-request records. They do not retain a local lease after proven cleanup. cleanupDone:released refers to local resources; separately report unknownRemoteOutcomes.
+The PRO reference delivery source uses `local_and_remote` with capacity 6 and root reserve 0 (§8.2, §10.1); `local_io` capacity 16 was the historical lab profile. Record `local_io` unknown outcomes in bounded final telemetry and pqe_http_remote_outcomes_unknown_total, not unbounded per-request records. They do not retain a local lease after proven cleanup. cleanupDone:released refers to local resources; separately report unknownRemoteOutcomes.
 
 Strict registration supplies positive maxDurationMs/guardMs covering first possible dispatch through remote business settlement, including service admission/queues, network uncertainty, and clock skew. Local fetch timeout or an unsupported remaining-budget header is insufficient. Require service-side deadline/admission obligations and real adapter tests. Never transmit raw process monotonic time as a shared clock. Reject strict registration when assumptions are unverified.
 
@@ -1228,7 +1230,7 @@ Requests are stateless between executions; no sticky session is required for new
 TLS, upstream discovery, auth, and rate limiting belong to deployment.
 
 ```nginx
-location = /api/pqe/v1/query {
+location ~ ^/v1/(?:query/ndjson|query/json|enrichment)$ {
     client_max_body_size 16k;
     proxy_pass http://pqe_backend;
     proxy_http_version 1.1;
@@ -1272,43 +1274,46 @@ The private snapshot also retains one validated immutable `firstPreDispatchDebt`
 
 The reference worker serves an authenticated `GET /metrics/summary` for periodic qualification sampling. Authentication precedes snapshot construction. Its strict server-only projection preserves all retained 128 terminal request/root-duration observations, 32 phases, 32 source spans, first pre-dispatch debt and the process/resource/counter values used by existing gates. Redundant terminal fields and preparation/transport debug rings remain on the existing full `/metrics` route. The summary must fit 65,536 encoded bytes, depth 12, 4,096 keys and arrays of at most 200 items; an invalid or oversized snapshot fails rather than truncating observations or hiding violations. `/metrics` and `/metrics/prometheus` retain their existing contracts. Sampling adds no business calls, source connections, SQL, capacity grants or deadline changes.
 
-| Metric                                 | Type      | Meaning                                                       |
-| -------------------------------------- | --------- | ------------------------------------------------------------- |
-| pqe_requests_total                     | Counter   | All requests by bounded operation/outcome                     |
-| pqe_initial_ready_seconds              | Histogram | t0→validated root                                             |
-| pqe_initial_enqueue_seconds            | Histogram | t0→accepted initial                                           |
-| pqe_initial_write_seconds              | Histogram | Writer acceptance, not browser receipt                        |
-| pqe_execution_seconds                  | Histogram | t0→logical outcome                                            |
-| pqe_initial_target_misses_total        | Counter   | Soft target misses                                            |
-| pqe_preparation_seconds                | Histogram | Input/auth work                                               |
-| pqe_preparations_active                | Gauge     | Slots including transfer wait/cleanup                         |
-| pqe_preparation_rejections_total       | Counter   | Bounded overload/quota/timeout reasons                        |
-| pqe_admission_wait_seconds             | Histogram | Execution-admission wait                                      |
-| pqe_source_queue_seconds               | Histogram | Source scheduler wait                                         |
-| pqe_pool_acquire_seconds               | Histogram | Driver acquisition                                            |
-| pqe_loader_seconds                     | Histogram | Entire task through acceptance/rejection                      |
-| pqe_source_operations_active           | Gauge     | Preparation/acquiring/running/draining, named capacity_scope  |
-| pqe_source_cancellation_debt           | Gauge     | Strict local_and_remote reservations                          |
-| pqe_http_remote_outcomes_unknown_total | Counter   | Local-only uncertain outcomes, not active provider task count |
-| pqe_executions_active                  | Gauge     | Logical executions                                            |
-| pqe_execution_slots_in_use             | Gauge     | Actual retained admission ownership                           |
-| pqe_streams_active                     | Gauge     | Live responses                                                |
-| pqe_buffered_bytes                     | Gauge     | Application encoded buffers                                   |
-| pqe_output_bytes_total                 | Counter   | Writer-accepted bytes                                         |
-| pqe_group_results_total                | Counter   | Bounded cell/group outcomes                                   |
-| pqe_source_calls_total                 | Counter   | Business calls including preparation/root/group kind          |
-| pqe_db_control_statements_total        | Counter   | BEGIN/SET/COMMIT/ROLLBACK                                     |
-| pqe_cancellation_cleanup_seconds       | Histogram | Abort→released/quarantined                                    |
-| pqe_late_results_total                 | Counter   | Rejected late results                                         |
-| pqe_protocol_errors_total              | Counter   | Server/SDK protocol faults                                    |
-| pqe_client_interruptions_total         | Counter   | EOF/timeout/network interruption                              |
+The worker exposes the following metric set; label keys are the exact Prometheus label names. The query terminal histograms and counters come from the bounded telemetry collector (`src/telemetry/bounded.ts`); the resource gauges and source counters from the resource renderer (`src/telemetry/resources.ts`).
+
+| Metric                                                                                   | Type      | Labels                        | Meaning                                                                  |
+| ---------------------------------------------------------------------------------------- | --------- | ----------------------------- | ------------------------------------------------------------------------ |
+| pqe_requests_total                                                                       | Counter   | query, outcome                | Terminal requests by bounded logical outcome                             |
+| pqe_transport_terminals_total                                                            | Counter   | operation, transport, cleanup | Transport and cleanup dispositions per route                             |
+| pqe_http_terminal_seconds                                                                | Histogram | operation                     | t0→transport terminal per route                                          |
+| pqe_execution_initial_seconds                                                            | Histogram | operation                     | t0→validated root (initial ready)                                        |
+| pqe_phase_seconds                                                                        | Histogram | stage                         | Duration of each lifecycle phase                                         |
+| pqe_phase_observations_total                                                             | Counter   | stage, outcome                | Phase completions by bounded outcome                                     |
+| pqe_phase_reasons_total                                                                  | Counter   | reason                        | Bounded failure, rejection and cancellation reasons                      |
+| pqe_cell_results_total                                                                   | Counter   | outcome, reason               | Cell outcomes                                                            |
+| pqe_source_phase_outcomes_total                                                          | Counter   | task, phase, outcome          | Source phase completions; physical debt is distinct from logical failure |
+| pqe_source_dispatch_attempts_total                                                       | Counter   | task                          | Source dispatch attempts by task kind                                    |
+| pqe_output_bytes_total                                                                   | Counter   | none                          | Writer-accepted bytes                                                    |
+| pqe_publication_bytes_total                                                              | Counter   | none                          | Bytes accepted into the bounded event channel                            |
+| pqe_writer_buffer_high_water_bytes                                                       | Gauge     | none                          | Highest observed writer buffer                                           |
+| pqe_http_remote_outcomes_unknown_total                                                   | Counter   | none                          | Local-only uncertain HTTP outcomes, not active provider task count       |
+| pqe_telemetry_rejected_total                                                             | Counter   | none                          | Telemetry records rejected by validation                                 |
+| pqe_ready, pqe_draining                                                                  | Gauge     | none                          | Readiness and drain state                                                |
+| pqe_preparations_active                                                                  | Gauge     | none                          | Preparation slots including transfer wait/cleanup                        |
+| pqe_executions_active                                                                    | Gauge     | none                          | Logical executions                                                       |
+| pqe_ownership_units, pqe_quarantine_units                                                | Gauge     | none                          | Retained ownership and bounded quarantine                                |
+| pqe_reserved_memory_bytes                                                                | Gauge     | none                          | Reserved execution and preparation memory                                |
+| pqe_source_operations_active                                                             | Gauge     | source, capacity_scope        | Acquiring/running/draining source operations                             |
+| pqe_source_operations_queued                                                             | Gauge     | source, capacity_scope        | Queued source tasks                                                      |
+| pqe_source_cancellation_debt                                                             | Gauge     | source, capacity_scope        | Charged physical debt                                                    |
+| pqe_source_business_calls_total                                                          | Counter   | source, capacity_scope        | Business calls including preparation/root/group kind                     |
+| pqe_db_control_statements_total                                                          | Counter   | source, capacity_scope        | BEGIN/SET/COMMIT/ROLLBACK                                                |
+| pqe_source_remote_outcomes_unknown_total                                                 | Counter   | source, capacity_scope        | Unknown remote outcomes per source                                       |
+| pqe_process_rss_bytes, pqe_process_heap_used_bytes, pqe_process_event_loop_delay_seconds | Gauge     | none                          | Process memory and event-loop p99                                        |
+
+Earlier revisions named separate phase metrics. They map to `pqe_phase_seconds{stage}` and `pqe_phase_observations_total{stage,outcome}` as follows: preparation_seconds → `preparation` (with `preparation_admission`, `preparation_envelope`, `preparation_identity`); admission_wait_seconds → `execution_admission`; source_queue_seconds → `source_queue`; pool_acquire_seconds → `source_reservation`; loader_seconds → `loader`; initial_enqueue_seconds → `initial_enqueue`; initial_write_seconds → `initial_write`; cancellation_cleanup_seconds → `cancellation_cleanup`; late_results_total → `late_cleanup`; protocol_errors_total → `protocol_fault`; client_interruptions_total → `interruption`; group_results_total → `group_outcome`. Protocol faults are server-side observations; the browser SDK emits no metrics. The control and provider processes expose their own `pqe_control_*`, `pqe_provider_*` and `pqe_component_*` series on their protected listeners.
 
 Proposed short-operation buckets: .005,.01,.025,.05,.1,.2,.4,.8,1.5,3,5 seconds. Cleanup/source metrics may need other ranges; fix buckets before experiments.
 
 Browser measures fetchStart→initialParsed/firstCardsCommit/completeParsed. DOM/React commit is not paint; images have separate metrics. Never subtract clocks across server/browser; correlate only by IDs. Missing best-effort client telemetry is not success.
 
 ```text
-HTTP POST /api/pqe/v1/query
+HTTP POST /v1/query/ndjson
   pqe.prepare
   pqe.admission
   pqe.root
@@ -1551,26 +1556,34 @@ Immediate rollback for any isolation/resource/protocol violation, uncontrolled m
 
 ## 28. Repository and build requirements
 
-The first implementation uses DDD modules rather than prematurely splitting publishable packages:
+The implementation uses DDD modules in one private package rather than separate publishable packages. Current layout:
 
 ```text
 src/
-  catalog/
-    domain/          # Product, money, scope and authorization rules
-    application/     # Catalog query/enrichment use cases and source ports
-    infrastructure/  # Fixture/HTTP adapters; future real DB adapter
-  execution/
-    domain/          # Publication aggregate and lifecycle invariants
-    application/     # Sessions, clocks, task ownership and bounded channel
-    infrastructure/  # Concrete gates, clock and metrics
-  protocol/          # Public schemas, byte framing and client reducer
-  shared/application/# Bounded JSON decoder only
-  server/            # Node HTTP and local simulator composition/adapters
-  web/               # Browser client and engineering lab UI
-infra/               # Nginx route template
-scripts/             # Build, dev supervision and sequential benchmark
-tests/               # Invariants and real browser/proxy checks
-docs/                # English specification, status and evidence
+  execution/           # Query Execution: generic engine, admission, lifecycle, sources
+    domain/            # Query model, JSON structure bounds, physical budgets, input text bounds
+    application/       # Engine, owners, ports, source facades, coordination service
+    infrastructure/    # PostgreSQL and HTTP sources, coordination store/client, identity
+    presentation/      # Node QueryServer, control server, NDJSON encoder, problem documents
+  catalog/             # Catalog context: registered query, SQL variants, delivery codec, lab slice
+  work-items/          # Work Items context: registered query and SQL variants
+  reference/           # Reference worker composition, metrics summary, reference UI
+  reference-control/   # Reference control composition
+  reference-provider/  # Reference Delivery Provider: cooperative provider, store, HTTPS server
+  protocol/            # Public schemas, problem codes, byte framing, reducers, snapshots
+  browser/             # QueryStore, fetch and comparison transports
+  react/               # useQueryStore and useOwnedQuery
+  telemetry/           # Bounded collector, phase schema, resource renderer
+  shared/
+    application/       # Bounded JSON decoder and cursor port
+    infrastructure/    # Signed cursors, private metrics/configuration, database and startup diagnostics
+  exports/             # The nine package facets (§7.5)
+  server/, web/        # Historical lab server and browser client, fenced out of the library
+infra/                 # Nginx route template, lab schema and reference UI page
+ops/                   # Container, CI and observability definitions
+scripts/               # Build, packaging, qualification and benchmarks
+tests/                 # Fast, PostgreSQL, browser, qualification and PRO suites
+docs/                  # English specification, status and evidence
 ```
 
 Protocol/browser code must never import Node, DB, or concrete source adapters. Framework-independent execution and Catalog communicate through application ports. Package extraction is a later refactoring, not a prerequisite.
@@ -2115,17 +2128,18 @@ export interface LogicalOutcome {
   readonly initialAccepted: boolean;
   /** Null if preparation failed before t0 was established. */
   readonly executionElapsedMs: number | null;
+  /** Null when no root call completed. */
+  readonly rootElapsedMs: number | null;
+  readonly requestedGroups: number;
 }
 
 export interface CleanupReport {
   readonly requestId: string;
   readonly disposition: "released" | "quarantined";
-  readonly cleanupElapsedMs: number;
-  readonly transportAcknowledged: boolean;
-  readonly quarantinedResources: number;
   readonly cancellationDebt: number;
   /** Local-only HTTP cleanup does not prove remote work stopped. */
   readonly unknownRemoteOutcomes: number;
+  readonly transportAcknowledged: boolean;
 }
 
 export interface ExecutionHandle<B extends Entity, G extends object> {
@@ -2140,18 +2154,24 @@ export interface ExecutionHandle<B extends Entity, G extends object> {
   transportClosed(): void;
 }
 
+/** §7.5: the host supplies owned readers; the envelope stays unknown until validated. */
+export interface ExecutionInput {
+  readonly requestId: string;
+  readonly signal?: AbortSignal;
+  readonly deliveryMode?: "stream" | "aggregate";
+  readRequest(context: RequestContext): Promise<unknown>;
+  /** Host authentication evidence for the configured identity port, never a trusted identity. */
+  readIdentity?(context: RequestContext): Promise<unknown>;
+}
+
 export interface QueryEngine {
   /**
    * Acquires a preparation slot before envelope reading, identity or authorization I/O.
    * PreparationLimits are process-wide and fixed at engine construction.
-   * rawRequest remains unknown until server runtime validation succeeds.
-   * The definition is selected from the trusted registry, never the client.
+   * The definition is selected from the trusted registry by the validated envelope, never
+   * supplied by the client.
    */
-  execute<I, B extends Entity, G extends object, A extends object>(
-    definition: QueryDefinition<I, B, G, A>,
-    rawRequest: unknown,
-    context: RequestContext,
-  ): ExecutionHandle<B, G>;
+  execute<B extends Entity, G extends object>(input: ExecutionInput): ExecutionHandle<B, G>;
 }
 
 export type SourceCapabilities = {
