@@ -77,9 +77,9 @@ This runs four checks in order, and none of them starts a service:
 
 | Script               | Checks                                                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typecheck`          | Builds the package declarations (`build:library`), then four TypeScript programs: server, browser, end-to-end tests and qualification code. |
 | `lint`               | ESLint over the whole repository, with no warnings allowed.                                                                                 |
 | `format:check`       | Prettier formatting of the whole repository.                                                                                                |
-| `typecheck`          | Four TypeScript programs: server, browser, end-to-end tests and qualification code.                                                         |
 | `check:architecture` | Import directions in `src`: domain and application code must not import outer layers, and the engine must not import the reference domains. |
 
 `npm run lint:fix` and `npm run format` rewrite the whole repository even when given a path. To work on a few files, use the scoped commands in [docs/development-quality.md](docs/development-quality.md).
