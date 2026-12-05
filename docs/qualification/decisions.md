@@ -92,3 +92,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Answer: "Да, упростить" (to simplifying `docs/development-workflow.md` as well).
 - Effect: the workflow page describes ordinary package work (agree, implement, static checks, Fast and Long tests, CI, finishing). The previous version is archived verbatim as `docs/archive/2026-12-05-development-workflow.md`. The heading "Failures, diagnostics and reruns" and its anchor are kept for the specification's link.
+
+### 5 December 2026 — separate packages per provider
+
+- Question: publish each provider as its own package so a project installs only what it uses; either move the code physically into npm workspaces (two to three days) or keep the code in `src/` and publish several packages from one build (about a day).
+- Answer: "ОК давай сделаем пока второй, просто чтобы довести до продакшена".
+- Effect: eight packages built from `src/`: `@pqe/core`, `@pqe/node`, `@pqe/oidc`, `@pqe/source-postgres`, `@pqe/source-http`, `@pqe/coordination`, `@pqe/browser`, `@pqe/react`. The reference applications and the lab stay unpublished. The `@pqe` scope is a working name until the publishing decision. Operator's call, not the owner's: identity verification goes into its own `@pqe/oidc` so that `jose` is installed only where it is used.

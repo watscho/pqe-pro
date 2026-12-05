@@ -45,7 +45,8 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 
 ## Next steps
 
-1. CI on GitHub Actions (`.github/workflows/ci.yml`, added 5 December 2026): job `checks` (static checks, fast tests, specification, qualification contracts with reference-evidence tests skipped by name, build), job `consumers` (packed React 18 and 19 consumers on stock Playwright Chromium and WebKit), job `postgres` (the native suite on PGDG PostgreSQL 17). First run pending; read its results and fix what fails.
-2. PostgreSQL 18 and the PRO database suites (source and coordination adapters, TLS) have no CI path yet: the suites accept only the reference Docker host. Adding a CI host mode is an owner decision, estimated at one to three days. PostgreSQL 16 is unsupported because every adapter sets `transaction_timeout`.
-3. Simplify `AGENTS.md` and the process to ordinary package development.
-4. Owner decisions still open: licence, how to publish, which reference parts belong in the package.
+1. **Packages done (5 December 2026).** Eight packages are built from `src/`: `@pqe/core`, `@pqe/node`, `@pqe/oidc`, `@pqe/source-postgres`, `@pqe/source-http`, `@pqe/coordination`, `@pqe/browser`, `@pqe/react` (`packages/*/package.json`, `scripts/packages.mjs`, boundary test `tests/qualification/package-boundaries.test.mjs`). `npm run pack:private` writes one tarball per package; the packed Node and React 18/19 consumers pass locally. The old single-package qualification tooling (`verify-pro`, `images:prepare`, `tests/pro/runtime-artifacts.ts`) no longer has a package to read.
+2. CI on GitHub Actions runs on every push (`.github/workflows/ci.yml`); its results have not been read yet.
+3. PostgreSQL 18 and the PRO database suites (source and coordination adapters, TLS) have no CI path yet; adding a CI host mode is an owner decision, estimated at one to three days.
+4. Owner decisions still open: licence, publication (registry and the real scope instead of the working `@pqe`), whether `./internal/*` subpaths may stay reachable, and the remaining v9 questions in [divergences-v8.md](divergences-v8.md).
+5. Documents still naming the old single-package facets: the specification §7.5, `docs/domains/coordination.md`, `reference-runtime.md`, `data-model.md`, `docs/operations/control-operation-functions.md`.

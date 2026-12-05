@@ -6,9 +6,9 @@ import {
   referencePolicy,
   type QueryDefinition,
   type TaskContext,
-} from "progressive-query-engine/server";
-import { defineContract } from "progressive-query-engine/protocol";
-import { ndjsonEncoder, systemClock } from "progressive-query-engine/node";
+} from "@pqe/core";
+import { defineContract } from "@pqe/core/protocol";
+import { ndjsonEncoder, systemClock } from "@pqe/node";
 
 const input = z.strictObject({ board: z.string(), size: z.number().int().positive() });
 const base = z.strictObject({ id: z.string(), title: z.string() });

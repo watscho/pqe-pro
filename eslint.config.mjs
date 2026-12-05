@@ -8,6 +8,7 @@ export default defineConfig(
   globalIgnores([
     "node_modules/**",
     "dist/**",
+    "packages/*/dist/**",
     ".runtime/**",
     ".cache/**",
     "artifacts/**",

@@ -1,0 +1,34 @@
+{
+  "name": "@pqe/source-http",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bounded HTTP source for the Progressive Query Engine.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/exports/http.d.ts",
+      "import": "./dist/exports/http.js",
+      "default": "./dist/exports/http.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "dependencies": {
+    "@pqe/core": "0.1.0",
+    "zod": "4.6.7"
+  }
+}

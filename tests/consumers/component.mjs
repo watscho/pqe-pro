@@ -1,6 +1,6 @@
 import { createElement, useState } from "react";
-import { createQueryStore } from "progressive-query-engine/browser";
-import { useQueryStore, useOwnedQuery } from "progressive-query-engine/react";
+import { createQueryStore } from "@pqe/browser";
+import { useQueryStore, useOwnedQuery } from "@pqe/react";
 import { contract, events, initialSnapshot } from "./fixture.mjs";
 export const observed = { opens: 0, closes: 0, aborts: 0, hold: false, store: null };
 function Subscription({ store }) {
