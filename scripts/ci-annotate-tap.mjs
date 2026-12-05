@@ -1,10 +1,26 @@
 // Turns the failed tests of a TAP file into GitHub Actions error annotations, so that a failure is
 // readable from the run summary without downloading logs. At most ten annotations, each bounded.
+// With --summary, emits one notice with the run's counts instead, so a green run shows what ran.
 import { readFile } from "node:fs/promises";
 
-const lines = (await readFile(process.argv[2], "utf8")).split("\n");
+const summary = process.argv[2] === "--summary";
+const lines = (await readFile(process.argv[summary ? 3 : 2], "utf8")).split("\n");
 const escape = (text) =>
   text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A").slice(0, 1800);
+if (summary) {
+  // The final plan comments of node:test, for example "# tests 3" and "# pass 3".
+  const counts = Object.fromEntries(
+    lines
+      .map((line) => /^# (tests|suites|pass|fail|cancelled|skipped|todo) (\d+)$/u.exec(line))
+      .filter((match) => match !== null)
+      .map((match) => [match[1], Number(match[2])]),
+  );
+  const text = ["tests", "pass", "fail", "cancelled", "skipped", "todo"]
+    .map((name) => `${name} ${counts[name] ?? "missing"}`)
+    .join(", ");
+  process.stdout.write(`::notice title=${escape(process.argv[4] ?? "tests")}::${escape(text)}\n`);
+  process.exit(0);
+}
 let emitted = 0;
 for (let index = 0; index < lines.length && emitted < 10; index++) {
   const match = /^\s*not ok \d+ - (.+)$/u.exec(lines[index]);
