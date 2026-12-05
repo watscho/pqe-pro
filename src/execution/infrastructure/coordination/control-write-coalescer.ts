@@ -6,6 +6,8 @@ import {
   type ControlDispatchBudget,
 } from "../../application/control-dispatch-budget.ts";
 import { controlWriteScope } from "./control-write-pair.ts";
+import type { Clock } from "../../application/ports.ts";
+import { systemClock } from "../clock.ts";
 import { databaseDiagnosticNow } from "../../../shared/infrastructure/database-diagnostic.ts";
 import {
   ControlWritePreparationRecorder,
@@ -42,7 +44,8 @@ export class ControlWriteCoalescer {
   readonly #active = new Set<Promise<void>>();
   readonly #preparation: ControlWritePreparationRecorder;
   #pending: PendingControlWrite[] = [];
-  #timer: ReturnType<typeof setTimeout> | undefined;
+  readonly #clock: Pick<Clock, "schedule">;
+  #timer: (() => void) | undefined;
   #owned = 0;
   #paired = 0;
   #closed = false;
@@ -51,8 +54,10 @@ export class ControlWriteCoalescer {
   constructor(
     execute: (writes: readonly PendingControlWrite[]) => Promise<void>,
     now: () => number | undefined = databaseDiagnosticNow,
+    clock: Pick<Clock, "schedule"> = systemClock,
   ) {
     this.#execute = execute;
+    this.#clock = clock;
     this.#preparation = new ControlWritePreparationRecorder(now);
   }
 
@@ -126,12 +131,12 @@ export class ControlWriteCoalescer {
         return;
       }
 
-      this.#timer ??= setTimeout(() => this.#flush(), coalescingDelayMs);
+      this.#timer ??= this.#clock.schedule(() => this.#flush(), coalescingDelayMs);
     });
   }
 
   #flush(): void {
-    clearTimeout(this.#timer);
+    this.#timer?.();
     this.#timer = undefined;
     const pending = this.#pending;
     this.#pending = [];
@@ -179,7 +184,7 @@ export class ControlWriteCoalescer {
     }
 
     this.#closed = true;
-    clearTimeout(this.#timer);
+    this.#timer?.();
     this.#timer = undefined;
     const pending = this.#pending.splice(0);
     this.#preparation.discard(pending);
