@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/oidc",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "OIDC/JWT identity verification for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,7 +43,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.1.0",
+    "@pqe-pro/core": "0.1.1",
     "jose": "6.2.13",
     "zod": "4.6.7"
   },

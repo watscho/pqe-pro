@@ -13,7 +13,7 @@ The repository is a modular monolith. It holds the engine, two reference domains
 ## Status
 
 - The packages are released under the [MIT License](LICENSE) and are meant for the public npm registry under the `@pqe-pro` scope. Third-party notices are described in [NOTICE.md](NOTICE.md).
-- Version 0.1.0 is the first release line: the public API may still change between minor versions until 1.0.
+- The current release line is 0.1 ([CHANGELOG.md](CHANGELOG.md)): the public API may still change between minor versions until 1.0.
 - Continuous integration runs the static checks, the fast tests, the packed-consumer test and the PostgreSQL 17 suite on every push. An earlier formal qualification programme (PRO) is parked; its records are in [docs/qualification/](docs/qualification/README.md). A consumer's own infrastructure needs its own validation.
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
 
