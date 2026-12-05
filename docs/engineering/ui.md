@@ -115,7 +115,6 @@ The browser suites start services. Run them only inside an agreed testing stage,
 
 ## Known divergences
 
-- **Accessibility is not tested automatically.** Labels, focus order and contrast are conventions; no accessibility audit runs in any suite.
+- **Accessibility is not tested automatically.** Labels, focus order and contrast are conventions; no accessibility audit runs in any suite Whether to add Playwright role and `aria-live` assertions is an open owner decision (item 20 of [the divergence review](../qualification/divergences-v8.md)).
 - **The delivery lab builds one selector from an entity ID.** `renderDelivery` and the interruption handler in `src/web/main.ts` interpolate an ID into a `querySelector` string. The ID has passed schema validation by then and nothing is rendered as HTML, but a change to the ID format would have to revisit it.
-- **The two clients name a truncated stream differently.** The protocol rule is that an end of stream without a completion event is an interruption. `runQuery` in `src/web/client.ts` reports the status `interrupted`; `QueryStore` reports the status `error` with the code `PROTOCOL_ERROR`, which `tests/pro-browser-store.test.ts` asserts.
 - **The archived plan described one UI.** `docs/archive/plans/lab-ui.md` described only the delivery lab. The reference workspace was added later and follows the same rules with a simpler layout.

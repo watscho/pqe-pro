@@ -131,5 +131,4 @@ The one approved exception is [metadata redispatch](../domains/coordination.md#m
 ## Known divergences
 
 - **The legacy lab cleanup waits for the transport without a bound.** `Session.cleanup` in `src/execution/application/session.ts` awaits the transport-closed signal before its grace timer starts. The generic path (`ExecutionOwner.#clean`) includes the transport acknowledgement in the bounded wait and reports a quarantine. The legacy path is described in [legacy-lab.md](../domains/legacy-lab.md).
-- **`ROLLBACK` instead of `COMMIT`.** Section 14.2 of the specification ends the read-only transaction with `COMMIT`. `PostgresSource` always ends it with `ROLLBACK`; the legacy catalog executor (`src/catalog/infrastructure/postgres-executor.ts`) commits on success.
 - **The old rule named only HTTP sources.** The capacity-scope declaration applies to every source adapter, and PostgreSQL adapters are required to declare `local_and_remote`.
