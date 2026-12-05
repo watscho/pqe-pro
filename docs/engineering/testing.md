@@ -1,0 +1,198 @@
+# Test suite reference
+
+What each test suite proves and does not prove, what it needs, which ports and locks it takes, how long it runs and what it leaves behind when it fails. Read the section of a suite before you start it, and read [the run lock](#run-lock) before any suite that starts a service. When a suite runs during module work is decided by [the development workflow](../development-workflow.md); the full command table, including the static checks, is in [development quality](../development-quality.md#command-reference).
+
+## Overview
+
+| Suite                                                             | Proves                                                                       | Starts services               | Run lock | Duration class                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------- | -------- | ------------------------------ |
+| [`npm test`](#npm-test)                                           | Domain, contract and adapter logic with doubles                              | No                            | No       | Minutes (not timed)            |
+| [`npm run test:qualification`](#test-qualification)               | The qualification tooling's own contracts                                    | No                            | No       | Minutes (not timed)            |
+| [`npm run check:spec`](#check-spec)                               | The specification's structure and its executable appendices                  | No                            | No       | Seconds                        |
+| [`npm run test:postgres`](#test-postgres)                         | Row-level security, pooling, deadlines and cancellation on real PostgreSQL   | No; needs the local database  | No       | Minutes (not timed)            |
+| [`npm run test:resilience`](#test-resilience)                     | Bounded load and faults through Nginx, including a real database restart     | Lab, Nginx; restarts database | Yes      | Minutes                        |
+| [`npm run test:fleet`](#test-fleet)                               | Three workers under one connection envelope, with process and backend faults | Workers, coordinator, Nginx   | Yes      | Minutes                        |
+| [`npm run test:coordinator-recovery`](#test-coordinator-recovery) | Explicit recovery of a killed coordinator without losing debt                | As fleet                      | Yes      | Minutes                        |
+| [`npm run test:e2e`](#test-e2e)                                   | Browser journeys of the lab through Nginx in Chromium and WebKit             | Lab, Nginx, browsers          | Yes      | Minutes                        |
+| [`npm run test:consumers`](#test-consumers)                       | The packed library installs and works for React 18 and 19 consumers          | Browsers, a local HTTP server | Yes      | Minutes                        |
+| [`npm run benchmark`](#benchmark)                                 | A small B/C/D comparison in one browser against a running lab                | Browser; needs a running lab  | Yes      | Minutes                        |
+| [`npm run test:soak`](#local-soak)                                | Thirty minutes of mixed load on the lab without leaks or stuck work          | Application process, Nginx    | Yes      | Over 32 minutes                |
+| [`npm run test:soak:smoke`](#local-soak)                          | That the soak harness starts and stops; nothing about leaks                  | As soak                       | Yes      | A few minutes                  |
+| [`npm run test:pro <suite>`](#pro-suites)                         | One component or performance suite on the active qualification stand         | What the suite needs          | Yes      | Minutes to more than two hours |
+
+<a id="run-lock"></a>
+
+## The shared run lock
+
+`.runtime/resilience.lock` is the single lock that serializes every suite using the local database, a browser or the Docker host. Despite its name it is shared by all of them. Each owner creates it exclusively (`open` with `wx`, mode 0600) and writes a JSON line with its `pid`. A second suite that finds the file fails at once with `EEXIST`, before any load; only `tests/pro/run.mjs` has by then created its empty evidence directory.
+
+| Takes it                                                                                                                                                                                                                                                                 | Does not take it                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `test:resilience`, `test:fleet`, `test:coordinator-recovery`, `test:soak`, `test:soak:smoke`; `test:e2e`, `test:consumers` and `benchmark` through `referenceBrowserSession`; `test:pro`; `images:prepare --execute`; `verify:pro` around each stage marked `sharedLock` | `npm test`, `test:qualification`, `check:spec`, `test:postgres`, every `db:*` command, `dev`, `dev:fixture`, `build`, `pack:private`, and the static checks |
+
+The commands in the right column can still disturb a locked suite. `test:postgres` and `npm run dev` connect to the same database, and `db:down` stops it without looking at the lock. Stopping them first is the operator's duty; only `test:fleet` and `test:coordinator-recovery` check for foreign reader connections.
+
+Under a parent runner the browser session borrows the lock instead of creating it: `tests/pro/run.mjs` and `scripts/verify-pro.mjs` pass the lock body in `PQE_REFERENCE_BROWSER_GUARD`, and `referenceBrowserSession` in `scripts/qualification/reference-browser.ts` accepts it only from its own ancestor process. Never set that variable by hand.
+
+When a run leaves the lock behind, it could not prove that its cleanup finished. Never delete it; follow the [releasing-retained-lock](../../.claude/skills/releasing-retained-lock/SKILL.md) skill. The other lock files and the pipeline lock `.runtime/qualification.lock` are described in [stands.md](../qualification/stands.md#locks-and-guard-files).
+
+## Prerequisites
+
+| Need                        | Used by                                                                                                                  | Notes                                                                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node as pinned in `.nvmrc`  | Everything                                                                                                               | Every `.ts` file runs by type stripping; an older shell Node fails at load. See [development quality](../development-quality.md#toolchain).                               |
+| `PQE_PRO_QUALIFICATION_SET` | Every suite that touches the local database or the Docker host                                                           | On the reference checkout `localPostgresTarget` refuses to run without the active set (`M5_LEGACY_EXPLICIT_TARGET_REQUIRED`).                                             |
+| `PQE_PG_BIN`                | `db:up`, `db:status`, `db:down`, `db:check`, `test:resilience`                                                           | Absolute directory of the PostgreSQL binaries; `scripts/postgres.mjs` requires it on the reference checkout.                                                              |
+| `PQE_NGINX_BIN`             | `dev`, `test:e2e`, `test:resilience`, `test:fleet`, `test:coordinator-recovery`, `test:soak`, proxy suites of `test:pro` | Falls back to `nginx` on `PATH`.                                                                                                                                          |
+| Reference browser           | `test:e2e`, `test:consumers`, `benchmark`, browser and performance suites of `test:pro`                                  | A locally patched Chromium pinned in `scripts/qualification/reference-browser-contract.ts`; its bundle is verified with `/usr/bin/python3` before and after each session. |
+| WebKit                      | `test:e2e`, `test:consumers`                                                                                             | Cached under `.cache/playwright` by `npm run browsers:install`, which downloads it (ask first).                                                                           |
+
+Current values of these variables on the reference host are in [host.md](../qualification/host.md#environment). Ambient `DATABASE_URL` and `PG*` variables are refused there.
+
+### Ports
+
+| Port             | Owner                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| 55432            | The local PostgreSQL cluster, database `pqe_local_test`, `max_connections = 64`        |
+| 9080, 9081, 9082 | `npm run dev`: Nginx, lab application, delivery simulator (`PQE_PORT`, then +1 and +2) |
+| 9180, 9181, 9182 | `test:e2e` (it runs `npm run dev` with `PQE_PORT=9180`)                                |
+| 9480, 9481, 9482 | `test:resilience`: Nginx, application, simulator                                       |
+| 9491             | `test:resilience`: the padded writer that fills TCP buffers                            |
+| 9580, 9581, 9582 | `test:soak`: Nginx, application process, simulator                                     |
+| 9680             | `test:fleet` and `test:coordinator-recovery`: Nginx                                    |
+| 9681, 9691, 9701 | The three fleet workers; each worker's simulator listens on the next port              |
+
+The stand ports used by `test:pro` are in [stands.md](../qualification/stands.md). `test:consumers` listens on an ephemeral loopback port.
+
+## Fast suites
+
+<a id="npm-test"></a>
+
+### npm test
+
+Runs every `tests/*.test.ts` file serially (`--test-concurrency=1`). It proves domain rules, schemas, protocol reduction, admission and state transitions, and adapter logic against in-memory doubles. It does not prove anything about a real database, proxy, browser or provider. It starts no service, opens no fixed port and writes no evidence; one file (`tests/pro-performance-worker-cpu.test.ts`) spawns child Node processes. `PQE_SESSION_METADATA_EXPECTATION=original` switches one file to its original-source comparison. `npm test -- <file>` still runs every file; use `node --test tests/<name>.test.ts`.
+
+<a id="test-qualification"></a>
+
+### npm run test:qualification
+
+Runs `tests/qualification/*.test.mjs` and `tests/pro/performance/pure.test.ts` serially. It proves the contracts of the qualification tooling: final receipts and gate coverage, control bootstraps and fingerprinting, performance window handling, image and package reproducibility, lock and file guards, and the pinned host and stand settings. It does not run a qualification stage or touch the stand. It starts no service; tests that exercise guards work on copies in temporary directories. `verify:pro` runs the same files through `scripts/qualification/assertion-tests.mjs`.
+
+<a id="check-spec"></a>
+
+### npm run check:spec
+
+`scripts/check-spec.mjs` checks that every code fence of `docs/Progressive-Query-Engine-Production-Design.md` is closed, that the JSON examples parse, that the document has exactly 37 unique anchors and every internal link resolves, and that the prose outside code contains no Cyrillic, then extracts the appendices into `.runtime/spec-check/`, compiles them with `tsc` and runs their parser test with `node --test`. It is a test run, not a Markdown lint, so it belongs in a testing stage. It proves nothing about the implementation.
+
+When the specification changes, keep its prose, executable appendices, anchors and schema examples consistent with each other; `check:spec` checks only part of this.
+
+## Local database suites
+
+These suites use the project-owned cluster on `127.0.0.1:55432` ([stands.md](../qualification/stands.md#the-local-development-database) describes it and its target selection). Start it with `npm run db:up` and stop it with `npm run db:down` inside the agreed stage. Stop `npm run dev` and every other database suite first. Each suite below runs its files serially. The three load and fault suites give each scenario a 30-second timeout and refuse to start with less than 512 MiB free disk.
+
+<a id="test-postgres"></a>
+
+### npm run test:postgres
+
+Runs `tests/postgres/*.test.ts`: a dedicated read-only role under forced row-level security, tenant isolation of pooled connections, default-deny without a scope, expired deadlines that start no SQL, bounded pool acquisition, cancellation near completion, and lock waits bounded by the statement deadline. It does not cover TLS, PgBouncer, PostgreSQL 18 or the stand. Each check opens one executor whose gate admits one or two queries, plus one observer connection. It takes no lock, so nothing stops it from running beside another suite; do not. It writes `qualification.json` to a new `docs/evidence/pro/<timestamp>-m5-legacy-postgres/` directory on the reference checkout, and overwrites `docs/evidence/postgres/qualification.json` elsewhere.
+
+<a id="test-resilience"></a>
+
+### npm run test:resilience
+
+Runs `tests/resilience/*.test.ts` under `--expose-gc`: eight scenarios through Nginx on 9480, including native pool saturation, 120 observed SQL cancellations in ten waves, open-loop B/C/D traffic, slow optional sources, 128 HTTP stream cancellations, real TCP backpressure on 9491, and a guarded fast stop and restart of the owned cluster with debt retained across the outage. It does not prove capacity, a production service level, packet loss, TLS or failover; its own result file lists these limits. No budget function covers it: the lab pool holds at most 20 connections, a scenario's native pool at most 12, and the observer one, so at most 33 of 64 before transient cancel connections.
+
+Its `after` hook restarts the cluster if a scenario left it stopped, waits for its backends to disappear, writes `docs/evidence/resilience/<timestamp>-<uuid>/results.json`, runs `scripts/report-resilience.mjs` and then removes the lock, whatever the scenarios returned. The lock stays only if writing the evidence or the report fails, or the process is killed; the cluster stays down if the restart fails.
+
+<a id="test-fleet"></a>
+
+### npm run test:fleet
+
+Runs `tests/fleet/*.test.ts`: three admitted workers behind Nginx on 9680, a canonical single-host journal, a real `SIGKILL` of a worker, a graceful coordinator restart, and `SIGSTOP` of one identity-verified owned PostgreSQL backend with an independent 15-second `SIGCONT` watchdog. Before it starts it asserts `max_connections = 64` and no other `pqe_reader` backend ("Stop the normal preview and other DB suites"). It refuses existing fleet debt rather than resetting it. It does not prove distributed availability, power loss or a surge slot.
+
+Its envelope is `localFleetPlan` in `src/execution/domain/fleet.ts`, checked by `connectionEnvelope`: 3 slots × (6 business + 1 probe) + 1 coordinator + 8 operations and observers = 30 authenticated connections, plus 3 × 6 transient cancel connections = 48 of 64. The `after` hook resumes the backend, terminates the workers, reconciles every reservation, writes `docs/evidence/fleet/<run>/` and removes the lock; a failure inside that cleanup is recorded and the lock is still removed unless writing the result fails.
+
+<a id="test-coordinator-recovery"></a>
+
+Reserved, running, draining and debt generations all count against the 48-of-64 envelope. A process outside it, such as the lab's pool of 20 or a surge slot, is not covered and must not run beside the suite. After an Nginx reload, one response under the new configuration does not prove the old proxy workers are gone: observe every previously owned worker exit before stopping the application it routed to.
+
+### npm run test:coordinator-recovery
+
+Runs `tests/coordinator-recovery/*.test.ts`: eleven scenarios of coordinator `SIGKILL` at deterministic persistence barriers, lost database sessions, two simultaneous recovery contenders and debt that survives coordinator and worker death until the backends are gone. It reuses the fleet processes, ports and envelope (48 of 64). It needs the canonical fleet journal that `test:fleet` creates, with no reservations, and no other reader connection. It does not prove distributed consensus or database failover. Injected metadata faults restore only their own byte-compared backups. Evidence goes to `docs/evidence/coordinator-recovery/<run>/`; the lock is removed after the result is written, as in the fleet suite.
+
+## Browser and package suites
+
+<a id="test-e2e"></a>
+
+### npm run test:e2e
+
+`playwright test` (`playwright.config.ts`) starts `npm run dev` with `PQE_PORT=9180` and the PostgreSQL catalog, waits up to 20 seconds for `/health`, and runs the eight journeys of `tests/e2e/lab.spec.ts` in Chromium (the reference browser) and WebKit: one worker, no retries, 15 seconds per test. The journeys cover visible initial cards while JSON stays blocked, the two-request control, group deadlines, invalid-batch atomicity, cancellation and generation replacement, the mobile layout, HTTP boundary rejection and tenant headers that cannot override the trusted scope. Evidence goes to `artifacts/e2e/<timestamp>-<uuid>/`. The lab pool holds at most 20 connections.
+
+The global setup takes the run lock through `referenceBrowserSession` and verifies the browser bundle, even for a WebKit-only selection. The reporter releases the lock only when Playwright reports `passed`; after any failure the lock stays, because browser cleanup is not proven. Appending arguments is safe here (`npm run test:e2e -- --project=webkit -g "<title>"`).
+
+<a id="test-consumers"></a>
+
+A passing journey is not enough: also inspect the browser console, network failures and the rendered UI that the run recorded, and report what you find.
+
+### npm run test:consumers
+
+Runs `pack:private` (which runs `build` and rewrites the tracked `sbom.cdx.json` and `dependency-notices.json`), then `scripts/test-consumers.mjs`. For React 18 and React 19 it creates `/private/tmp/pqe-packed-consumer-*`, installs the packed tarball and the consumer's locked dependencies with scripts disabled and `.runtime/npm-cache` as the npm cache, bundles the consumer with esbuild and renders it in Chromium and WebKit from a local HTTP server. It proves that the package installs, resolves its exports and renders for both React versions; it proves nothing about the server under load. The temporary directories are not removed. Evidence goes to `artifacts/consumers/<timestamp>/`. The browser session is finished in a `finally`, so the lock is released unless browser cleanup is unconfirmed.
+
+<a id="benchmark"></a>
+
+### npm run benchmark
+
+`scripts/benchmark.mjs` needs a running `npm run dev` with the PostgreSQL catalog (it refuses a route without the Nginx header or a mislabelled catalog). It switches the running lab to the slow scenario, warms up three rounds, then measures `PQE_BENCH_SAMPLES` rounds (default 30, allowed 3 to 300) of B, C and D in rotating order in the reference Chromium. It writes `docs/evidence/benchmark.{json,md}`, a screenshot, a copy per catalog kind and `docs/evidence/benchmark-reference-browser.json`, overwriting earlier ones. It is a small local comparison: it proves no capacity and no production service level. The lock is released in a `finally` once the browser has closed.
+
+## Soaks
+
+The two kinds of soak share a name and nothing else. Never report one as the other.
+
+<a id="local-soak"></a>
+
+### Local thirty-minute soak
+
+`npm run test:soak` runs `tests/soak/run.ts` with `profile` from `tests/soak/contracts.ts`: a 120-second warmup, then six cycles of 300 seconds (1,800 active seconds) at 30 logical queries per second in B/C/D rotation, a client cap of 64 in flight and a deterministic 30% cancellation intent that aborts a request 100 ms after it starts. A checkpoint after the warmup and after every cycle waits up to 10 seconds for zero owned requests and zero database backends, pauses 12 seconds, collects garbage, records the retained heap and checks native SQL cancellation. The application runs in its own process (`--expose-gc --max-old-space-size=512`) behind Nginx on 9580; the generator, observers and writers stay outside it. Pools: application 20, checkpoint probe 4, observer 1, so 25 of 64.
+
+The gates are fixed before the run: resident memory at most 768 MiB, heap used at most 384 MiB, retained heap drift at most 16 MiB and slope at most 0.5 MiB per minute, scheduling lag at most 200 ms, cleanup within 10 seconds, every request within one 1,500 ms end-to-end client budget (D includes its enrichment call). The manifest hashes a fixed list of source files, `package.json`, the lockfile and `tests/soak/*.ts` before load. The method is in [the soak plan](../soak-plan.md).
+
+`npm run test:soak:smoke` uses a 15-second warmup and two 20-second cycles. Its manifest says "Preflight only, never long-soak evidence".
+
+Both write `docs/evidence/soak/<timestamp>-soak|smoke/`. On any outcome the runner stops the application and Nginx, writes `result.json`, removes the lock and runs `scripts/report-soak.mjs`; the lock stays only if writing the result fails or the process is killed. This soak belongs to the legacy lab. It is not a stage of the qualification pipeline and qualifies nothing beyond its own envelope.
+
+### Qualification soaks
+
+Stages 66 and 67 of the qualification pipeline (`performance-pg17-soak` and `performance-pg18-soak`) each run one uninterrupted 7,200-second window on the qualification stand, inside a complete run only, under [the host condition](../qualification/host.md#measurement-host-condition). Their gates and the rule that interrupted intervals are never joined are in [pipeline.md](../qualification/pipeline.md#performance-windows-and-soaks).
+
+<a id="pro-suites"></a>
+
+## PRO suites
+
+`npm run test:pro <suite>` (`tests/pro/run.mjs`) runs one entry of `tests/pro/suite-registry.mjs`: a component suite such as `domains`, `http`, `provider` or `postgres-races`, or one of the ten performance selectors `performance-{pg17,pg18}-{smoke,comparison,stress,skew,soak}`. It needs the active stand up (`tests/pro/profiles.mjs up`), the pinned Docker host and `dist/` built. Every performance selector except smoke refuses to run without `PQE_PRO_IMAGE_MANIFEST` naming the production images (`PERFORMANCE_PRODUCTION_IMAGES_REQUIRED`), and needs 15 GiB free disk. The browser, browser-trust, image-conformance, SSR and performance suites also verify the reference browser before and after.
+
+It checks the Docker host, creates `docs/evidence/pro/<timestamp>-<suite>/`, takes the run lock, hashes its inputs, waits for host memory, runs the files serially and writes `outcome.json`. The lock stays after a failed browser suite, a failed `quiet-audit-conformance`, remaining quiet-audit custody or a changed lock body; read the exit code, not only the printed line. Durations run from minutes to the 7,200-second soaks. The connection envelopes of the stand are in [stands.md](../qualification/stands.md#capacity-envelopes). The invocation, the environment per stage and why a scoped run is never release evidence are in [pipeline.md](../qualification/pipeline.md#running-one-stage-on-its-own); follow the [running-qualification-stage](../../.claude/skills/running-qualification-stage/SKILL.md) skill. `postgres-interruption-terminal` runs only as stage 68, the last stage that uses the stand, inside a complete run ([AGENTS.md](../../AGENTS.md#pro-qualification)).
+
+## Designing tests
+
+These rules are conventions enforced by review.
+
+- **Test behaviour at the boundary that matters.** Cover the failure boundaries: a blocked group beside a visible initial page, deadlines, invalid-batch atomicity, early iterator return, disconnect cleanup, admission overload, generation races, source counters returning to baseline.
+- **Control ordering explicitly.** Use controllable latches and injectable clocks. A sleep, random or fixed, proves nothing about streaming or ordering.
+- **Observe physical work independently.** Count backends, sockets and processes through a separate observer, as the local suites do with their own PostgreSQL connection, instead of trusting the counters under test.
+- **Know what a fixture proves.** An in-memory double proves the logic around a port. It never stands in for a real database, proxy, browser or provider, and a fast-only selection leaves those requirements pending.
+- **Compare the variants fairly.** Ordinary JSON (B), progressive NDJSON (C) and root plus enrichment (D) use the same loaders and data, the same server profile and the same end-to-end client budget. Rotate the order of sequential runs, and count both HTTP and authorization boundaries of D.
+- **Keep measurements apart.** Record cancellation intent separately from what happened; keep default drain, an explicit short test cutoff and an untested destructive cutoff distinct; keep retained heap after a quiescent collection, sampled heap, resident memory, provider-local unknown outcomes and PostgreSQL debt as separate figures; separate small paused responses through the proxy from the padded writer that really fills TCP buffers.
+- **Report scope honestly.** A short synthetic success is not capacity, a finite local envelope is not unlimited runtime, and a small benchmark is not a production service level.
+- **Never weaken a test to pass.** Do not relax an assertion, extend a deadline, loosen a schema, disable a check or replace an Nginx or browser test. Fix the boundary or report the limitation.
+- **Keep discovery intact.** Suites find files by glob; a test moved out of its pattern silently stops running.
+- **Language.** Test names and fixtures are in English; non-English business fixtures are allowed when they test Unicode handling.
+
+- Record the observed PostgreSQL server version, driver version and binary source of every database run, separately from what an HTTP provider guarantees; a literal in a test is not an observed version.
+- Every load run records offered load, scheduling lag, the client in-flight cap with any drops, and partial and rejected results beside successes.
+- Judge a soak on its whole time series, not its first and last samples, and verify zero database backends and transactions independently at every checkpoint and at teardown.
+
+## Known divergences
+
+- `docs/soak-plan.md` calls the 1,500 ms budget a "first-fetch budget"; `tests/soak/client.ts` applies it end to end, after the enrichment call for D.
+- `tests/postgres/qualification.test.ts` records the server version `17.6` and the driver version as literals instead of observed values, and `scripts/report-fleet.mjs` describes the database as "PostgreSQL 17.6 (Homebrew)" while the reference checkout runs the binaries named by `PQE_PG_BIN`.
+- `test:postgres` and `npm run dev` use the shared database without taking the run lock, and `test:resilience` and `test:soak` do not check for foreign database clients before they start.
