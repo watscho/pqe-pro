@@ -176,3 +176,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: take the recommended list for 0.2.0? Code: verify the cursor MAC before parsing (G3-14, option a); the PostgreSQL RLS guard checks that each policy references `pqe.tenant_id` and is not literally `true` (G2-21); `fetchTransport` rejects a response without `X-PQE-Protocol-Version: 1`; carry `write_failed` and `internal_error` into telemetry and report `ROOT_TIMEOUT` at the root boundary (G1-12, G1-25, G1-07); route the presentation, TLS-cancel and coalescer timers through the injected Clock (G1-22, G1-29); retire accepts a `fenced` generation with a verified receipt (G4-03, option b). Specification only, each the recommended option of [divergences-v8.md](divergences-v8.md) section 4: items 4 (a), 6 (b), 9 (b), 10 (a), 11 (b), 16 (a) and 18. Left as they are: items 8, 14, 15, 17, 19, 20, the deletion of the lab code and 22. Answer: "Да, весь список".
 - Effect: implemented on branch `v0.2.0-fixes`, checked by the fast suite and CI. The guard and the transport check are breaking changes, so the version becomes 0.2.0.
 - Does not permit by itself: merging into `main` or publishing 0.2.0; each is asked by name.
+
+### 5 December 2026 — merge `v0.2.0-fixes` and publish 0.2.0
+
+- Question: merge `v0.2.0-fixes` into `main` and publish 0.2.0? Answer: "Мержить и публиковать".
+- Effect: `main` is fast-forwarded to `v0.2.0-fixes` (CI run `47550910947` passed all nine jobs on `4706745`; later commits change only status documents) and pushed; the owner publishes 0.2.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.2.0` is pushed. Used up with this release.
