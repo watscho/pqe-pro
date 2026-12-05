@@ -35,7 +35,14 @@ import { AdmissionError, type MemoryReservation } from "./admission.ts";
 import { executionMemoryAllowance, preparationMemoryAllowance } from "./memory-plan.ts";
 import { preparationStructure } from "../domain/json-structure.ts";
 import { BoundedEventChannel, type EventReservation } from "./bounded-event-channel.ts";
-import { boundary, callContext, deferred, TaskFailure, untilAborted } from "./task-boundary.ts";
+import {
+  boundary,
+  callContext,
+  CancellationFailure,
+  deferred,
+  TaskFailure,
+  untilAborted,
+} from "./task-boundary.ts";
 import { QueryRejection } from "./query-rejection.ts";
 import type { SourceObservation } from "./source-facade.ts";
 
@@ -145,13 +152,13 @@ export class ExecutionOwner {
       this.#cancelledAt = this.engine.options.clock.now();
     }
     this.#controller.abort(
-      new TaskFailure(
-        reason === "deadline"
-          ? "DEADLINE_EXCEEDED"
-          : reason === "server_shutdown"
-            ? "SERVER_SHUTDOWN"
-            : "CANCELLED",
-      ),
+      reason === "deadline"
+        ? new TaskFailure("DEADLINE_EXCEEDED")
+        : reason === "server_shutdown"
+          ? new TaskFailure("SERVER_SHUTDOWN")
+          : new CancellationFailure(
+              reason === "write_failed" || reason === "internal_error" ? reason : "client_closed",
+            ),
     );
   }
   transportClosed(): void {
@@ -587,6 +594,20 @@ export class ExecutionOwner {
             ),
           );
           rootContext.throwIfExpired();
+        } catch (error) {
+          // §9.4: adapters keep seeing DEADLINE_EXCEEDED, the abort code they classify. When the root
+          // deadline is earlier than the total deadline and only it has passed, the outcome is the
+          // root's own timeout; when both coincide, DEADLINE_EXCEEDED keeps priority.
+          if (
+            error instanceof TaskFailure &&
+            error.code === "DEADLINE_EXCEEDED" &&
+            !execution.signal.aborted &&
+            rootDeadline < this.#started + query.policy.maxDurationMs &&
+            clock.now() >= rootDeadline
+          ) {
+            throw new TaskFailure("ROOT_TIMEOUT");
+          }
+          throw error;
         } finally {
           this.engine.sources.close(rootContext);
           rootBoundary.dispose();

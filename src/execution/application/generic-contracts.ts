@@ -277,6 +277,7 @@ export const telemetryReasons = Object.freeze([
   "not_applicable",
   "client_closed",
   "write_failed",
+  "internal_error",
   "server_shutdown",
   "transport_missing",
   "physical_debt",
@@ -316,13 +317,22 @@ export function telemetryFailure(error: unknown): Pick<TelemetryPhase, "outcome"
         : undefined;
     const code: unknown = descriptor && "value" in descriptor ? descriptor.value : undefined;
     if (code === "CANCELLED") {
-      return { outcome: "cancelled", reason: "client_closed" };
+      const cancel =
+        typeof error === "object" && error !== null
+          ? Object.getOwnPropertyDescriptor(error, "cancelReason")
+          : undefined;
+      const reason: unknown = cancel && "value" in cancel ? cancel.value : undefined;
+      return {
+        outcome: "cancelled",
+        reason: reason === "write_failed" || reason === "internal_error" ? reason : "client_closed",
+      };
     }
     if (code === "OVERLOADED" || code === "DRAINING") {
       return { outcome: "rejected", reason: "overloaded" };
     }
     if (
       code === "DEADLINE_EXCEEDED" ||
+      code === "ROOT_TIMEOUT" ||
       code === "GROUP_TIMEOUT" ||
       code === "PREPARATION_TIMEOUT" ||
       code === "UPSTREAM_TIMEOUT"

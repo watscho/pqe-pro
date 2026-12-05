@@ -259,7 +259,8 @@ void test("settlement precedes publication and a logical timeout cannot release 
   const run = harness({ settlement: physical.promise });
   const handle = run.execute();
   const reader = collect(handle);
-  const rejected = assert.rejects(reader, /DEADLINE_EXCEEDED/u);
+  // The root deadline passes before the total deadline: the root's own timeout (§9.4).
+  const rejected = assert.rejects(reader, /ROOT_TIMEOUT/u);
   await flush();
   run.clock.advance(700);
   await rejected;

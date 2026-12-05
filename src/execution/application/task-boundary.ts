@@ -8,6 +8,17 @@ export class TaskFailure extends Error {
     this.code = code;
   }
 }
+/**
+ * A cancellation keeps the CANCELLED code that every owner and adapter already handles, and carries
+ * the host's reason so telemetry can tell a failed write or an internal fault from a client close.
+ */
+export class CancellationFailure extends TaskFailure {
+  readonly cancelReason: "client_closed" | "write_failed" | "internal_error";
+  constructor(cancelReason: "client_closed" | "write_failed" | "internal_error") {
+    super("CANCELLED");
+    this.cancelReason = cancelReason;
+  }
+}
 export function errorOf(signal: AbortSignal): Error {
   return signal.reason instanceof Error ? signal.reason : new TaskFailure("CANCELLED");
 }
