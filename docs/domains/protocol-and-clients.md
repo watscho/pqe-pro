@@ -1,13 +1,13 @@
 # Protocol and clients
 
-This page describes wire protocol v1 as the code implements it, the runtime schemas that define every public DTO, the browser store with its React binding, and the package export facets. Read it before changing anything under `src/protocol`, `src/browser`, `src/react` or `src/exports`, and before writing a client of the engine. The fixed short form of the protocol rule is in [AGENTS.md](../../AGENTS.md) under "Invariants"; this page is the detail.
+This page describes wire protocol v1 as the code implements it, the runtime schemas that define every public DTO, the browser store with its React binding, and the package entries. Read it before changing anything under `src/protocol`, `src/browser`, `src/react` or `src/exports`, and before writing a client of the engine. The fixed short form of the protocol rule is in [AGENTS.md](../../AGENTS.md) under "Invariants"; this page is the detail.
 
 ## Purpose and scope
 
 - `src/protocol` is the published language between Query Execution and its clients. It decides whether a sequence of events is valid, complete or broken. It performs no I/O and decides no deadline, admission, HTTP status or rendering.
 - `src/browser` is the client SDK. It owns one run of one registered query at a time: the run generation, the client time budget, cancellation, the local reader, and the mapping of failures to client error codes.
 - `src/react` binds a store to React component lifetime.
-- `src/exports` is the package surface: one barrel file per import facet, with no logic.
+- `src/exports` is the package surface: one barrel file per package entry, with no logic.
 
 Not covered here: how the server produces events (the `QueryPublication` aggregate and the event channel are in [query execution](query-execution.md)); HTTP routes, headers and status mapping ([execution adapters](execution-adapters.md)); the reference browser workspace ([reference runtime](reference-runtime.md)); and the three historical files `src/protocol/catalog.ts`, `reducer.ts` and `lab.ts` ([legacy lab](legacy-lab.md)).
 
@@ -26,7 +26,7 @@ None of these directories has layer subfolders, and none is a composition root.
 | `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                           |
 | `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events  |
 | `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                  |
-| `src/exports/*.ts`                       | The ten package entries listed under [Package facets](#package-facets)            |
+| `src/exports/*.ts`                       | The ten package entries listed under [Package entries](#package-entries)          |
 | `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes` |
 | `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`         |
 
@@ -167,9 +167,9 @@ These are enforced at run time by the named functions; no static tool checks the
 
 `react` is a peer dependency of `@pqe-pro/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
 
-## Package facets
+## Package entries
 
-The library is split into private, ESM-only `@pqe-pro` packages. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
+The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
 
 | Entry                                                                                | Contents described in                           |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------- |
@@ -183,7 +183,7 @@ The library is split into private, ESM-only `@pqe-pro` packages. Each package su
 - `@pqe-pro/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
 - `@pqe-pro/react` publishes `useQueryStore` and `useOwnedQuery`.
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
-- The package program (`tsconfig.package.json`) also compiles three process entries that are not facets: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
+- The package program (`tsconfig.package.json`) also compiles three process entries that are in no package: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
 The build guards that keep lab code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
 
@@ -229,13 +229,13 @@ The client budget uses the browser timer and is cleared when the run settles. Ca
 | Framing                                  | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                                                            | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
 | Store status, generations, error mapping | `store.ts`                                                                                                            | `tests/pro-browser-store.test.ts`                                                  |
 | A transport                              | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                                                      | `tests/pro-public-structure.test.ts`                                               |
-| A facet symbol or a new facet            | `src/exports/<facet>.ts`, `packages/<name>/package.json` `exports`, `tests/qualification/package-boundaries.test.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
+| A symbol of an entry or a new entry      | `src/exports/<entry>.ts`, `packages/<name>/package.json` `exports`, `tests/qualification/package-boundaries.test.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
 
 Protocol v1 is fixed: a change to event shapes or sequence rules is a new protocol version and needs a human decision, not an edit. Every file named here is frozen source in the PRO qualification ([AGENTS.md](../../AGENTS.md), "PRO qualification").
 
 ## Specification sections
 
-In [the design specification](../Progressive-Query-Engine-Production-Design.md): 6.3 and 6.4 (headers, aggregate control), 7.5 (package facets), 11 (wire protocol v1), 12.1 (reference bounds), 17 (browser SDK, reducer, React), 24.3 (the four controls), 28 (repository and build), Appendix A (reference contracts) and Appendix B (bounded framing parser).
+In [the design specification](../Progressive-Query-Engine-Production-Design.md): 6.3 and 6.4 (headers, aggregate control), 7.5 (packages), 11 (wire protocol v1), 12.1 (reference bounds), 17 (browser SDK, reducer, React), 24.3 (the four controls), 28 (repository and build), Appendix A (reference contracts) and Appendix B (bounded framing parser).
 
 ## Known divergences
 

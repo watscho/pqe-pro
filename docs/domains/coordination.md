@@ -27,7 +27,7 @@ It does not own query execution or a worker's process-local leases and debt coun
 | `src/execution/presentation/node/control-server.ts`                    | presentation     | `ControlServer`, the HTTPS host of `/v1/control` and `/v1/lookup`                                                        |
 | `src/reference-control/runtime.ts`                                     | composition root | Control process: store, service and server                                                                               |
 | `src/reference/runtime.ts`                                             | composition root | Worker process: constructs the `AuthorityClient`                                                                         |
-| `src/exports/coordination.ts`                                          | package facet    | Server-only export `progressive-query-engine/coordination`                                                               |
+| `src/exports/coordination.ts`                                          | package entry    | Entry of the `@pqe-pro/coordination` package                                                                             |
 
 Three things are easy to miss. The operation functions are PL/pgSQL text held in TypeScript constants (`operation-functions.ts`, `registered-session-function.ts`, `outcome-lookup-function.ts`, `command-lock.ts`); an infrastructure owner installs them, and the runtime never runs DDL. The table definitions are not in `src` at all: they are in `tests/pro/control-schema.sql` and its migrations. And no composition root in `src` constructs the fencer or the settlement probes or calls `admit`, `configureBudget`, `transition` or `retire`; owner compositions exist only in test code under `tests/pro/`, chiefly the qualification fixture `tests/pro/application-fixture.ts`.
 
@@ -81,7 +81,7 @@ The worker then sends `boot`. The store requires the generation to be `active`, 
 
 A budget row is one physical server's profile: `max_units`, `operations_reserve`, `controller_units`, `generation_units`. Once written it cannot change (`BUDGET_PROFILE_IMMUTABLE`). "Reserved" is always computed as the sum of allocations of generations whose state is not `retired`; nothing subtracts for an idle, draining or dead worker. The qualification fixture configures the source server as 64 units with 8 reserve, 3 controller units and 13 per generation, so four generations fill it to 63.
 
-`src/execution/domain/physical-budget.ts` holds a separate, static check of the same arithmetic in connections: `referenceSourceBudget` compiles to 63 of 64 (8 reserve, four generations of 6 business, 6 cancel and 1 probe connection, three controller probes) and `referenceControlBudget` to 28 of 64. The reference control and provider runtimes compile `referenceControlBudget` with their own server ID at startup and export the reserved units in their private metrics; `referenceSourceBudget` is only exported through the coordination facet. Neither reads the ledger.
+`src/execution/domain/physical-budget.ts` holds a separate, static check of the same arithmetic in connections: `referenceSourceBudget` compiles to 63 of 64 (8 reserve, four generations of 6 business, 6 cancel and 1 probe connection, three controller probes) and `referenceControlBudget` to 28 of 64. The reference control and provider runtimes compile `referenceControlBudget` with their own server ID at startup and export the reserved units in their private metrics; `referenceSourceBudget` is only exported through `@pqe-pro/coordination`. Neither reads the ledger.
 
 ### Operations
 
@@ -256,7 +256,7 @@ Installed function versions are immutable. A behaviour change is a new version b
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package facet), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
+In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
 
 ## Known divergences and open questions
 

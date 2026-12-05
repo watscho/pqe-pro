@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "Fleet coordination, runtime fencing and settlement probes for the Progressive Query Engine.",
   "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "postgresql",
+    "coordination"
+  ],
+  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/coordination"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {
