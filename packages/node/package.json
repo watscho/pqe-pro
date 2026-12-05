@@ -1,8 +1,8 @@
 {
   "name": "@pqe/node",
   "version": "0.1.0",
-  "private": true,
   "description": "Node query server (NDJSON, JSON, enrichment), monotonic clock and NDJSON encoder for the Progressive Query Engine.",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -22,6 +22,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "NOTICE.md",
     "dependency-notices.json",
@@ -29,5 +30,9 @@
   ],
   "dependencies": {
     "@pqe/core": "0.1.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

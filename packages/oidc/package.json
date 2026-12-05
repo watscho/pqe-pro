@@ -1,8 +1,8 @@
 {
   "name": "@pqe/oidc",
   "version": "0.1.0",
-  "private": true,
   "description": "OIDC/JWT identity verification for the Progressive Query Engine.",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -17,6 +17,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "NOTICE.md",
     "dependency-notices.json",
@@ -26,5 +27,9 @@
     "@pqe/core": "0.1.0",
     "jose": "6.2.13",
     "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

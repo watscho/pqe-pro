@@ -1,8 +1,8 @@
 {
   "name": "@pqe/coordination",
   "version": "0.1.0",
-  "private": true,
   "description": "Fleet coordination, runtime fencing and settlement probes for the Progressive Query Engine.",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -17,6 +17,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "NOTICE.md",
     "dependency-notices.json",
@@ -29,5 +30,9 @@
     "@pqe/source-postgres": "0.1.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

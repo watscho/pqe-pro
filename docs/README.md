@@ -22,6 +22,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [development-quality.md](development-quality.md)                       | Toolchain, code-quality rules, command reference.              |
 | [engineering/resource-ownership.md](engineering/resource-ownership.md) | Ownership, bounds, cancellation and backpressure rules.        |
 | [engineering/security.md](engineering/security.md)                     | Identity, SQL, database targets, upstreams, secrets.           |
+| [engineering/releasing.md](engineering/releasing.md)                   | Publishing the packages to npm.                                |
 | [engineering/testing.md](engineering/testing.md)                       | What each test suite proves, needs and locks.                  |
 | [engineering/ui.md](engineering/ui.md)                                 | Browser lab rules.                                             |
 | [soak-plan.md](soak-plan.md)                                           | Predeclared gates of the local thirty-minute soak.             |
