@@ -1201,6 +1201,18 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
       })
     ).rows[0]?.version;
     assert.equal(typeof settledVersion, "string");
+    // G4-03: a generation left in the fenced state still retires with its verified receipt.
+    const fencedGeneration = containers[0]?.generation;
+    assert.ok(fencedGeneration);
+    assert.equal(
+      (
+        await admin.query({
+          text: "UPDATE pqe_control.generations SET state='fenced' WHERE id=$1 AND state<>'retired'",
+          values: [fencedGeneration],
+        })
+      ).rowCount,
+      1,
+    );
     for (const binding of containers) {
       await store.renew(token);
       const receipt = receipts.get(binding.generation) ?? (await fencer.fence(binding));
