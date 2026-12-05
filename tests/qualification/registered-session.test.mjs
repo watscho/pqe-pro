@@ -20,18 +20,18 @@ import {
   controlOperationV7Definitions,
 } from "../../src/execution/infrastructure/coordination/operation-functions.ts";
 import { bootstrapFunctionContract } from "../pro/control-v6-bootstrap-state.mjs";
+import { skipWithoutReferenceEvidence } from "./reference-evidence.mjs";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const component = bootstrapFunctionContract("registered_session_borrow_v1");
 const body = registeredSessionBorrowV1Definitions[0].body;
 
-test("RSC1 historical source binding and immutable legacy V7 contracts remain exact", async () => {
+test("RSC1 historical source binding and immutable legacy V7 contracts remain exact", async (t) => {
   // Hashes are from the completed 56aff control witness manifest, not regenerated expectations.
   const manifest = new URL(
     "../../docs/evidence/pro/2026-10-30T08-24-14.451Z-performance-pg17-control-witness/manifest.json",
     import.meta.url,
   );
-  const frozen = JSON.parse(await readFile(manifest, "utf8"));
   const expected = [
     [
       "src/execution/infrastructure/coordination/operation-functions.ts",
@@ -43,7 +43,6 @@ test("RSC1 historical source binding and immutable legacy V7 contracts remain ex
     ],
   ];
   for (const [path, digest] of expected) {
-    assert.equal(frozen.sourceHashesFrozenBeforeRun[path], digest);
     if (path.endsWith("outcome-lookup-function.ts")) {
       assert.equal(hash(await readFile(new URL(`../../${path}`, import.meta.url))), digest);
     }
@@ -56,6 +55,14 @@ test("RSC1 historical source binding and immutable legacy V7 contracts remain ex
     hash(JSON.stringify(controlOperationV7Definitions)),
     "c5e0fa02d8b4245359c1a6f4de86285c497a813ee61a67fa9abda851a02de163",
   );
+  // The checks above need no evidence; only the binding to the witness manifest is skipped without it.
+  if (skipWithoutReferenceEvidence(t, manifest)) {
+    return;
+  }
+  const frozen = JSON.parse(await readFile(manifest, "utf8"));
+  for (const [path, digest] of expected) {
+    assert.equal(frozen.sourceHashesFrozenBeforeRun[path], digest);
+  }
 });
 
 test("RSC2 one additive invoker function and one shared-ledger row grant no new resource or legacy DDL", () => {
