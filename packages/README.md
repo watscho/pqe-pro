@@ -4,7 +4,7 @@ Progressive Query Engine (PQE) runs registered queries under strict deadlines an
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
 
-Requirements: Node 24.13 or a later 24.x release, ESM only. Every package ships TypeScript declarations.
+Requirements: Node 22.12 or later, ESM only. Every package ships TypeScript declarations.
 
 ## Packages
 
@@ -47,10 +47,17 @@ export const boardContract = defineContract({
 
 ```ts
 // server.ts
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { defineQuery, QueryRegistry, GenericQueryEngine, referencePolicy } from "@pqe-pro/core";
 import { ndjsonEncoder, systemClock, QueryServer } from "@pqe-pro/node";
+import { HttpSource } from "@pqe-pro/source-http";
 import { boardContract } from "./contract.ts";
+
+// What the upstream service answers; every external value is validated.
+const items = z.strictObject({ items: z.array(z.strictObject({ id: z.string(), title: z.string() })) });
+const counts = z.strictObject({ counts: z.record(z.string(), z.number().int().nonnegative()) });
 
 const query = defineQuery({
   contract: boardContract,
@@ -64,38 +71,60 @@ const query = defineQuery({
     return { board: context.identity.context.role === "editor" ? request.input.board : "public" };
   },
   pageSize: (input) => input.size,
-  // The required part: answered in the `initial` event or not at all.
+  // The required part: answered in the `initial` event or not at all. Loaders reach data only
+  // through `context.call` on a registered source, which owns the physical request.
   root: {
-    source: "data",
+    source: "catalog",
     timeoutMs: 700,
     maxBusinessCalls: 1,
-    async load(_input, context) {
-      return {
-        items: [{ id: "item-1", title: `First item of ${context.authorized.board}` }],
-        pageInfo: { endCursor: null, hasNextPage: false },
-      };
+    async load(input, context) {
+      const page = await context.call("catalog", { kind: "items", board: context.authorized.board, size: input.size }, items);
+      return { items: page.items, pageInfo: { endCursor: null, hasNextPage: false } };
     },
   },
-  // An optional group: one `patch` per group, with a ready, failed or missing state per row.
+  // An optional group: one `patch` per group, with a ready, unavailable or failed state per row.
   groups: {
     activity: {
-      source: "data",
+      source: "catalog",
       timeoutMs: 900,
       maxBatchSize: 50,
       maxBusinessCalls: 1,
-      async load(args) {
-        return args.ids.map((id) => ({ id, result: { status: "ready" as const, value: { count: 1 } } }));
+      async load(args, context) {
+        const answer = await context.call("catalog", { kind: "activity", board: context.authorized.board, ids: args.ids }, counts);
+        return args.ids.map((id) => {
+          const count = answer.counts[id];
+          return count === undefined
+            ? { id, result: { status: "unavailable" as const, reason: "not_found" as const } }
+            : { id, result: { status: "ready" as const, value: { count } } };
+        });
       },
     },
   },
 });
 
+// An upstream HTTPS JSON service; PostgresSource from @pqe-pro/source-postgres is the other adapter.
+const catalog = new HttpSource(
+  {
+    id: "catalog",
+    generation: randomUUID(),
+    endpoint: "https://catalog.internal.example/catalog",
+    ca: readFileSync("catalog-ca.pem", "utf8"),
+    token: process.env.CATALOG_TOKEN ?? "",
+    capacityScope: "local_io",
+    capacity: 8,
+    rootReserve: 2,
+    maxQueuedTasks: 32,
+    maxDurationMs: 1000,
+    maxBodyBytes: 16384,
+  },
+  systemClock,
+);
+
 const engine = new GenericQueryEngine({
   registry: new QueryRegistry([query]),
   clock: systemClock,
   encoder: ndjsonEncoder(),
-  // Source adapters (PostgresSource, HttpSource) that own physical connections and settlement.
-  sources: [],
+  sources: [catalog],
   // Trusted identity comes only from server-side authentication, for example OidcIdentityPort.
   identity: {
     sources: [],
@@ -116,14 +145,17 @@ const engine = new GenericQueryEngine({
   telemetry: { emit() {} },
 });
 
+await catalog.verify();
 const server = new QueryServer(engine, {
-  tls: { cert: process.env.TLS_CERT ?? "", key: process.env.TLS_KEY ?? "" },
+  tls: { cert: readFileSync("server.pem", "utf8"), key: readFileSync("server-key.pem", "utf8") },
   drainMs: 2000,
   hardCutoffMs: 5000,
 });
 await server.listen("127.0.0.1", 8443);
 // POST /v1/query/ndjson streams events; POST /v1/query/json answers once; GET /health/ready.
 ```
+
+A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
 
 ## A React client
 
