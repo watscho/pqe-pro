@@ -41,3 +41,44 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Answer: "Да, всю цепочку".
 - Permits: exactly that chain, including the package and image rebuild the freeze needs and starting the existing rc12 stand.
 - Does not permit: a push, a second review round, a second complete start after offered load, any new set, threshold or deadline change.
+
+### 5 December 2026 — order of v8 run and v9 fixes
+
+- Question: run the complete qualification on freeze v8 as it is and put the fixes from the divergence review into v9, or first make v9 with the main fixes?
+- Answer: "Сначала v8".
+- Effect: the v8 chain continues unchanged once the host is quiet. The run report must state what a pass does not prove (tenant predicates, interrupted-stream handling, untested refusal paths). The divergence review is kept as the input for v9.
+
+### 5 December 2026 — v9 decisions and the v9 worktree
+
+- Question: use the waiting time to take owner decisions for v9 and start v9 in a separate worktree?
+- Answer: "Решения + v9 в worktree".
+- Decisions, each the recommended option of [divergences-v8.md](divergences-v8.md) section 4:
+  - G1-05: "Отдельный класс" (separate preparation class below root at the source gate).
+  - G1-14: "Вычитать запас" (cleanup reserve subtracted from `statement_timeout`).
+  - G1-19, G3-04, G4-30: "Да, всё это" (protocol version, charset and cache headers; specification renames the request id header).
+  - Lab legacy: "Отгородить сейчас" (fence it off now, delete later).
+- Permits: implementing v9 batch 1 and these decisions in branch `rc12-v9`, with static checks and fast tests. Does not permit committing, freezing or running Long suites for v9.
+
+### 5 December 2026 — status always as text in git
+
+- Message: "так же проконтролиру, чтобы весь наш статус был бы текстом всегда, чтобы можно было легко продолжать работу на другом компзе спулив с гита".
+- Effect: everything needed to continue lives as text in the repository (`state.md`, `decisions.md`, `v9-plan.md`, evidence records already allowlisted). The operator commits these status documents after every change of state. Pushing to `origin` needs the owner's word.
+
+### 5 December 2026 — pushing status
+
+- Question: push `rc12-v8` with its tag to `origin` now, and from now on push status commits right after committing them?
+- Answer: "Да, пушить".
+- Permits: pushing the working branches (`rc12-v8`, and `rc12-v9` once it has commits) and freeze tags to `origin`, after each status or freeze commit. Does not permit force-pushing, pushing to `main`, deleting remote branches or tags, or publishing packages or images.
+
+### 5 December 2026 — SQLSTATE 57014 classification (v9)
+
+- Question: a business statement that ends with SQLSTATE 57014 while the adapter sent no CancelRequest: report it with the task's deadline outcome instead of `UPSTREAM_ERROR`?
+- Answer: "Да, дедлайн".
+- Effect: the v9 implementation in `src/execution/infrastructure/postgres/source.ts` (commit `514c7f5` on `rc12-v9`) stands as written. A native PostgreSQL case for it runs in the agreed v9 testing stage.
+
+### 5 December 2026 — change of direction: a reusable package, not a formal qualification
+
+- The owner's goal, in their words: "Просто хотел написать пакет, который использовал бы на больших проектах".
+- Proposal put to the owner: stop the v8 chain; take `rc12-v9` as the base; set up CI on GitHub Actions (static checks, fast tests, integration tests against PostgreSQL 16, 17 and 18 in service containers, the packed-consumer test); run the v9 database tests in CI and fix what fails; simplify `AGENTS.md` and the process to ordinary package development; decide separately on licence, publication and package contents.
+- Answer: "Даваай".
+- Effect: the PRO qualification programme is parked. Its records, stands and evidence stay as history and are not deleted. The v8 chain (rehearsal and complete start) will not run. The rc12 stand is stopped with its data kept. Work continues on `rc12-v9` with CI as the verification path. The licence, publication and package-contents decisions stay open.
