@@ -2,9 +2,7 @@
 
 Approved implementation program, 26 October 2026 (Asia/Tbilisi). This is the complete PRO scope; ordering expresses implementation dependencies, not separate MVP releases. A design requirement or authored test is never executed qualification evidence.
 
-Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
-
-The earlier [PG17 stress pass](evidence/pro/2026-11-12T22-30-30.908Z-performance-pg17-stress/performance-result.json), [PG18 transport failures](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/transport-diagnosis.md) and [independent prerequisite results](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/legacy-routing-module-report.md) retain their original bindings. Next require the exact successor source/artifact review before the remaining PG18 stress, both skew campaigns and affected comparisons; then the stabilized full 69-stage pipeline, terminal fault acceptance and both sequential uninterrupted two-hour soaks. Neither soak has started. Both witness allowances and the single causal allowance are consumed. Full PRO certification, publication and deployment remain unclaimed.
+The current state of the programme is in [qualification/state.md](qualification/state.md). Dated checkpoints are in [implementation-status.md](implementation-status.md).
 
 ## Target and fixed decisions
 
