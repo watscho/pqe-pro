@@ -6,11 +6,10 @@ Last rewritten: 5 December 2026 (Asia/Tbilisi).
 
 ## Position
 
-- **Goal paused.** The human stopped the third complete start on 29 November to make room for this documentation overhaul. PRO goal work resumes only on the human's word.
-- **No release candidate.** Stages 51 to 69 have never run in a complete rc12 pipeline. No performance stage of a complete run and neither 7,200-second soak has started on this host.
-- **Review receipts do not apply.** The overhaul changed frozen source members (`AGENTS.md`, `README.md`, `docs/implementation-status.md`, `docs/PRO-Acceptance-Matrix.md`, `docs/PQE-PRO-Implementation-Plan.md`), so the live tree no longer matches freeze v7 (`51a23f1e…`). Its receipts and the results bound to it are history.
-- **v8 code changes made, nothing frozen.** On 5 December the four changes the human approved for v8 were implemented in the working tree: `AGENTS.md`, the plan, the acceptance matrix and the status journal are out of `sourceManifest()`; `verify-pro --preflight` checks the no-load prerequisites; the launcher is `scripts/qualification/launch-qualification.mjs`; and no file-identity check compares change-time. The release review receipt paths point at `rc12-final-review-v8`. Static checks and the 1,054 qualification contract tests pass.
-- **Committed only as documentation.** The repository has two commits on branch `rc12-v8`: `init` (27 November) and the documentation commit `54bba44` (5 December). The documentation commit holds documents only. Every source change since `init`, the rc12 continuation and the v8 code changes included, and this documentation update are uncommitted working-tree state; nothing is frozen or reviewed.
+- **Programme parked (5 December 2026).** The owner's goal is a reusable package for large projects, not a formal release certification. The PRO qualification stops here: the v8 rehearsal and complete start will not run. Everything below is kept as history; nothing is deleted.
+- **Where work continues.** Branch `rc12-v9` (three batches of fixes from the [divergence review](divergences-v8.md)) is the base. Verification moves to CI on GitHub Actions; see [v9-plan.md](v9-plan.md).
+- **Last state of the qualification.** Freeze v8 (`766829a8…`, tag `rc12-v8-freeze`) was reviewed clean with receipts; the preflight passed 20 of 20; stages 10 and 30 passed in the rehearsal. Stages 51 to 69 never ran in a complete rc12 pipeline and neither soak started on this host.
+- **Stand.** The rc12 stand is stopped with its data kept. Its TLS certificates were issued for 30 days around 12 November and nothing renews them.
 
 ## Active target
 
@@ -21,11 +20,11 @@ Last rewritten: 5 December 2026 (Asia/Tbilisi).
 | Legacy database    | native PostgreSQL 17.6 at `.runtime/candidate-20261112-m5-rc12/legacy-postgres`, 127.0.0.1:55432, needs `PQE_PG_BIN`                                  |
 | Reference host     | Colima profile `pqe-pro`, Docker context `colima-pqe-pro`; see [host.md](host.md)                                                                     |
 | Reference browser  | locally patched Chromium 156.0.8078.4 under `.runtime/chromium-goaway-f842f52e`; qualifies only that artifact                                         |
-| Last frozen source | freeze v7, 865 members, `51a23f1e…`; files and receipts in `docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/` |
-| Package and images | package `145ac078…`; worker `ecc283a4…`, control `e78acb2b…`, provider `8613e9f1…` (bound to freeze v7)                                               |
+| Last frozen source | freeze v8, 862 members, `766829a8…`; files and receipts in `docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/` |
+| Package and images | package `3a9a16b9…`; worker `ccc69ad6…`, control `9f82e996…`, provider `beae2f0c…` (bound to freeze v8)                                               |
 | Node base image    | `node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203`                                                                        |
 
-Observed on 4 December: the Colima profile was not running, no qualification process or lock file existed, and the retained directories of the fourteen older sets under `.runtime` are inert copies of 4 to 18 MB each; their containers lived on the previous host. The 48 GB under `.runtime` is almost entirely the 45 GB build tree of the patched browser.
+Observed on 4 December: no qualification process or lock file existed; since 5 December the Colima profile runs again with the three rc12 profiles up and the clock policy intact. Earlier observation: the Colima profile was not running, no qualification process or lock file existed, and the retained directories of the fourteen older sets under `.runtime` are inert copies of 4 to 18 MB each; their containers lived on the previous host. The 48 GB under `.runtime` is almost entirely the 45 GB build tree of the patched browser.
 
 ## Complete starts on rc12
 
@@ -46,12 +45,7 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 
 ## Next steps
 
-Each needs the human's answer naming it (see [process.md](process.md)).
-
-1. Resume the PRO goal.
-2. Batch any pending corrections, then one successor freeze (v8) of the working tree, including the four v8 changes and the receipt paths already moved to `rc12-final-review-v8`, with its local commit and tag.
-3. One independent review of freeze v8.
-4. Rehearsal: the launcher's `--check-only` (which runs `verify-pro --preflight`) and the manual rows of [the checklist](pipeline.md#rehearsal-checklist), scoped runs of the stages whose inputs changed (the change-time edits reach many stages, from the browser guard of stage 10 to the collector of stage 69), and several runs of stage 37 under the host condition.
-5. One complete start from stage 1 through the launcher under [the host condition](host.md), taking eight to nine hours.
-
-Proposals that would make this chain cheaper are listed in [process.md](process.md#open-proposals).
+1. Set up CI on GitHub Actions for `rc12-v9`: static checks, fast tests, the specification check, the packed-consumer test, and integration tests against PostgreSQL 16, 17 and 18 in service containers.
+2. Run the v9 database tests in CI and fix what fails.
+3. Simplify `AGENTS.md` and the process to ordinary package development.
+4. Owner decisions still open: licence, how to publish, which reference parts belong in the package.

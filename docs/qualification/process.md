@@ -13,6 +13,8 @@ There are four kinds of record, and each fact has exactly one home.
 | Results of a run | its own directory under `docs/evidence/pro/`     | Written once by the run. Never edited, moved or deleted afterwards.             |
 | Durable rules    | `AGENTS.md`, this directory, the rest of `docs/` | Changed only when a rule changes. They never hold dates, hashes or run history. |
 
+Everything needed to continue the work lives as text in this repository, so that another machine can continue after a pull. Nothing lives only in a chat, an agent memory or a scratch directory. After every change of state, rewrite `state.md`, append to `decisions.md`, update the active plan (for example [v9-plan.md](v9-plan.md)) and commit those documents. Pushing needs the human's word.
+
 There is no narrative journal. The operator workplan used until 29 November 2026 (`docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md`) is closed history: read it by searching, never append to it.
 
 Create an evidence directory only for an approved campaign, release, incident or recovery. Routine diagnostics go to a scratch directory and leave one summary per question.
