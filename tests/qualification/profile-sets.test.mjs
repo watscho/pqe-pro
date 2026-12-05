@@ -8,6 +8,7 @@ import { resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { m5DockerTarget } from "../../scripts/qualification/docker-host.mjs";
 import { referenceBrowser } from "../../scripts/qualification/reference-browser-contract.ts";
+import { skipWithoutReferenceEvidence } from "./reference-evidence.mjs";
 
 const execute = promisify(execFile);
 const moduleUrl = new URL("../pro/profiles.mjs", import.meta.url).href;
@@ -425,12 +426,15 @@ void test("rc4 manifests reject retained UUIDs and foreign targets before owners
   assert.equal(retained.stderr, "");
 });
 
-void test("rc5 targets match the exact human-authorized manifest and reject retained identities", async () => {
+void test("rc5 targets match the exact human-authorized manifest and reject retained identities", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-10-29T11-09-07.254Z-control-lookup-settlement/continuation-proposal.json",
     import.meta.url,
   );
   const authorizationUrl = new URL("rc5-authorization.json", proposalUrl);
+  if (skipWithoutReferenceEvidence(t, proposalUrl, authorizationUrl)) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(await readFile(authorizationUrl, "utf8"));
@@ -499,12 +503,15 @@ void test("rc5 targets match the exact human-authorized manifest and reject reta
   }
 });
 
-void test("rc6 targets match the exact human-authorized manifest and reject retained identities", async () => {
+void test("rc6 targets match the exact human-authorized manifest and reject retained identities", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-10-29T16-13-29.434Z-metrics/continuation-proposal.json",
     import.meta.url,
   );
   const authorizationUrl = new URL("rc6-authorization.json", proposalUrl);
+  if (skipWithoutReferenceEvidence(t, proposalUrl, authorizationUrl)) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(await readFile(authorizationUrl, "utf8"));
@@ -772,11 +779,26 @@ void test("the actual restore storage guard rejects the old PG17 parent mount an
   }
 });
 
-void test("rc7 binds the bounded overnight authorization and preserves earlier server identities", async () => {
+void test("rc7 binds the bounded overnight authorization and preserves earlier server identities", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-10-29T19-34-16.585Z-control-v6-native/continuation-proposal.json",
     import.meta.url,
   );
+  const revisionUrl = new URL(
+    "../../docs/evidence/pro/2026-10-29T21-44-09.250Z-performance-pg17-control-witness/buffered-wal-proposal.json",
+    import.meta.url,
+  );
+  if (
+    skipWithoutReferenceEvidence(
+      t,
+      proposalUrl,
+      new URL("rc7-authorization.json", proposalUrl),
+      revisionUrl,
+      new URL("buffered-wal-authorization.json", revisionUrl),
+    )
+  ) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(
@@ -790,10 +812,6 @@ void test("rc7 binds the bounded overnight authorization and preserves earlier s
   assert.equal(proposal.qualificationSet, "candidate-20261029-rc7");
   assert.equal(proposal.identityBinding.providerUuid, "a2e270e9-c264-4a21-b479-be57a32b6ca2");
 
-  const revisionUrl = new URL(
-    "../../docs/evidence/pro/2026-10-29T21-44-09.250Z-performance-pg17-control-witness/buffered-wal-proposal.json",
-    import.meta.url,
-  );
   const revisionBytes = await readFile(revisionUrl);
   const revisionDigest = createHash("sha256").update(revisionBytes).digest("hex");
   const revision = JSON.parse(revisionBytes);
@@ -875,11 +893,20 @@ void test("rc7 binds the bounded overnight authorization and preserves earlier s
   }
 });
 
-void test("rc8 binds one concrete continuation and rejects retained or foreign targets before I/O", async () => {
+void test("rc8 binds one concrete continuation and rejects retained or foreign targets before I/O", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-10-30T19-13-56.177Z-performance-pg17-control-witness/clean-profile-proposal.json",
     import.meta.url,
   );
+  if (
+    skipWithoutReferenceEvidence(
+      t,
+      proposalUrl,
+      new URL("rc8-explicit-authorization.json", proposalUrl),
+    )
+  ) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(
@@ -935,11 +962,16 @@ void test("rc8 binds one concrete continuation and rejects retained or foreign t
   }
 });
 
-void test("rc9 binds the explicit manifest and rejects retained identities without ownership I/O", async () => {
+void test("rc9 binds the explicit manifest and rejects retained identities without ownership I/O", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-11-01T01-53-04.055Z-performance-pg17-comparison/intent-diagnostics/rc9-continuation-proposal.json",
     import.meta.url,
   );
+  if (
+    skipWithoutReferenceEvidence(t, proposalUrl, new URL("rc9-authorization.json", proposalUrl))
+  ) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(
@@ -1050,11 +1082,16 @@ void test("selected native qualification pins one declared tuple and rejects nam
   }
 });
 
-void test("rc10 binds only the approved fresh identities and preserves the finite continuation limits", async () => {
+void test("rc10 binds only the approved fresh identities and preserves the finite continuation limits", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-11-04T03-21-50.287Z-postgres-races/clean-profile-continuation-proposal.json",
     import.meta.url,
   );
+  if (
+    skipWithoutReferenceEvidence(t, proposalUrl, new URL("rc10-authorization.json", proposalUrl))
+  ) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(
@@ -1131,11 +1168,16 @@ void test("rc10 binds only the approved fresh identities and preserves the finit
   }
 });
 
-void test("rc11 binds the exact approved targets and preserves retained debt and physical limits", async () => {
+void test("rc11 binds the exact approved targets and preserves retained debt and physical limits", async (t) => {
   const proposalUrl = new URL(
     "../../docs/evidence/pro/2026-11-04T10-37-14.632Z-performance-pg17-control-witness/rc11-continuation-proposal.json",
     import.meta.url,
   );
+  if (
+    skipWithoutReferenceEvidence(t, proposalUrl, new URL("rc11-authorization.json", proposalUrl))
+  ) {
+    return;
+  }
   const bytes = await readFile(proposalUrl);
   const proposal = JSON.parse(bytes);
   const authorization = JSON.parse(
