@@ -56,7 +56,7 @@ Two kinds of test, chosen by the boundary the change touches, not by file name o
 
 ## Finishing
 
-- Commit on the working branch with a message that says what changed and why. Pushing working branches to `origin` is free; pushing to `main`, publishing the package and choosing a licence need the owner's word.
+- Commit on the working branch with a message that says what changed and why. Pushing working branches to `origin` is free; pushing to `main`, publishing the packages and changing the licence need the owner's word.
 - When the state of the work changes (a direction, a decision, a milestone), update [the current state](qualification/state.md) and append the owner's decisions to [the decision log](qualification/decisions.md), so the work can continue on another machine after a pull.
 - Report what changed, the tests actually run with counts, what did not run and why, and any open problem. Keep "implemented", "tested", "released" and "deployed" distinct; never present authored tests as run or a skipped check as passed.
 - Keep scratch files in the operating system's temporary directory, not in the repository.

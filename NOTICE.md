@@ -1,5 +1,5 @@
-# Distribution notice
+# Notice
 
-This package is private. Project licensing is undecided. No open-source license is granted by this repository or by its build/package commands. Publication and deployment require separate decisions.
+The Progressive Query Engine packages are released under the MIT License; see `LICENSE`.
 
-Third-party runtime dependency licenses and notices are preserved in `dependency-notices.json`; the runtime dependency inventory is in `sbom.cdx.json`. React is an optional host-provided peer. A dependency's license does not determine the license of this project.
+Third-party runtime dependency licenses and notices are preserved in `dependency-notices.json`, and the runtime dependency inventory is in `sbom.cdx.json`. React is an optional host-provided peer of `@pqe/react`. A dependency's license does not change the license of these packages.
