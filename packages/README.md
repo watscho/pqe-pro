@@ -160,7 +160,7 @@ The store owns its network reads: `useOwnedQuery` releases them when the compone
 
 ## Stability
 
-Version 0.x: the public API may change between minor versions until 1.0, and every release lists what changed. The `./internal/*` subpaths exist only so that sibling `@pqe-pro` packages can share modules; they are not a public interface and may change in any release.
+Version 0.x: the public API may change between minor versions until 1.0. Every release lists what changed in [CHANGELOG.md](https://github.com/watscho/pqe-pro/blob/main/CHANGELOG.md). The `./internal/*` subpaths exist only so that sibling `@pqe-pro` packages can share modules; they are not a public interface and may change in any release.
 
 ## More
 
