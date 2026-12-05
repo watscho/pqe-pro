@@ -1,0 +1,56 @@
+# Documentation
+
+Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGENTS.md); humans with the [readme](../README.md).
+
+## Specification and programme
+
+| Document                                                                                       | Role                                                                             |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Progressive-Query-Engine-Production-Design.md](Progressive-Query-Engine-Production-Design.md) | Canonical behaviour specification. `npm run check:spec` executes its appendices. |
+| [PQE-PRO-Implementation-Plan.md](PQE-PRO-Implementation-Plan.md)                               | Approved scope of the PRO programme.                                             |
+| [PRO-Acceptance-Matrix.md](PRO-Acceptance-Matrix.md)                                           | The 25 release gates, then a dated checkpoint journal.                           |
+| [PRO-Quality-Target.md](PRO-Quality-Target.md)                                                 | What "10/10" means for this programme.                                           |
+| [implementation-status.md](implementation-status.md)                                           | Journal of dated implementation checkpoints. Search it; do not read it whole.    |
+| [adr/](adr/)                                                                                   | Architecture decision records.                                                   |
+
+## Working on the code
+
+| Document                                                               | Role                                                             |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| [domains/](domains/README.md)                                          | Bounded contexts, their language, model, invariants and ports.   |
+| [development-workflow.md](development-workflow.md)                     | Canonical cadence of module work: phases, checks, testing modes. |
+| [development-quality.md](development-quality.md)                       | Toolchain, code-quality rules, command reference.                |
+| [engineering/resource-ownership.md](engineering/resource-ownership.md) | Ownership, bounds, cancellation and backpressure rules.          |
+| [engineering/security.md](engineering/security.md)                     | Identity, SQL, database targets, upstreams, secrets.             |
+| [engineering/testing.md](engineering/testing.md)                       | What each test suite proves, needs and locks.                    |
+| [engineering/ui.md](engineering/ui.md)                                 | Browser lab rules.                                               |
+| [soak-plan.md](soak-plan.md)                                           | Predeclared gates of the local thirty-minute soak.               |
+
+## Qualification and operations
+
+| Document                                  | Role                                                                       |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| [qualification/](qualification/README.md) | Current state, decision rules, decisions, pipeline, host, stands, lessons. |
+| [operations/](operations/README.md)       | Runbooks and mechanism references.                                         |
+| [release/](release/)                      | Release mechanics: receipts, images, verification.                         |
+| [security/](security/)                    | Records of security reviews.                                               |
+| [performance/](performance/)              | Workload and acceptance definitions of the performance campaigns.          |
+
+## Records
+
+| Location             | Content                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `evidence/`          | Results of runs and reviews. Permanent: never edit, move or delete. Mostly ignored by git.  |
+| [archive/](archive/) | Superseded documents kept verbatim, including the former `AGENTS.md` and completed plans.   |
+| `handoff/`           | The 27 November 2026 transfer bundle and its verifier. A fixed snapshot; do not regenerate. |
+
+## Paths that must not change
+
+Scripts and tests depend on these. Moving or renaming one breaks the pipeline, a test or a generated report.
+
+- `README.md`, `NOTICE.md`, `PQE-PRO-Implementation-Plan.md`, `Progressive-Query-Engine-Production-Design.md`, `PRO-Acceptance-Matrix.md`, `implementation-status.md`: hashed by `sourceManifest()` in `scripts/qualification/plan.mjs`. The specification's anchors are also checked by `scripts/check-spec.mjs`.
+- `development-quality.md`, `development-workflow.md`, `soak-plan.md`, `PRO-Quality-Target.md`, everything under `adr/`: linked from generated reports and from the specification. Keep the heading "Failures, diagnostics and reruns" in the workflow document.
+- `operations/recovery.md`, `telemetry.md`, `drain-and-rollback.md`, `observability-qualification.md`, `reference-alert-adoption.md`: alert rules under `ops/observability*` link to ten of their headings, and tests check that those headings exist. See the [operations index](operations/README.md).
+- `release/` must stay a real directory; `evidence/` and `handoff/` must stay where they are.
+
+New Markdown is checked by `prettier --check` in `npm run check` unless `.prettierignore` or `.gitignore` excludes it; see [development-quality.md](development-quality.md).

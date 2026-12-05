@@ -1,0 +1,112 @@
+# Security rules
+
+The rules a change must respect when it touches identity, SQL, row-level security, database targets, cancellation adapters, upstream calls, test controls, secrets or dependencies. Read this page before editing any of them. Each rule gives its reason and, where one exists, the file that implements it.
+
+The short form is the "Identity is server-side" invariant and the "Never" list in [AGENTS.md](../../AGENTS.md); this page does not repeat those lists. The threat model is section 20 of the [specification](../Progressive-Query-Engine-Production-Design.md). Resource limits are security controls too; they are in [resource-ownership.md](resource-ownership.md).
+
+## Trusted identity
+
+- **Identity comes only from server-controlled authentication.** The engine obtains a verified identity from an `IdentityPort` (`src/execution/application/generic-engine.ts`) during bounded preparation, before any business call. The request body carries no tenant or principal. Reason: anything the client can type, the client can forge.
+- **The reference adapter verifies a bearer token locally.** `OidcIdentityPort` in `src/execution/infrastructure/identity/oidc.ts` checks issuer, audience, algorithm, age and required claims against a local set of public keys. It performs no discovery, no network fetch and no key retry, and every failure becomes the same `AUTHENTICATION_FAILED`. The only identity evidence the HTTP server passes on is the `Authorization` header (`QueryServer` in `src/execution/presentation/node/query-server.ts`).
+- **Public tenant headers and client-supplied ID lists are not authorization.** A list of IDs in a request is a question, not a permission; authorization decides which of them the identity may see. `tests/e2e/lab.spec.ts` asserts that a tenant header cannot override the trusted scope.
+- **The second request is authorized again.** In the two-request comparison (variant D: a root request, then an enrichment request for the returned IDs), the enrichment request runs identity and authorization from the start, with the requested IDs passed to the query's authorization step (`ExecutionOwner.#prepareRequest` in `src/execution/application/execution-owner.ts`). The legacy lab does the same on `/api/lab/enrich` (`src/server/app.ts`). Reason: the IDs came back through the browser and are untrusted again.
+- **The legacy lab identity is fixed and is not authentication.** `src/server/app.ts` uses a constant lab scope (`labScopeA`), and `src/server/main.ts` announces a "trusted lab identity" at start. It exists so that the lab can run on loopback; never expose it or reuse it for a public route. See [legacy-lab.md](../domains/legacy-lab.md).
+
+## SQL and row-level security
+
+Every rule here is implemented by `PostgresSource` in `src/execution/infrastructure/postgres/source.ts` unless another file is named. [execution-adapters.md](../domains/execution-adapters.md) describes the adapter; [data-model.md](../domains/data-model.md) describes the schemas, roles and policies.
+
+- **SQL text is fixed at registration; requests carry only parameters.** A request names a registered `SqlVariant` and supplies a parameter array that is validated by the variant's schema. The variant text must start with `SELECT` or `WITH` and contain no semicolon (`INVALID_SQL_VARIANT`). The variants are written in `src/catalog/infrastructure/registered-sql.ts` and `src/work-items/infrastructure/sql.ts`. Reason: no request value ever becomes SQL text, so injection has nothing to inject into.
+- **Choices such as sort order select a variant.** A different ordering is a different registered statement, never a string spliced into a query at request time.
+- **The session role has the least privilege that works.** Connections start with `default_transaction_read_only=on`, and every operation runs inside `BEGIN READ ONLY`. Before a session is used, the adapter checks that its role is read-only and is not a superuser, cannot bypass row-level security, and cannot create databases or roles (`POSTGRES_IDENTITY_OR_ROLE_GUARD`).
+- **Row-level security is forced, and the adapter verifies it.** Each relation listed in `rlsRelations` must exist, have row-level security both enabled and forced, and not be owned by the session role (`POSTGRES_FORCE_RLS_GUARD`). Reason: a table owner bypasses policies unless they are forced. The policies are created by `tests/pro/source-schema.sql` for the qualification profiles and by `infra/postgres-schema.sql` for the legacy lab.
+- **Scope and timeouts are transaction-local.** The tenant scope and the statement, lock, idle-in-transaction and transaction timeouts are set with `set_config(..., true)` inside the transaction, so nothing leaks to the next user of the connection. The tenant value comes from the verified identity in the call context, not from the request.
+- **Row-level security complements trusted identity; it does not replace it.** A setting or header supplied by the client is never authentication. Policies only read a value that the server set from a verified identity.
+- **Connections are direct.** The adapter requires that the backend process ID reported by SQL equals the one in the connection's key data (`DIRECT_POSTGRES_BACKEND_REQUIRED`), which a connection pooler would break. Connections use verified TLS with an explicit certificate authority and server name.
+- **Database behaviour is proven on a real database.** A fixture test never stands in for a PostgreSQL result. [testing.md](testing.md) says which suite proves what.
+
+## Database targets
+
+Work only against a project-owned PostgreSQL target on loopback, chosen by the allowlist in the code and by an explicit qualification-set name. The current target, its ports and its lifecycle are in [stands.md](../qualification/stands.md); this page states only the durable rule.
+
+- **Project-owned and loopback only.** Never point a script, a test or a configuration at a database service that the project did not create. The legacy target accepts only a literal loopback host, port and database name (`postgresConfigSchema` in `src/catalog/infrastructure/postgres-config.ts`), and `scripts/postgres.mjs` refuses a data directory or an ownership record it did not write (`REFUSING_UNOWNED_DATA_DIRECTORY`, `OWNERSHIP_CONFIG_MISMATCH`).
+- **The set is named explicitly.** `PQE_PRO_QUALIFICATION_SET` selects one entry from the allowlists in `tests/pro/profiles.mjs` (`qualificationSets`) and `tests/pro/active-qualification.ts`. The profile module fails on an unknown name (`UNKNOWN_OWNED_PRO_QUALIFICATION_SET`), and `assertActiveQualification` fails unless the variable names exactly the selected entry (`EXPLICIT_OWNED_QUALIFICATION_REQUIRED`). On the reference host, `localPostgresTarget` in `src/catalog/infrastructure/local-postgres-target.ts` refuses to choose a default target at all (`M5_LEGACY_EXPLICIT_TARGET_REQUIRED`). Always set the name yourself; never rely on a fallback (see Known divergences).
+- **Ambient connection variables are rejected, not used.** `scripts/verify-pro.mjs` refuses to run when `DATABASE_URL` or one of the main `PG*` variables is set; `tests/pro/control-v6-native-guards.ts` and the reference-host branch of `localPostgresTarget` refuse a longer list. Never set one, and never substitute one to reach a different database.
+- **The target proves its identity before use.** `guardProfile` in `tests/pro/profiles.mjs` compares the database name, the major version and the server identity marker with the profile manifest (`PRO_DATABASE_IDENTITY_GUARD`), and `PostgresSource` repeats the marker check on every session.
+- **Never reset data or broaden privileges.** Do not delete rows from, drop, truncate or re-initialize a target, and do not grant a role more than it has. Applying a migration needs the human's answer ([process.md](../qualification/process.md)).
+- **Start and stop the target only with its guarded commands**, inside an agreed testing stage ([testing.md](testing.md)).
+
+Reason: a wrong target is the one mistake here that cannot be undone, so the selection is made by code that fails closed rather than by whatever the shell happens to export.
+
+<a id="cancellation-adapters"></a>
+
+## Cancellation adapters and the driver pin
+
+PostgreSQL cancellation depends on private fields of the `pg` driver: the backend process ID and secret key of a connection, read with `Reflect.get` (`backendKey` in `tls-cancel.ts`). The generic adapter also reads private client state (`_ending`, `_ended`, `_queryable`, `connection.stream`) and replaces the driver's `attachListeners` to insert its frame guard. The project therefore pins the driver exactly and checks the pin when the module loads.
+
+| Adapter                      | File                                                  | Used by                                        | Transport                                                                         |
+| ---------------------------- | ----------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| TLS cancel (`sendTlsCancel`) | `src/execution/infrastructure/postgres/tls-cancel.ts` | `PostgresSource`, the generic engine's adapter | An SSL request, then verified TLS, then the cancel request. PostgreSQL 17 and 18. |
+| Legacy cancel (`sendCancel`) | `src/catalog/infrastructure/postgres-cancel.ts`       | The legacy catalog executor of the lab         | A plain cancel request to a loopback PostgreSQL 17 server.                        |
+
+- **The driver version is exact.** `package.json` pins `pg` 8.23.1. The legacy adapter refuses to load with a different version, and so does `src/execution/infrastructure/postgres/bounded-client.ts`, the client class that `PostgresSource` uses; it also requires `pg-pool` 3.14.0 and `pg-protocol` 1.16.1 (`UNSUPPORTED_POSTGRES_DRIVER_DEPENDENCIES`). The driver speaks protocol 3.0 with a four-byte cancellation key, which both adapters assume.
+- **A cancel request is sent only while the business statement is running**, never into a control statement, and its transport is observed before the transaction is rolled back.
+- **A cancel that was sent proves nothing.** A closed cancel socket or a driver read timeout is not settlement of the SQL statement; a cancel transport that cannot be confirmed leaves debt. Settlement is the independent absence check described in [resource-ownership.md](resource-ownership.md#timeout-is-not-settlement).
+- **These are new qualification boundaries:** a different driver version or a change in the driver internals the adapters read; a new PostgreSQL major version; a connection pooler between the engine and the server; a TLS or server configuration outside the qualified matrix. None of them is a routine upgrade. Each needs the adapters re-read against the new behaviour and the PostgreSQL suites rerun on the real target, and a dependency upgrade needs the human's answer first.
+
+## Upstream HTTP calls
+
+Implemented by `boundedHttps` in `src/execution/infrastructure/http/bounded-https.ts` and `HttpSource` in `src/execution/infrastructure/http/source.ts`.
+
+- **Upstreams are fixed in configuration.** An HTTP source has one endpoint, set when the process is composed. It must be `https:` with no credentials, query or fragment in the URL. A query task may call only the sources it declared at registration. No request value ever chooses a host or a path. Reason: this removes server-side request forgery as a class.
+- **Redirects are never followed.** Any status other than 200 is a failure. The legacy lab and the browser transports pass `redirect: "error"` to `fetch` (`src/catalog/infrastructure/http-delivery.ts`, `src/browser/fetch-transport.ts`, `src/browser/comparison-transport.ts`, `src/web/client.ts`).
+- **Bodies are capped after decoding.** The request asks for an uncompressed body; the response must be JSON with no encoding or gzip. Decoded bytes are counted against the limit, so compression cannot hide size, and the body is parsed with bounded depth, keys and array length.
+- **TLS is verified.** Certificate verification is always on, with an explicit certificate authority.
+- **The legacy delivery adapter accepts only the loopback simulator** (`SIMULATOR_MUST_BE_LOOPBACK` in `http-delivery.ts`).
+
+## Errors, telemetry and logs
+
+- **Errors are sanitized at the boundary.** Internal failures map to a closed set of public codes and statuses in `src/execution/presentation/node/problem.ts`; anything unrecognized becomes `INTERNAL_ERROR`. Adapters classify upstream failures into four categories and four codes (`SourceFailure` in `src/execution/application/source-failure.ts`). Driver messages, SQL text and upstream bodies do not reach the client.
+- **Telemetry labels are bounded.** Records are strict schemas whose fields are enumerations or short identifiers matched by a fixed pattern (`src/telemetry/bounded.ts`, `src/telemetry/validation.ts`). Reason: a free-text label is both a memory leak and a data leak.
+- **Logs and evidence contain no raw bodies and no secrets.** Record codes, counts and durations. Diagnostic records are strict schemas of identifiers and enumerations as well (for example `postgresAcquisitionFailureSchema` in `src/execution/infrastructure/postgres/source.ts`).
+- **Telemetry cannot change behaviour.** An exception thrown by an observer never alters a grant, a deadline or a settlement (`emitTelemetryPhase` in `src/execution/application/generic-contracts.ts`, and the guarded telemetry calls in `source-facade.ts`).
+
+## Test controls
+
+- **Test and demo controls are loopback-only and separate from the public query contract.** The lab controls are the `/__lab/*` routes in `src/server/app.ts`; the query routes are separate paths. The lab servers bind to `127.0.0.1` (`src/server/main.ts`), the proxy template listens on `127.0.0.1` (`infra/nginx.conf.template`), and a request with a foreign `Origin` is refused.
+- **Never enable a test latch, a fault switch or scenario mutation on a production route.** `QueryServer` serves only health, metrics and the three query routes, and the delivery provider runtime is built without fault controls (`createProviderRuntime` in `src/reference-provider/runtime.ts`). A new test control belongs in the test harness or in the lab, never in `src/execution/presentation` or a reference runtime.
+
+Reason: a control that can stall or reshape responses is a denial-of-service tool in the wrong hands.
+
+## Secrets
+
+- **Never print or store** credentials, tokens or connection strings in output, logs, evidence, browser bundles or commits. Do not read the contents of `.runtime/`, where the project keeps its generated credentials.
+- **Runtime state and key material are ignored by git** (`.runtime/`, `.env*`, key and certificate files in `.gitignore`).
+- **Private configuration is read defensively.** `readPrivateConfiguration` in `src/shared/infrastructure/private-configuration.ts` refuses symbolic links, files with any permission for group or others, oversized files and files that change while being read.
+- **Server code cannot enter a browser bundle.** `scripts/build.mjs` fails the build when a browser bundle includes a file from `src/server` or from any `infrastructure` directory.
+- **Tokens stay server-side.** Keep bearer tokens, upstream tokens and authorization snapshots out of responses, cursors and telemetry.
+
+## Dependencies
+
+- **Versions are exact and the lockfile is kept.** `package.json` lists exact versions, `.npmrc` sets `save-exact=true`, and `package-lock.json` is committed. The only range is the optional `react` peer dependency.
+- **Runtime dependencies are few on purpose.** There are three. Adding a package, or upgrading one, needs the human's answer ([AGENTS.md](../../AGENTS.md), "Ask first"). Read a new package's install scripts before proposing it.
+- **Install scripts do not run.** The scripts that install dependencies pass `--ignore-scripts` (`scripts/qualification/plan.mjs`, `scripts/package.mjs`, `scripts/test-consumers.mjs`). `.npmrc` does not set this, so a manual install must pass the flag itself.
+- **No remote runtime assets.** Pages load scripts, styles and data only from their own origin; the lab's `content-security-policy` header allows nothing beyond its own origin except inline `data:` images (`src/server/app.ts`).
+- **No automatic major upgrades, and no downloads just to run an optional tool.** If a tool is not installed, say so and ask.
+- **`sbom.cdx.json` and `dependency-notices.json` are generated.** `scripts/package.mjs` writes them; never edit them by hand.
+
+The toolchain and its commands are in [development-quality.md](../development-quality.md).
+
+## Browser output
+
+External strings are rendered as text and never as HTML. The rule and the files are in [ui.md](ui.md#text-rendering).
+
+## Known divergences
+
+- **The old database-target rule is stale.** The previous rules restricted local database work to one loopback cluster under `.runtime/postgres/`. On the reference host the code refuses that default directory, and the qualification profiles are further project-owned loopback targets on other ports. The durable rule is the one above; [stands.md](../qualification/stands.md) names the current target.
+- **The old cancellation rule described one adapter.** It named only direct PostgreSQL 17 cancellation. There are two adapters, and the generic one uses TLS and accepts PostgreSQL 17 and 18. Sections 14.9 and 14.10 of the specification still describe only the legacy local adapter.
+- **TLS is no longer outside the qualified boundary.** The old rule listed TLS as a new qualification boundary. Verified TLS is now the only transport of the generic adapter; the boundary is a TLS configuration other than the qualified one.
+- **The profile module has a fallback set.** `tests/pro/profiles.mjs` falls back to its `component` set (a project-owned loopback target under `.runtime/`) when `PQE_PRO_QUALIFICATION_SET` is unset, and `tests/pro/active-qualification.ts` falls back to a retained historical entry for imports that do no I/O. Neither reaches a foreign database, but the rule "the set is named explicitly" is kept by `assertActiveQualification` where it is called and otherwise by convention, not by every module.
+- **`localPostgresTarget` contains a host path and a set name.** `src/catalog/infrastructure/local-postgres-target.ts` hard-codes the reference host's project path and one set name, so the legacy target guard has to be edited whenever either changes.
+- **The JWT claims schema is not strict.** `OidcIdentityPort` parses claims with a non-strict object schema, because tokens legitimately carry other standard claims. This is an intended exception to "strict schemas define external DTOs".
+- **Lifecycle scripts are disabled by convention.** No repository configuration disables them for a manual `npm install`.

@@ -1,5 +1,7 @@
 # Private release verification
 
+Invocation details for the complete qualification are maintained in [the pipeline reference](../qualification/pipeline.md). Parts of this page describe an earlier host and an earlier state of the pipeline (Docker Desktop, a bootstrap chain that ends at control v5, release suites that did not exist yet); where the two disagree, the pipeline reference is current.
+
 Status: implementation and focused pure checks only. No Docker build, native suite, CI job, stress campaign or soak was executed by this parallel track. A successful component pipeline is not a release certificate.
 
 ## Commands and trust boundary
