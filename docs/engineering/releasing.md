@@ -4,7 +4,7 @@ How the `@pqe-pro` packages reach the public npm registry. Publishing needs the 
 
 ## What is published
 
-The eight packages listed in the [README](../../README.md#using-the-packages), all at one version, under the [MIT License](../../LICENSE). Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and contains `dist/`, `README.md`, `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. The workspace root is never published, and its `package.json` may not contain a script whose name mentions publishing or deploying.
+The eight packages listed in the [README](../../README.md#using-the-packages), all at one version, under the [MIT License](../../LICENSE). Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and contains `dist/`, `README.md` (copied from `packages/README.md`, the page users see on npm; `tests/qualification/package-readme.test.mjs` type-checks its examples), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. The workspace root is never published, and its `package.json` may not contain a script whose name mentions publishing or deploying.
 
 ## One-time setup
 

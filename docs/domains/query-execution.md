@@ -244,7 +244,7 @@ No test imports `ExecutionOwner` or `BoundedEventChannel` directly; they are exe
 
 ## Specification sections
 
-In [the production design](../Progressive-Query-Engine-Production-Design.md): 4.2 (correctness invariants), 5.1 and 5.2 (contexts and ownership), 7.1 to 7.5 (definitions, validation, registration, package facets), 8 (lifecycle and state machines), 9 (clock, deadlines, boundary races, physical capacity), 10 (limits, the two admission gates, scheduling, call budgets, breakers and retries, ownership), 11.4 to 11.6 (cell outcomes, complete, sequence), 12 (limits, accounting, backpressure), 13 (errors), 16 (cancellation, cleanup, shutdown) and Appendix A (reference contracts).
+In [the production design](../Progressive-Query-Engine-Production-Design.md): 4.2 (correctness invariants), 5.1 and 5.2 (contexts and ownership), 7.1 to 7.5 (definitions, validation, registration, packages), 8 (lifecycle and state machines), 9 (clock, deadlines, boundary races, physical capacity), 10 (limits, the two admission gates, scheduling, call budgets, breakers and retries, ownership), 11.4 to 11.6 (cell outcomes, complete, sequence), 12 (limits, accounting, backpressure), 13 (errors), 16 (cancellation, cleanup, shutdown) and Appendix A (reference contracts).
 
 ## Known divergences
 

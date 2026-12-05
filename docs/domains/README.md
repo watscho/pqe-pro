@@ -157,7 +157,7 @@ The path of one progressive query (`POST /v1/query/ndjson`) through the packaged
 
 ## Public package surface
 
-The library is split into eight private packages under the `@pqe-pro` scope, all compiled from this one `src` tree. Each package's manifest is `packages/<name>/package.json`; its `exports` map names entry files in `src/exports/`, and its `dist/` is generated. The root `package.json` is the private workspace root (`"workspaces": ["packages/*"]`) and exports nothing.
+The library is split into eight public npm packages under the `@pqe-pro` scope, all compiled from this one `src` tree. Each package's manifest is `packages/<name>/package.json`; its `exports` map names entry files in `src/exports/`, and its `dist/` is generated. The root `package.json` is the private workspace root (`"workspaces": ["packages/*"]`) and exports nothing.
 
 | Package                    | Subpath and entry file         | Exposes                                                                                                                                                                                                             | Owner                    |
 | -------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |

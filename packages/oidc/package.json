@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "OIDC/JWT identity verification for the Progressive Query Engine.",
   "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "oidc",
+    "jwt"
+  ],
+  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/oidc"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {

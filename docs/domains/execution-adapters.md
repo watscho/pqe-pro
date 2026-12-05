@@ -27,7 +27,7 @@ A second, older PostgreSQL adapter with its own cancellation and a `reconcile()`
 | `src/execution/presentation/node/control-server.ts` and its two diagnostics files                                            | `ControlServer`, the private HTTPS surface of the coordinator; its commands are described in [Coordination](coordination.md)         |
 | `postgres/fenced-pool.ts`, `http/https-milestones.ts`, `http/control-budget.ts`, `http/operation-identity.ts` (same folders) | Transport support shared with the coordination adapter and the delivery provider; `PostgresSource` does not use `FencedPostgresPool` |
 
-Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package facets `src/exports/postgres.ts`, `http.ts`, `node.ts` and `coordination.ts` re-export the public classes.
+Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`.
 
 ## Language
 
@@ -181,7 +181,7 @@ The sources also consume two concrete application classes, `PhysicalOperations` 
 
 - These layers import `src/execution/application`, `src/execution/domain`, `src/protocol`, `src/shared` and the packages `pg`, `jose` and `zod`. They import no catalog, work-items or reference code; `scripts/check-architecture.mjs` enforces that for everything under `src/execution`.
 - The same script enforces that domain and application code never import these layers. It does not check edges between outer layers. Two such edges exist by convention only: `control-server.ts` imports the header parser from `infrastructure/http/control-budget.ts`, and the catalog and work-items SQL registries import the `SqlVariant` type from `postgres/source.ts`.
-- Importers: the two runtimes, the package facets, the coordination adapter and the delivery provider store.
+- Importers: the two runtimes, the package entries, the coordination adapter and the delivery provider store.
 
 ## Bounds, deadlines and ownership
 
@@ -226,7 +226,7 @@ Every file here is frozen source for the PRO qualification; read [the current st
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Query-Engine-Production-Design.md#section-6) (public HTTP API), §7.5 (package facets), §9.5 (physical capacity), [§11.1](../Progressive-Query-Engine-Production-Design.md#section-11) (framing), §12.3 and §12.4 (backpressure, emergency close), [§13](../Progressive-Query-Engine-Production-Design.md#section-13) (HTTP mapping), [§14.1 to §14.4 and §14.8](../Progressive-Query-Engine-Production-Design.md#section-14) (PostgreSQL adapter), [§15.1 and §15.2](../Progressive-Query-Engine-Production-Design.md#section-15) (HTTP adapter), [§16](../Progressive-Query-Engine-Production-Design.md#section-16) (shutdown) and [§20](../Progressive-Query-Engine-Production-Design.md#section-20) (security). §14.9 and §14.10 describe the legacy catalog adapter, not `PostgresSource`.
+In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Query-Engine-Production-Design.md#section-6) (public HTTP API), §7.5 (packages), §9.5 (physical capacity), [§11.1](../Progressive-Query-Engine-Production-Design.md#section-11) (framing), §12.3 and §12.4 (backpressure, emergency close), [§13](../Progressive-Query-Engine-Production-Design.md#section-13) (HTTP mapping), [§14.1 to §14.4 and §14.8](../Progressive-Query-Engine-Production-Design.md#section-14) (PostgreSQL adapter), [§15.1 and §15.2](../Progressive-Query-Engine-Production-Design.md#section-15) (HTTP adapter), [§16](../Progressive-Query-Engine-Production-Design.md#section-16) (shutdown) and [§20](../Progressive-Query-Engine-Production-Design.md#section-20) (security). §14.9 and §14.10 describe the legacy catalog adapter, not `PostgresSource`.
 
 ## Known divergences and open questions
 

@@ -118,6 +118,10 @@ for (const entry of graph.packages) {
     manifest.publishConfig?.access !== "public" ||
     manifest.publishConfig?.registry !== "https://registry.npmjs.org/" ||
     !manifest.files.includes("LICENSE") ||
+    manifest.repository?.url !== "git+https://github.com/watscho/pqe-pro.git" ||
+    manifest.repository?.directory !== `packages/${entry.directory}` ||
+    !manifest.homepage ||
+    !manifest.keywords?.length ||
     manifest.scripts ||
     manifest.devDependencies ||
     manifest.version !== root.version
@@ -137,7 +141,9 @@ for (const entry of graph.packages) {
     recursive: true,
     filter: (source) => basename(source) !== ".DS_Store",
   });
-  for (const path of ["README.md", "NOTICE.md", "LICENSE"]) {
+  // The npm page shows packages/README.md, written for users; the repository README is for contributors.
+  await cp(join("packages", "README.md"), join(staging, "README.md"));
+  for (const path of ["NOTICE.md", "LICENSE"]) {
     await cp(path, join(staging, path));
   }
   await writeFile(join(staging, "sbom.cdx.json"), sbom(entry.name, manifest.version, components));
