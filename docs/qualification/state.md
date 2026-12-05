@@ -45,7 +45,7 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 
 ## Next steps
 
-1. Set up CI on GitHub Actions for `rc12-v9`: static checks, fast tests, the specification check, the packed-consumer test, and integration tests against PostgreSQL 16, 17 and 18 in service containers.
-2. Run the v9 database tests in CI and fix what fails.
+1. CI on GitHub Actions (`.github/workflows/ci.yml`, added 5 December 2026): job `checks` (static checks, fast tests, specification, qualification contracts with reference-evidence tests skipped by name, build), job `consumers` (packed React 18 and 19 consumers on stock Playwright Chromium and WebKit), job `postgres` (the native suite on PGDG PostgreSQL 17). First run pending; read its results and fix what fails.
+2. PostgreSQL 18 and the PRO database suites (source and coordination adapters, TLS) have no CI path yet: the suites accept only the reference Docker host. Adding a CI host mode is an owner decision, estimated at one to three days. PostgreSQL 16 is unsupported because every adapter sets `transaction_timeout`.
 3. Simplify `AGENTS.md` and the process to ordinary package development.
 4. Owner decisions still open: licence, how to publish, which reference parts belong in the package.

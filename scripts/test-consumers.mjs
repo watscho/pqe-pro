@@ -4,8 +4,10 @@ import {
   closeQualificationBrowser,
 } from "./qualification/reference-browser.ts";
 import { browserArtifactFor } from "./qualification/reference-browser-contract.ts";
+import { claimRunLock } from "./run-lock.mjs";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, writeFile, cp, mkdir, stat } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, cp, mkdir, stat, realpath } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -32,11 +34,61 @@ const nativeDirectory = process.argv[2] === "--native-ssr" ? resolve(process.arg
 if (process.argv.length > 2 && !nativeDirectory) {
   throw new Error("INVALID_CONSUMER_QUALIFICATION_ARGUMENTS");
 }
-const browserSession = await referenceBrowserSession();
+
+/**
+ * PQE_CONSUMER_BROWSER=playwright is an explicitly selected portable mode for hosts without the
+ * reference browser, such as CI: stock Playwright Chromium, no reference bundle verification, and
+ * results labelled as such. Unset keeps the reference browser. It is never release evidence, so it is
+ * refused under a qualification parent and for the native SSR stage.
+ */
+const browserMode = process.env.PQE_CONSUMER_BROWSER;
+if (browserMode !== undefined && browserMode !== "playwright") {
+  throw new Error("INVALID_CONSUMER_BROWSER_MODE");
+}
+const portable = browserMode === "playwright";
+if (portable && (nativeDirectory || process.env.PQE_REFERENCE_BROWSER_GUARD !== undefined)) {
+  throw new Error("PORTABLE_CONSUMER_BROWSER_OUTSIDE_QUALIFICATION_ONLY");
+}
+const stockBrowsers = new Set();
+let unsettledStockLaunches = 0;
+
+async function launchConsumerBrowser(type) {
+  if (!portable) {
+    return await launchQualificationBrowser(type);
+  }
+  // As on the reference path, a rejected launch may have created a process and keeps the lock.
+  unsettledStockLaunches++;
+  const browser = await type.launch({ headless: true });
+  stockBrowsers.add(browser);
+  unsettledStockLaunches--;
+  return browser;
+}
+
+async function closeConsumerBrowser(browser) {
+  await closeQualificationBrowser(browser);
+  stockBrowsers.delete(browser);
+}
+
+/** The shared run lock without bundle verification; kept when browser cleanup is unconfirmed. */
+async function stockBrowserSession() {
+  const lock = await claimRunLock("test-consumers-stock-playwright");
+  return {
+    async finish() {
+      if (stockBrowsers.size !== 0 || unsettledStockLaunches !== 0) {
+        throw new Error("CONSUMER_BROWSER_CLEANUP_UNCONFIRMED_LOCK_RETAINED");
+      }
+      await lock.release();
+      return { mode: "stock-playwright", referenceBundleVerified: false };
+    },
+  };
+}
+
+const temporaryRoot = portable ? await realpath(tmpdir()) : "/private/tmp";
+const browserSession = portable ? await stockBrowserSession() : await referenceBrowserSession();
 let browserVerification;
 try {
   for (const branch of ["react18", "react19"]) {
-    const temporary = await mkdtemp("/private/tmp/pqe-packed-consumer-");
+    const temporary = await mkdtemp(join(temporaryRoot, "pqe-packed-consumer-"));
     const root = JSON.parse(await readFile(`tests/consumers/${branch}/package.json`, "utf8"));
     const baselineLock = JSON.parse(
       await readFile(`tests/consumers/${branch}/package-lock.json`, "utf8"),
@@ -185,7 +237,7 @@ try {
         ["chromium", chromium],
         ["webkit", webkit],
       ]) {
-        const browser = await launchQualificationBrowser(type);
+        const browser = await launchConsumerBrowser(type);
         try {
           const page = await browser.newPage();
           const errors = [];
@@ -234,13 +286,14 @@ try {
             branch,
             browser: name,
             browserVersion: browser.version(),
-            artifact: browserArtifactFor(name, browser.version()),
+            browserMode: portable ? "stock-playwright" : "reference",
+            artifact: portable ? null : browserArtifactFor(name, browser.version()),
             passed: true,
             scope:
               "Packed consumer and real React/browser; transport is a controlled local fixture, not production proxy evidence",
           });
         } finally {
-          await closeQualificationBrowser(browser);
+          await closeConsumerBrowser(browser);
         }
       }
     } finally {
@@ -277,7 +330,7 @@ try {
 } finally {
   browserVerification = await browserSession.finish();
   await writeFile(
-    join(evidence, "reference-browser.json"),
+    join(evidence, portable ? "stock-browser.json" : "reference-browser.json"),
     JSON.stringify(browserVerification, null, 2) + "\n",
     { flag: "wx" },
   );
@@ -285,9 +338,17 @@ try {
 await writeFile(
   join(evidence, "results.json"),
   JSON.stringify(
-    { tarball: packed.sha256, outcomes, browserVerification, publication: "not performed" },
+    {
+      tarball: packed.sha256,
+      browserMode: portable ? "stock-playwright" : "reference",
+      outcomes,
+      browserVerification,
+      publication: "not performed",
+    },
     null,
     2,
   ) + "\n",
 );
-process.stdout.write(`[pqe] packed React 18/19 + Chromium/WebKit consumers passed: ${evidence}\n`);
+process.stdout.write(
+  `[pqe] packed React 18/19 + ${portable ? "stock Playwright " : ""}Chromium/WebKit consumers passed: ${evidence}\n`,
+);
