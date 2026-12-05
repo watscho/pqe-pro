@@ -18,7 +18,7 @@ This file holds what every session needs. Details live in `docs/`; the [document
 | -------------------------- | --------------------------------------------------- |
 | Format files you own       | `node_modules/.bin/prettier --write <paths>`        |
 | Lint files you own         | `node_modules/.bin/eslint --max-warnings 0 <paths>` |
-| Type check (four programs) | `npm run typecheck`                                 |
+| Type check (five programs) | `npm run typecheck`                                 |
 | All static checks          | `npm run check`                                     |
 | One fast test file         | `node --test tests/<name>.test.ts`                  |
 | Fast suite                 | `npm test`                                          |

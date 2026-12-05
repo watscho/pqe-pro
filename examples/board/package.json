@@ -1,0 +1,31 @@
+{
+  "name": "pqe-example-board",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A minimal Progressive Query Engine application: an HTTPS query server over an upstream HTTP service, a Node client and a React component.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "client": "node dist/client.js",
+    "render": "node dist/render.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@pqe-pro/browser": "0.1.1",
+    "@pqe-pro/core": "0.1.1",
+    "@pqe-pro/node": "0.1.1",
+    "@pqe-pro/react": "0.1.1",
+    "@pqe-pro/source-http": "0.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}
