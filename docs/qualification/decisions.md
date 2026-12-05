@@ -181,3 +181,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `v0.2.0-fixes` into `main` and publish 0.2.0? Answer: "Мержить и публиковать".
 - Effect: `main` is fast-forwarded to `v0.2.0-fixes` (CI run `47550910947` passed all nine jobs on `4706745`; later commits change only status documents) and pushed; the owner publishes 0.2.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.2.0` is pushed. Used up with this release.
+
+### 5 December 2026 — merge the 0.2.0 publication record
+
+- Question: merge the status commit that records the 0.2.0 publication into `main`? Answer: "Да, мержить".
+- Effect: `main` is fast-forwarded to `v0.2.0-fixes` and pushed. Used up with this merge.
