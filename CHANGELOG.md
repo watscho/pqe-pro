@@ -2,6 +2,22 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## 0.2.0
+
+Breaking:
+
+- `@pqe-pro/source-postgres`: the startup guard `POSTGRES_FORCE_RLS_GUARD` now also checks policy content. Every relation in `rlsRelations` needs at least one permissive `SELECT` or `ALL` policy that applies to the session role, and every such policy must read `current_setting('pqe.tenant_id', …)` and must not be literally `true`. A schema whose policies ignore the tenant setting, or that has no applicable policy, now fails `verify()` with `POSTGRES_STARTUP_UNCONFIRMED`. Restrictive policies are not inspected.
+- `@pqe-pro/browser`: `fetchTransport` refuses a successful response without `X-PQE-Protocol-Version: 1` with `UNSUPPORTED_PROTOCOL_VERSION` before reading its body; the store reports `TRANSPORT_ERROR`. Every published `QueryServer` sends the header, so this affects only custom servers and test doubles.
+- `@pqe-pro/core`: a root that fails because only its own deadline passed, when that deadline is earlier than the total deadline, now fails with the internal code `ROOT_TIMEOUT` instead of `DEADLINE_EXCEEDED`. The public answer is unchanged (504 `ROOT_TIMEOUT`), and source adapters still see the `DEADLINE_EXCEEDED` abort.
+- `@pqe-pro/core`: the telemetry reason set gains `internal_error`; a cancellation the host reports as `write_failed` or `internal_error` reaches telemetry with that reason instead of `client_closed`. Code that switches exhaustively over the reasons must handle the new value.
+
+Fixed and changed:
+
+- Signed cursors verify the MAC against every key of the keyring before the payload is decoded or parsed, require the payload's `kid` to name the verifying key, and answer `INVALID_CURSOR` for any malformed signed payload.
+- The `QueryServer` write, terminal-write and drain timers use the engine's injected clock; `sendTlsCancel` and the control write coalescer take a clock as well. `writeBounded` accepts an optional trailing clock argument.
+- `@pqe-pro/coordination`: `retire` accepts a generation in the `fenced` state, with the same verified receipt and settlement proofs, so a manually fenced generation no longer holds its reservation forever.
+- The specification gains a section on the coordination owner path (10.7) and describes the packaged catalog model, the scope of `reconcile()` and of per-ID authorization, the shipped client state and the missing `previousData` mode.
+
 ## 0.1.2
 
 - Node 22.12.0 or later is supported (`engines` is `>=22.12.0`, was `>=24.13.0 <25`). CI runs the packed packages on Node 22.12.0 and on the latest 22, 24 and 26; the fast suite passes on 22, 24 and 26.
