@@ -155,3 +155,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `examples-node-floor` into `main` and publish 0.1.2? Answer: "Мержить и публиковать".
 - Effect: `main` is fast-forwarded to `examples-node-floor` (CI run `47517606368` passed all nine jobs) and pushed; the owner publishes 0.1.2 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.1.2` is pushed. Used up with this release.
+
+### 5 December 2026 — merge the 0.1.2 publication record
+
+- Question: merge the status commit that records the 0.1.2 publication into `main`? Answer: "Да, мержить".
+- Effect: `main` is fast-forwarded to `examples-node-floor` and pushed. Used up with this merge.
