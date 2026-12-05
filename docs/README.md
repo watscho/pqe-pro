@@ -28,13 +28,13 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 ## Qualification and operations
 
-| Document                                  | Role                                                                       |
-| ----------------------------------------- | -------------------------------------------------------------------------- |
-| [qualification/](qualification/README.md) | Current state, decision rules, decisions, pipeline, host, stands, lessons. |
-| [operations/](operations/README.md)       | Runbooks and mechanism references.                                         |
-| [release/](release/)                      | Release mechanics: receipts, images, verification.                         |
-| [security/](security/)                    | Records of security reviews.                                               |
-| [performance/](performance/)              | Workload and acceptance definitions of the performance campaigns.          |
+| Document                                  | Role                                                                                                                   |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [qualification/](qualification/README.md) | Current state and owner decisions; the parked PRO qualification (process, pipeline, host, stands, lessons) as history. |
+| [operations/](operations/README.md)       | Runbooks and mechanism references.                                                                                     |
+| [release/](release/)                      | Release mechanics: receipts, images, verification.                                                                     |
+| [security/](security/)                    | Records of security reviews.                                                                                           |
+| [performance/](performance/)              | Workload and acceptance definitions of the performance campaigns.                                                      |
 
 ## Records
 
