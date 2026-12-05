@@ -110,3 +110,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Message, after creating the npm organization: "сделал pqe-pro". Version: 0.1.0 kept as the first release (recommended over 0.0.1, which caret ranges pin to one version).
 - Effect: the eight packages are renamed from `@pqe/*` to `@pqe-pro/*` in the manifests, the lockfile, `.npmrc`, the pack and consumer tooling, the tests and the current documentation. History under `docs/evidence/`, `docs/archive/` and earlier entries of this log keep the old name.
 - Does not permit: the publication itself.
+
+### 5 December 2026 — first publication, 0.1.0
+
+- Question: publish the first release locally now or through GitHub Actions? Answer: "Локально, сейчас".
+- Effect: the owner logged in to npm and ran `node scripts/publish.mjs --execute`; all eight `@pqe-pro/*` packages at 0.1.0 are public on npm, verified against the local tarballs. The release commit `7d36429` is tagged `v0.1.0` and the tag is pushed.
+- Used up: this answer covered the 0.1.0 publication only. The next version needs the owner's word again.
