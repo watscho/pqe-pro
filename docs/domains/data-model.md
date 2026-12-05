@@ -12,7 +12,7 @@ This page describes the PostgreSQL databases the code uses: where their DDL live
 
 Every server is started with `max_connections` 64 (`tests/pro/profiles.mjs` for the profiles, `scripts/postgres.mjs` for the lab cluster).
 
-No table DDL is in `src/`, and no runtime process runs DDL. Tables are created by the bootstrap tools named above, which connect as the server's bootstrap or owner role. The control functions are TypeScript string constants in `src/` that an owner installs once. Applying a migration needs the human's answer ([AGENTS.md](../../AGENTS.md)).
+No runtime process runs DDL. The stands' tables are created by the bootstrap tools named above, which connect as the server's bootstrap or owner role. The only table DDL in `src/` is the control ledger (`controlLedgerInstallSql` in `src/execution/infrastructure/coordination/control-ledger.ts`, exported by `@pqe-pro/coordination`); it and the control functions are TypeScript string constants that an owner installs once, in the order of `controlInstallationSteps`. Applying a migration needs the human's answer ([AGENTS.md](../../AGENTS.md)).
 
 ## The historical lab database
 
@@ -55,6 +55,8 @@ The seed creates four tenants (`tenant-1` to `tenant-4`), one principal and memb
 | `tests/pro/control-v5.sql`  | `tests/pro/bootstrap-control-v5.mjs`  | Indexes `operations_recent`, `generations_recent`                                                                                                                  |
 
 `tests/pro/control-v6-bootstrap-pg18.sql` is a control-only copy of the ledger (no provider tables) that `tests/pro/bootstrap-control-v6.mjs` can provision in the PG18 source server when asked explicitly; the same script installs the control functions ([coordination.md](coordination.md)).
+
+The exported `controlLedgerInstallSql` (`pro-control-ledger-v1`) is the end state of `control-schema.sql`, v2, v3 and v5 without the provider objects and without role changes, with the same statements as the PG18 control-only copy. `tests/pro/control-ledger.test.ts` builds the control schema both ways on PostgreSQL 17 and 18, in transactions it rolls back, and requires the same tables, columns, constraints, indexes, functions and grants. Its prerequisites are the `pqe_meta.identity` table with its one row and the `NOLOGIN` role `pqe_control_writer`.
 
 All tables are in schema `pqe_control`.
 
@@ -166,7 +168,5 @@ It throws `UNSAFE_FLEET_CONNECTION_BUDGET` if the conservative figure exceeds th
 
 ## Known divergences and open questions
 
-- Section 20 of the specification asks for tenant predicates in every business query. The packaged SQL in `registered-sql.ts` and `sql.ts` has none; tenant isolation rests on the `tenant_scope` policy alone. The lab SQL does carry tenant predicates.
-- `tenant_scope` compares a text column with `current_setting('pqe.tenant_id', true)`. Without the setting no seeded row matches, but the schema does not forbid an empty `tenant_id`, and on a session that has set the value before, PostgreSQL reports the reset setting as an empty string rather than null. The lab policies avoid this with `nullif(..., '')::uuid`.
-- The table DDL of the packaged stack lives under `tests/pro/`. The package exports the control function installation SQL but no DDL for the tables those functions use.
-- Only the harness calls `configureBudget`; no composition root in `src/` configures a budget or admits a generation.
+- `tenant_scope` compares a text column with `current_setting('pqe.tenant_id', true)`. Without the setting no seeded row matches, but the schema does not forbid an empty `tenant_id`, and on a session that has set the value before, PostgreSQL reports the reset setting as an empty string rather than null. The lab policies avoid this with `nullif(..., '')::uuid`. Every packaged business statement also carries an explicit `tenant_id` predicate, so the policy is not the only control.
+- The business tables of Catalog and Work Items and the provider ledger are defined only by the fixtures under `tests/pro/`. The control ledger is exported by `@pqe-pro/coordination` as `controlLedgerInstallSql`, with the function installations in `controlInstallationSteps`.

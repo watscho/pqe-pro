@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- `@pqe-pro/coordination` exports the control ledger DDL: `controlLedgerInstallSql` (`pro-control-ledger-v1`) and `controlLedgerDigest` create the `pqe_control` tables, indexes and grants that the store and its functions use, and `controlInstallationSteps` lists the ledger and the seven function installations in their order. Before, the tables existed only in the repository's test fixtures. CI checks on PostgreSQL 17 and 18 that the exported steps build the same schema as the qualified fixture chain.
+
 ## 0.2.0
 
 Breaking:

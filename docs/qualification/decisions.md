@@ -186,3 +186,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge the status commit that records the 0.2.0 publication into `main`? Answer: "Да, мержить".
 - Effect: `main` is fast-forwarded to `v0.2.0-fixes` and pushed. Used up with this merge.
+
+### 6 December 2026 — export the control ledger DDL and refresh the divergence lists
+
+- Question: of the proposed next steps, take step 2 (bring the divergence lists on the domain pages up to date) and step 3 (export the ledger DDL for `@pqe-pro/coordination`, section 4 item 8 of `divergences-v8.md`, option a)? Answer: "давай 2 и 3".
+- Effect: on branch `coordination-ledger-and-docs`, the control ledger DDL and the ordered installation steps are exported, a PostgreSQL 17 and 18 CI test pins them to the qualified fixture chain, and the divergence lists are rechecked. The provider ledger is not exported. The qualification bootstraps and `tests/pro/profiles.mjs` are not changed.
+- Does not permit by itself: merging into `main` or publishing; each is asked by name.
