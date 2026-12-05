@@ -144,3 +144,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Effect: trusted publishing is skipped. In scope: the example application (`examples/board`), the coordination and domains suites in CI, and the lowest Node version on which everything works, set in `engines` and documented.
 - Operator's choice where the answer named none: the floor is Node 22.12.0, the oldest maintained line on which the fast suite and the example pass; Node 18 and 20 run the example but are past end of life and cannot run the test suite, so they are not claimed. The upper bound `<25` is dropped because Node 26 passes.
 - Does not permit by itself: merging into `main` or publishing 0.1.2; each is asked by name.
+
+### 5 December 2026 — CI mode for the coordination and domains suites
+
+- Question: add a CI mode to the parked qualification bootstrap scripts so that the coordination and domains suites run in CI? Answer: "Yes, add CI mode".
+- Effect: the control bootstrap chain, the Docker runtime fencer target and the provider fixture may gain an explicitly selected CI mode for the disposable `component` profiles on a GitHub-hosted runner (`PQE_PRO_DOCKER_HOST=github-actions`), never a fallback; the qualification-set paths keep their guards unchanged.
+- Does not permit by itself: running these scripts against the qualification stands under `.runtime`, merging into `main` or publishing.

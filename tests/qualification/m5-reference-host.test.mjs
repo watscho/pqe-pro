@@ -11,7 +11,10 @@ import {
   parseReferenceDockerHost,
   qualificationFencerTarget,
   executeQualificationFile,
+  isCiComponentMode,
+  ciReferenceNodeImage,
 } from "../../scripts/qualification/docker-host.mjs";
+import { assertCiControlBootstrap } from "../../tests/pro/bootstrap-control-ci.mjs";
 import {
   guardM5ProfilePath,
   parseM5ProfileSeal,
@@ -254,6 +257,50 @@ test("the CI host mode admits only a GitHub-hosted Linux Docker Engine for compo
       }),
     /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
   );
+});
+
+test("the CI component mode, its Node image and its control bootstrap are refused off a GitHub Linux runner", () => {
+  const ci = {
+    PQE_PRO_DOCKER_HOST: "github-actions",
+    GITHUB_ACTIONS: "true",
+    PQE_PRO_QUALIFICATION_SET: "component",
+  };
+  const image = `sha256:${"a".repeat(64)}`;
+  const onLinux = process.platform === "linux";
+  assert.equal(isCiComponentMode(ci), onLinux);
+  for (const environment of [
+    { ...ci, PQE_PRO_DOCKER_HOST: undefined },
+    { ...ci, PQE_PRO_DOCKER_HOST: "yes" },
+    { ...ci, GITHUB_ACTIONS: undefined },
+    { ...ci, PQE_PRO_QUALIFICATION_SET: undefined },
+    { ...ci, PQE_PRO_QUALIFICATION_SET: m5QualificationSet },
+  ]) {
+    assert.equal(isCiComponentMode(environment), false);
+    assert.throws(() => assertCiControlBootstrap(environment), /OUTSIDE_CI_COMPONENT_MODE/u);
+    assert.throws(
+      () => ciReferenceNodeImage({ ...environment, PQE_PRO_CI_NODE_IMAGE: image }),
+      /CI_NODE_IMAGE_OUTSIDE_CI_COMPONENT_MODE/u,
+    );
+  }
+  // Unset, the recorded reference image stays in force everywhere.
+  assert.equal(ciReferenceNodeImage(ci), undefined);
+  assert.equal(ciReferenceNodeImage({}), undefined);
+  if (onLinux) {
+    assert.doesNotThrow(() => assertCiControlBootstrap(ci));
+    assert.equal(ciReferenceNodeImage({ ...ci, PQE_PRO_CI_NODE_IMAGE: image }), image);
+    for (const malformed of ["node:24.16.0", `sha256:${"A".repeat(64)}`, "sha256:abc"]) {
+      assert.throws(
+        () => ciReferenceNodeImage({ ...ci, PQE_PRO_CI_NODE_IMAGE: malformed }),
+        /CI_NODE_IMAGE_OUTSIDE_CI_COMPONENT_MODE/u,
+      );
+    }
+  } else {
+    assert.throws(() => assertCiControlBootstrap(ci), /OUTSIDE_CI_COMPONENT_MODE/u);
+    assert.throws(
+      () => ciReferenceNodeImage({ ...ci, PQE_PRO_CI_NODE_IMAGE: image }),
+      /CI_NODE_IMAGE_OUTSIDE_CI_COMPONENT_MODE/u,
+    );
+  }
 });
 
 test("fresh M5 native PostgreSQL requires explicit selection and cannot traverse into copied or arbitrary state", async () => {
