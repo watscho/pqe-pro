@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/source-http",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Bounded HTTP source for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -48,7 +48,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.1.1",
+    "@pqe-pro/core": "0.1.2",
     "zod": "4.6.7"
   },
   "publishConfig": {
