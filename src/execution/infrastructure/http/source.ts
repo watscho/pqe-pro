@@ -8,7 +8,7 @@ import type {
   SourceSettlement,
 } from "../../application/generic-contracts.ts";
 import { boundary, deferred, TaskFailure } from "../../application/task-boundary.ts";
-import { FairAdmission } from "../../application/admission.ts";
+import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
 import { boundedHttps } from "./bounded-https.ts";
 import { providerOperationId } from "./operation-identity.ts";
 import type { Clock } from "../../application/ports.ts";
@@ -22,21 +22,33 @@ const common = {
   token: z.string().min(32).max(256),
   capacity: z.number().int().min(1).max(32),
   rootReserve: z.number().int().min(0).max(31),
+  /** Concurrent identity/authorization leases; defaults to `max(1, capacity - rootReserve)`. */
+  preparationCapacity: z.number().int().min(1).max(32).optional(),
   maxQueuedTasks: z.number().int().nonnegative().max(128),
   maxDurationMs: z.number().int().min(1).max(1500),
   maxBodyBytes: z.number().int().min(128).max(65536),
 };
-export const httpSourceConfigSchema = z.discriminatedUnion("capacityScope", [
-  z.strictObject({ ...common, capacityScope: z.literal("local_io") }),
-  z.strictObject({
-    ...common,
-    capacityScope: z.literal("local_and_remote"),
-    providerId: z.uuid(),
-    conformanceDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-    remoteDurationMs: z.number().int().min(1).max(1500),
-    guardMs: z.number().int().min(1).max(500),
-  }),
-]);
+export const httpSourceConfigSchema = z
+  .discriminatedUnion("capacityScope", [
+    z.strictObject({ ...common, capacityScope: z.literal("local_io") }),
+    z.strictObject({
+      ...common,
+      capacityScope: z.literal("local_and_remote"),
+      providerId: z.uuid(),
+      conformanceDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+      remoteDurationMs: z.number().int().min(1).max(1500),
+      guardMs: z.number().int().min(1).max(500),
+    }),
+  ])
+  .superRefine((config, issue) => {
+    if (config.preparationCapacity !== undefined && config.preparationCapacity > config.capacity) {
+      issue.addIssue({
+        code: "custom",
+        path: ["preparationCapacity"],
+        message: "exceeds capacity",
+      });
+    }
+  });
 export type HttpSourceConfig = z.infer<typeof httpSourceConfigSchema>;
 const receipt = z.strictObject({
   providerId: z.uuid(),
@@ -58,6 +70,7 @@ export class HttpSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly preparationCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly capacityScope: "local_io" | "local_and_remote";
@@ -107,6 +120,8 @@ export class HttpSource implements SourceAdapter {
     this.id = config.id;
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
+    this.preparationCapacity =
+      config.preparationCapacity ?? defaultPreparationCapacity(config.capacity, config.rootReserve);
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
     this.capacityScope = config.capacityScope;

@@ -308,8 +308,10 @@ Cache-Control: private, no-store, no-transform
 X-Content-Type-Options: nosniff
 X-Accel-Buffering: no
 X-PQE-Protocol-Version: 1
-X-Request-Id: server-generated-id
+x-pqe-request-id: server-generated-id
 ```
+
+The aggregated JSON route (§6.4) and the enrichment route send `Content-Type: application/json; charset=utf-8` with the same Cache-Control, X-PQE-Protocol-Version and x-pqe-request-id headers. Every response, problems and health included, carries x-pqe-request-id and the Cache-Control above; X-PQE-Protocol-Version marks only successful query responses. The request identifier header is `x-pqe-request-id`, not `X-Request-Id`, because the shipped SDK and reference UI read that name.
 
 X-Accel-Buffering is an Nginx hint, not universal proof. Do not set Transfer-Encoding, Connection, or Content-Length manually for streams. Send headers with the first validated event. Node defines header/write behavior. [S02]
 
@@ -387,7 +389,7 @@ Only explicit defaults/normalization are allowed: pageSize=18, defer=[], and agr
 
 Reject duplicate query IDs, unknown sources, nonpositive/nonfinite durations, target>required>total deadline, source timeout ceiling violations, insufficient batch size, >4 groups, dangerous prototype path segments, missing schemas, mutable roots, root/group call budgets other than 1, and limits that cannot reserve a terminal event.
 
-Validate rootReserve≤sourceCapacity, optional≤capacity-rootReserve, concurrency≤dedicated pool size, and total memory reservations≤safety budget. Preparation active cap is a positive integer; queue size is a finite nonnegative integer, with 0 meaning fail-fast. A nonzero queue requires a positive finite preparationAdmissionTimeoutMs. Validate authorization sources, 0/1 budget, output schema, and maxAuthorizedContextBytes. Strict HTTP remote scope requires verified settlement and positive finite maxDurationMs/guardMs (§15.1). Invalid configuration fails readiness/startup; never guess repairs.
+Validate rootReserve≤sourceCapacity, optional≤capacity-rootReserve, 1≤preparationCapacity≤sourceCapacity, concurrency≤dedicated pool size, and total memory reservations≤safety budget. Preparation active cap is a positive integer; queue size is a finite nonnegative integer, with 0 meaning fail-fast. A nonzero queue requires a positive finite preparationAdmissionTimeoutMs. Validate authorization sources, 0/1 budget, output schema, and maxAuthorizedContextBytes. Strict HTTP remote scope requires verified settlement and positive finite maxDurationMs/guardMs (§15.1). Invalid configuration fails readiness/startup; never guess repairs.
 
 ### 7.4. Planner scope
 
@@ -574,7 +576,7 @@ Apply HTTP connection/body/rate/auth limits; preparation concurrency/queue/conte
 
 Reference: 32 active preparations, queue 0; 128 active execution slots, admission queue 64; 2 concurrent groups/execution; ≤4 groups; source task queue≤128; authorized DTO≤4 KiB inside its owner's memory reservation. Tenant/principal policies are mandatory where applicable; unknown identity uses the ingress cap, never raw tenant headers. Single-tenant deployments use an explicitly shared cap.
 
-catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap. delivery-api: local_io capacity 16. These numbers are not a QPS estimate.
+catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: local_io capacity 16. These numbers are not a QPS estimate.
 
 ### 10.2. Two admission gates
 
@@ -589,6 +591,8 @@ Authorizer uses registered adapters, source leases, acquisition limits, and clea
 ### 10.3. Scheduling
 
 Round-robin by tenant within a task class; earliest absolute deadline within tenant. Root has priority/reserved capacity. Preparation is a separately bounded required class below root, inside the same source cap; it may use required capacity. Never preempt running I/O. Optional work cannot use root reserve, and may starve/expire under root saturation.
+
+At a source gate, identity and authorization calls form the preparation class. A waiting root is always granted before a waiting preparation call, whatever their deadlines, and a waiting preparation call before optional work. Preparation leases are not counted against the optional limit, and never exceed the source's `preparationCapacity` (1..capacity). The default bound is `max(1, capacity − rootReserve)`, so preparation alone never occupies the root reserve. A class held back only by its own bound does not block a lower class. The registration may lower the bound; it never raises the source capacity, pool size or queue limit.
 
 Start only when task/request concurrency, source capacity, and memory reservation are all available. Remove expired queued work before granting a lease. Avoid holding one resource while waiting indefinitely for another.
 
@@ -857,6 +861,8 @@ source lease
 ```
 
 Use one checked-out pg client throughout BEGIN/settings/SELECT/COMMIT/ROLLBACK, never separate pool.query calls. [S11] On failure, bounded ROLLBACK and release only a known healthy client; destroy damaged/uncertain clients. Transaction-local set_config(...,true) must not leak. [S12] Calculate statement timeout from remaining budget minus cleanup reserve immediately before business SQL. If no positive remainder remains, do not execute. Control round-trips also consume time, so server timeout is a backstop, not clock synchronization.
+
+The reference adapter computes `statement_timeout = floor(min(maxDurationMs, remaining)) − cleanupReserveMs` after BEGIN and sets `lock_timeout` to at most that value. `cleanupReserveMs` is a source setting from 1 to 200 ms, default 50; it is not a deadline and leaves every deadline unchanged. When the result is not positive, the adapter sends no settings and no business SQL, rolls back and fails the task with the outcome of its own deadline: `PREPARATION_TIMEOUT` for identity and authorization, `GROUP_TIMEOUT` for a group, `DEADLINE_EXCEEDED` otherwise. It repeats the check after the settings round trip. A business statement ended by SQLSTATE 57014 without a CancelRequest from the adapter is that statement timeout and receives the same deadline outcome. The time-based socket cutoff at deadline plus `cleanupMs` remains a separate last resort.
 
 Use positive dedicated-role statement and idle-in-transaction defaults. Bound BEGIN/SET/ROLLBACK network waiting with watchdog/destroy policy.
 
@@ -1567,7 +1573,9 @@ tests/               # Invariants and real browser/proxy checks
 docs/                # English specification, status and evidence
 ```
 
-Protocol/browser code must never import Node, DB, or concrete source adapters. Framework-independent execution and Catalog communicate through application ports. Package extraction is a later refactoring, not a prerequisite. Production telemetry must be real and bounded; noop sinks are acceptable in tests.
+Protocol/browser code must never import Node, DB, or concrete source adapters. Framework-independent execution and Catalog communicate through application ports. Package extraction is a later refactoring, not a prerequisite.
+
+The library build refuses a graph that contains any lab-only module (`scripts/library-graph.mjs`, used by `scripts/build-library.mjs`): the lab server and browser client, the lab wire schemas, the lab engine (`session.ts`, `event-channel.ts`, `publication.ts`, `fleet.ts`, `infrastructure/resources.ts`) and the lab Catalog slice. Lab source carries no host-specific path; the local lab database target derives the checkout from its own module location, and the reference checkout is the one that holds qualification set roots under `.runtime`. Production telemetry must be real and bounded; noop sinks are acceptable in tests.
 
 Reference strict compiler flags:
 
@@ -2180,6 +2188,8 @@ export type SourceCapabilities = {
 export interface SourceLimits {
   readonly capacity: number;
   readonly rootReserve: number;
+  /** Concurrent identity/authorization leases, 1..capacity; default max(1, capacity - rootReserve). */
+  readonly preparationCapacity?: number;
   readonly maxQueuedTasks: number;
 }
 

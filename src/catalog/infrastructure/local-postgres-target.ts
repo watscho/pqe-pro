@@ -1,10 +1,32 @@
+import { readdirSync } from "node:fs";
 import { lstat, realpath } from "node:fs/promises";
 import { resolve, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
-const m5Root = "/Users/Vacho_Aivazov/Documents/pqe";
+/** The checkout that contains this module, derived from its own location. */
+export const localProjectRoot = resolve(fileURLToPath(new URL("../../../", import.meta.url)));
+const projectRoot = localProjectRoot;
 const m5Set = "candidate-20261112-m5-rc12";
+
+/**
+ * The reference checkout is the one that holds qualification set roots under `.runtime`. A
+ * checkout without `.runtime` is not; any other read failure fails closed.
+ */
+function holdsQualificationSets(root: string): boolean {
+  let names: string[];
+  try {
+    names = readdirSync(join(root, ".runtime"));
+  } catch (error) {
+    const code: unknown =
+      error instanceof Error ? Object.getOwnPropertyDescriptor(error, "code")?.value : undefined;
+    if (code === "ENOENT" || code === "ENOTDIR") {
+      return false;
+    }
+    throw error;
+  }
+
+  return names.some((name) => name.startsWith("candidate-"));
+}
 
 export interface LocalPostgresTarget {
   readonly directory: string;
@@ -16,8 +38,20 @@ export interface LocalPostgresTarget {
 export function localPostgresTarget(
   environment: NodeJS.ProcessEnv = process.env,
 ): LocalPostgresTarget {
+  return selectLocalPostgresTarget(projectRoot, environment);
+}
+
+/**
+ * The selection rules for the checkout at `root`. `guardLocalPostgresPath` accepts only targets of
+ * this module's own checkout, so a target selected for another root grants no path access.
+ */
+export function selectLocalPostgresTarget(
+  root: string,
+  environment: NodeJS.ProcessEnv,
+): LocalPostgresTarget {
+  const reference = holdsQualificationSets(root);
   if (environment.PQE_PRO_QUALIFICATION_SET === m5Set) {
-    if (resolve(projectRoot) !== m5Root) {
+    if (!reference) {
       throw new Error("M5_LEGACY_PROJECT_ROOT_MISMATCH");
     }
     if (
@@ -37,16 +71,16 @@ export function localPostgresTarget(
     }
 
     return Object.freeze({
-      directory: join(projectRoot, ".runtime", m5Set, "legacy-postgres"),
+      directory: join(root, ".runtime", m5Set, "legacy-postgres"),
       clusterId: "7f1aed59-2b46-435b-a294-04f41829928f",
       nativeVersion: "17.6",
     });
   }
-  if (resolve(projectRoot) === m5Root) {
+  if (reference) {
     throw new Error("M5_LEGACY_EXPLICIT_TARGET_REQUIRED");
   }
 
-  return Object.freeze({ directory: join(projectRoot, ".runtime/postgres") });
+  return Object.freeze({ directory: join(root, ".runtime/postgres") });
 }
 
 /** Reject copied/symlinked custody paths before reads, service control or SQL. */
@@ -61,7 +95,7 @@ export async function guardLocalPostgresPath(
   if (
     target.directory !== expected.directory ||
     target.clusterId !== expected.clusterId ||
-    (await realpath(projectRoot)) !== m5Root
+    (await realpath(projectRoot)) !== projectRoot
   ) {
     throw new Error("M5_LEGACY_TARGET_CHANGED");
   }

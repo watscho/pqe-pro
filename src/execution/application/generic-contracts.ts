@@ -65,6 +65,12 @@ export interface SourceAdapter {
   readonly capacity: number;
   readonly rootReserve: number;
   readonly maxQueuedTasks: number;
+  /**
+   * Concurrent identity and authorization leases (1..capacity). They rank below root and above
+   * optional work; the default `max(1, capacity - rootReserve)` keeps preparation alone out of the
+   * root reserve.
+   */
+  readonly preparationCapacity?: number;
   /** Defaults to queue; immediate refusal applies only before optional source ownership begins. */
   readonly optionalAdmission?: "queue" | "reject_if_busy";
   readonly maxBatchSize: number;

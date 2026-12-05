@@ -6,7 +6,7 @@ import {
   type Clock,
   type Lease,
   type Metrics,
-  type TaskContext,
+  type LabTaskContext,
 } from "./ports.ts";
 
 export interface CleanupReport {
@@ -162,7 +162,7 @@ export class Session {
     }
   }
 
-  context<A>(authorized: A, signal: AbortSignal, deadlineAtMs: number): TaskContext<A> {
+  context<A>(authorized: A, signal: AbortSignal, deadlineAtMs: number): LabTaskContext<A> {
     return { authorized, signal, clock: this.clock, deadlineAtMs };
   }
 

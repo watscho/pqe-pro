@@ -1,6 +1,6 @@
 import type { AuthorizedCatalogContext } from "../domain/model.ts";
 import type { DeliveryProvider } from "../application/ports.ts";
-import type { Gate, Metrics, TaskContext } from "../../execution/application/ports.ts";
+import type { Gate, Metrics, LabTaskContext } from "../../execution/application/ports.ts";
 import { OperationError } from "../../execution/application/ports.ts";
 import { parseBoundedJson } from "../../shared/application/bounded-json.ts";
 
@@ -21,7 +21,7 @@ export class HttpDelivery implements DeliveryProvider {
   }
   async batch(
     ids: readonly string[],
-    context: TaskContext<AuthorizedCatalogContext>,
+    context: LabTaskContext<AuthorizedCatalogContext>,
   ): Promise<unknown> {
     if (!context.authorized.deliveryContext) {
       throw new OperationError("FORBIDDEN", 403);
