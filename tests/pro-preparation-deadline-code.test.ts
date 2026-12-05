@@ -324,11 +324,13 @@ void test("preparation memory overload keeps its original rejection", async () =
   await assertReleased(run, handle);
 });
 
-void test("a root deadline remains DEADLINE_EXCEEDED and maps to ROOT_TIMEOUT", async () => {
+void test("a root deadline before the total deadline is ROOT_TIMEOUT inside and outside", async () => {
   const root = deferred<unknown>();
   const run = harness({ root: root.promise });
   const handle = run.execute();
-  const failure = expectFailure(handle, "DEADLINE_EXCEEDED", "ROOT_TIMEOUT");
+  // §9.4: the root deadline (700 ms) is earlier than the total deadline, so the outcome is the
+  // root's own timeout; the source still saw the DEADLINE_EXCEEDED abort it classifies.
+  const failure = expectFailure(handle, "ROOT_TIMEOUT", "ROOT_TIMEOUT");
   await flush();
   assert.deepEqual(run.starts, ["root"]);
   run.clock.value = 701;
@@ -336,6 +338,29 @@ void test("a root deadline remains DEADLINE_EXCEEDED and maps to ROOT_TIMEOUT", 
   await failure;
   await assertReleased(run, handle);
 });
+
+for (const [cancel, reason] of [
+  ["client_disconnected", "client_closed"],
+  ["consumer_closed", "client_closed"],
+  ["write_failed", "write_failed"],
+  ["internal_error", "internal_error"],
+] as const) {
+  void test(`a ${cancel} cancellation reaches telemetry as ${reason} and stays CANCELLED`, async () => {
+    const root = deferred<unknown>();
+    const run = harness({ root: root.promise });
+    const handle = run.execute();
+    const failure = expectFailure(handle, "CANCELLED");
+    await flush();
+    assert.deepEqual(run.starts, ["root"]);
+    handle.cancel(cancel);
+    await failure;
+    root.resolve({ items: [], pageInfo: { endCursor: null, hasNextPage: false } });
+    await assertReleased(run, handle);
+    const loader = run.phases.find((record) => record.phase === "loader" && record.kind === "root");
+    assert.equal(loader?.outcome, "cancelled");
+    assert.equal(loader.reason, reason);
+  });
+}
 
 void test("envelope and identity timing separates monotonic preparation work without extra calls", async () => {
   const run = harness({ identityElapsedMs: 23 });
