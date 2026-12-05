@@ -1,63 +1,101 @@
-const facets = [
-  "server",
-  "protocol",
-  "node",
-  "postgres",
-  "http",
-  "coordination",
-  "browser",
-  "react",
-  "telemetry",
-];
-
-for (const facet of facets) {
-  const api = await import(`progressive-query-engine/${facet}`);
-  if (!Object.keys(api).length) {
-    throw new Error(`EMPTY_PACKAGE_FACET: ${facet}`);
-  }
-}
-
-process.stdout.write("All explicit ESM exports imported without network/database startup I/O\n");
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, resolve, join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 
 const require = createRequire(import.meta.url);
-const packageRoot = resolve(dirname(require.resolve("progressive-query-engine/server")), "../..");
-const metadata = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
-assert.equal(metadata.private, true);
-assert.deepEqual(metadata.scripts, {});
-assert.deepEqual(metadata.devDependencies, {});
-const lock = JSON.parse(await readFile(join(packageRoot, "npm-shrinkwrap.json"), "utf8"));
-const dependencyRequire = createRequire(join(packageRoot, "package.json"));
-for (const [path, info] of Object.entries(lock.packages)) {
-  if (!path) {
-    continue;
-  }
-  const name = path.split("node_modules/").at(-1);
-  let directory = dirname(dependencyRequire.resolve(name));
-  let found = false;
-  while (directory.startsWith(process.cwd() + sep)) {
-    let current;
+const consumer = JSON.parse(await readFile("package.json", "utf8"));
+const names = Object.keys(consumer.dependencies).filter((name) => name.startsWith("@pqe/"));
+assert.ok(names.length > 0, "The consumer installs at least one @pqe package");
+
+/** The installed directory of a package, found from its main entry. */
+async function packageRootOf(name, from = require) {
+  let directory = dirname(from.resolve(name));
+  for (;;) {
     try {
-      current = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
+      const current = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
+      if (current.name === name) {
+        return await realpath(directory);
+      }
     } catch (error) {
       if (error.code !== "ENOENT") {
         throw error;
       }
     }
-    if (current?.name === name) {
-      assert.equal(current.version, info.version, `Runtime shrinkwrap drift: ${name}`);
-      found = true;
-      break;
-    }
-    directory = dirname(directory);
+    const parent = dirname(directory);
+    assert.notEqual(parent, directory, `Package root not found: ${name}`);
+    directory = parent;
   }
-  assert.equal(
-    found,
-    true,
-    `A locked dependency must resolve inside the isolated consumer: ${name}`,
-  );
+}
+
+const roots = new Map();
+for (const name of names) {
+  roots.set(name, await packageRootOf(name));
+}
+
+for (const name of names) {
+  const metadata = JSON.parse(await readFile(join(roots.get(name), "package.json"), "utf8"));
+  for (const subpath of Object.keys(metadata.exports)) {
+    if (subpath.includes("*")) {
+      continue;
+    }
+    const facet = subpath === "." ? name : `${name}/${subpath.slice(2)}`;
+    const api = await import(facet);
+    if (!Object.keys(api).length) {
+      throw new Error(`EMPTY_PACKAGE_FACET: ${facet}`);
+    }
+  }
+}
+
+process.stdout.write("All explicit ESM exports imported without network/database startup I/O\n");
+
+for (const name of names) {
+  const packageRoot = roots.get(name);
+  const metadata = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
+  assert.equal(metadata.private, true);
+  assert.deepEqual(metadata.scripts ?? {}, {});
+  assert.deepEqual(metadata.devDependencies ?? {}, {});
+  const dependencyRequire = createRequire(join(packageRoot, "package.json"));
+  // Sibling packages resolve to the single installed copy, so every module exists exactly once.
+  for (const dependency of Object.keys(metadata.dependencies ?? {})) {
+    if (dependency.startsWith("@pqe/")) {
+      assert.ok(roots.has(dependency), `${name} needs ${dependency} installed by the consumer`);
+      assert.equal(
+        await packageRootOf(dependency, dependencyRequire),
+        roots.get(dependency),
+        `${name} must resolve the consumer's copy of ${dependency}`,
+      );
+    }
+  }
+  const lock = JSON.parse(await readFile(join(packageRoot, "npm-shrinkwrap.json"), "utf8"));
+  for (const [path, info] of Object.entries(lock.packages)) {
+    if (!path) {
+      continue;
+    }
+    const dependency = path.split("node_modules/").at(-1);
+    let directory = dirname(dependencyRequire.resolve(dependency));
+    let found = false;
+    while (directory.startsWith(process.cwd() + sep)) {
+      let current;
+      try {
+        current = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
+      } catch (error) {
+        if (error.code !== "ENOENT") {
+          throw error;
+        }
+      }
+      if (current?.name === dependency) {
+        assert.equal(current.version, info.version, `Runtime shrinkwrap drift: ${dependency}`);
+        found = true;
+        break;
+      }
+      directory = dirname(directory);
+    }
+    assert.equal(
+      found,
+      true,
+      `A locked dependency must resolve inside the isolated consumer: ${dependency}`,
+    );
+  }
 }
 process.stdout.write("Private runtime shrinkwrap and installed dependency versions match\n");

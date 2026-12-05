@@ -12,27 +12,33 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- The package is private (`"private": true` in `package.json`). Licensing is undecided and no open-source licence is granted: read the [distribution notice](NOTICE.md). Publication and deployment need separate decisions.
+- The packages are private (`"private": true` in every `packages/*/package.json`). Licensing is undecided and no open-source licence is granted: read the [distribution notice](NOTICE.md). Publication and deployment need separate decisions.
 - A qualification programme called PRO tests a reference deployment before any release. Its current state is recorded in [docs/qualification/state.md](docs/qualification/state.md). A specification section, an authored test or a passing smoke run is not a release certificate, and the programme covers the reference deployment only: a consumer's own infrastructure needs its own validation.
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
 
-## Using the package
+## Using the packages
 
-The package name is `progressive-query-engine`. It is ESM only and ships type declarations. Each entry point is a subpath of the package, for example `progressive-query-engine/server`.
+The library is split into several packages under the `@pqe` scope, all built from the one `src` tree. Each is ESM only, ships type declarations and supports the Node range in its `engines` field. Install only the packages a host needs; each one brings its siblings through exact-version dependencies.
 
-| Entry point    | Contents                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------- |
-| `server`       | The engine, query and contract definitions, the ports a host implements, and direct server-side rendering. |
-| `protocol`     | Contract definition, the NDJSON parser, the progressive reducer, and snapshot and enrichment validation.   |
-| `node`         | The Node HTTP query server, the NDJSON encoder, the OIDC identity port and the reference worker runtime.   |
-| `postgres`     | The PostgreSQL source adapter (PostgreSQL 17 or 18).                                                       |
-| `http`         | The HTTP source adapter and the cooperative delivery provider.                                             |
-| `coordination` | The coordination service between processes, with its control client, PostgreSQL store and fencing journal. |
-| `browser`      | The browser query store and its fetch transport.                                                           |
-| `react`        | React hooks over the browser store.                                                                        |
-| `telemetry`    | The bounded telemetry collector with its phase and resource metrics.                                       |
+| Package                | Use it for                                                                                                                                                                                              | Depends on                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `@pqe/core`            | The engine, query and contract definitions, the ports a host implements and direct server-side rendering (`@pqe/core`); the protocol (`@pqe/core/protocol`); bounded telemetry (`@pqe/core/telemetry`). | `zod`                                                                      |
+| `@pqe/node`            | The Node HTTP query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                                                                                            | `@pqe/core`                                                                |
+| `@pqe/oidc`            | OIDC/JWT identity verification behind the engine's identity port.                                                                                                                                       | `@pqe/core`, `jose`                                                        |
+| `@pqe/source-postgres` | The PostgreSQL source adapter (PostgreSQL 17 or 18).                                                                                                                                                    | `@pqe/core`, `pg`                                                          |
+| `@pqe/source-http`     | The bounded HTTP source adapter.                                                                                                                                                                        | `@pqe/core`                                                                |
+| `@pqe/coordination`    | The coordination service between processes, with its control client and server, PostgreSQL store, fencing journal and settlement probes.                                                                | `@pqe/core`, `@pqe/node`, `@pqe/source-postgres`, `@pqe/source-http`, `pg` |
+| `@pqe/browser`         | The browser query store and its fetch transport. It contains no Node or server code.                                                                                                                    | `@pqe/core` (protocol only)                                                |
+| `@pqe/react`           | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                                                              | `@pqe/browser`, `@pqe/core`                                                |
 
-The supported Node range is the `engines` field of `package.json`. React is an optional peer dependency that only the `react` entry point needs. The tarball contains `dist/`, this file, `NOTICE.md`, `dependency-notices.json` and `sbom.cdx.json`, so the links in this file resolve only in the source repository.
+Typical installations:
+
+- A Node query server: `@pqe/core`, `@pqe/node`, one or more sources, and `@pqe/oidc` when identities come from an OIDC provider.
+- A React client: `@pqe/core`, `@pqe/browser` and `@pqe/react`.
+
+Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
+
+The packages are private and not published to any registry: `npm run pack:private` writes one tarball per package under `artifacts/distribution/`, to be installed from local files. Each tarball contains `dist/`, this file, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`, so the links in this file resolve only in the source repository.
 
 ## Requirements
 
@@ -101,7 +107,7 @@ The code under `src` is divided by bounded context, and inside a context by laye
 | `src/shared`, `src/telemetry`                                | Shared runtime helpers and telemetry.                          | [Shared and telemetry](docs/domains/shared-and-telemetry.md) |
 | `src/server`, `src/web`                                      | The lab shown above.                                           | [Legacy lab](docs/domains/legacy-lab.md)                     |
 
-Outside `src`: `tests` holds the suites, `scripts` the build, check and qualification tooling, `infra` the Nginx template, a database schema and static browser assets, and `ops` the container, CI, dashboard and alert-rule assets.
+Outside `src`: `packages` holds the package manifests (their `dist/` is generated), `tests` holds the suites, `scripts` the build, check and qualification tooling, `infra` the Nginx template, a database schema and static browser assets, and `ops` the container, CI, dashboard and alert-rule assets.
 
 ## Verification
 

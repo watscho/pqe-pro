@@ -1,0 +1,33 @@
+{
+  "name": "@pqe/browser",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser query store and fetch transport for the Progressive Query Engine.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/exports/browser.d.ts",
+      "import": "./dist/exports/browser.js",
+      "default": "./dist/exports/browser.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "dependencies": {
+    "@pqe/core": "0.1.0"
+  }
+}
