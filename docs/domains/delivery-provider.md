@@ -193,7 +193,7 @@ A change to the envelope or to `capabilities` must be made on both sides of the 
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable reference provider metadata) is the primary text; sections 15.1 and 15.2 define capacity scope and HTTP validation; section 7.5 lists the `http` package facet that exports this context; section 25.6 covers the HTTP test scope.
+In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable reference provider metadata) is the primary text; sections 15.1 and 15.2 define capacity scope and HTTP validation; the provider is in no published package (section 7.5); section 25.6 covers the HTTP test scope.
 
 ## Known divergences and open questions
 

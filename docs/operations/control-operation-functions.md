@@ -2,7 +2,7 @@
 
 The reference coordination store uses owner-installed operation functions **v8**, registered-session borrow **v2** and committed-outcome lookup **v2**. It preserves immutable v6/v7, registered-borrow v1 and lookup v1 definitions for compatibility. This server-only optimization changes control locking and driver exchanges; it adds no business calls, retry, source grant or release by elapsed time.
 
-The `progressive-query-engine/coordination` export supplies the current `controlOperationV8Version`, `controlOperationV8Digest`, `controlOperationV8InstallSql`, `controlOperationV8Definitions`, corresponding `registeredSessionBorrowV2*` and `controlOutcomeLookupV2*` values. Legacy `controlOperationV6*`, `controlOperationV7*`, `registeredSessionBorrowV1*` and unsuffixed `controlOutcomeLookup*` exports retain their original bytes. Compiled declarations expose string types rather than embedding SQL bodies. Browser/protocol entry points remain isolated from this export.
+The `@pqe-pro/coordination` package supplies the current `controlOperationV8Version`, `controlOperationV8Digest`, `controlOperationV8InstallSql`, `controlOperationV8Definitions`, corresponding `registeredSessionBorrowV2*` and `controlOutcomeLookupV2*` values. Legacy `controlOperationV6*`, `controlOperationV7*`, `registeredSessionBorrowV1*` and unsuffixed `controlOutcomeLookup*` exports retain their original bytes. Compiled declarations expose string types rather than embedding SQL bodies. Browser/protocol entry points remain isolated from this export.
 
 ## Installation ownership
 
