@@ -16,7 +16,10 @@ export const providerStatusSchema = z.discriminatedUnion("state", [
     outcome: z.enum(["ready", "cancelled", "rejected"]),
     value: z.unknown(),
   }),
-  z.strictObject({ state: z.enum(["running", "unknown"]), operationId: z.string() }),
+  z.strictObject({
+    state: z.enum(["running", "unknown"]),
+    operationId: z.string().regex(/^[a-f0-9]{64}$/u),
+  }),
 ]);
 export type ProviderStatus = z.infer<typeof providerStatusSchema>;
 

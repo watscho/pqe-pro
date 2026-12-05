@@ -13,7 +13,8 @@ import { QueryRejection } from "../src/execution/application/query-rejection.ts"
 import { callContext } from "../src/execution/application/task-boundary.ts";
 import { signedCursor } from "../src/shared/infrastructure/signed-cursor.ts";
 import { defineWorkItemsQuery } from "../src/work-items/application/registered-query.ts";
-import { workCursor } from "../src/work-items/domain/model.ts";
+import { workCursor, workEnrichment, workMemberships } from "../src/work-items/domain/model.ts";
+import { reviewValue } from "../src/catalog/domain/public-query.ts";
 import { workSqlVariants } from "../src/work-items/infrastructure/sql.ts";
 import { ManualClock } from "./helpers.ts";
 
@@ -325,4 +326,132 @@ void test("reviews: an inaccessible product is not_found and a missing stats row
     reviews([{ id: product(1), accessible: true, rating: "4.25", review_count: 12 }]),
     /INVALID_REVIEW_BATCH/u,
   );
+});
+
+void test("a viewer sees audit as not_applicable and no work.audit statement runs", async () => {
+  const viewer: VerifiedIdentity = Object.freeze({
+    ...workIdentity,
+    context: Object.freeze({ workspaceRole: "viewer" }),
+  });
+  const calls: SqlRequest[] = [];
+  const prepared = await work.prepare(
+    { boardId: "board-1", pageSize: 1 },
+    ["audit"],
+    viewer,
+    context({
+      identity: viewer,
+      authorized: null,
+      calls,
+      answer: () => [{ board_id: "board-1", scope_version: "v1" }],
+    }),
+  );
+  assert.deepEqual(prepared.authorized, { boardId: "board-1", auditVisible: false });
+  const audit = await work.loadGroup(
+    "audit",
+    { mode: "enrichment", input: { boardId: "board-1" }, ids: [workItem(1), workItem(2)] },
+    context({
+      identity: viewer,
+      authorized: prepared.authorized,
+      calls,
+      answer: () => assert.fail("a viewer runs no audit statement"),
+    }),
+  );
+  assert.deepEqual(audit, [
+    { id: workItem(1), result: { status: "unavailable", reason: "not_applicable" } },
+    { id: workItem(2), result: { status: "unavailable", reason: "not_applicable" } },
+  ]);
+  assert.deepEqual(
+    calls.map((call) => call.variant),
+    ["work.authorize"],
+  );
+});
+
+void test("Work Items enrichment of an item outside the board is FORBIDDEN", async () => {
+  const calls: SqlRequest[] = [];
+  await assert.rejects(
+    work.prepare(
+      { boardId: "board-1", pageSize: 2 },
+      ["activity"],
+      workIdentity,
+      context({ identity: workIdentity, authorized: null, calls, answer: () => [] }),
+      [workItem(1), workItem(999)],
+    ),
+    rejectsWith("FORBIDDEN"),
+  );
+  assert.deepEqual(calls[0]?.parameters.slice(2, 4), ["board-1", [workItem(1), workItem(999)]]);
+});
+
+void test("control characters and byte-long text in inputs are INVALID_REQUEST before any authorizer call", async () => {
+  const calls: SqlRequest[] = [];
+  const fail = () => assert.fail("no source call is allowed");
+  const catalogInputs = [
+    { deliveryContextId: "destination\u0001" },
+    { deliveryContextId: "\u00e9".repeat(65) },
+    { cursor: "not a cursor" },
+  ];
+  for (const extra of catalogInputs) {
+    await assert.rejects(
+      catalog.prepare(
+        { categoryId: "chairs", sort: "newest", pageSize: 1, ...extra },
+        [],
+        catalogIdentity,
+        context({ identity: catalogIdentity, authorized: null, calls, answer: fail }),
+      ),
+      rejectsWith("INVALID_REQUEST"),
+    );
+  }
+  for (const boardId of ["board\u0000", "\u00e9".repeat(33), ""]) {
+    await assert.rejects(
+      work.prepare(
+        { boardId, pageSize: 1 },
+        [],
+        workIdentity,
+        context({ identity: workIdentity, authorized: null, calls, answer: fail }),
+      ),
+      rejectsWith("INVALID_REQUEST"),
+    );
+  }
+  assert.equal(calls.length, 0);
+});
+
+void test("row and value schemas bound owner names, membership strings and review counts", () => {
+  const row = { id: workItem(1), activity: 1, owner_name: "Owner", labels: [], audit_revision: 1 };
+  assert.equal(workEnrichment.safeParse([row]).success, true);
+  assert.equal(workEnrichment.safeParse([{ ...row, owner_name: "" }]).success, false);
+  assert.equal(workMemberships.safeParse([{ board_id: "", scope_version: "v1" }]).success, false);
+  assert.equal(
+    workMemberships.safeParse([{ board_id: "board-1", scope_version: "v".repeat(129) }]).success,
+    false,
+  );
+  assert.equal(reviewValue.safeParse({ rating: 4, reviewCount: 2147483647 }).success, true);
+  assert.equal(reviewValue.safeParse({ rating: 4, reviewCount: 2147483648 }).success, false);
+});
+
+void test("a loader that returns rows in reverse produces patch rows in root order", async () => {
+  const enrichment = (n: number) => ({
+    id: workItem(n),
+    activity: n,
+    owner_name: "Owner",
+    labels: [],
+    audit_revision: 1,
+  });
+  const rows = await work.loadGroup(
+    "activity",
+    {
+      mode: "enrichment",
+      input: { boardId: "board-1" },
+      ids: [workItem(1), workItem(2), workItem(3)],
+    },
+    context({
+      identity: workIdentity,
+      authorized: workAuthorized,
+      calls: [],
+      answer: () => [enrichment(3), enrichment(1), enrichment(2)],
+    }),
+  );
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    [workItem(1), workItem(2), workItem(3)],
+  );
+  assert.deepEqual(rows[0]?.result, { status: "ready", value: { count: 1 } });
 });

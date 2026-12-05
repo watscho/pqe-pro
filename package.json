@@ -16,7 +16,7 @@
     "db:down": "node scripts/postgres.mjs down",
     "db:status": "node scripts/postgres.mjs status",
     "db:check": "node scripts/check-postgres.mjs",
-    "test:postgres": "node --test --test-concurrency=1 tests/postgres/*.test.ts",
+    "test:postgres": "node --test --test-concurrency=1 --test-global-setup=tests/postgres/run-lock.mjs tests/postgres/*.test.ts",
     "test:resilience": "node --expose-gc --test --test-concurrency=1 tests/resilience/*.test.ts",
     "test:soak": "node tests/soak/run.ts",
     "test:soak:smoke": "node tests/soak/run.ts --smoke",

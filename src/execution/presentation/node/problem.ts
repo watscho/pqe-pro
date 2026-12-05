@@ -1,9 +1,11 @@
+import { STATUS_CODES } from "node:http";
 import { AdmissionError } from "../../application/admission.ts";
 import { AuthorityError } from "../../application/authority-error.ts";
 import { QueryRejection } from "../../application/query-rejection.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
+import type { PublicProblemCode } from "../../../protocol/problem.ts";
 
-const statuses = Object.freeze({
+const statuses: Readonly<Record<PublicProblemCode, number>> = Object.freeze({
   INVALID_REQUEST: 400,
   INVALID_CURSOR: 400,
   UNSUPPORTED_PROTOCOL: 400,
@@ -24,7 +26,7 @@ const statuses = Object.freeze({
   INTERNAL_ERROR: 500,
 });
 
-type ProblemCode = keyof typeof statuses;
+export type ProblemCode = PublicProblemCode;
 
 function rejectionCode(error: unknown): ProblemCode {
   if (error instanceof QueryRejection) {
@@ -76,11 +78,16 @@ function rejectionCode(error: unknown): ProblemCode {
 
 /** Error messages, causes, SQL, host contexts and upstream bodies have no public serialization path. */
 export function publicProblem(error: unknown, requestId: string) {
-  const code = rejectionCode(error);
+  return problemDocument(rejectionCode(error), requestId);
+}
+
+/** RFC 9457 document for a fixed code; the title is the reason phrase of its status. */
+export function problemDocument(code: ProblemCode, requestId: string) {
+  const status = statuses[code];
   return Object.freeze({
     type: "about:blank",
-    title: code.toLowerCase().replaceAll("_", " "),
-    status: statuses[code],
+    title: STATUS_CODES[status] ?? "Error",
+    status,
     code,
     requestId,
   });

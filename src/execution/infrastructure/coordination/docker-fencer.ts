@@ -257,8 +257,10 @@ export class DockerRuntimeFencer implements RuntimeFencer {
         containerId: receipt.containerId,
         artifactHash: receipt.artifactHash,
       });
+      // The type admits only "fenced"; an untyped caller is still checked at runtime.
+      const action: string = receipt.action;
       if (
-        receipt.action !== "fenced" ||
+        action !== "fenced" ||
         receipt.proof.length > 4096 ||
         !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/u.test(receipt.proof)
       ) {

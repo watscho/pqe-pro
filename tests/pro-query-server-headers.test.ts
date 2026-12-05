@@ -191,7 +191,7 @@ function server() {
     return { status, headers: parsed, body: dechunk(rest.join("\r\n\r\n")) };
   }
 
-  return { engine, exchange, terminals, contract };
+  return { engine, exchange, terminals, contract, queryServer };
 }
 
 const envelope = JSON.stringify({ protocolVersion: 1, query: "headers.v1", input: {}, defer: [] });
@@ -258,4 +258,100 @@ void test("health responses are JSON with charset and are never stored", async (
   assert.equal(result.headers.get("content-type"), "application/json; charset=utf-8");
   assert.equal(result.headers.get("cache-control"), "private, no-store, no-transform");
   assert.equal(result.headers.has("x-pqe-protocol-version"), false);
+});
+
+const problemSchema = z.strictObject({
+  type: z.literal("about:blank"),
+  title: z.string(),
+  status: z.number(),
+  code: z.string(),
+  requestId: z.string(),
+});
+
+void test("an unknown route answers a 404 problem document with the request id", async () => {
+  const { exchange } = server();
+  const result = await exchange("GET", "/v1/unknown", {}, "", false);
+  assert.equal(result.status, "HTTP/1.1 404 Not Found");
+  assert.equal(result.headers.get("content-type"), "application/problem+json");
+  const problem = problemSchema.parse(JSON.parse(result.body));
+  assert.deepEqual(problem, {
+    type: "about:blank",
+    title: "Not Found",
+    status: 404,
+    code: "QUERY_NOT_FOUND",
+    requestId: result.headers.get("x-pqe-request-id"),
+  });
+});
+
+void test("a draining server answers a 503 OVERLOADED problem document with the request id", async () => {
+  const { exchange, queryServer } = server();
+  const closing = queryServer.close().catch(() => undefined);
+  const result = await exchange(
+    "POST",
+    "/v1/query/ndjson",
+    { accept: "application/x-ndjson", "content-type": "application/json" },
+    envelope,
+    false,
+  );
+  await closing;
+  assert.equal(result.status, "HTTP/1.1 503 Service Unavailable");
+  assert.equal(result.headers.get("content-type"), "application/problem+json");
+  assert.equal(result.headers.has("x-pqe-protocol-version"), false);
+  const problem = problemSchema.parse(JSON.parse(result.body));
+  assert.deepEqual(problem, {
+    type: "about:blank",
+    title: "Service Unavailable",
+    status: 503,
+    code: "OVERLOADED",
+    requestId: result.headers.get("x-pqe-request-id"),
+  });
+});
+
+void test("a request rejected before any write never reports write_failed", async () => {
+  const { engine, exchange } = server();
+  const reasons: string[] = [];
+  const execute = engine.execute.bind(engine);
+  engine.execute = (input) => {
+    const handle = execute(input);
+    return {
+      events: handle.events,
+      finished: handle.finished,
+      cleanupDone: handle.cleanupDone,
+      transportClosed: () => {
+        handle.transportClosed();
+      },
+      cancel(reason: Parameters<typeof handle.cancel>[0]) {
+        reasons.push(reason);
+        handle.cancel(reason);
+      },
+    };
+  };
+  const result = await exchange(
+    "POST",
+    "/v1/query/ndjson",
+    { accept: "application/x-ndjson", "content-type": "application/json" },
+    JSON.stringify({ protocolVersion: 1, query: "headers.v1", input: { extra: 1 }, defer: [] }),
+  );
+  assert.equal(result.status, "HTTP/1.1 400 Bad Request");
+  assert.deepEqual(reasons, ["internal_error"]);
+});
+
+void test("drain refuses to report release while an execution transport is unacknowledged", async () => {
+  const { engine, queryServer } = server();
+  const handle = engine.execute({
+    requestId: "unacknowledged",
+    async readRequest() {
+      return { protocolVersion: 1, query: "headers.v1", input: {}, defer: [] };
+    },
+  });
+  for await (const encoded of handle.events) {
+    assert.ok(encoded.bytes.byteLength > 0);
+  }
+  await handle.finished;
+  assert.ok(engine.owned > 0);
+  await queryServer.listen("127.0.0.1", 0);
+  await assert.rejects(queryServer.close(), /DRAIN_OWNERSHIP_UNCONFIRMED/u);
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(engine.owned, 0);
 });

@@ -8,13 +8,17 @@ import { publicProblem, accepts } from "../src/execution/presentation/node/probl
 void test("public failures distinguish authorization, overload and defects without serializing private errors", () => {
   assert.deepEqual(publicProblem(new QueryRejection("FORBIDDEN"), "request-1"), {
     type: "about:blank",
-    title: "forbidden",
+    title: "Forbidden",
     status: 403,
     code: "FORBIDDEN",
     requestId: "request-1",
   });
   assert.equal(publicProblem(new TaskFailure("AUTHENTICATION_FAILED"), "request-2").status, 401);
   assert.equal(publicProblem(new AdmissionError("OVERLOADED"), "request-3").status, 503);
+  assert.equal(
+    publicProblem(new AdmissionError("OVERLOADED"), "request-3").title,
+    "Service Unavailable",
+  );
   assert.equal(publicProblem(new TaskFailure("ROOT_TIMEOUT"), "request-4").status, 504);
   const privateError = new Error("FORBIDDEN: private-destination credential SQL tenant-42");
   const defect = publicProblem(privateError, "request-5");

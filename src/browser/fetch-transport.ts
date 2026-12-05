@@ -1,5 +1,6 @@
 import {
   TransportInterruption,
+  TransportRejection,
   type BrowserTransport,
   type BrowserRequest,
   type BrowserResponse,
@@ -9,11 +10,60 @@ import type { PublicContract, Schemas } from "../execution/application/generic-c
 import type { Entity } from "../execution/domain/query-model.ts";
 import { validatePublicSnapshot } from "../protocol/snapshot.ts";
 import { publicEnvelopeStructure } from "../execution/domain/json-structure.ts";
+import {
+  publicProblemMaxBytes,
+  publicProblemSchema,
+  publicProblemStructure,
+} from "../protocol/problem.ts";
 export interface FetchTransportOptions {
   readonly endpoint: string;
   readonly format: "ndjson" | "json";
   readonly headers?: () => Readonly<Record<string, string>>;
   readonly fetch?: typeof fetch;
+}
+/**
+ * §17.1: a pre-initial problem body is read with a cap and a strict schema. Anything else, or a
+ * body over the cap, is a transport error; the caller's close() cancels what was not read.
+ */
+export async function readProblem(
+  response: Response,
+  chunks: AsyncIterable<Uint8Array>,
+): Promise<Error> {
+  if (response.headers.get("content-type")?.split(";")[0]?.trim() !== "application/problem+json") {
+    return new Error("INVALID_QUERY_RESPONSE");
+  }
+
+  const parts: Uint8Array[] = [];
+  let bytes = 0;
+  for await (const chunk of chunks) {
+    bytes += chunk.byteLength;
+    if (bytes > publicProblemMaxBytes) {
+      return new Error("PROBLEM_LIMIT");
+    }
+    parts.push(chunk);
+  }
+
+  const joined = new Uint8Array(bytes);
+  let offset = 0;
+  for (const part of parts) {
+    joined.set(part, offset);
+    offset += part.byteLength;
+  }
+  const problem = publicProblemSchema.safeParse(
+    parseBoundedJson(
+      new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(joined),
+      publicProblemStructure,
+    ),
+  );
+  if (
+    !problem.success ||
+    problem.data.status !== response.status ||
+    problem.data.requestId !== response.headers.get("x-pqe-request-id")
+  ) {
+    return new Error("INVALID_PROBLEM");
+  }
+
+  return new TransportRejection(problem.data.status, problem.data.code);
 }
 export function fetchTransport<I, B extends Entity, S extends Schemas>(
   contract: PublicContract<I, B, S>,
@@ -86,10 +136,12 @@ export function fetchTransport<I, B extends Entity, S extends Schemas>(
         }
       };
       try {
+        if (!response.ok) {
+          throw await readProblem(response, read());
+        }
         if (
-          !response.ok ||
           response.headers.get("content-type")?.split(";")[0] !==
-            (format === "ndjson" ? "application/x-ndjson" : "application/json")
+          (format === "ndjson" ? "application/x-ndjson" : "application/json")
         ) {
           throw new Error("INVALID_QUERY_RESPONSE");
         }

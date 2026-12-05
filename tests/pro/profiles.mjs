@@ -24,7 +24,14 @@ import {
   readDatabasePostgresSettings,
 } from "../../scripts/qualification/postgres-resources.mjs";
 
+// Pure imports may use the default; every profile I/O entry requires the explicit variable.
 export const qualificationSet = process.env.PQE_PRO_QUALIFICATION_SET ?? "component";
+/** AGENTS.md: a database target is chosen only by the allowlist and an explicit owned set. */
+export function requireExplicitQualificationSet() {
+  if (process.env.PQE_PRO_QUALIFICATION_SET === undefined) {
+    throw new Error("EXPLICIT_OWNED_QUALIFICATION_REQUIRED");
+  }
+}
 const qualificationSets = Object.freeze({
   component: { directory: ".runtime/profiles", portOffset: 0 },
   "candidate-20261026": {
@@ -398,6 +405,7 @@ export function parseProfileManifest(name, raw) {
   return manifest;
 }
 export async function readProfile(name) {
+  requireExplicitQualificationSet();
   const selected = profileTarget(name);
   if (qualificationSet === m5QualificationSet) {
     await guardM5ProfilePath(name, join(selected.directory, "manifest.json"));
@@ -781,6 +789,7 @@ export async function main(commandName, name) {
   if (!Object.hasOwn(profiles, name) || !["up", "status", "down"].includes(commandName)) {
     throw new Error("Use profiles.mjs up|status|down pg17|pg18|control");
   }
+  requireExplicitQualificationSet();
   await inspectReferenceDockerHost();
   if (commandName === "up") {
     await up(name);

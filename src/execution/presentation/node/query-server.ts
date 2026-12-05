@@ -8,7 +8,7 @@ import type {
 } from "../../application/generic-engine.ts";
 import type { CallContext, TelemetryPhase } from "../../application/generic-contracts.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
-import { publicProblem, accepts } from "./problem.ts";
+import { publicProblem, problemDocument, accepts } from "./problem.ts";
 import { referencePolicy } from "../../domain/query-model.ts";
 import { preparationStructure } from "../../domain/json-structure.ts";
 import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
@@ -17,6 +17,7 @@ import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
 /** §6.3 success media types and the protocol version header of every successful query response. */
 const ndjsonMediaType = "application/x-ndjson; charset=utf-8";
 const jsonMediaType = "application/json; charset=utf-8";
+const problemMediaType = "application/problem+json";
 const protocolHeaders = Object.freeze({ "x-pqe-protocol-version": "1" });
 export async function readRequestBody(
   request: IncomingMessage,
@@ -379,14 +380,16 @@ export class QueryServer {
         return;
       }
       if (this.#draining) {
-        await json({ error: "DRAINING" }, 503);
+        response.setHeader("connection", "close");
+        await json(problemDocument("OVERLOADED", requestId), 503, problemMediaType);
         return;
       }
       if (
         request.method !== "POST" ||
         !["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"].includes(request.url ?? "")
       ) {
-        await json({ error: "UNKNOWN_ROUTE" }, 404);
+        // §13 names no code for an unknown route; QUERY_NOT_FOUND is the closest fixed 404 code.
+        await json(problemDocument("QUERY_NOT_FOUND", requestId), 404, problemMediaType);
         return;
       }
       route =
@@ -470,7 +473,8 @@ export class QueryServer {
       if (response.headersSent && !response.writableFinished) {
         interrupted("write_failed");
       }
-      handle?.cancel("write_failed");
+      // Only a failure after the response started is a write failure (§13 cancel reasons).
+      handle?.cancel(response.headersSent ? "write_failed" : "internal_error");
       if (!response.headersSent && !response.destroyed) {
         try {
           const problem = publicProblem(error, requestId);
@@ -478,7 +482,7 @@ export class QueryServer {
             response.setHeader("www-authenticate", "Bearer");
           }
           response.setHeader("connection", "close");
-          await json(problem, problem.status, "application/problem+json");
+          await json(problem, problem.status, problemMediaType);
         } catch {
           response.destroy();
         }

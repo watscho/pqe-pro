@@ -71,6 +71,7 @@ export interface ProfileManifest {
   readonly readerPassword: string;
   readonly qualificationSet: QualificationSet;
 }
+export function requireExplicitQualificationSet(): void;
 export function readProfile(name: ProfileName): Promise<ProfileManifest>;
 export function parseProfileManifest(name: ProfileName, raw: unknown): ProfileManifest;
 export function connectionConfig(

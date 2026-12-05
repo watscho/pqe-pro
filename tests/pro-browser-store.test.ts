@@ -8,6 +8,7 @@ import {
   type BrowserTransport,
 } from "../src/browser/store.ts";
 import { fetchTransport } from "../src/browser/fetch-transport.ts";
+import { twoRequestTransport } from "../src/browser/comparison-transport.ts";
 import { ProgressiveReducer } from "../src/protocol/progressive.ts";
 import { serializePublicSnapshot, validatePublicSnapshot } from "../src/protocol/snapshot.ts";
 import { deferred, flush } from "./helpers.ts";
@@ -413,6 +414,169 @@ void test("a non-cancelled close failure remains a transport error", async () =>
   await store.run({ size: 1 }).settled;
   assert.equal(store.getSnapshot().status, "error");
   assert.equal(store.getSnapshot().error, "TRANSPORT_ERROR");
+  assert.equal(store.diagnostics().activeRuns, 0);
+  store.dispose();
+});
+
+function problemResponse(
+  status: number,
+  body: string | ReadableStream<Uint8Array>,
+  headers: Record<string, string> = { "content-type": "application/problem+json" },
+): Response {
+  return new Response(body, { status, headers: { "x-pqe-request-id": "problem-1", ...headers } });
+}
+const overloaded = JSON.stringify({
+  type: "about:blank",
+  title: "Service Unavailable",
+  status: 503,
+  code: "OVERLOADED",
+  requestId: "problem-1",
+});
+
+void test("a bounded pre-initial problem document is surfaced as a typed rejection", async () => {
+  const transport = fetchTransport(contract, {
+    endpoint: "/v1/query/ndjson",
+    format: "ndjson",
+    fetch: async () =>
+      problemResponse(503, overloaded, {
+        "content-type": "application/problem+json; charset=utf-8",
+      }),
+  });
+  const store = createQueryStore({ contract, groups: ["owner"], transport, clientBudgetMs: 1000 });
+  await store.run({ size: 1 }).settled;
+  const state = store.getSnapshot();
+  assert.equal(state.status, "error");
+  assert.equal(state.error, "REJECTED");
+  assert.deepEqual(state.rejection, { status: 503, code: "OVERLOADED" });
+  assert.equal(state.execution.initial, null);
+  store.dispose();
+});
+
+void test("an oversized, invalid or untyped problem body is a transport error and the reader is cancelled", async () => {
+  let cancelled = 0;
+  const endless = () =>
+    new ReadableStream<Uint8Array>({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(1024).fill(32));
+      },
+      cancel() {
+        cancelled++;
+      },
+    });
+  const bodies: readonly (() => Response)[] = [
+    () => problemResponse(503, endless()),
+    () => problemResponse(503, endless(), { "content-type": "text/html" }),
+    () => problemResponse(500, overloaded),
+    () => problemResponse(503, overloaded.replace("OVERLOADED", "PRIVATE_CODE")),
+    () => problemResponse(503, overloaded.replace('"problem-1"', '"other-request"')),
+    () => problemResponse(503, overloaded.replace("}", ',"detail":"tenant-42"}')),
+  ];
+  for (const body of bodies) {
+    const transport = fetchTransport(contract, {
+      endpoint: "/v1/query/ndjson",
+      format: "ndjson",
+      fetch: async () => body(),
+    });
+    const store = createQueryStore({
+      contract,
+      groups: ["owner"],
+      transport,
+      clientBudgetMs: 1000,
+    });
+    await store.run({ size: 1 }).settled;
+    const state = store.getSnapshot();
+    assert.equal(state.status, "error");
+    assert.equal(state.error, "TRANSPORT_ERROR");
+    assert.equal(state.rejection, null);
+    assert.doesNotMatch(JSON.stringify(state), /tenant-42|PRIVATE_CODE/u);
+    store.dispose();
+  }
+  assert.equal(cancelled, 2);
+});
+
+void test("the comparison transport surfaces an enrichment problem and interrupts on a failed second request", async () => {
+  const root = {
+    phase: "complete",
+    initial: { ...events("problem-1")[0], pendingGroups: [] },
+    patches: [],
+    completion: {
+      ...events("problem-1")[2],
+      seq: 1,
+      summary: { entities: 1, requestedCells: 0, ready: 0, unavailable: 0, error: 0, skipped: 0 },
+    },
+  };
+  const rootResponse = () =>
+    new Response(JSON.stringify(root), {
+      headers: { "content-type": "application/json", "x-pqe-request-id": "problem-1" },
+    });
+  const cases: readonly [() => Promise<Response>, "REJECTED" | "CLIENT_INTERRUPTED"][] = [
+    [async () => problemResponse(503, overloaded), "REJECTED"],
+    [
+      async () => {
+        throw new TypeError("network error");
+      },
+      "CLIENT_INTERRUPTED",
+    ],
+  ];
+  for (const [second, expected] of cases) {
+    let calls = 0;
+    const transport = twoRequestTransport(contract, {
+      rootEndpoint: "/v1/query/json",
+      enrichmentEndpoint: "/v1/enrichment",
+      fetch: async () => (calls++ === 0 ? rootResponse() : await second()),
+    });
+    const store = createQueryStore({
+      contract,
+      groups: ["owner"],
+      transport,
+      clientBudgetMs: 1000,
+    });
+    await store.run({ size: 1 }).settled;
+    const state = store.getSnapshot();
+    assert.equal(calls, 2);
+    assert.equal(state.execution.initial?.page.items.length, 1);
+    assert.equal(state.error, expected);
+    if (expected === "REJECTED") {
+      assert.equal(state.status, "error");
+      assert.deepEqual(state.rejection, { status: 503, code: "OVERLOADED" });
+    } else {
+      assert.equal(state.status, "interrupted");
+      assert.deepEqual(state.execution.interruption?.pendingGroups, ["owner"]);
+    }
+    store.dispose();
+  }
+});
+
+void test("a transport that never yields ends with CLIENT_DEADLINE and is closed once", async () => {
+  let closes = 0;
+  const store = createQueryStore({
+    contract,
+    groups: ["owner"],
+    clientBudgetMs: 20,
+    transport: {
+      async open(_request, signal) {
+        return {
+          requestId: "deadline",
+          chunks: (async function* () {
+            await new Promise<never>((_resolve, reject) => {
+              signal.addEventListener("abort", () => reject(new Error("READER_ABORTED")), {
+                once: true,
+              });
+            });
+            yield new Uint8Array();
+          })(),
+          async close() {
+            closes++;
+          },
+        };
+      },
+    },
+  });
+  await store.run({ size: 1 }).settled;
+  const state = store.getSnapshot();
+  assert.equal(state.status, "cancelled");
+  assert.equal(state.error, "CLIENT_DEADLINE");
+  assert.equal(closes, 1);
   assert.equal(store.diagnostics().activeRuns, 0);
   store.dispose();
 });

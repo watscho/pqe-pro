@@ -16,6 +16,10 @@ import {
 import { processMetrics, poolMetrics } from "../shared/infrastructure/component-metrics.ts";
 import { metricLine } from "../telemetry/metrics.ts";
 import {
+  controlStartupDiagnostic,
+  type ControlStartupStage,
+} from "../shared/infrastructure/startup-diagnostic.ts";
+import {
   compilePhysicalBudget,
   referenceControlBudget,
 } from "../execution/domain/physical-budget.ts";
@@ -69,11 +73,14 @@ export async function createControlRuntime(raw: unknown) {
   );
   const store = new PostgresCoordinationStore(config.store, verifier, ownerOnlySettlement);
   const service = new CoordinationService(store, systemClock, 1000);
+  let stage: ControlStartupStage = "store_verify";
   try {
     await store.verify();
+    stage = "authority_election";
     if (!(await service.elect(randomUUID()))) {
       throw new Error("AUTHORITY_ALREADY_OWNED");
     }
+    stage = "control_construct";
     const server = new ControlServer(service, systemClock, config.tls);
     const physicalServerEnvelope = compilePhysicalBudget({
       ...referenceControlBudget,
@@ -128,8 +135,15 @@ export async function createControlRuntime(raw: unknown) {
       service,
       server,
       async listen() {
-        await server.listen(config.listen.host, config.listen.port);
-        await metrics.listen(config.metrics.listen.host, config.metrics.listen.port);
+        let listenStage: ControlStartupStage = "application_listen";
+        try {
+          await server.listen(config.listen.host, config.listen.port);
+          listenStage = "metrics_listen";
+          await metrics.listen(config.metrics.listen.host, config.metrics.listen.port);
+        } catch (error) {
+          process.stderr.write(JSON.stringify(controlStartupDiagnostic(listenStage, error)) + "\n");
+          throw error;
+        }
       },
       close() {
         return (closing ??= (async () => {
@@ -149,6 +163,7 @@ export async function createControlRuntime(raw: unknown) {
       },
     };
   } catch (error) {
+    process.stderr.write(JSON.stringify(controlStartupDiagnostic(stage, error)) + "\n");
     try {
       await service.close();
     } finally {

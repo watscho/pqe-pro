@@ -61,27 +61,39 @@ export const referenceRuntimeConfigSchema = z.strictObject({
   binding: runtimeBootSchema.omit({ bootId: true }),
   authority: z.strictObject({
     endpoint: z.url(),
-    ca: z.string(),
+    ca: z.string().min(64).max(32768),
     servername: z.string().min(1).max(253),
     credential: z.string().regex(/^[a-f0-9]{64}$/u),
   }),
   postgres: postgresSourceConfigSchema,
-  delivery: httpSourceConfigSchema,
+  // The reference is qualified only with remote settlement; local_io cannot serve /metrics/summary.
+  delivery: httpSourceConfigSchema.refine(
+    (delivery) => delivery.capacityScope === "local_and_remote",
+    "The reference delivery source requires local_and_remote",
+  ),
   oidc: z.strictObject({
     issuer: z.url(),
-    audience: z.string(),
+    audience: z.string().min(1).max(256),
     jwks: z.strictObject({ keys: z.array(jwkSchema).min(1).max(4) }),
   }),
   cursor: z.strictObject({
-    active: z.string(),
+    active: z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/u),
     keys: z
-      .array(z.strictObject({ kid: z.string(), secret: z.string().regex(/^[A-Za-z0-9_-]{43}$/u) }))
+      .array(
+        z.strictObject({
+          kid: z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/u),
+          secret: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
+        }),
+      )
       .min(1)
       .max(4),
     ttlMs: z.number().int().positive().max(86400000),
   }),
-  tls: z.strictObject({ cert: z.string(), key: z.string() }),
-  listen: z.strictObject({ host: z.string(), port: z.number().int().min(1).max(65535) }),
+  tls: z.strictObject({ cert: z.string().min(64).max(32768), key: z.string().min(64).max(32768) }),
+  listen: z.strictObject({
+    host: z.string().min(1).max(253),
+    port: z.number().int().min(1).max(65535),
+  }),
   metricsCredential: z.string().regex(/^[a-f0-9]{64}$/u),
   limits: engineLimitsSchema.default(referenceEngineLimits),
   optionalGroupsEnabled: z.boolean().default(true),
@@ -90,7 +102,7 @@ export const referenceRuntimeConfigSchema = z.strictObject({
     hardCutoffMs: z.number().int().positive(),
   }),
 });
-/** Production composition has no fixed identity, credentials, simulator or database bootstrap path. */
+/** Non-lab reference composition: no fixed identity, credentials, simulator or database bootstrap path. */
 export async function createReferenceRuntime(raw: unknown) {
   const config = referenceRuntimeConfigSchema.parse(raw);
   const generation = config.binding.generation;
@@ -264,15 +276,13 @@ export async function createReferenceRuntime(raw: unknown) {
       },
     });
     const grant = await authority.verify();
-    const providerId =
-      config.delivery.capacityScope === "local_and_remote" ? config.delivery.providerId : null;
+    const providerId = config.delivery.providerId;
     const sourceAllocation = grant.allocations.find(
       (allocation) => allocation.serverId === config.postgres.serverId,
     );
     if (
       sourceAllocation?.units !== 13 ||
-      (config.delivery.capacityScope === "local_and_remote" &&
-        grant.allocations.find((allocation) => allocation.serverId === providerId)?.units !== 6)
+      grant.allocations.find((allocation) => allocation.serverId === providerId)?.units !== 6
     ) {
       throw new Error("REFERENCE_GRANT_BUDGET_MISMATCH");
     }

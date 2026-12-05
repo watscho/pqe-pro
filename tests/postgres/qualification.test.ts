@@ -16,6 +16,7 @@ import { Session } from "../../src/execution/application/session.ts";
 import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
 import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
 import { active, context, executor, observer, saturatedPool, until } from "./helpers.ts";
+import { observedVersions } from "../../scripts/observed-versions.mjs";
 import { createApplication } from "../../src/server/app.ts";
 import { createSimulator } from "../../src/server/simulator.ts";
 import { postgresCatalogFactory } from "../../src/server/catalog-runtime.ts";
@@ -39,6 +40,16 @@ after(async () => {
   if (remaining) {
     assert.equal(remaining.rows[0]?.count, "0");
   }
+  // §28 evidence: versions are observed from the server and the installed driver, never literals.
+  const versions = await observedVersions(
+    admin
+      ? (
+          await admin.query<{ version: string }>(
+            "SELECT current_setting('server_version') AS version",
+          )
+        ).rows[0]?.version
+      : undefined,
+  );
   if (admin) {
     await admin.end();
   }
@@ -54,8 +65,9 @@ after(async () => {
       {
         generatedAt: new Date().toISOString(),
         database: "127.0.0.1:55432/pqe_local_test",
-        postgres: "17.6",
-        driver: "pg 8.23.1",
+        postgres: versions.postgres ?? "unverified",
+        driver: versions.driver,
+        versions,
         scope:
           "Direct local PostgreSQL, read-only reader role, FORCE RLS; no PgBouncer/TLS/PG18 qualification",
         checks: evidence,

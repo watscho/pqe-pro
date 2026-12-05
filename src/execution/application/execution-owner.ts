@@ -427,6 +427,31 @@ export class ExecutionOwner {
       this.engine.sources.close(authContext);
     }
   }
+  /** §10.2: a queued preparation that outlives its admission timeout is 503 OVERLOADED. */
+  async #admitPreparation(preparationDeadline: number, preparationSignal: AbortSignal) {
+    const timeout = this.engine.limits.preparationAdmissionTimeoutMs;
+    const admissionDeadline =
+      timeout === undefined
+        ? preparationDeadline
+        : Math.min(preparationDeadline, this.engine.options.clock.now() + timeout);
+    try {
+      return await this.engine.preparations.acquire({
+        tenant: "preparation",
+        root: true,
+        deadline: admissionDeadline,
+        signal: preparationSignal,
+      });
+    } catch (error) {
+      if (
+        error instanceof AdmissionError &&
+        error.code === "DEADLINE_EXCEEDED" &&
+        admissionDeadline < preparationDeadline
+      ) {
+        throw new AdmissionError("OVERLOADED");
+      }
+      throw error;
+    }
+  }
   /**
    * §10.2: an execution-admission wait that outlives the admission timeout is 503 OVERLOADED.
    * §9.3: the preparation deadline reached during that wait stays 504 PREPARATION_TIMEOUT.
@@ -481,12 +506,7 @@ export class ExecutionOwner {
         throw new AdmissionError("DRAINING");
       }
       this.#preparation = await this.#timed("preparation_admission", "request", () =>
-        this.engine.preparations.acquire({
-          tenant: "preparation",
-          root: true,
-          deadline: preparationDeadline,
-          signal: preparation.signal,
-        }),
+        this.#admitPreparation(preparationDeadline, preparation.signal),
       );
       this.#memory = this.engine.memory.reserve(
         preparationMemoryAllowance(this.engine.limits.materializationOverheadFactor, "envelope"),

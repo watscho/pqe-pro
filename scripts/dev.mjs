@@ -2,11 +2,15 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { localPostgresTarget } from "../src/catalog/infrastructure/local-postgres-target.ts";
+import { assertRunLockFree } from "./run-lock.mjs";
 
 const port = Number(process.env.PQE_PORT ?? 9080);
 if (!Number.isSafeInteger(port) || port <= 1024 || port >= 65533) {
   throw new Error("INVALID_PORT");
 }
+
+// The lab loads the shared database; refuse while another session holds the run lock.
+await assertRunLockFree();
 
 const runtimeRoot = process.env.PQE_PRO_QUALIFICATION_SET
   ? resolve(localPostgresTarget().directory, "..")

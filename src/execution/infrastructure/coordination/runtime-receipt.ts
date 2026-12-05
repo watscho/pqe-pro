@@ -53,8 +53,10 @@ export class PublicRuntimeReceiptVerifier {
           maxArrayItems: 16,
         }),
       );
+      // The type admits only "fenced"; an untyped caller is still checked at runtime.
+      const action: string = receipt.action;
       return Promise.resolve(
-        receipt.action === data.action &&
+        action === data.action &&
           data.binding.generation === receipt.generation &&
           data.binding.runtimeId === receipt.runtimeId &&
           data.binding.containerId === receipt.containerId &&

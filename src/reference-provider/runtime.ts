@@ -29,7 +29,7 @@ const receiptSchema = z.strictObject({
   runtimeId: z.string().min(1).max(128),
   containerId: z.string().regex(/^[a-f0-9]{64}$/u),
   artifactHash: z.string().regex(/^[a-f0-9]{64}$/u),
-  action: z.enum(["fenced", "quiescent"]),
+  action: z.literal("fenced"),
   proof: z.string().max(4096),
 });
 
@@ -63,7 +63,7 @@ export const providerRuntimeConfigSchema = z.strictObject({
   metrics: privateMetricsConfigSchema,
 });
 
-/** Production delivery provider: durable operations and public receipt verification, no fault controls or signing key. */
+/** Reference delivery provider (non-lab composition): durable operations and public receipt verification, no fault controls or signing key. */
 export async function createProviderRuntime(raw: unknown) {
   const config = providerRuntimeConfigSchema.parse(raw);
   const artifacts = new Map(
@@ -124,7 +124,13 @@ export async function createProviderRuntime(raw: unknown) {
         for (const field of ["stored", "maximum", "activeLimit", "running", "unknown"] as const) {
           lines.push(metricLine("pqe_provider_ledger_units", { field }, value[field]));
         }
-        for (const field of ["active", "debt", "contractViolations", "businessCalls"] as const) {
+        for (const field of [
+          "active",
+          "debt",
+          "overdue",
+          "contractViolations",
+          "businessCalls",
+        ] as const) {
           lines.push(metricLine("pqe_provider_local_units", { field }, local[field]));
         }
 

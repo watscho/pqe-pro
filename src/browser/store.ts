@@ -4,6 +4,7 @@ import { snapshot } from "../execution/domain/query-model.ts";
 import { ProgressiveReducer, type PublicSnapshot } from "../protocol/progressive.ts";
 import { validatePublicSnapshot } from "../protocol/snapshot.ts";
 import { parseNdjson } from "../protocol/byte-parser.ts";
+import type { PublicProblemCode } from "../protocol/problem.ts";
 export interface BrowserRequest<I> {
   readonly query: string;
   readonly input: I;
@@ -27,8 +28,32 @@ export class TransportInterruption extends Error {
     this.name = "TransportInterruption";
   }
 }
+/**
+ * A transport raises this from open() when the server refused the request before initial with a
+ * valid, bounded problem document. Only the HTTP status and the fixed code are kept.
+ */
+export class TransportRejection extends Error {
+  readonly status: number;
+  readonly code: PublicProblemCode;
+
+  constructor(status: number, code: PublicProblemCode) {
+    super("TRANSPORT_REJECTED");
+    this.name = "TransportRejection";
+    this.status = status;
+    this.code = code;
+  }
+}
+export interface ClientRejection {
+  readonly status: number;
+  readonly code: PublicProblemCode;
+}
 export type ClientError =
-  "CANCELLED" | "CLIENT_DEADLINE" | "CLIENT_INTERRUPTED" | "PROTOCOL_ERROR" | "TRANSPORT_ERROR";
+  | "CANCELLED"
+  | "CLIENT_DEADLINE"
+  | "CLIENT_INTERRUPTED"
+  | "PROTOCOL_ERROR"
+  | "REJECTED"
+  | "TRANSPORT_ERROR";
 function clientError(signal: AbortSignal, parsingProtocol: boolean): ClientError {
   if (signal.aborted) {
     if (signal.reason instanceof Error && signal.reason.message === "CLIENT_DEADLINE") {
@@ -47,6 +72,8 @@ export interface StoreSnapshot<B extends Entity> {
     "idle" | "running" | "complete" | "interrupted" | "cancelled" | "error" | "disposed";
   readonly execution: PublicSnapshot<B>;
   readonly error: ClientError | null;
+  /** Set only with error REJECTED. */
+  readonly rejection: ClientRejection | null;
 }
 export interface ClientRun {
   readonly generation: number;
@@ -94,6 +121,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       status: execution.phase === "complete" ? "complete" : "idle",
       execution,
       error: null,
+      rejection: null,
     });
     this.#serverSnapshot = this.#state;
   }
@@ -171,6 +199,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       status: "running",
       execution: new ProgressiveReducer(options.contract, options.groups, "connecting").snapshot,
       error: null,
+      rejection: null,
     });
     const isCurrent = () =>
       !this.#disposed && generation === this.#state.generation && !controller.signal.aborted;
@@ -185,7 +214,13 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       // §17.3: the end of the body without complete is an interruption, not a protocol error.
       const finish = (current: ProgressiveReducer<I, B, S>) => {
         if (current.snapshot.phase === "complete") {
-          this.#set({ generation, status: "complete", execution: current.snapshot, error: null });
+          this.#set({
+            generation,
+            status: "complete",
+            execution: current.snapshot,
+            error: null,
+            rejection: null,
+          });
           return;
         }
         current.interrupt();
@@ -194,6 +229,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
           status: "interrupted",
           execution: current.snapshot,
           error: "CLIENT_INTERRUPTED",
+          rejection: null,
         });
       };
       try {
@@ -224,7 +260,13 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
           }
           current.accept(raw);
           if (current.snapshot.phase !== "complete") {
-            this.#set({ generation, status: "running", execution: current.snapshot, error: null });
+            this.#set({
+              generation,
+              status: "running",
+              execution: current.snapshot,
+              error: null,
+              rejection: null,
+            });
           }
         }
         if (isCurrent()) {
@@ -233,6 +275,13 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       } catch (error) {
         if (reducer && error instanceof TransportInterruption && isCurrent()) {
           finish(reducer);
+        } else if (error instanceof TransportRejection && isCurrent()) {
+          this.#set({
+            ...this.#state,
+            status: "error",
+            error: "REJECTED",
+            rejection: Object.freeze({ status: error.status, code: error.code }),
+          });
         } else if (!this.#disposed && generation === this.#state.generation) {
           this.#set({
             ...this.#state,
