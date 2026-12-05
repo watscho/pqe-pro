@@ -116,3 +116,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: publish the first release locally now or through GitHub Actions? Answer: "Локально, сейчас".
 - Effect: the owner logged in to npm and ran `node scripts/publish.mjs --execute`; all eight `@pqe-pro/*` packages at 0.1.0 are public on npm, verified against the local tarballs. The release commit `7d36429` is tagged `v0.1.0` and the tag is pushed.
 - Used up: this answer covered the 0.1.0 publication only. The next version needs the owner's word again.
+
+### 5 December 2026 — merge into `main`
+
+- Question: merge `rc12-v9` into `main`? Answer: "Да, мержить".
+- Effect: `main` is fast-forwarded to `rc12-v9` (no merge commit, no history rewritten) and pushed to `origin`. Further work continues from `main`.
