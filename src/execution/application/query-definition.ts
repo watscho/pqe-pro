@@ -166,13 +166,20 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
         ),
       );
       exactIds(result, args.ids);
+      // §16: patch rows follow root order whatever order the loader returned.
+      const rows = new Map(result.map((row) => [row.id, row]));
       return Object.freeze(
-        result.map((row) =>
-          Object.freeze({
-            id: row.id,
+        args.ids.map((id) => {
+          const row = rows.get(id);
+          if (!row) {
+            throw new Error("INVALID_BATCH_IDS");
+          }
+
+          return Object.freeze({
+            id,
             result: parseCell(schema, row.result, contract.limits.maxGroupValueBytes),
-          }),
-        ),
+          });
+        }),
       );
     });
   }

@@ -6,7 +6,7 @@ import type { Client } from "pg";
 import { profile, schedule, slope, type RequestResult, type Telemetry } from "./contracts.ts";
 import { request } from "./client.ts";
 import { JsonLines, startApplication, startProxy, stop } from "./owners.ts";
-import { observer, until, context } from "../postgres/helpers.ts";
+import { assertNoForeignClients, observer, until, context } from "../postgres/helpers.ts";
 import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
 import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
 import { BoundedGate } from "../../src/execution/infrastructure/resources.ts";
@@ -419,6 +419,7 @@ try {
   admin.on("error", () => {
     fatal ??= new Error("OBSERVER_CONNECTION_LOST");
   });
+  await assertNoForeignClients(admin, "pqe.soak.");
   app = await startApplication(`${directory}/application.log`);
   proxy = await startProxy();
   await until(

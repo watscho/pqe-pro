@@ -1,4 +1,9 @@
-export { createQueryStore, QueryStore, TransportInterruption } from "../browser/store.ts";
+export {
+  createQueryStore,
+  QueryStore,
+  TransportInterruption,
+  TransportRejection,
+} from "../browser/store.ts";
 export type {
   StoreOptions,
   StoreSnapshot,
@@ -7,7 +12,9 @@ export type {
   BrowserTransport,
   ClientRun,
   ClientError,
+  ClientRejection,
 } from "../browser/store.ts";
+export type { PublicProblemCode } from "../protocol/problem.ts";
 export { fetchTransport } from "../browser/fetch-transport.ts";
 export type { FetchTransportOptions } from "../browser/fetch-transport.ts";
 export { defineContract } from "../protocol/contract.ts";

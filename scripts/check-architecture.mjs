@@ -4,7 +4,8 @@ import { join, resolve } from "node:path";
 import ts from "typescript";
 
 const nodeModules = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
-const sourceRoot = resolve("src");
+// An explicit root lets tests check the rules against negative fixtures.
+const sourceRoot = resolve(process.argv[2] ?? "src");
 
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -71,6 +72,25 @@ function checkDependency(file, target) {
       /\/(?:infrastructure|presentation|server|web)\//u.test(imported))
   ) {
     throw new Error(`Concrete dependency in application: ${file} -> ${target}`);
+  }
+
+  if (
+    file.startsWith(join(sourceRoot, "telemetry") + "/") &&
+    (nodeDependency ||
+      reactDependency ||
+      /\/(?:infrastructure|presentation|server|web)\//u.test(imported) ||
+      /\/src\/(?:catalog|work-items|reference-provider|reference-control|reference)\//u.test(
+        imported,
+      ))
+  ) {
+    throw new Error(`Outward telemetry dependency: ${file} -> ${target}`);
+  }
+
+  if (
+    file.startsWith(join(sourceRoot, "shared", "application") + "/") &&
+    /\/src\/(?:execution|telemetry)\//u.test(imported)
+  ) {
+    throw new Error(`Shared application depends on a context: ${file} -> ${target}`);
   }
 
   if (

@@ -16,16 +16,32 @@ import type { Encoded, EventEncoder } from "./bounded-event-channel.ts";
 import { SourceFacades } from "./source-facade.ts";
 import { ExecutionOwner } from "./execution-owner.ts";
 
-export const engineLimitsSchema = z.strictObject({
-  preparations: z.number().int().positive().max(1024),
-  preparationQueue: z.number().int().nonnegative().max(1024),
-  preparationTimeoutMs: z.number().int().positive(),
-  executions: z.number().int().positive().max(1024),
-  executionQueue: z.number().int().nonnegative().max(4096),
-  memoryBytes: z.number().int().positive(),
-  materializationOverheadFactor: z.number().int().min(1).max(8),
-  quarantine: z.number().int().positive().max(1024),
-});
+export const engineLimitsSchema = z
+  .strictObject({
+    preparations: z.number().int().positive().max(1024),
+    preparationQueue: z.number().int().nonnegative().max(1024),
+    preparationTimeoutMs: z.number().int().positive(),
+    /** §10.2: required when preparations may queue; a queued wait past it is 503 OVERLOADED. */
+    preparationAdmissionTimeoutMs: z.number().int().positive().optional(),
+    executions: z.number().int().positive().max(1024),
+    executionQueue: z.number().int().nonnegative().max(4096),
+    memoryBytes: z.number().int().positive(),
+    materializationOverheadFactor: z.number().int().min(1).max(8),
+    quarantine: z.number().int().positive().max(1024),
+  })
+  .superRefine((limits, issue) => {
+    const timeout = limits.preparationAdmissionTimeoutMs;
+    if (
+      (limits.preparationQueue > 0 && timeout === undefined) ||
+      (timeout !== undefined && timeout > limits.preparationTimeoutMs)
+    ) {
+      issue.addIssue({
+        code: "custom",
+        path: ["preparationAdmissionTimeoutMs"],
+        message: "required with a preparation queue and at most preparationTimeoutMs",
+      });
+    }
+  });
 export type EngineLimits = z.infer<typeof engineLimitsSchema>;
 export const referenceEngineLimits: Readonly<EngineLimits> = Object.freeze({
   preparations: 32,

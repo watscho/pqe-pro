@@ -7,7 +7,8 @@ import { join } from "node:path";
 import type { Client } from "pg";
 import { labScopeA, labScopeB } from "../../src/catalog/domain/lab-identities.ts";
 import { OperationError } from "../../src/execution/application/ports.ts";
-import { context } from "../postgres/helpers.ts";
+import { assertNoForeignClients, context } from "../postgres/helpers.ts";
+import { driverVersion } from "../../scripts/observed-versions.mjs";
 import { initialSchema } from "../../src/protocol/catalog.ts";
 import {
   activity,
@@ -73,6 +74,7 @@ before(async () => {
   admin.on("error", () => {
     /* Expected only during the owned cluster outage. */
   });
+  await assertNoForeignClients(admin, "pqe.resilience.");
   lab = await startLab();
   await settled();
 });
@@ -149,7 +151,7 @@ after(async () => {
         environment: {
           node: process.version,
           postgres: lab?.executor.snapshot().serverVersion ?? "unverified",
-          driver: "pg 8.23.1",
+          driver: await driverVersion(),
           os: `${process.platform}/${process.arch}`,
           route: baseUrl,
           database: "127.0.0.1:55432/pqe_local_test",

@@ -55,17 +55,22 @@ const receipt = z.strictObject({
   operationId: z.string().regex(/^[a-f0-9]{64}$/u),
   revision: z.number().int().positive(),
 });
-const statusSchema = z.discriminatedUnion("state", [
+/** Provider status as the worker accepts it; exported for its schema tests. */
+export const statusSchema = z.discriminatedUnion("state", [
   z.strictObject({
     state: z.literal("settled"),
     receipt,
     outcome: z.enum(["ready", "cancelled", "rejected"]),
     value: z.unknown(),
   }),
-  z.strictObject({ state: z.enum(["running", "unknown"]), operationId: z.string() }),
+  z.strictObject({
+    state: z.enum(["running", "unknown"]),
+    operationId: z.string().regex(/^[a-f0-9]{64}$/u),
+  }),
 ]);
 export class HttpSource implements SourceAdapter {
   readonly kind = "http";
+  readonly cancellation = "local_abort";
   readonly maxBatchSize = 50;
   readonly id: string;
   readonly capacity: number;
@@ -163,19 +168,17 @@ export class HttpSource implements SourceAdapter {
     });
   }
   start(input: unknown, context: SourceContext): SourceOperation {
-    if (
-      !this.#verified ||
-      this.#closing ||
-      this.#debt ||
-      this.#active >= this.capacity ||
-      plainBytes(input) > 16384
-    ) {
+    if (!this.#verified || this.#closing || this.#debt || this.#active >= this.capacity) {
       throw new TaskFailure("OVERLOADED");
+    }
+    // The server builds this input: an oversized one is a definition defect, never client load.
+    if (plainBytes(input) > 16384) {
+      throw new TaskFailure("INTERNAL_ERROR");
     }
     context.throwIfExpired();
     input = this.#codec.encode(input);
     if (plainBytes(input) > 15360) {
-      throw new TaskFailure("REQUEST_TOO_LARGE");
+      throw new TaskFailure("INTERNAL_ERROR");
     }
     this.#active++;
     const controller = new AbortController();

@@ -88,7 +88,8 @@ const expectedMessages = new Set([
   "FOREIGN_PROVIDER_GENERATION",
   "PROVIDER_VALUE_LIMIT",
 ]);
-function classify(error: unknown): z.infer<typeof errorFacts> {
+/** The single transport and SQLSTATE table; startup diagnostics derive their causes from it. */
+export function classifyDatabaseError(error: unknown): z.infer<typeof errorFacts> {
   const code = boundedString(own(error, "code"));
   const state = sqlState.safeParse(code);
   if (state.success) {
@@ -150,7 +151,7 @@ export function createDatabaseFailure(
       break;
     }
     seen.add(current);
-    facts.push(classify(current));
+    facts.push(classifyDatabaseError(current));
     const cause = own(current, "cause");
     if (cause === undefined) {
       break;
@@ -198,7 +199,7 @@ export class FirstDatabaseFailure {
       if (
         stage === "work" &&
         own(error, "cause") === undefined &&
-        classify(error).category === "expected_rejection"
+        classifyDatabaseError(error).category === "expected_rejection"
       ) {
         return;
       }

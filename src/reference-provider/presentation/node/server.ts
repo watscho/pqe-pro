@@ -7,6 +7,7 @@ import type { Clock } from "../../../execution/application/ports.ts";
 import { FairAdmission } from "../../../execution/application/admission.ts";
 import { boundary } from "../../../execution/application/task-boundary.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+import { dispatchSchema } from "../../domain/model.ts";
 
 async function completeEmptyGet(request: IncomingMessage, signal: AbortSignal): Promise<void> {
   const abort = () => request.destroy();
@@ -86,6 +87,10 @@ export class ProviderServer {
         res.end(JSON.stringify(value));
       }
     };
+    // Caller faults are 400 or 401, so the worker never counts them as provider 5xx.
+    const invalid = () => {
+      json({ error: "INVALID_REQUEST" }, 400);
+    };
     const task = boundary(
       this.#clock,
       receivedAt + 200,
@@ -100,9 +105,20 @@ export class ProviderServer {
           req.headers["transfer-encoding"] !== undefined ||
           ![undefined, "0"].includes(req.headers["content-length"])
         ) {
-          throw new Error("INVALID_PROVIDER_GET_BODY");
+          invalid();
+          return;
         }
-        await completeEmptyGet(req, task.signal);
+
+        try {
+          await completeEmptyGet(req, task.signal);
+        } catch (error) {
+          if (task.signal.aborted) {
+            throw error;
+          }
+
+          invalid();
+          return;
+        }
       }
       if (req.method === "GET" && req.url === "/live") {
         json({ live: true });
@@ -125,13 +141,18 @@ export class ProviderServer {
         deadline: receivedAt + 200,
         signal: task.signal,
       });
-      const authorization = z
+      const header = z
         .string()
         .max(263)
         .regex(/^Bearer .+$/u)
-        .parse(req.headers.authorization)
-        .slice(7);
-      if (!timingSafeEqual(createHash("sha256").update(authorization).digest(), this.#tokenHash)) {
+        .safeParse(req.headers.authorization);
+      if (
+        !header.success ||
+        !timingSafeEqual(
+          createHash("sha256").update(header.data.slice(7)).digest(),
+          this.#tokenHash,
+        )
+      ) {
         json({ error: "UNAUTHORIZED" }, 401);
         return;
       }
@@ -146,6 +167,10 @@ export class ProviderServer {
         return;
       }
       if (req.method === "GET" && !match[2]) {
+        // The store call is bounded by its own pool; the preparation slot covers only the request.
+        lease.release();
+        lease = undefined;
+        task.dispose();
         json(await this.#provider.status(operationId));
         return;
       }
@@ -154,7 +179,7 @@ export class ProviderServer {
         req.headers["content-type"] !== "application/json" ||
         req.headers["content-encoding"]
       ) {
-        json({ error: "INVALID_REQUEST" }, 400);
+        invalid();
         return;
       }
       const chunks: Buffer[] = [];
@@ -179,6 +204,13 @@ export class ProviderServer {
           new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, bytes)),
           { maxDepth: 12, maxKeys: 4096, maxArrayItems: 200 },
         );
+      } catch (error) {
+        if (task.signal.aborted) {
+          throw error;
+        }
+
+        invalid();
+        return;
       } finally {
         task.signal.removeEventListener("abort", abort);
       }
@@ -188,16 +220,23 @@ export class ProviderServer {
       if (match[2]) {
         const body = z
           .strictObject({ operationId: z.literal(operationId), generation: z.uuid() })
-          .parse(raw);
-        json(await this.#provider.cancel(operationId, body.generation));
-      } else {
-        if (
-          typeof raw !== "object" ||
-          raw === null ||
-          Reflect.get(raw, "operationId") !== operationId
-        ) {
-          throw new Error("OPERATION_ID_MISMATCH");
+          .safeParse(raw);
+        if (!body.success) {
+          invalid();
+          return;
         }
+
+        lease.release();
+        lease = undefined;
+        task.dispose();
+        json(await this.#provider.cancel(operationId, body.data.generation));
+      } else {
+        const body = dispatchSchema.safeParse(raw);
+        if (!body.success || body.data.operationId !== operationId) {
+          invalid();
+          return;
+        }
+
         lease.release();
         lease = undefined;
         task.dispose();

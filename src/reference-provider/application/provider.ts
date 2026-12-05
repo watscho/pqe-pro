@@ -71,7 +71,8 @@ export class CooperativeProvider {
   snapshot() {
     return Object.freeze({
       active: this.#jobs.size,
-      debt: this.#debt + this.#overdue,
+      debt: this.#debt,
+      overdue: this.#overdue,
       contractViolations: this.#contractViolations,
       firstContractViolation: this.#firstContractViolation ?? null,
       businessCalls: this.#businessCalls,
@@ -207,7 +208,7 @@ export class CooperativeProvider {
               outcome = "ready";
             }
           } catch {
-            outcome = "cancelled";
+            outcome = expired() ? "cancelled" : "rejected";
           } finally {
             observation.mark("businessSettledMs");
           }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createServer, Agent } from "node:https";
+import { createServer, Agent, request as httpsRequest } from "node:https";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -638,12 +638,179 @@ void test("Provider HTTPS completes bodyless GETs before POST and closes incompl
     assert.deepEqual(provider.snapshot(), {
       active: 0,
       debt: 0,
+      overdue: 0,
       contractViolations: 0,
       firstContractViolation: null,
       businessCalls: 8,
       mutations: { active: 0, queued: 0 },
     });
   } finally {
+    agent.destroy();
+    await server.close();
+    await store.close();
+  }
+});
+
+function rawProviderCall(
+  origin: string,
+  ca: string,
+  agent: Agent,
+  options: {
+    readonly method: "GET" | "POST";
+    readonly path: string;
+    readonly headers?: Readonly<Record<string, string>>;
+    readonly body?: string;
+  },
+): Promise<{ readonly status: number; readonly body: unknown }> {
+  return new Promise((resolve, reject) => {
+    const outgoing = httpsRequest(
+      new URL(options.path, origin),
+      { method: options.method, ca, agent, headers: options.headers ?? {} },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.once("error", reject);
+        response.once("end", () => {
+          resolve({
+            status: response.statusCode ?? 0,
+            body: JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown,
+          });
+        });
+      },
+    );
+    outgoing.once("error", reject);
+    outgoing.end(options.body);
+  });
+}
+
+void test("Provider HTTPS answers caller faults with 401 or 400, keeps 503 for store failures and frees preparation slots during status reads", async () => {
+  const profile = await guardProfile("pg17");
+  const ca = await readFile(join(profile.directory, "ca.crt"), "utf8");
+  const credential = "d".repeat(64);
+  const generation = randomUUID();
+  const providerId = randomUUID();
+  const inner = inMemoryProviderStore(providerId, generation);
+  const statusGate = deferred<undefined>();
+  let statusReads = 0;
+  const store: ProviderStore = {
+    get ready() {
+      return inner.ready;
+    },
+    providerId,
+    owner: inner.owner,
+    claim: (...args) => inner.claim(...args),
+    begin: (...args) => inner.begin(...args),
+    async status(operationId) {
+      statusReads++;
+      await statusGate.promise;
+      return await inner.status(operationId);
+    },
+    cancel: (...args) => inner.cancel(...args),
+    finish: (...args) => inner.finish(...args),
+    reconcile: (...args) => inner.reconcile(...args),
+    close: () => inner.close(),
+  };
+  const provider = new CooperativeProvider({
+    store,
+    business: {
+      scope: "runtime_owned",
+      async execute(input) {
+        return input;
+      },
+    },
+    clock: systemClock,
+    now: Date.now,
+    hash: (input) => createHash("sha256").update(JSON.stringify(input)).digest("hex"),
+    maxDurationMs: 1000,
+    guardMs: 100,
+    conformanceDigest: "e".repeat(64),
+  });
+  const server = new ProviderServer(
+    provider,
+    systemClock,
+    {
+      cert: await readFile(join(profile.directory, "server.crt"), "utf8"),
+      key: await readFile(join(profile.directory, "server.key"), "utf8"),
+    },
+    credential,
+  );
+  await server.listen("127.0.0.1", 0);
+  const agent = new Agent({ keepAlive: true, maxSockets: 40 });
+  try {
+    const address = server.server.address();
+    assert.ok(address && typeof address === "object");
+    const origin = `https://127.0.0.1:${address.port}`;
+    const call = (options: Parameters<typeof rawProviderCall>[3]) =>
+      rawProviderCall(origin, ca, agent, options);
+    const authorization = `Bearer ${credential}`;
+    const json = { authorization, "content-type": "application/json" };
+    const operationId = "a".repeat(64);
+    const path = `/v1/operations/${operationId}`;
+    const valid = { operationId, generation, expiresAt: Date.now() + 1000, input: {} };
+    const unauthorized = { status: 401, body: { error: "UNAUTHORIZED" } };
+    const invalid = { status: 400, body: { error: "INVALID_REQUEST" } };
+
+    assert.deepEqual(await call({ method: "GET", path: "/v1/capabilities" }), unauthorized);
+    assert.deepEqual(
+      await call({
+        method: "GET",
+        path: "/v1/capabilities",
+        headers: { authorization: "Basic abc" },
+      }),
+      unauthorized,
+    );
+    for (const body of [
+      "{",
+      JSON.stringify({ ...valid, operationId: "b".repeat(64) }),
+      JSON.stringify({ ...valid, extra: true }),
+      JSON.stringify({ ...valid, generation: "not-a-uuid" }),
+    ]) {
+      assert.deepEqual(await call({ method: "POST", path, headers: json, body }), invalid);
+    }
+    assert.deepEqual(
+      await call({
+        method: "POST",
+        path: `${path}/cancel`,
+        headers: json,
+        body: JSON.stringify({ operationId, generation: "not-a-uuid" }),
+      }),
+      invalid,
+    );
+    assert.deepEqual(
+      await call({
+        method: "POST",
+        path: `${path}/cancel`,
+        headers: json,
+        body: JSON.stringify({ operationId, generation }),
+      }),
+      { status: 503, body: { error: "PROVIDER_UNAVAILABLE" } },
+    );
+    assert.equal(provider.snapshot().businessCalls, 0);
+
+    const reads = Array.from({ length: 32 }, () =>
+      call({ method: "GET", path: `/v1/operations/${"c".repeat(64)}`, headers: { authorization } }),
+    );
+    while (statusReads < 32) {
+      await setImmediate();
+    }
+    assert.deepEqual(
+      await call({ method: "POST", path, headers: json, body: JSON.stringify(valid) }),
+      {
+        status: 200,
+        body: {
+          state: "settled",
+          receipt: { providerId, operationId, revision: 1 },
+          outcome: "ready",
+          value: {},
+        },
+      },
+    );
+    statusGate.resolve(undefined);
+    for (const read of await Promise.all(reads)) {
+      assert.equal(read.status, 200);
+    }
+  } finally {
+    statusGate.resolve(undefined);
     agent.destroy();
     await server.close();
     await store.close();

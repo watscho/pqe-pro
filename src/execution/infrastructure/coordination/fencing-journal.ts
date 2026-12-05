@@ -16,7 +16,7 @@ const exit = z.strictObject({
   finishedAt: z.string(),
 });
 const receipt = binding.extend({
-  action: z.enum(["fenced", "quiescent"]),
+  action: z.literal("fenced"),
   proof: z.string().max(4096),
 });
 const record = z.discriminatedUnion("phase", [
