@@ -1,0 +1,418 @@
+diff --color -ruN rc12-final-review-v3/source/AGENTS.md rc12-final-review-v4/source/AGENTS.md
+--- blocked-v3/AGENTS.md	2026-11-28 10:43:25
++++ successor-v4/AGENTS.md	2026-11-28 11:16:35
+@@ -1,6 +1,6 @@
+ # PQE contributor and AI-agent instructions
+ 
+-Current finite supersession, 28 November 2026 (Asia/Tbilisi): the human resumed the paused PRO goal in a Claude Code session with "Нужно продолжить работу и довести до конца чтобы было 10/10" and then directly approved, in order: the single PG17 comparison host-tier observation ("Да, запускай"); the M5 reference-host memory successor after the host upgrade from macOS 26.7.2 to 27.2.1 ("Да, обновляй"); its correction with exact recovery of one run lock and one replacement invocation ("Да, повторяй"), bound to [proposal v2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json), SHA-256 `56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c`; the PG17 and PG18 comparisons under the quiet-host condition ("сделал"); one synthetic VM scheduling-tier check ("Да, проверь"); and this successor freeze with exactly one independent local reviewer ("Да, готовь"). The [workplan](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md) records each exact question, answer and hash. `scripts/qualification/docker-host.mjs` now accepts daemon-visible memory of exactly 8306868224 bytes, the value recorded under macOS 26.7.2 and still present in the rc12 image manifest, or within 65536 bytes of 8308129792, the value of macOS 27.2.1 boots; every other reference-host field is unchanged. Release review receipts for this candidate belong in `rc12-final-review-v3`. The earlier delegation grants name Codex chats that are not reachable from this operator; only the one reviewer of this freeze is authorized. No new target, profile, witness, debt release, old-target action, threshold, deadline, resource or workload change, publication, deployment or licensing decision is authorized by these answers. The complete qualification needs its own scheduling decision.
++Current finite supersession, 28 November 2026 (Asia/Tbilisi): the human resumed the paused PRO goal in a Claude Code session with "Нужно продолжить работу и довести до конца чтобы было 10/10" and then directly approved, in order: the single PG17 comparison host-tier observation ("Да, запускай"); the M5 reference-host memory successor after the host upgrade from macOS 26.7.2 to 27.2.1 ("Да, обновляй"); its correction with exact recovery of one run lock and one replacement invocation ("Да, повторяй"), bound to [proposal v2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json), SHA-256 `56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c`; the PG17 and PG18 comparisons under the quiet-host condition ("сделал"); one synthetic VM scheduling-tier check ("Да, проверь"); the successor freeze with exactly one independent local reviewer ("Да, готовь"); and, after that review returned blocked on the final receipt collector, its correction with a further freeze and exactly one further independent review ("Да, исправляй"). The [workplan](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md) records each exact question, answer and hash. `scripts/qualification/docker-host.mjs` now accepts daemon-visible memory of exactly 8306868224 bytes, the value recorded under macOS 26.7.2 and still present in the rc12 image manifest, or within 65536 bytes of 8308129792, the value of macOS 27.2.1 boots; every other reference-host field is unchanged. The final receipt collector now validates the runner's `control_preflight` record and `providerLocal` in `quiescent`, and `scripts/verify-pro.mjs` refuses the diagnostic selectors before any stage. The blocked review is preserved in `rc12-final-review-v3`; release review receipts for this candidate belong in `rc12-final-review-v4`. Reviewer sessions cannot write files, so the root stores each reviewer report verbatim with a transcription note. The earlier delegation grants name Codex chats that are not reachable from this operator; only the one reviewer of each of these two freezes is authorized. No new target, profile, witness, debt release, old-target action, threshold, deadline, resource or workload change, publication, deployment or licensing decision is authorized by these answers. The complete qualification needs its own scheduling decision.
+ 
+ Measurement host condition, retained for every rc12 performance and soak interval: the [host-tier observation](docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) and the [quiet-host comparisons](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) show that guest CPU per unit of work follows the core tier and instruction rate the host scheduler gives the VM, and that these shift with other host applications. Before offered load, close every other interactive application, in particular Codex and ChatGPT, browsers, editors and messengers; keep AC power and a held power assertion; do not interact with the host; and attach `scripts/qualification/host-cpu-observer.py` to the VM process as a passive required observer whose output is stored beside the run. The operator's own agent session stays idle and wakes only on completion. A `taskpolicy` tier promotion of the VM process has no effect and is not used. Performance stages need `PQE_PRO_IMAGE_MANIFEST` and `PQE_NGINX_BIN` in addition to the explicit qualification set. Never disable macOS security or indexing services to quiet the host; a triplet that coincides with a recorded system-service burst is reported with the observer evidence and decided by the human. The 13 November PG17 comparison failure remains failed evidence of the earlier host state.
+ 
+diff --color -ruN rc12-final-review-v3/source/docs/PRO-Acceptance-Matrix.md rc12-final-review-v4/source/docs/PRO-Acceptance-Matrix.md
+--- blocked-v3/docs/PRO-Acceptance-Matrix.md	2026-11-28 10:43:25
++++ successor-v4/docs/PRO-Acceptance-Matrix.md	2026-11-28 11:16:35
+@@ -1,6 +1,6 @@
+ # PRO release acceptance matrix
+ 
+-Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the successor freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
+ 
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+diff --color -ruN rc12-final-review-v3/source/docs/implementation-status.md rc12-final-review-v4/source/docs/implementation-status.md
+--- blocked-v3/docs/implementation-status.md	2026-11-28 10:43:25
++++ successor-v4/docs/implementation-status.md	2026-11-28 11:16:35
+@@ -1,6 +1,6 @@
+ # PRO implementation checkpoints
+ 
+-Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the successor freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
+ 
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+diff --color -ruN rc12-final-review-v3/source/scripts/qualification/final-receipts.mjs rc12-final-review-v4/source/scripts/qualification/final-receipts.mjs
+--- blocked-v3/scripts/qualification/final-receipts.mjs	2026-11-28 10:43:25
++++ successor-v4/scripts/qualification/final-receipts.mjs	2026-11-28 11:16:35
+@@ -287,6 +287,16 @@
+     provider: componentSampleSchema("provider"),
+   }),
+ });
++const controlPreflightSchema = z.strictObject({
++  type: z.literal("control_preflight"),
++  operations: z.strictObject({
++    acquiring: z.literal(0),
++    running: z.literal(0),
++    debt: z.literal(0),
++    unidentified: z.literal(0),
++  }),
++  clean: z.literal(true),
++});
+ const quiescentSchema = z.strictObject({
+   type: z.literal("quiescent"),
+   durable: z.strictObject({
+@@ -297,6 +307,14 @@
+       .length(3),
+   }),
+   activity: z.array(sourceActivityRowSchema).max(28),
++  providerLocal: z.strictObject({
++    active: z.literal(0),
++    debt: z.literal(0),
++    contractViolations: z.literal(0),
++    firstContractViolation: z.null().optional(),
++    businessCalls: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
++    mutations: z.strictObject({ active: z.literal(0), queued: z.literal(0) }),
++  }),
+ });
+ function sampleTotals(sample) {
+   const cpu = (value) => value.process.cpu.user + value.process.cpu.system;
+@@ -473,6 +491,8 @@
+   let lastMonotonic = -Infinity;
+   let firstMonotonic;
+   let quiescentProof = false;
++  let controlPreflight = false;
++  let records = 0;
+   const active = new Set();
+   const gc = new Map();
+   let sourceSettlement;
+@@ -496,7 +516,14 @@
+       check(browserProfile, "FINAL_BROWSER_PROFILE_REQUIRED_BEFORE_TRAFFIC");
+       browserTrafficStarted = true;
+     }
+-    if (type === "browser_profile") {
++    records += 1;
++
++    if (type === "control_preflight") {
++      // The runner proves a clean control ledger once, before any binding, sample or traffic.
++      controlPreflightSchema.parse(raw);
++      check(!controlPreflight && records === 1, "FINAL_CONTROL_PREFLIGHT_ORDER");
++      controlPreflight = true;
++    } else if (type === "browser_profile") {
+       check(!browserProfile && !browserTrafficStarted, "FINAL_BROWSER_PROFILE_ORDER");
+       browserProfile = performanceBrowserProfileSchema.parse(raw);
+       referenceBrowserSchema.parse(context.browserArtifact);
+@@ -928,7 +955,8 @@
+     }
+   });
+   check(
+-    browserProfile &&
++    controlPreflight &&
++      browserProfile &&
+       dataset &&
+       baseline &&
+       final &&
+diff --color -ruN rc12-final-review-v3/source/scripts/qualification/host-cpu-observer.py rc12-final-review-v4/source/scripts/qualification/host-cpu-observer.py
+--- blocked-v3/scripts/qualification/host-cpu-observer.py	2026-11-28 10:43:25
++++ successor-v4/scripts/qualification/host-cpu-observer.py	2026-11-28 11:16:35
+@@ -57,6 +57,21 @@
+     return {name: values[name] for name in KEEP}
+ 
+ 
++def cpu_seconds(clock):
++    """Accept ps(1) CPU times as [[dd-]hh:]mm:ss[.ff]; minutes may exceed 59."""
++    days, _, rest = clock.rpartition('-')
++    fields = rest.split(':')
++
++    if not 2 <= len(fields) <= 3:
++        raise ValueError(clock)
++
++    seconds = float(fields[-1])
++    minutes = int(fields[-2])
++    hours = int(fields[0]) if len(fields) == 3 else 0
++
++    return (int(days) if days else 0) * 86400 + hours * 3600 + minutes * 60 + seconds
++
++
+ def process_table():
+     output = subprocess.run(['/bin/ps', '-A', '-o', 'pid=,uid=,time=,comm='], capture_output=True, text=True).stdout
+     rows = []
+@@ -67,16 +82,11 @@
+         if len(parts) < 4:
+             continue
+ 
+-        clock = parts[2]
+-        minutes, _, seconds = clock.rpartition(':')
+-        hours = 0
++        try:
++            rows.append((int(parts[0]), int(parts[1]), cpu_seconds(parts[2]), parts[3]))
++        except ValueError:
++            continue
+ 
+-        if ':' in minutes:
+-            head, _, minutes = minutes.rpartition(':')
+-            hours = int(head)
+-
+-        rows.append((int(parts[0]), int(parts[1]), hours * 3600 + int(minutes or 0) * 60 + float(seconds), parts[3]))
+-
+     return rows
+ 
+ 
+@@ -86,8 +96,13 @@
+     parser.add_argument('--interval', type=float, default=1.0)
+     parser.add_argument('--ps-every', type=int, default=5)
+     parser.add_argument('--match', action='append', required=True, help='regex on the command path (repeatable)')
+-    parser.add_argument('--max-seconds', type=float, default=3600.0)
++    parser.add_argument('--max-seconds', type=float, default=10800.0,
++                        help='stop after this long; the default covers a 7,200-second soak with warmup')
+     args = parser.parse_args()
++
++    if args.interval <= 0 or args.ps_every < 1 or args.max_seconds <= 0:
++        parser.error('--interval and --max-seconds must be positive and --ps-every at least 1')
++
+     patterns = [re.compile(pattern) for pattern in args.match]
+     timebase = Timebase()
+     libc.mach_timebase_info(ctypes.byref(timebase))
+diff --color -ruN rc12-final-review-v3/source/scripts/qualification/plan.mjs rc12-final-review-v4/source/scripts/qualification/plan.mjs
+--- blocked-v3/scripts/qualification/plan.mjs	2026-11-28 10:43:25
++++ successor-v4/scripts/qualification/plan.mjs	2026-11-28 11:16:35
+@@ -5,10 +5,23 @@
+ export const profiles = Object.freeze(["component", "release"]);
+ export const releaseReviewPaths = Object.freeze({
+   security:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/security.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/security.json",
+   baseReview:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/base-review.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/base-review.json",
+ });
++
++/** These selectors instrument or redirect a performance stage; no qualification run may inherit them. */
++export const diagnosticEnvironmentSelectors = Object.freeze([
++  "PQE_PRO_COMPARISON_CPU_PROFILE",
++  "PQE_PRO_V8_PROFILE",
++  "PQE_PRO_WORKER_CPU_INDEX",
++]);
++
++export function assertNoDiagnosticEnvironment(environment = process.env) {
++  if (diagnosticEnvironmentSelectors.some((name) => Object.hasOwn(environment, name))) {
++    throw new Error("QUALIFICATION_DIAGNOSTIC_ENVIRONMENT");
++  }
++}
+ 
+ export const releaseSuites = Object.freeze([
+   "image-conformance",
+diff --color -ruN rc12-final-review-v3/source/scripts/verify-pro.mjs rc12-final-review-v4/source/scripts/verify-pro.mjs
+--- blocked-v3/scripts/verify-pro.mjs	2026-11-28 10:43:25
++++ successor-v4/scripts/verify-pro.mjs	2026-11-28 11:16:35
+@@ -17,6 +17,7 @@
+ import { resolve, join, relative, dirname } from "node:path";
+ import { randomUUID, createHash } from "node:crypto";
+ import {
++  assertNoDiagnosticEnvironment,
+   sourceManifest,
+   verificationPlan,
+   releaseSuites,
+@@ -63,6 +64,9 @@
+   if (process.env.PQE_PRO_QUALIFICATION_SET !== activeQualification.qualificationSet) {
+     throw new Error("QUALIFICATION_EXPLICIT_OWNED_SET_REQUIRED");
+   }
++
++  assertNoDiagnosticEnvironment();
++
+   if (
+     process.platform !== "darwin" ||
+     process.arch !== "arm64" ||
+diff --color -ruN rc12-final-review-v3/source/tests/qualification/contracts.test.mjs rc12-final-review-v4/source/tests/qualification/contracts.test.mjs
+--- blocked-v3/tests/qualification/contracts.test.mjs	2026-11-28 10:43:25
++++ successor-v4/tests/qualification/contracts.test.mjs	2026-11-28 11:16:35
+@@ -12,6 +12,8 @@
+   sha256,
+ } from "../../scripts/qualification/image-context.mjs";
+ import {
++  assertNoDiagnosticEnvironment,
++  diagnosticEnvironmentSelectors,
+   verificationPlan,
+   validateFinalGates,
+   releaseReviewPaths,
+@@ -196,9 +198,27 @@
+   assert.throws(() => verificationPlan("quick-pass", "base", "artifact"), /PROFILE/u);
+ });
+ 
++test("qualification refuses every inherited diagnostic selector before any stage", () => {
++  assert.deepEqual(diagnosticEnvironmentSelectors, [
++    "PQE_PRO_COMPARISON_CPU_PROFILE",
++    "PQE_PRO_V8_PROFILE",
++    "PQE_PRO_WORKER_CPU_INDEX",
++  ]);
++  assertNoDiagnosticEnvironment({ PQE_PRO_QUALIFICATION_SET: "candidate-20261112-m5-rc12" });
++
++  for (const name of diagnosticEnvironmentSelectors) {
++    for (const value of ["1", "0", ""]) {
++      assert.throws(
++        () => assertNoDiagnosticEnvironment({ [name]: value }),
++        /QUALIFICATION_DIAGNOSTIC_ENVIRONMENT/u,
++      );
++    }
++  }
++});
++
+ test("release receipt arguments select the new exact review without rewriting historical selections", () => {
+   const directory =
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3";
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4";
+   const expected = {
+     security: directory + "/security.json",
+     baseReview: directory + "/base-review.json",
+diff --color -ruN rc12-final-review-v3/source/tests/qualification/final-receipts.test.mjs rc12-final-review-v4/source/tests/qualification/final-receipts.test.mjs
+--- blocked-v3/tests/qualification/final-receipts.test.mjs	2026-11-28 10:43:25
++++ successor-v4/tests/qualification/final-receipts.test.mjs	2026-11-28 11:16:35
+@@ -351,8 +351,24 @@
+       allocations: generations.map((id) => ({ id, state: "active", units: 19 })),
+     },
+     activity: [],
++    providerLocal: {
++      active: 0,
++      debt: 0,
++      contractViolations: 0,
++      firstContractViolation: null,
++      businessCalls: 900,
++      mutations: { active: 0, queued: 0 },
++    },
+   };
+ }
++// The runner writes this record first, before bindings, dataset, browser profile and samples.
++function controlPreflightRecord() {
++  return {
++    type: "control_preflight",
++    operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
++    clean: true,
++  };
++}
+ function sourceActivity() {
+   return {
+     application_name: `pqe.pro.${generations[0]}`,
+@@ -466,10 +482,10 @@
+     },
+   ];
+ }
+-async function scan(f, records) {
++async function scan(f, records, lead = [controlPreflightRecord()]) {
+   const path = await f.put(
+     "performance.jsonl",
+-    [browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
++    [...lead, browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
+   );
+   return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
+     browserArtifact: referenceBrowser,
+@@ -637,6 +653,33 @@
+     (proof) => {
+       proof.durable.allocations[0].units = 0;
+     },
++    (proof) => {
++      proof.providerLocal.active = 1;
++    },
++    (proof) => {
++      proof.providerLocal.debt = 1;
++    },
++    (proof) => {
++      proof.providerLocal.contractViolations = 1;
++    },
++    (proof) => {
++      proof.providerLocal.firstContractViolation = { code: "LATE_SETTLEMENT" };
++    },
++    (proof) => {
++      proof.providerLocal.mutations.active = 1;
++    },
++    (proof) => {
++      proof.providerLocal.mutations.queued = 1;
++    },
++    (proof) => {
++      proof.providerLocal.businessCalls = -1;
++    },
++    (proof) => {
++      proof.providerLocal.unexpected = 0;
++    },
++    (proof) => {
++      delete proof.providerLocal;
++    },
+   ]) {
+     const rows = journal();
+     const proof = quiescentRecord();
+@@ -653,6 +696,54 @@
+   await assert.rejects(evaluate(component));
+ });
+ 
++test("collector requires exactly one clean control preflight as the first journal record", async (t) => {
++  const evaluate = async (rows, lead) => await scan(await fixture(t), rows, lead);
++  const quiet = () => {
++    const rows = journal();
++    rows.splice(3, 0, quiescentRecord());
++    return rows;
++  };
++
++  await evaluate(quiet());
++  await assert.rejects(evaluate(quiet(), []), /FINAL_JOURNAL_INCOMPLETE/u);
++  await assert.rejects(
++    evaluate(quiet(), [controlPreflightRecord(), controlPreflightRecord()]),
++    /FINAL_CONTROL_PREFLIGHT_ORDER/u,
++  );
++
++  const late = quiet();
++  late.splice(1, 0, controlPreflightRecord());
++  await assert.rejects(evaluate(late, []), /FINAL_CONTROL_PREFLIGHT_ORDER/u);
++
++  for (const mutate of [
++    (record) => {
++      record.operations.acquiring = 1;
++    },
++    (record) => {
++      record.operations.running = 1;
++    },
++    (record) => {
++      record.operations.debt = 1;
++    },
++    (record) => {
++      record.operations.unidentified = 1;
++    },
++    (record) => {
++      record.clean = false;
++    },
++    (record) => {
++      delete record.operations.unidentified;
++    },
++    (record) => {
++      record.unexpected = true;
++    },
++  ]) {
++    const record = controlPreflightRecord();
++    mutate(record);
++    await assert.rejects(evaluate(quiet(), [record]));
++  }
++});
++
+ test("journal refuses duplicate or missing attempts, fabricated summaries and foreign worker/heap identities", async (t) => {
+   const corruptions = [
+     (rows) => {
+@@ -975,7 +1066,9 @@
+   const evaluate = async (selected, filename) => {
+     const path = await f.put(
+       filename,
+-      [browserProfile, ...selected].map((row) => JSON.stringify(row)).join("\n") + "\n",
++      [controlPreflightRecord(), browserProfile, ...selected]
++        .map((row) => JSON.stringify(row))
++        .join("\n") + "\n",
+     );
+     return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
+       sourceId,
+diff --color -ruN rc12-final-review-v3/source/tests/qualification/performance-mix.test.mjs rc12-final-review-v4/source/tests/qualification/performance-mix.test.mjs
+--- blocked-v3/tests/qualification/performance-mix.test.mjs	2026-11-28 10:43:25
++++ successor-v4/tests/qualification/performance-mix.test.mjs	2026-11-28 11:16:35
+@@ -375,10 +375,17 @@
+   return { records, plan: f.plan };
+ }
+ 
++// The runner writes its clean control preflight as the first journal record.
++const controlPreflight = {
++  type: "control_preflight",
++  operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
++  clean: true,
++};
++
+ async function scanRaw(f) {
+   const reader = {
+     async jsonl(_path, consume) {
+-      for (const row of [browserProfile, ...f.records]) {
++      for (const row of [controlPreflight, browserProfile, ...f.records]) {
+         await consume(row);
+       }
+     },

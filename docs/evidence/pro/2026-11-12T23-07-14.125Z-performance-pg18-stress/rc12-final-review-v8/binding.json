@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "sourceSha256": "766829a84cd14e9ef494afc420390c68b264fedd44d44399c76f6da05170835f",
+  "inputCount": 862,
+  "sourceSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/source",
+  "sourceManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/source-manifest.json",
+    "sha256": "9556e0087cfb6dc4c4da69ad894edf54671402788468b44d2465e10afc0c4102"
+  },
+  "predecessorSourceSha256": "51a23f1e239f7aeb238b5d96a22cc136161ef8be5d4f7cedb26b02cac2da9bf5",
+  "predecessorManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/source-manifest.json",
+    "sha256": "194889b6eb8586c75f9466cf25757d4b00b7e77eacfd42678cba0115d12ef826"
+  },
+  "predecessorSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/source",
+  "identicalInputs": 847,
+  "delta": {
+    "added": [
+      "scripts/qualification/launch-qualification.mjs"
+    ],
+    "changed": [
+      "README.md",
+      "scripts/qualification/base-attribution.mjs",
+      "scripts/qualification/final-receipts.mjs",
+      "scripts/qualification/plan.mjs",
+      "scripts/qualification/reference-browser.ts",
+      "scripts/verify-pro.mjs",
+      "tests/pro/bootstrap-control-v6.mjs",
+      "tests/pro/control-v6-native-guards.ts",
+      "tests/pro/native-file-guard.ts",
+      "tests/pro/quiet-audit-conformance-worker.ts",
+      "tests/pro/quiet-audit-state.ts",
+      "tests/pro/runtime-artifacts.ts",
+      "tests/qualification/contracts.test.mjs",
+      "tests/qualification/source-freeze.test.mjs"
+    ],
+    "removed": [
+      "AGENTS.md",
+      "docs/PQE-PRO-Implementation-Plan.md",
+      "docs/PRO-Acceptance-Matrix.md",
+      "docs/implementation-status.md"
+    ]
+  },
+  "deltaPatch": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/candidate-delta.patch",
+    "sha256": "85db2630019e85861f5824fa4006a7dc41bc384d14be5aefbde6e46bbcc917e8"
+  },
+  "predecessorReview": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/report.md",
+    "sha256": "d446e41d0a8bdab2ca951c2f890693021dd7212435fa0f1a91b1042fa0b073dd",
+    "disposition": "Clean exact review of 51a23f1e with receipts; RC12V7-1 (stage 37 timing) left open"
+  },
+  "predecessorReceipts": {
+    "security": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/security.json",
+      "sha256": "cd6f0157ed0e4dfe20ca5e4abd205133ceb8e8adf94185bfbd67cccf1cb4ce2c"
+    },
+    "baseReview": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/base-review.json",
+      "sha256": "952133d87f249bf2f1608cb14a6bd409273cc2b4e42a104bdf40f5a6223bbaac"
+    }
+  },
+  "package": {
+    "sha256": "3a9a16b93df8fbd78526204c1c6e2c23c331d583c116c3a07e5b633a23f25b90",
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/package.tgz",
+    "manifest": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/package-manifest.json",
+      "sha256": "2b588c4a0a0b8e555dd0172d9efa35e324d20faec9f01476cc6babd77765f2c6"
+    },
+    "compiledHashesEqualToReviewedV2": true,
+    "changeFromV7": "README.md rewritten; compiled files unchanged"
+  },
+  "images": {
+    "manifest": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/image-manifest.json",
+      "sha256": "92b785e780bcd3030bd9dfe0628d9f74acdafccd16b159e04d28b86b2787d038"
+    },
+    "runId": "afdc8ed1-b6b3-4c9b-812d-a2d9b655fec3",
+    "imageIds": {
+      "worker": "sha256:ccc69ad6aa3fdc94dfac9b3c5241055d8ddf1c020c8eb6ab6e5ca115302330c6",
+      "control": "sha256:9f82e99691867c8903c9d6ffe8e3f38e01434d97335b50672a01f5ed08cc2727",
+      "provider": "sha256:beae2f0cb243416c13b8345e5cc83e09b8d03b5e8d13c79a7bd256d3c66a12b5"
+    },
+    "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565"
+  },
+  "nodeBase": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+  "rootChecks": {
+    "static": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/root-static-checks.log",
+      "sha256": "020e485a1435fc94095e407009430fd7c5e2f40cbf318fb59b1e196ccd4f3685"
+    },
+    "contracts": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/root-contract-tests.log",
+      "sha256": "fcab3af519caac257e970e136c712819b84eb512fc757bd00f5e93f027946e63"
+    }
+  },
+  "authorizationBasis": {
+    "date": "2026-12-05",
+    "question": "One freeze v8 with its local commit and annotated tag (no push), one independent review of v8 by a fresh local reviewer agent, the rehearsal, and one complete start through the launcher (docs/qualification/decisions.md, 5 December 2026, the v8 chain).",
+    "answer": "Да, всю цепочку"
+  }
+}

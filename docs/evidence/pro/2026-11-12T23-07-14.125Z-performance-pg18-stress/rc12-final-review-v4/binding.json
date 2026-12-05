@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "sourceSha256": "17a5a19fe01eba54b5878d457e2e61358bbb686f6742c64ef97e72fcbe7e3d44",
+  "inputCount": 864,
+  "sourceSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/source",
+  "sourceManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/source-manifest.json",
+    "sha256": "7e52b34b8b2a1ee657c476f9972e06f368fa6f2bfd3edf2646441ac1970dd79f"
+  },
+  "predecessorSourceSha256": "e1256d7a70cb725a14b1b30353fc4b6502d4c8b316a077fa214d2089c3273b1c",
+  "predecessorManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/source-manifest.json",
+    "sha256": "d2f822f899dcda508c83111eff0c09b4355eaa61ba700ea518ae84f5fdbcd997"
+  },
+  "predecessorSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/source",
+  "identicalInputs": 841,
+  "delta": {
+    "added": [
+      "scripts/qualification/host-cpu-observer.py"
+    ],
+    "changed": [
+      ".prettierignore",
+      "AGENTS.md",
+      "docs/PRO-Acceptance-Matrix.md",
+      "docs/implementation-status.md",
+      "scripts/qualification/docker-host.mjs",
+      "scripts/qualification/final-receipts.mjs",
+      "scripts/qualification/plan.mjs",
+      "scripts/verify-pro.mjs",
+      "tests/pro-performance-worker-cpu.test.ts",
+      "tests/pro-runtime-profiling.test.ts",
+      "tests/pro/application-control.ts",
+      "tests/pro/application-fixture.ts",
+      "tests/pro/control-fixture.ts",
+      "tests/pro/performance/run.ts",
+      "tests/pro/performance/worker-cpu-collector.mjs",
+      "tests/pro/performance/worker-cpu-profile.ts",
+      "tests/pro/runtime-profiling.ts",
+      "tests/qualification/contracts.test.mjs",
+      "tests/qualification/final-receipts.test.mjs",
+      "tests/qualification/m5-reference-host.test.mjs",
+      "tests/qualification/performance-mix.test.mjs",
+      "tests/qualification/worker-cpu-retention.test.mjs"
+    ],
+    "removed": []
+  },
+  "deltaPatch": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/candidate-delta.patch",
+    "sha256": "e165e39662a773835efafa8d2a22d6c56a88035024d40f56ba3f35fb627e3633"
+  },
+  "blockedPredecessor": {
+    "sourceSha256": "3b31a39bc9eb89109e8921c14af33e043b2be0928c7a3ae3179e69b77392e6ed",
+    "binding": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/binding.json",
+      "sha256": "fa1e19db98396433a37c6986e77b72284d88d22209fe849b31c07f388c0e47eb"
+    },
+    "report": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/report.md",
+      "sha256": "f5f922f86650f748a59806774477b97b8d1e2e54fc476d8604efebb8a6caadc4"
+    },
+    "reportNote": "Reviewer text stored verbatim by the root because the reviewer session could not write files",
+    "snapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/source",
+    "changedSince": [
+      "AGENTS.md",
+      "docs/PRO-Acceptance-Matrix.md",
+      "docs/implementation-status.md",
+      "scripts/qualification/final-receipts.mjs",
+      "scripts/qualification/host-cpu-observer.py",
+      "scripts/qualification/plan.mjs",
+      "scripts/verify-pro.mjs",
+      "tests/qualification/contracts.test.mjs",
+      "tests/qualification/final-receipts.test.mjs",
+      "tests/qualification/performance-mix.test.mjs"
+    ],
+    "deltaPatch": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/delta-since-v3.patch",
+      "sha256": "0ccf6ecbdae6a02a4e583eeedc966cb9524c7bf68b2194a3c877763141932d0d"
+    },
+    "disposition": "Blocked on RC12V3-1; no receipt"
+  },
+  "packageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+  "packageArchive": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+    "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+  },
+  "packageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+    "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+  },
+  "compiledHashesMatchingPackage": 272,
+  "imageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+    "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+    "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+  },
+  "imageContextRoot": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2",
+  "imageIds": [
+    "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+    "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+    "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5"
+  ],
+  "roles": [
+    {
+      "role": "worker",
+      "imageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "configId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656",
+      "artifactHash": "0d680afef43ef062ecf6a6b2dfe1e3766d6155f02fa160b0a57d014415c1d0a6",
+      "independentRebuildImageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "independentRebuildConfigId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656"
+    },
+    {
+      "role": "control",
+      "imageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "configId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1",
+      "artifactHash": "f042b7e83b385922c566c3f79af1ad258082b287411d2776e856d2db4c4d3119",
+      "independentRebuildImageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "independentRebuildConfigId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1"
+    },
+    {
+      "role": "provider",
+      "imageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "configId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b",
+      "artifactHash": "2a9e53e3d3d457a2f327988f67925950652b7da816b50ee292c3ba8e481f0c15",
+      "independentRebuildImageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "independentRebuildConfigId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b"
+    }
+  ],
+  "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+  "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+  "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+  "artifactCopies": {
+    "package.tgz": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+    },
+    "package-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+      "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+    },
+    "image-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+      "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+    },
+    "image-SHA256SUMS": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-SHA256SUMS",
+      "sha256": "c27d9dab782d8217f2c52155c458276253bfd4bfa100e3093f8da7bafdfba105",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/SHA256SUMS"
+    },
+    "base-attribution.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-attribution.json",
+      "sha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-attribution.json"
+    },
+    "base-os-notices.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-os-notices.json",
+      "sha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-os-notices.json"
+    },
+    "worker.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/worker.sbom.cdx.json",
+      "sha256": "2ad6db2cec5adbe13823ed052967d2e377eb1679feafe9966da39f363c587019",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/worker.sbom.cdx.json"
+    },
+    "control.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/control.sbom.cdx.json",
+      "sha256": "d51b7d30fa9d67c46944bc2f6ee28edaa87f87425da3ec4fffec1af6868ae44b",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/control.sbom.cdx.json"
+    },
+    "provider.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/provider.sbom.cdx.json",
+      "sha256": "ecf9b5a3785a8657f9b2397f3db98110259cd96714ea16a8d2c355f022c38e72",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/provider.sbom.cdx.json"
+    }
+  },
+  "artifactCopyNote": "Package, image, SBOM and attribution artifacts are unchanged; their verified copies stay in the v2 review directory and are referenced there.",
+  "browser": {
+    "label": "pqe-local-chromium-goaway-f842f52e",
+    "version": "156.0.8078.4",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "classification": "explicit local patched qualification artifact; no stock-browser qualification claim"
+  },
+  "verificationPlanStages": 69,
+  "host": {
+    "macOS": "27.2.1 (26B131)",
+    "earlierReference": "26.7.2 (25G332)",
+    "dockerDaemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+    "memoryCheck": "exactly 8306868224 or within 65536 bytes of 8308129792"
+  },
+  "collectorReplay": {
+    "runs": [
+      "docs/evidence/pro/2026-11-13T14-00-06.999Z-performance-pg18-stress",
+      "docs/evidence/pro/2026-11-13T14-16-10.950Z-performance-pg17-skew",
+      "docs/evidence/pro/2026-11-13T14-21-16.763Z-performance-pg18-skew",
+      "docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison",
+      "docs/evidence/pro/2026-11-28T05-42-03.670Z-performance-pg17-comparison",
+      "docs/evidence/pro/2026-11-28T06-03-50.263Z-performance-pg18-comparison"
+    ],
+    "result": "inspectPerformance accepted all six retained real runs (two skew, one stress, three comparison) on these frozen bytes; no soak run exists on this host to replay"
+  },
+  "measurementStatus": "No run has used this frozen source. The 28 November comparisons ran on pre-freeze source 7d4ac829. The complete 69-stage qualification and both uninterrupted 7,200-second soaks have not started.",
+  "scope": "Exact static security review and bounded technical base attribution for the rc12 successor; no legal assurance, licensing decision, external distribution, runtime execution or acceptance claim.",
+  "evidence": [
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/root-static-checks.log",
+      "sha256": "7e4a86d2917df38e3387ec856b2472ff94327f37cc4dc368c62c3c771aeac324"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/root-contract-tests.log",
+      "sha256": "0b4a2fbc85e18c6c2388b017499987c326532fd937daeb5a598989e13184bb57"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/root-collector-replay.log",
+      "sha256": "6822a6b77c064b8f8d2f823968eabb59b1d73a3380c723c0f89def0d619437d5"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/root-collector-replay.mjs",
+      "sha256": "fbcccd682627ab6c7e22e6d2dd443bb1f8518160f5d8a7e543e43932db5331df"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/report.md",
+      "sha256": "f5f922f86650f748a59806774477b97b8d1e2e54fc476d8604efebb8a6caadc4"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/request.md",
+      "sha256": "4c9eca0fc812090792f31ac04115ab38c927c9e713e700c6f5173b44fb08a494"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/binding.json",
+      "sha256": "fa1e19db98396433a37c6986e77b72284d88d22209fe849b31c07f388c0e47eb"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v3/source-manifest.json",
+      "sha256": "0eac781cbb70f8713abf0ab38ff94e516ffcd8bc6c97c29363006786b59cd966"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md",
+      "sha256": "17b7a506f6c9a71c040236bdba50ebbd1a50596be72619ca6c27e18202cc0eb0"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json",
+      "sha256": "56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md",
+      "sha256": "432cdeaa319c290909b22de980b6610905ceec98c5cf6df658945a1149d80d6b"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md",
+      "sha256": "b8c5f95047be28e71bf503c6b9014b6dc9aafffb2508c3b29935903b089cd8c6"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-00-06.999Z-performance-pg18-stress/performance-result.json",
+      "sha256": "dbb83e49cec103f9c58327d963c51bffb1d2fbe783111037a32bc05e28e29b5a"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-16-10.950Z-performance-pg17-skew/performance-result.json",
+      "sha256": "5912af981e0f1bd72bd8765f160227c2182a0728c90b9dcb1215abd3d6cb6240"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-21-16.763Z-performance-pg18-skew/performance-result.json",
+      "sha256": "258908df1e0fee673bf3335852e8aff6af912b943eec0a1b2671f223820180fd"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/performance-result.json",
+      "sha256": "3acae88da56903265caa8e73cd49a1b742dfc3a70c518637d8b2c7ef3e090d96"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T05-42-03.670Z-performance-pg17-comparison/performance-result.json",
+      "sha256": "771c4867ceeada4bba2bf5910cca57fe49317c7d33c8c1c7c7aa1c131feeb7ee"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T06-03-50.263Z-performance-pg18-comparison/performance-result.json",
+      "sha256": "364f3d3d514bde55396ea917013b1ed289ee84a519ddccf445fc318944361072"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-00-06.999Z-performance-pg18-stress/performance.jsonl",
+      "sha256": "7f157b5f9c5584e755e1899bd7f29e006f31d9e9aacb99f8b5e84b859fabecb3"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-16-10.950Z-performance-pg17-skew/performance.jsonl",
+      "sha256": "28730eb67e5e8b7c000c1b68d147b9e4f848060ef472568d55872ef3d59a98c8"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-13T14-21-16.763Z-performance-pg18-skew/performance.jsonl",
+      "sha256": "cbf7dc28303a6162c37888f25d75947730454dfa3079a80aa4e54e75753433af"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/performance.jsonl",
+      "sha256": "bbde2c1421e8813afdf0557bd3276bff7556e4c7a92cbe1cdff85a53e788bcf7"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T05-42-03.670Z-performance-pg17-comparison/performance.jsonl",
+      "sha256": "8c79caae661e88dd501e91e01c5d1768c373ae47e9401c468ce71562183a1b07"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-28T06-03-50.263Z-performance-pg18-comparison/performance.jsonl",
+      "sha256": "2a15e9a1aee5aa8de71f40177aefb45f863d8dd73f4868964003dd7d252811f7"
+    }
+  ],
+  "predecessorReview": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/report.md",
+    "sha256": "768a07378b4d0ed389fc990807b64f183cce5d2af5b617abc761fc13659eb019",
+    "disposition": "Clean complete exact static review of e1256d7a with receipts"
+  },
+  "predecessorBinding": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/binding.json",
+    "sha256": "a717c35127cd60413a554c5bcab309e5f53a17ac0eb1d1901cd1c30b50470ca8"
+  },
+  "predecessorReceipts": {
+    "security": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/security.json",
+      "sha256": "157442d83a350781bcc8f9a11274d700f2f25d58de9bfa0a8ef252f21e020e64"
+    },
+    "baseReview": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-review.json",
+      "sha256": "b036687893e658cd26027cea285222be6a038a5ddb23d556590595ac5b7d6818"
+    }
+  }
+}

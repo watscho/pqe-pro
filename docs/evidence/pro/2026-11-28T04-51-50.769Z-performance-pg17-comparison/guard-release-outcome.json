@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-28T05:01:45.317085+00:00",
+  "runId": "3addb056-3ee4-4943-b453-1901bfa156ba",
+  "verifiedImmediatelyBefore": {
+    "lockUnchanged": true,
+    "observed": {
+      "ownerPidAlive": false,
+      "relatedProcesses": [],
+      "containers": [
+        "pqe-pro-control-deff2b5e-9bb0-4e8b-8aae-d906b530b9c2|running",
+        "pqe-pro-pg17-63c1277c-1f94-4ef6-a733-6563105a1111|running",
+        "pqe-pro-pg18-4618d598-1f66-43b4-bca6-cc7c7717ef65|running"
+      ]
+    }
+  },
+  "released": true,
+  "lockPresentAfter": false,
+  "untouched": "Databases, containers, journals, reservations, debt, other guards and all evidence"
+}

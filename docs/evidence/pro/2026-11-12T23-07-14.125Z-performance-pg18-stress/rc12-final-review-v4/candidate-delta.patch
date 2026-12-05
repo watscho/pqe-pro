@@ -1,0 +1,1705 @@
+diff --color -ruN rc12-final-review-v2/source/.prettierignore rc12-final-review-v4/source/.prettierignore
+--- frozen-v2/.prettierignore	2026-11-13 17:52:31
++++ successor-v4/.prettierignore	2026-11-28 11:16:35
+@@ -6,6 +6,7 @@
+ test-results/
+ playwright-report/
+ docs/evidence/
++docs/handoff/
+ docs/operations/evidence/
+ docs/security/2026-10-26-prefreeze/
+ docs/security/2026-10-26-integrated/
+diff --color -ruN rc12-final-review-v2/source/AGENTS.md rc12-final-review-v4/source/AGENTS.md
+--- frozen-v2/AGENTS.md	2026-11-13 17:52:31
++++ successor-v4/AGENTS.md	2026-11-28 11:16:35
+@@ -1,5 +1,9 @@
+ # PQE contributor and AI-agent instructions
+ 
++Current finite supersession, 28 November 2026 (Asia/Tbilisi): the human resumed the paused PRO goal in a Claude Code session with "Нужно продолжить работу и довести до конца чтобы было 10/10" and then directly approved, in order: the single PG17 comparison host-tier observation ("Да, запускай"); the M5 reference-host memory successor after the host upgrade from macOS 26.7.2 to 27.2.1 ("Да, обновляй"); its correction with exact recovery of one run lock and one replacement invocation ("Да, повторяй"), bound to [proposal v2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json), SHA-256 `56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c`; the PG17 and PG18 comparisons under the quiet-host condition ("сделал"); one synthetic VM scheduling-tier check ("Да, проверь"); the successor freeze with exactly one independent local reviewer ("Да, готовь"); and, after that review returned blocked on the final receipt collector, its correction with a further freeze and exactly one further independent review ("Да, исправляй"). The [workplan](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/module-workplan.md) records each exact question, answer and hash. `scripts/qualification/docker-host.mjs` now accepts daemon-visible memory of exactly 8306868224 bytes, the value recorded under macOS 26.7.2 and still present in the rc12 image manifest, or within 65536 bytes of 8308129792, the value of macOS 27.2.1 boots; every other reference-host field is unchanged. The final receipt collector now validates the runner's `control_preflight` record and `providerLocal` in `quiescent`, and `scripts/verify-pro.mjs` refuses the diagnostic selectors before any stage. The blocked review is preserved in `rc12-final-review-v3`; release review receipts for this candidate belong in `rc12-final-review-v4`. Reviewer sessions cannot write files, so the root stores each reviewer report verbatim with a transcription note. The earlier delegation grants name Codex chats that are not reachable from this operator; only the one reviewer of each of these two freezes is authorized. No new target, profile, witness, debt release, old-target action, threshold, deadline, resource or workload change, publication, deployment or licensing decision is authorized by these answers. The complete qualification needs its own scheduling decision.
++
++Measurement host condition, retained for every rc12 performance and soak interval: the [host-tier observation](docs/evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) and the [quiet-host comparisons](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) show that guest CPU per unit of work follows the core tier and instruction rate the host scheduler gives the VM, and that these shift with other host applications. Before offered load, close every other interactive application, in particular Codex and ChatGPT, browsers, editors and messengers; keep AC power and a held power assertion; do not interact with the host; and attach `scripts/qualification/host-cpu-observer.py` to the VM process as a passive required observer whose output is stored beside the run. The operator's own agent session stays idle and wakes only on completion. A `taskpolicy` tier promotion of the VM process has no effect and is not used. Performance stages need `PQE_PRO_IMAGE_MANIFEST` and `PQE_NGINX_BIN` in addition to the explicit qualification set. Never disable macOS security or indexing services to quiet the host; a triplet that coincides with a recorded system-service burst is reported with the observer evidence and decided by the human. The 13 November PG17 comparison failure remains failed evidence of the earlier host state.
++
+ Current finite supersession, 12 November 2026: the human directly approved "Разрешаю один новый M5-набор rc12 и точечный допуск Colima по плану версии 2. Продолжай PRO без повторных вопросов в рамках согласованного плана." The [authorization](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/rc12-authorization.json) binds [plan version 2](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/readiness-and-target-plan.json), SHA-256 `867b55fb21650bcc839626aade8b2e03e36ce4b0b02b44224aa269ddd2f3e978`. It supersedes the earlier rc12/new-target restriction only for one `candidate-20261112-m5-rc12`, its three exact Docker PG17/PG18/control profiles, its separately named fresh native PostgreSQL 17.6 legacy target, and the narrow reference-host extension bound to daemon `c3e844ee-784f-4b7c-805d-d2130ae584a8`, context `colima-pqe-pro` and the exact local Unix endpoint in the plan. Implement and verify the ordered plan without repeated approval requests. Keep copied historical runtimes inert, every old target/debt/evidence intact, all production deadlines and numeric workload/resource/acceptance definitions unchanged. No further set, old-target parking/deletion, debt release, source-incarnation retirement, external publication/deployment, licensing decision or delegation is authorized by this grant.
+ 
+ The human directly authorized exactly one additional 600-second rc12 witness on 13 November Asia/Tbilisi: "Разрешаю один повтор по предложению". [The authorization](docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/witness-restart-authorization.json) binds proposal SHA-256 `339065e11b35a788b4bac94d83933765c163e0f53823807abaa797e05719fdbf`. That invocation completed successfully; both finite witness allowances are now consumed. Continue the remaining original PRO stages without inferring a further witness or new target. The subsequent failed comparison identified backward VM realtime steps. The necessary reversible [clock-owner repair](docs/evidence/pro/2026-11-12T20-24-03.922Z-performance-pg17-comparison/clock-repair-report.md), applied within the existing failed-scenario repair scope, removes only CAP_SYS_TIME from the current VM's lima-guestagent and retains NTP. Its receipt SHA-256 is `a493fc15eefc5e809a3146ce17b64204f9e48db804ba0d592ceb2cbd51fd5790`; drop-in SHA-256 `c17cf29e679e832ec9e7f522aa7e6f97e1e15e29094791bbdbbf9d4cf56af7a9`. Retain this recorded clock policy for the corrected-environment qualification, all physical identities/history and every unchanged production gate. No delegation, extra profile, old-state/debt change or external action is authorized by this checkpoint.
+diff --color -ruN rc12-final-review-v2/source/docs/PRO-Acceptance-Matrix.md rc12-final-review-v4/source/docs/PRO-Acceptance-Matrix.md
+--- frozen-v2/docs/PRO-Acceptance-Matrix.md	2026-11-13 17:52:31
++++ successor-v4/docs/PRO-Acceptance-Matrix.md	2026-11-28 11:16:35
+@@ -1,5 +1,7 @@
+ # PRO release acceptance matrix
+ 
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+ The earlier [PG17 stress pass](evidence/pro/2026-11-12T22-30-30.908Z-performance-pg17-stress/performance-result.json), [PG18 transport failures](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/transport-diagnosis.md) and [independent prerequisite results](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/legacy-routing-module-report.md) retain their original bindings. Next require the exact successor source/artifact review before the remaining PG18 stress, both skew campaigns and affected comparisons; then the stabilized full 69-stage pipeline, terminal fault acceptance and both sequential uninterrupted two-hour soaks. Neither soak has started. Both witness allowances and the single causal allowance are consumed. Full PRO certification, publication and deployment remain unclaimed.
+diff --color -ruN rc12-final-review-v2/source/docs/implementation-status.md rc12-final-review-v4/source/docs/implementation-status.md
+--- frozen-v2/docs/implementation-status.md	2026-11-13 17:52:31
++++ successor-v4/docs/implementation-status.md	2026-11-28 11:16:35
+@@ -1,5 +1,7 @@
+ # PRO implementation checkpoints
+ 
++Current M5 checkpoint, 28 November 2026 (Asia/Tbilisi): work resumed under a new operator after the 13 November pause. The four saved PG17 CPU analyses were recomputed from the retained journals and profiles and integrated in the [CPU evidence integration](evidence/pro/2026-11-13T15-35-05.203Z-performance-pg17-comparison/cpu-evidence-integration.md); no source correction followed. The host had been upgraded from macOS 26.7.2 to 27.2.1, so the M5 reference-host memory check now accepts the recorded 8306868224 bytes or a 65536-byte band around 8308129792, with its contract test. One [host-tier observation](evidence/pro/2026-11-28T05-06-45.632Z-performance-pg17-comparison/host-tier-observation.md) attributes the variation of guest CPU per unit of work to the core tier and instruction rate the host scheduler gives the VM, which follow other host applications. Under the recorded quiet-host condition the [PG17 and PG18 comparisons](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md) each pass with 36,000 full responses and engine C/B between 0.88 and 1.02 against the unchanged 1.1 limit. These are stabilization passes. The independent review of the first successor freeze found that the final receipt collector rejected every journal the performance runner writes, because it knew neither the `control_preflight` record nor `providerLocal` in `quiescent`; the collector now validates both strictly and accepts the six retained real comparison, stress and skew runs when replayed read-only, and the pipeline refuses diagnostic selectors at its start. Soak journals have not been replayed because no soak has run on this host. The 13 November comparison failure stays failed evidence, a system-service burst can still affect a single triplet, and the independent exact review of the corrected freeze, the complete 69-stage qualification and both uninterrupted 7,200-second soaks remain pending.
++
+ Current M5 checkpoint, 13 November 2026 (Asia/Tbilisi): the exact locally patched Chromium 156.0.8078.4 artifact now passes construction, 78 native regressions and the single 10,000-request HTTP/2 causal experiment. Its [verification report](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/chromium-candidate-verification-report.md) also records maintained fixed-artifact integration, independent static review, 41 affected contract passes, real TLS/browser and production-image conformance on PG17/PG18, 12 packed React18/19 consumer outcomes and 16 legacy Chromium/WebKit E2E passes. Complete bundle scans before and after each browser stage agree; strict TLS scopes, WebKit and all workload/resource/deadline gates remain unchanged. This explicitly declared local artifact does not repair or qualify stock Chromium 156.
+ 
+ The earlier [PG17 stress pass](evidence/pro/2026-11-12T22-30-30.908Z-performance-pg17-stress/performance-result.json), [PG18 transport failures](evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/transport-diagnosis.md) and [independent prerequisite results](evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/legacy-routing-module-report.md) retain their original bindings. Next require the exact successor source/artifact review before the remaining PG18 stress, both skew campaigns and affected comparisons; then the stabilized full 69-stage pipeline, terminal fault acceptance and both sequential uninterrupted two-hour soaks. Neither soak has started. Both witness allowances and the single causal allowance are consumed. Full PRO certification, publication and deployment remain unclaimed.
+diff --color -ruN rc12-final-review-v2/source/scripts/qualification/docker-host.mjs rc12-final-review-v4/source/scripts/qualification/docker-host.mjs
+--- frozen-v2/scripts/qualification/docker-host.mjs	2026-11-13 17:52:32
++++ successor-v4/scripts/qualification/docker-host.mjs	2026-11-28 11:16:35
+@@ -102,7 +102,7 @@
+       host.OperatingSystem !== "Ubuntu 24.04.4 LTS" ||
+       host.Architecture !== "aarch64" ||
+       host.NCPU !== 8 ||
+-      host.MemTotal !== 8306868224 ||
++      (host.MemTotal !== 8306868224 && Math.abs(host.MemTotal - 8308129792) > 65536) ||
+       host.ServerVersion !== "29.2.1" ||
+       host.Driver !== "overlayfs" ||
+       host.DockerRootDir !== "/var/lib/docker"
+diff --color -ruN rc12-final-review-v2/source/scripts/qualification/final-receipts.mjs rc12-final-review-v4/source/scripts/qualification/final-receipts.mjs
+--- frozen-v2/scripts/qualification/final-receipts.mjs	2026-11-13 17:52:32
++++ successor-v4/scripts/qualification/final-receipts.mjs	2026-11-28 11:16:35
+@@ -287,6 +287,16 @@
+     provider: componentSampleSchema("provider"),
+   }),
+ });
++const controlPreflightSchema = z.strictObject({
++  type: z.literal("control_preflight"),
++  operations: z.strictObject({
++    acquiring: z.literal(0),
++    running: z.literal(0),
++    debt: z.literal(0),
++    unidentified: z.literal(0),
++  }),
++  clean: z.literal(true),
++});
+ const quiescentSchema = z.strictObject({
+   type: z.literal("quiescent"),
+   durable: z.strictObject({
+@@ -297,6 +307,14 @@
+       .length(3),
+   }),
+   activity: z.array(sourceActivityRowSchema).max(28),
++  providerLocal: z.strictObject({
++    active: z.literal(0),
++    debt: z.literal(0),
++    contractViolations: z.literal(0),
++    firstContractViolation: z.null().optional(),
++    businessCalls: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
++    mutations: z.strictObject({ active: z.literal(0), queued: z.literal(0) }),
++  }),
+ });
+ function sampleTotals(sample) {
+   const cpu = (value) => value.process.cpu.user + value.process.cpu.system;
+@@ -473,6 +491,8 @@
+   let lastMonotonic = -Infinity;
+   let firstMonotonic;
+   let quiescentProof = false;
++  let controlPreflight = false;
++  let records = 0;
+   const active = new Set();
+   const gc = new Map();
+   let sourceSettlement;
+@@ -496,7 +516,14 @@
+       check(browserProfile, "FINAL_BROWSER_PROFILE_REQUIRED_BEFORE_TRAFFIC");
+       browserTrafficStarted = true;
+     }
+-    if (type === "browser_profile") {
++    records += 1;
++
++    if (type === "control_preflight") {
++      // The runner proves a clean control ledger once, before any binding, sample or traffic.
++      controlPreflightSchema.parse(raw);
++      check(!controlPreflight && records === 1, "FINAL_CONTROL_PREFLIGHT_ORDER");
++      controlPreflight = true;
++    } else if (type === "browser_profile") {
+       check(!browserProfile && !browserTrafficStarted, "FINAL_BROWSER_PROFILE_ORDER");
+       browserProfile = performanceBrowserProfileSchema.parse(raw);
+       referenceBrowserSchema.parse(context.browserArtifact);
+@@ -928,7 +955,8 @@
+     }
+   });
+   check(
+-    browserProfile &&
++    controlPreflight &&
++      browserProfile &&
+       dataset &&
+       baseline &&
+       final &&
+@@ -1040,6 +1068,13 @@
+ export async function inspectPerformance(reader, directory, profile, mode, candidate) {
+   const frozen = await reader.json(join(directory, "performance-frozen.json"));
+   const result = await reader.json(join(directory, "performance-result.json"));
++  check(
++    frozen.diagnosticOnly !== true &&
++      !Object.hasOwn(frozen, "diagnosticInstrumentation") &&
++      !Object.hasOwn(frozen, "workerCpuObservation") &&
++      !Object.hasOwn(frozen, "controlCpuObservation"),
++    "FINAL_PERFORMANCE_DIAGNOSTIC_EXCLUDED",
++  );
+   referenceBrowserSchema.parse(frozen.referenceBrowser);
+   referenceBrowserSchema.parse(candidate?.browserArtifact);
+   check(
+diff --color -ruN rc12-final-review-v2/source/scripts/qualification/host-cpu-observer.py rc12-final-review-v4/source/scripts/qualification/host-cpu-observer.py
+--- frozen-v2/scripts/qualification/host-cpu-observer.py	1970-01-01 04:00:00
++++ successor-v4/scripts/qualification/host-cpu-observer.py	2026-11-28 11:16:35
+@@ -0,0 +1,151 @@
++"""Passive host-side CPU observer for one PQE performance window series (macOS, no privileges).
++
++Question it answers: when guest CPU per unit of work shifts, did the VM's vCPU threads execute the
++same instructions on a slower core tier / with more runnable wait, or did the instruction count rise?
++
++Every interval it appends one JSON line with cumulative per-process counters read through
++proc_pid_rusage(RUSAGE_INFO_V6) for same-user processes whose command matches a pattern:
++CPU time, instructions, cycles, upper-tier ("P") cycles/time, runnable time, per-QoS CPU time, energy.
++Every `--ps-every` intervals it also records cumulative CPU seconds of all host processes from ps(1),
++which covers processes owned by other users. It reads counters only; it sends no signals, changes no
++priority and opens no project, Docker, database or browser file.
++"""
++import argparse
++import ctypes
++import json
++import os
++import re
++import signal
++import subprocess
++import time
++
++FIELDS = [
++    'user_time', 'system_time', 'pkg_idle_wkups', 'interrupt_wkups', 'pageins', 'wired_size',
++    'resident_size', 'phys_footprint', 'proc_start_abstime', 'proc_exit_abstime', 'child_user_time',
++    'child_system_time', 'child_pkg_idle_wkups', 'child_interrupt_wkups', 'child_pageins',
++    'child_elapsed_abstime', 'diskio_bytesread', 'diskio_byteswritten', 'cpu_time_qos_default',
++    'cpu_time_qos_maintenance', 'cpu_time_qos_background', 'cpu_time_qos_utility', 'cpu_time_qos_legacy',
++    'cpu_time_qos_user_initiated', 'cpu_time_qos_user_interactive', 'billed_system_time',
++    'serviced_system_time', 'logical_writes', 'lifetime_max_phys_footprint', 'instructions', 'cycles',
++    'billed_energy', 'serviced_energy', 'interval_max_phys_footprint', 'runnable_time', 'flags',
++    'user_ptime', 'system_ptime', 'pinstructions', 'pcycles', 'energy_nj', 'penergy_nj',
++]
++KEEP = [
++    'user_time', 'system_time', 'instructions', 'cycles', 'user_ptime', 'system_ptime', 'pinstructions',
++    'pcycles', 'runnable_time', 'energy_nj', 'penergy_nj', 'cpu_time_qos_default',
++    'cpu_time_qos_maintenance', 'cpu_time_qos_background', 'cpu_time_qos_utility', 'cpu_time_qos_legacy',
++    'cpu_time_qos_user_initiated', 'cpu_time_qos_user_interactive', 'interrupt_wkups',
++]
++
++
++class Timebase(ctypes.Structure):
++    _fields_ = [('numer', ctypes.c_uint32), ('denom', ctypes.c_uint32)]
++
++
++libproc = ctypes.CDLL('/usr/lib/libproc.dylib')
++libc = ctypes.CDLL('/usr/lib/libSystem.B.dylib')
++
++
++def rusage(pid):
++    buffer = (ctypes.c_uint64 * 128)()
++
++    if libproc.proc_pid_rusage(pid, 6, ctypes.byref(buffer)) != 0:
++        return None
++
++    values = dict(zip(FIELDS, list(buffer)[2:2 + len(FIELDS)]))
++
++    return {name: values[name] for name in KEEP}
++
++
++def cpu_seconds(clock):
++    """Accept ps(1) CPU times as [[dd-]hh:]mm:ss[.ff]; minutes may exceed 59."""
++    days, _, rest = clock.rpartition('-')
++    fields = rest.split(':')
++
++    if not 2 <= len(fields) <= 3:
++        raise ValueError(clock)
++
++    seconds = float(fields[-1])
++    minutes = int(fields[-2])
++    hours = int(fields[0]) if len(fields) == 3 else 0
++
++    return (int(days) if days else 0) * 86400 + hours * 3600 + minutes * 60 + seconds
++
++
++def process_table():
++    output = subprocess.run(['/bin/ps', '-A', '-o', 'pid=,uid=,time=,comm='], capture_output=True, text=True).stdout
++    rows = []
++
++    for line in output.splitlines():
++        parts = line.split(None, 3)
++
++        if len(parts) < 4:
++            continue
++
++        try:
++            rows.append((int(parts[0]), int(parts[1]), cpu_seconds(parts[2]), parts[3]))
++        except ValueError:
++            continue
++
++    return rows
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--output', required=True)
++    parser.add_argument('--interval', type=float, default=1.0)
++    parser.add_argument('--ps-every', type=int, default=5)
++    parser.add_argument('--match', action='append', required=True, help='regex on the command path (repeatable)')
++    parser.add_argument('--max-seconds', type=float, default=10800.0,
++                        help='stop after this long; the default covers a 7,200-second soak with warmup')
++    args = parser.parse_args()
++
++    if args.interval <= 0 or args.ps_every < 1 or args.max_seconds <= 0:
++        parser.error('--interval and --max-seconds must be positive and --ps-every at least 1')
++
++    patterns = [re.compile(pattern) for pattern in args.match]
++    timebase = Timebase()
++    libc.mach_timebase_info(ctypes.byref(timebase))
++    stopping = []
++    signal.signal(signal.SIGTERM, lambda *_: stopping.append(True))
++    signal.signal(signal.SIGINT, lambda *_: stopping.append(True))
++    uid = os.getuid()
++    started = time.monotonic()
++    tick = 0
++    tracked = {}
++
++    with open(args.output, 'x', buffering=1) as out:
++        out.write(json.dumps({
++            'type': 'observer_start', 'unixMs': time.time_ns() // 1_000_000, 'pid': os.getpid(),
++            'intervalSeconds': args.interval, 'psEvery': args.ps_every, 'match': args.match,
++            'machTimebase': [timebase.numer, timebase.denom],
++            'units': 'user/system/ptime/runnable/qos fields are mach ticks (ns = ticks*numer/denom); cumulative',
++        }) + '\n')
++
++        while not stopping and time.monotonic() - started < args.max_seconds:
++            deadline = started + (tick + 1) * args.interval
++            record = {'type': 'tick', 'unixMs': time.time_ns() // 1_000_000,
++                      'monotonicNs': time.monotonic_ns(), 'processes': {}}
++
++            if tick % args.ps_every == 0:
++                table = process_table()
++                tracked = {pid: command for pid, owner, _, command in table
++                           if owner == uid and pid != os.getpid() and any(p.search(command) for p in patterns)}
++                record['hostCpuSeconds'] = {f'{pid}:{os.path.basename(command)[:40]}': seconds
++                                            for pid, _, seconds, command in table if seconds >= 1.0}
++
++            for pid, command in tracked.items():
++                values = rusage(pid)
++
++                if values is not None:
++                    record['processes'][str(pid)] = {'command': os.path.basename(command)[:60], **values}
++
++            out.write(json.dumps(record, separators=(',', ':')) + '\n')
++            tick += 1
++            time.sleep(max(0.0, deadline - time.monotonic()))
++
++        out.write(json.dumps({'type': 'observer_stop', 'unixMs': time.time_ns() // 1_000_000, 'ticks': tick}) + '\n')
++
++
++if __name__ == '__main__':
++    main()
+diff --color -ruN rc12-final-review-v2/source/scripts/qualification/plan.mjs rc12-final-review-v4/source/scripts/qualification/plan.mjs
+--- frozen-v2/scripts/qualification/plan.mjs	2026-11-13 17:52:32
++++ successor-v4/scripts/qualification/plan.mjs	2026-11-28 11:16:35
+@@ -5,10 +5,23 @@
+ export const profiles = Object.freeze(["component", "release"]);
+ export const releaseReviewPaths = Object.freeze({
+   security:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/security.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/security.json",
+   baseReview:
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-review.json",
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4/base-review.json",
+ });
++
++/** These selectors instrument or redirect a performance stage; no qualification run may inherit them. */
++export const diagnosticEnvironmentSelectors = Object.freeze([
++  "PQE_PRO_COMPARISON_CPU_PROFILE",
++  "PQE_PRO_V8_PROFILE",
++  "PQE_PRO_WORKER_CPU_INDEX",
++]);
++
++export function assertNoDiagnosticEnvironment(environment = process.env) {
++  if (diagnosticEnvironmentSelectors.some((name) => Object.hasOwn(environment, name))) {
++    throw new Error("QUALIFICATION_DIAGNOSTIC_ENVIRONMENT");
++  }
++}
+ 
+ export const releaseSuites = Object.freeze([
+   "image-conformance",
+diff --color -ruN rc12-final-review-v2/source/scripts/verify-pro.mjs rc12-final-review-v4/source/scripts/verify-pro.mjs
+--- frozen-v2/scripts/verify-pro.mjs	2026-11-13 17:52:32
++++ successor-v4/scripts/verify-pro.mjs	2026-11-28 11:16:35
+@@ -17,6 +17,7 @@
+ import { resolve, join, relative, dirname } from "node:path";
+ import { randomUUID, createHash } from "node:crypto";
+ import {
++  assertNoDiagnosticEnvironment,
+   sourceManifest,
+   verificationPlan,
+   releaseSuites,
+@@ -63,6 +64,9 @@
+   if (process.env.PQE_PRO_QUALIFICATION_SET !== activeQualification.qualificationSet) {
+     throw new Error("QUALIFICATION_EXPLICIT_OWNED_SET_REQUIRED");
+   }
++
++  assertNoDiagnosticEnvironment();
++
+   if (
+     process.platform !== "darwin" ||
+     process.arch !== "arm64" ||
+diff --color -ruN rc12-final-review-v2/source/tests/pro/application-control.ts rc12-final-review-v4/source/tests/pro/application-control.ts
+--- frozen-v2/tests/pro/application-control.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/application-control.ts	2026-11-28 11:16:35
+@@ -40,13 +40,17 @@
+   readonly ca: string;
+   readonly compiled: boolean;
+   readonly cpuProfiling?: boolean;
++  readonly controlCpuProfiling?: boolean;
+   readonly servers: readonly string[];
+   readonly faultTransport?: boolean;
+   readonly controlArtifact?: RuntimeArtifact;
+   readonly acceptedArtifacts?: readonly RuntimeArtifact[];
+   readonly wrap?: (endpoint: ControlEndpoint) => ControlEndpoint;
+ }) {
+-  if (options.cpuProfiling && (!options.compiled || options.faultTransport)) {
++  if (
++    (options.cpuProfiling || options.controlCpuProfiling) &&
++    (!options.compiled || options.faultTransport)
++  ) {
+     throw new Error("CPU_PROFILING_REQUIRES_UNINTERRUPTED_COMPILED_CONTROL");
+   }
+ 
+@@ -108,6 +112,7 @@
+       const controllers = await controlFixture(options.artifactHash, options.fencer, {
+         servers: options.servers,
+         cpuProfiling: options.cpuProfiling ?? false,
++        controlCpuProfiling: options.controlCpuProfiling ?? false,
+         ...(options.controlArtifact ? { artifact: options.controlArtifact } : {}),
+         ...(options.acceptedArtifacts ? { acceptedArtifacts: options.acceptedArtifacts } : {}),
+       });
+diff --color -ruN rc12-final-review-v2/source/tests/pro/application-fixture.ts rc12-final-review-v4/source/tests/pro/application-fixture.ts
+--- frozen-v2/tests/pro/application-fixture.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/application-fixture.ts	2026-11-28 11:16:35
+@@ -77,6 +77,7 @@
+     readonly qualificationDiagnostics?: boolean;
+     readonly connectionTiming?: boolean;
+     readonly cpuProfiling?: boolean;
++    readonly controlCpuProfiling?: boolean;
+   } = {},
+ ) {
+   if (
+@@ -89,7 +90,7 @@
+     const artifacts = await runtimeArtifacts();
+ 
+     if (
+-      options.cpuProfiling &&
++      (options.cpuProfiling || options.controlCpuProfiling) &&
+       (!options.qualificationDiagnostics ||
+         !artifacts.production ||
+         !options.compiledControl ||
+@@ -99,6 +100,10 @@
+       throw new Error("CPU_PROFILING_REQUIRES_DIAGNOSTIC_PRODUCTION_FIXTURE");
+     }
+ 
++    if (options.cpuProfiling && options.controlCpuProfiling) {
++      throw new Error("CONTROL_CPU_CANNOT_COMBINE_PROFILERS");
++    }
++
+     if (options.connectionTiming && (!options.qualificationDiagnostics || !artifacts.production)) {
+       throw new Error("CONNECTION_TIMING_REQUIRES_DIAGNOSTIC_PRODUCTION_WORKER");
+     }
+@@ -174,6 +179,7 @@
+       ca: sourceCfg.ca,
+       compiled: options.compiledControl ?? false,
+       cpuProfiling: options.cpuProfiling ?? false,
++      controlCpuProfiling: options.controlCpuProfiling ?? false,
+       servers: [source.id, providerOwner.providerId],
+       faultTransport: options.controlFaults ?? false,
+       controlArtifact: artifacts.control,
+diff --color -ruN rc12-final-review-v2/source/tests/pro/control-fixture.ts rc12-final-review-v4/source/tests/pro/control-fixture.ts
+--- frozen-v2/tests/pro/control-fixture.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/control-fixture.ts	2026-11-28 11:16:35
+@@ -15,6 +15,7 @@
+ import { controlConfig } from "./config.ts";
+ import {
+   cpuProfilingFlags,
++  controlCpuInspectorFlags,
+   controllerStartupLine,
+   profilingStartupLogBytes,
+ } from "./runtime-profiling.ts";
+@@ -74,6 +75,7 @@
+     readonly artifact?: RuntimeArtifact;
+     readonly acceptedArtifacts?: readonly RuntimeArtifact[];
+     readonly cpuProfiling?: boolean;
++    readonly controlCpuProfiling?: boolean;
+     readonly cpuExperiment?: "single_threaded_v8" | "background_v8";
+   },
+ ) {
+@@ -84,11 +86,18 @@
+   };
+   const image = artifact.image;
+ 
+-  if (options.cpuProfiling && !artifact.production) {
++  if ((options.cpuProfiling || options.controlCpuProfiling) && !artifact.production) {
+     throw new Error("CPU_PROFILING_REQUIRES_PRODUCTION_CONTROL_IMAGE");
+   }
+ 
+   if (
++    options.controlCpuProfiling &&
++    (options.cpuProfiling || options.cpuExperiment !== undefined)
++  ) {
++    throw new Error("CONTROL_CPU_CANNOT_COMBINE_PROFILERS_OR_EXPERIMENTS");
++  }
++
++  if (
+     options.cpuExperiment !== undefined &&
+     (!["single_threaded_v8", "background_v8"].includes(options.cpuExperiment) ||
+       !artifact.production)
+@@ -195,6 +204,7 @@
+         "--max-semi-space-size=4",
+         ...nodeFlags,
+         ...(options.cpuProfiling ? cpuProfilingFlags : []),
++        ...(options.controlCpuProfiling ? controlCpuInspectorFlags : []),
+         artifact.production ? "entrypoint.mjs" : "dist/reference-control/main.js",
+         "/private/config.json",
+       ])
+diff --color -ruN rc12-final-review-v2/source/tests/pro/performance/run.ts rc12-final-review-v4/source/tests/pro/performance/run.ts
+--- frozen-v2/tests/pro/performance/run.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/performance/run.ts	2026-11-28 11:16:35
+@@ -61,9 +61,10 @@
+ import { offerWindow } from "./offering.ts";
+ import {
+   startWorkerCpuProfile,
++  startControlCpuProfile,
+   workerCpuMaximumCaptureMs,
+   workerCpuSelection,
+-  type WorkerCpuProfile,
++  type CpuProfile,
+ } from "./worker-cpu-profile.ts";
+ import { Cohorts } from "./cohorts.ts";
+ import { AttemptFailureObservations } from "./failure-observation.ts";
+@@ -78,7 +79,7 @@
+ } from "./control-io-observation.ts";
+ import { controlPreflight } from "./control-preflight.ts";
+ import { sanitizedSourceObservationClockFailure } from "./source-clock.ts";
+-import { resolveCpuProfiling } from "../runtime-profiling.ts";
++import { resolveCpuProfiling, resolveControlCpuProfiling } from "../runtime-profiling.ts";
+ import { resolveWorkerProviderTransport } from "../provider-worker-endpoint.ts";
+ import { captureRuntimeResourceBoundary, type RuntimeResourceTarget } from "./runtime-resources.ts";
+ import { FirstDatabaseFailure } from "../../../src/shared/infrastructure/database-diagnostic.ts";
+@@ -401,7 +402,8 @@
+     | "PERFORMANCE_SAMPLER_FAILED"
+     | "PERFORMANCE_EVIDENCE_WRITER_FAILED"
+     | "PERFORMANCE_ATTEMPT_OR_WRITER_FAILED"
+-    | "WORKER_CPU_CAPTURE_FAILED",
++    | "WORKER_CPU_CAPTURE_FAILED"
++    | "CONTROL_CPU_CAPTURE_FAILED",
+ ): Error {
+   if (nativeFailure(error) || (safeFailurePrototypes(error) && error instanceof Error)) {
+     return error;
+@@ -490,6 +492,12 @@
+ 
+   const profilingFlags = resolveCpuProfiling(options.mode, process.env.PQE_PRO_V8_PROFILE);
+   const cpuProfiling = profilingFlags.length > 0;
++  const controlCpuProfiling = resolveControlCpuProfiling(
++    options.mode,
++    options.profile,
++    qualificationSet,
++    process.env.PQE_PRO_COMPARISON_CPU_PROFILE,
++  );
+   const workerCpuIndex = workerCpuSelection(
+     options.mode,
+     options.controlWitnessDuration,
+@@ -500,6 +508,10 @@
+   if (workerCpuIndex !== undefined && cpuProfiling) {
+     throw new Error("WORKER_CPU_CANNOT_COMBINE_PROFILERS");
+   }
++
++  if (controlCpuProfiling && (cpuProfiling || workerCpuIndex !== undefined)) {
++    throw new Error("CONTROL_CPU_CANNOT_COMBINE_PROFILERS");
++  }
+   const providerTransport = resolveWorkerProviderTransport(
+     options.mode,
+     process.env.PQE_PRO_PROVIDER_TRANSPORT,
+@@ -536,7 +548,7 @@
+         referenceBrowser: frozen.manifest.referenceBrowser.artifact,
+         profile: options.profile,
+         mode: options.mode,
+-        diagnosticOnly,
++        diagnosticOnly: diagnosticOnly || controlCpuProfiling,
+         ...(diagnosticOnly
+           ? {
+               controlIoObservation: {
+@@ -577,6 +589,23 @@
+               },
+             }
+           : {}),
++        ...(controlCpuProfiling
++          ? {
++              controlCpuObservation: {
++                scope: "failed_comparison_diagnostic_only_private_inspector",
++                maximumCaptures: 18,
++                maximumCaptureMs: 90000,
++                samplingIntervalMicroseconds: 5000,
++                maximumOutputBytesPerCapture: 16 * 1024 * 1024 + 8192,
++                windows: "each_original_measured_window_once",
++                retention: "raw_fsync_before_validation_and_fixture_cleanup",
++                noRuntimeEvaluation: true,
++                noActiveForcedGc: true,
++                observerIncludedInControlCgroup: true,
++                gcAttribution: "sampled_VM_state_only_not_total_GC_duration",
++              },
++            }
++          : {}),
+         plan: windows,
+         limits,
+         source: {
+@@ -630,7 +659,9 @@
+   let fixture: Awaited<ReturnType<typeof applicationFixture>> | undefined;
+   let driver: Awaited<ReturnType<typeof browserDriver>> | undefined;
+   let activityHistory: ControlActivityHistory | undefined;
+-  let workerCpuProfile: WorkerCpuProfile | undefined;
++  let workerCpuProfile: CpuProfile | undefined;
++  let controlCpuProfile: CpuProfile | undefined;
++  let controlCpuCaptures = 0;
+   let observer: Client | undefined;
+   let resourceTargets: readonly RuntimeResourceTarget[] = [];
+   let controlIoSequence = 0;
+@@ -647,6 +678,7 @@
+       qualificationDiagnostics: true,
+       connectionTiming: diagnosticOnly,
+       cpuProfiling,
++      controlCpuProfiling,
+     });
+     const owner = fixture;
+ 
+@@ -998,6 +1030,14 @@
+       void workerCpuProfile?.completion.catch((error: unknown) => {
+         asynchronousFailure ??= originalAsyncFailure(error, "WORKER_CPU_CAPTURE_FAILED");
+       });
++      void controlCpuProfile?.completion.then(
++        () => {
++          asynchronousFailure ??= new Error("CONTROL_CPU_CAPTURE_ENDED_DURING_WINDOW");
++        },
++        (error: unknown) => {
++          asynchronousFailure ??= originalAsyncFailure(error, "CONTROL_CPU_CAPTURE_FAILED");
++        },
++      );
+       try {
+         await offerWindow(plan, started, {
+           now: () => performance.now(),
+@@ -1305,8 +1345,45 @@
+         baselineHeap = await heap("baseline");
+         await frozen.verify();
+       }
++
++      if (controlCpuProfiling && plan.measured) {
++        if (controlCpuCaptures >= 18 || plan.durationSeconds !== 60) {
++          throw new Error("CONTROL_CPU_WINDOW_BOUND");
++        }
++
++        const binding =
++          "controllerBinding" in owner.coordination
++            ? owner.coordination.controllerBinding()
++            : undefined;
++
++        if (!binding) {
++          throw new Error("CONTROL_CPU_BINDING_REQUIRED");
++        }
++
++        const path = `control-cpu-${plan.id}.jsonl`;
++        controlCpuProfile = await startControlCpuProfile({
++          binding,
++          image: artifacts.control.image,
++          outputPath: join(directory, path),
++        });
++        controlCpuCaptures++;
++        await journal.checkpoint({
++          type: "control_cpu_capture_ready",
++          window: plan.id,
++          binding,
++          path,
++          wallMs: Date.now(),
++          monotonicMs: performance.now(),
++        });
++      }
++
+       summaries.push(await window(plan));
+ 
++      if (controlCpuProfile) {
++        await controlCpuProfile.finish();
++        controlCpuProfile = undefined;
++      }
++
+       if (options.mode === "comparison") {
+         const completed = summaries.flatMap((summary) =>
+           summary.comparison ? [summary.comparison] : [],
+@@ -1482,6 +1559,10 @@
+       "CONTROL_ACTIVITY_HISTORY_FAILED",
+       "CONTROL_OPERATIONS_PREVENT_CLEAN_QUALIFICATION",
+       "WORKER_CPU_CAPTURE_FAILED",
++      "CONTROL_CPU_CAPTURE_FAILED",
++      "CONTROL_CPU_CAPTURE_ENDED_DURING_WINDOW",
++      "CONTROL_CPU_BINDING_REQUIRED",
++      "CONTROL_CPU_WINDOW_BOUND",
+     ]);
+     const boundaryFailure = sanitizedFailure(error, frozen.manifest.sourceHashesFrozenBeforeRun);
+     const message = failureText(error, "message");
+@@ -1498,6 +1579,10 @@
+       })
+       .catch(() => undefined);
+   } finally {
++    await controlCpuProfile?.finish().catch(() => {
++      violations.push("CONTROL_CPU_CAPTURE_FAILED");
++    });
++
+     await workerCpuProfile?.finish().catch(() => {
+       violations.push("WORKER_CPU_CAPTURE_FAILED");
+     });
+@@ -1616,6 +1701,12 @@
+     let resultStatus = failure || violations.length ? "failed" : "passed";
+     if (options.mode === "smoke") {
+       resultScope = "preflight only; never soak/performance certification";
++    } else if (controlCpuProfiling) {
++      resultScope =
++        "instrumented coordinator CPU attribution only; never comparison, release or soak certification";
++      if (resultStatus === "passed") {
++        resultStatus = "diagnostic_passed";
++      }
+     } else if (diagnosticOnly) {
+       resultScope =
+         "bounded nominal control diagnostic for the frozen declared duration only; never comparison, release or soak certification";
+@@ -1647,15 +1738,26 @@
+     "This is only the declared frozen local reference profile; deployment-specific infrastructure/providers remain outside certification.";
+   if (options.mode === "smoke") {
+     reportScope = "This is preflight only and never performance or two-hour soak certification.";
++  } else if (controlCpuProfiling) {
++    reportScope =
++      "This instrumented coordinator CPU diagnostic cannot certify a comparison, release gate or soak. GC VM-state samples are not total GC duration.";
+   } else if (diagnosticOnly) {
+     reportScope =
+       "This is one bounded nominal-load control diagnostic only. It cannot certify a comparison, release gate or two-hour soak.";
+   }
+ 
++  let reportResult = failure || violations.length ? "failed" : "passed";
++
++  if (reportResult === "passed" && (diagnosticOnly || controlCpuProfiling)) {
++    reportResult = "diagnostic_passed";
++  }
++
+   const report = [
+-    "# Frozen local performance qualification",
++    controlCpuProfiling
++      ? "# Coordinator CPU attribution diagnostic"
++      : "# Frozen local performance qualification",
+     "",
+-    `Profile: ${options.profile}. Mode: ${options.mode}. Result: ${failure || violations.length ? "failed" : "passed"}.`,
++    `Profile: ${options.profile}. Mode: ${options.mode}. Result: ${reportResult}.`,
+     "",
+     "| Window | Offered | Attempts | Drops | Full | Cancellation intent | Cancellation fired | Active seconds |",
+     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+diff --color -ruN rc12-final-review-v2/source/tests/pro/performance/worker-cpu-collector.mjs rc12-final-review-v4/source/tests/pro/performance/worker-cpu-collector.mjs
+--- frozen-v2/tests/pro/performance/worker-cpu-collector.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/pro/performance/worker-cpu-collector.mjs	2026-11-28 11:16:35
+@@ -124,6 +124,9 @@
+   options = {},
+ ) {
+   assert.ok(milliseconds === 2000 || milliseconds === 90000 || milliseconds === 600000);
++  const role = options.role ?? "worker";
++  assert.ok(role === "worker" || role === "control");
++  assert.ok(role !== "control" || milliseconds === 90000);
+   const lifetimeMs = milliseconds === 600000 ? 620000 : 110000;
+   const socket = options.socketFactory ? options.socketFactory(endpoint) : new WebSocket(endpoint);
+   const input = options.input ?? process.stdin;
+@@ -249,7 +252,7 @@
+     const startRequestedAtUnixMs = Date.now();
+     await command("Profiler.start");
+     await emit({
+-      type: "worker_cpu_started",
++      type: `${role}_cpu_started`,
+       startRequestedAtUnixMs,
+       wallMs: Date.now(),
+       monotonicMs: performance.now(),
+@@ -267,7 +270,7 @@
+     receivedProfile = result?.profile;
+     phase = "retaining";
+     // Retain the bounded semantic JSON snapshot before validation or profiler disable can fail.
+-    await emit({ type: "worker_cpu_profile", stoppedAtUnixMs, reason, profile: receivedProfile });
++    await emit({ type: `${role}_cpu_profile`, stoppedAtUnixMs, reason, profile: receivedProfile });
+     retainedProfile = true;
+     phase = "validating";
+     const validation = profileVerdict(receivedProfile);
+@@ -275,7 +278,7 @@
+     await command("Profiler.disable");
+     const usage = process.cpuUsage(cpu);
+     const outcome = {
+-      type: "worker_cpu_result",
++      type: `${role}_cpu_result`,
+       ok: validation.valid,
+       validation,
+       retainedProfile,
+@@ -291,7 +294,7 @@
+         ? error.message
+         : "CPU_CAPTURE_STAGE_FAILED";
+     const failure = {
+-      type: "worker_cpu_failure",
++      type: `${role}_cpu_failure`,
+       ok: false,
+       phase,
+       code,
+@@ -321,8 +324,22 @@
+   }
+ }
+ 
+-async function nativeWorker(milliseconds) {
+-  assert.deepEqual((await readFile("/proc/1/cmdline", "utf8")).split("\0").filter(Boolean), [
++export function nativeCpuArguments(role) {
++  assert.ok(role === "worker" || role === "control");
++
++  if (role === "control") {
++    return [
++      "node",
++      "--max-old-space-size=96",
++      "--max-semi-space-size=4",
++      "--single-threaded",
++      "--inspect=127.0.0.1:9229",
++      "entrypoint.mjs",
++      "/private/config.json",
++    ];
++  }
++
++  return [
+     "node",
+     "--single-threaded",
+     "--expose-gc",
+@@ -332,7 +349,14 @@
+     "--max-semi-space-size=8",
+     "entrypoint.mjs",
+     "/private/config.json",
+-  ]);
++  ];
++}
++
++async function nativeRuntime(milliseconds, role) {
++  assert.deepEqual(
++    (await readFile("/proc/1/cmdline", "utf8")).split("\0").filter(Boolean),
++    nativeCpuArguments(role),
++  );
+   const before = await readFile("/proc/1/stat", "utf8");
+   const birth = before
+     .slice(before.lastIndexOf(")") + 2)
+@@ -355,10 +379,11 @@
+     birth,
+   );
+   nativePhase = "CAPTURE";
+-  return await captureCpuProfile(endpoint, milliseconds);
++  return await captureCpuProfile(endpoint, milliseconds, process.stdout, { role });
+ }
+ 
+-if (["--native-worker", "--native-worker-600"].includes(process.argv[1])) {
++if (["--native-worker", "--native-worker-600", "--native-control"].includes(process.argv[1])) {
++  const role = process.argv[1] === "--native-control" ? "control" : "worker";
+   const milliseconds = process.argv[1] === "--native-worker-600" ? 600000 : 90000;
+   const lifecycle = setTimeout(
+     () => {
+@@ -369,7 +394,7 @@
+   );
+ 
+   try {
+-    const outcome = await nativeWorker(milliseconds);
++    const outcome = await nativeRuntime(milliseconds, role);
+     if (!outcome.ok) {
+       process.exitCode = 2;
+     }
+diff --color -ruN rc12-final-review-v2/source/tests/pro/performance/worker-cpu-profile.ts rc12-final-review-v4/source/tests/pro/performance/worker-cpu-profile.ts
+--- frozen-v2/tests/pro/performance/worker-cpu-profile.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/performance/worker-cpu-profile.ts	2026-11-28 11:16:35
+@@ -54,11 +54,37 @@
+   "/private/config.json",
+ ]);
+ 
++export const expectedControlCpuArguments = Object.freeze([
++  "--max-old-space-size=96",
++  "--max-semi-space-size=4",
++  "--single-threaded",
++  "--inspect=127.0.0.1:9229",
++  "entrypoint.mjs",
++  "/private/config.json",
++]);
++
+ export function validateWorkerCpuTarget(
+   raw: unknown,
+   binding: RuntimeBinding,
+   image: string,
+ ): void {
++  validateCpuTarget(raw, binding, image, "worker");
++}
++
++export function validateControlCpuTarget(
++  raw: unknown,
++  binding: RuntimeBinding,
++  image: string,
++): void {
++  validateCpuTarget(raw, binding, image, "control");
++}
++
++function validateCpuTarget(
++  raw: unknown,
++  binding: RuntimeBinding,
++  image: string,
++  role: "worker" | "control",
++): void {
+   bindingSchema.parse(binding);
+   z.string()
+     .regex(/^sha256:[a-f0-9]{64}$/u)
+@@ -75,8 +101,8 @@
+           Labels: z.record(z.string(), z.string()),
+         }),
+         HostConfig: z.object({
+-          Memory: z.literal(805306368),
+-          NanoCpus: z.literal(1500000000),
++          Memory: z.literal(role === "worker" ? 805306368 : 201326592),
++          NanoCpus: z.literal(role === "worker" ? 1500000000 : 1000000000),
+           ReadonlyRootfs: z.literal(true),
+           PortBindings: z.record(
+             z.string(),
+@@ -92,17 +118,23 @@
+   if (
+     target?.Config.Labels["org.pqe.project"] !== "progressive-query-engine" ||
+     target.Config.Labels["org.pqe.role"] !== "pro-worker" ||
+-    target.Config.Labels["org.pqe.component"] !== undefined ||
++    target.Config.Labels["org.pqe.component"] !== (role === "control" ? "control" : undefined) ||
+     target.Config.Labels["org.pqe.generation"] !== binding.generation ||
+     target.Config.Labels["org.pqe.artifact"] !== binding.artifactHash ||
+-    JSON.stringify(target.Config.Cmd) !== JSON.stringify(expectedWorkerCpuArguments) ||
+-    JSON.stringify(Object.keys(target.HostConfig.PortBindings)) !== '["4434/tcp"]'
++    JSON.stringify(target.Config.Cmd) !==
++      JSON.stringify(
++        role === "worker" ? expectedWorkerCpuArguments : expectedControlCpuArguments,
++      ) ||
++    JSON.stringify(Object.keys(target.HostConfig.PortBindings).sort()) !==
++      (role === "worker" ? '["4434/tcp"]' : '["4435/tcp","4436/tcp"]')
+   ) {
+-    throw new Error("WORKER_CPU_TARGET_MISMATCH");
++    throw new Error(
++      role === "worker" ? "WORKER_CPU_TARGET_MISMATCH" : "CONTROL_CPU_TARGET_MISMATCH",
++    );
+   }
+ }
+ 
+-export interface WorkerCpuProfile {
++export interface CpuProfile {
+   readonly completion: Promise<void>;
+   stop(): void;
+   finish(): Promise<void>;
+@@ -114,7 +146,28 @@
+   readonly image: string;
+   readonly outputPath: string;
+   readonly maximumCaptureMs: 90000 | 600000;
+-}): Promise<WorkerCpuProfile> {
++}): Promise<CpuProfile> {
++  return await startCpuProfile(options, "worker");
++}
++
++/** Same bounded transport, restricted to the current compiled coordinator and a 90-second cap. */
++export async function startControlCpuProfile(options: {
++  readonly binding: RuntimeBinding;
++  readonly image: string;
++  readonly outputPath: string;
++}): Promise<CpuProfile> {
++  return await startCpuProfile({ ...options, maximumCaptureMs: 90000 }, "control");
++}
++
++async function startCpuProfile(
++  options: {
++    readonly binding: RuntimeBinding;
++    readonly image: string;
++    readonly outputPath: string;
++    readonly maximumCaptureMs: 90000 | 600000;
++  },
++  role: "worker" | "control",
++): Promise<CpuProfile> {
+   captureDurationSchema.parse(options.maximumCaptureMs);
+   const runtime = await execute("docker", ["info", "--format", "{{.ID}}"], {
+     timeout: 3000,
+@@ -130,7 +183,7 @@
+     maxBuffer: 65536,
+   });
+   const rawTarget: unknown = JSON.parse(inspected.stdout);
+-  validateWorkerCpuTarget(rawTarget, options.binding, options.image);
++  validateCpuTarget(rawTarget, options.binding, options.image, role);
+ 
+   const source = await readFile(
+     fileURLToPath(new URL("./worker-cpu-collector.mjs", import.meta.url)),
+@@ -141,6 +194,9 @@
+   try {
+     return await captureWorkerCpu(source, options.binding.containerId, file, {
+       maximumCaptureMs: options.maximumCaptureMs,
++      role,
++      launch: (source, containerId, duration) =>
++        spawnWorkerCpu(source, containerId, duration, role),
+     });
+   } catch (error) {
+     await file.close().catch(() => undefined);
+@@ -152,7 +208,14 @@
+   source: string,
+   containerId: string,
+   maximumCaptureMs: 90000 | 600000,
++  role: "worker" | "control" = "worker",
+ ): ChildProcessWithoutNullStreams {
++  let mode = maximumCaptureMs === 600000 ? "--native-worker-600" : "--native-worker";
++
++  if (role === "control") {
++    mode = "--native-control";
++  }
++
+   return spawn(
+     "docker",
+     qualificationDockerArguments([
+@@ -164,7 +227,7 @@
+       "-e",
+       source,
+       "--",
+-      maximumCaptureMs === 600000 ? "--native-worker-600" : "--native-worker",
++      mode,
+     ]),
+     { stdio: ["pipe", "pipe", "pipe"] },
+   );
+@@ -176,16 +239,24 @@
+   file: FileHandle,
+   options: {
+     readonly maximumCaptureMs?: 90000 | 600000;
++    readonly role?: "worker" | "control";
+     readonly launch?: (
+       source: string,
+       containerId: string,
+       maximumCaptureMs: 90000 | 600000,
+     ) => ChildProcessWithoutNullStreams;
+   } = {},
+-): Promise<WorkerCpuProfile> {
++): Promise<CpuProfile> {
+   const maximumCaptureMs = options.maximumCaptureMs ?? 90000;
+-  const launch = options.launch ?? spawnWorkerCpu;
++  const role = options.role ?? "worker";
++  const launch =
++    options.launch ??
++    ((source, containerId, duration) => spawnWorkerCpu(source, containerId, duration, role));
+   captureDurationSchema.parse(maximumCaptureMs);
++
++  if (role === "control" && maximumCaptureMs !== 90000) {
++    throw new Error("CONTROL_CPU_CAPTURE_DURATION");
++  }
+   const child = launch(source, containerId, maximumCaptureMs);
+   let bytes = 0;
+   let firstLine = "";
+@@ -253,7 +324,7 @@
+     if (newline >= 0) {
+       try {
+         const record: unknown = JSON.parse(firstLine.slice(0, newline));
+-        z.object({ type: z.literal("worker_cpu_started") }).parse(record);
++        z.object({ type: z.literal(`${role}_cpu_started`) }).parse(record);
+         firstLine = firstLine.slice(0, newline + 1);
+         clearTimeout(startTimer);
+         resolveStarted();
+@@ -293,7 +364,7 @@
+         offset += read.bytesRead;
+       }
+ 
+-      validateWorkerCpuOutput(raw);
++      validateWorkerCpuOutput(raw, role);
+ 
+       if (result.code !== 0 || result.signal !== null || stderr || failure) {
+         throw failure ?? new Error("WORKER_CPU_CHILD_FAILED");
+@@ -322,7 +393,7 @@
+   });
+ }
+ 
+-export function validateWorkerCpuOutput(raw: Buffer): void {
++export function validateWorkerCpuOutput(raw: Buffer, role: "worker" | "control" = "worker"): void {
+   if (raw.byteLength > maximumOutputBytes || raw.byteLength === 0 || raw.at(-1) !== 10) {
+     throw new Error("WORKER_CPU_OUTPUT_FRAME");
+   }
+@@ -334,10 +405,11 @@
+   }
+ 
+   const records: unknown[] = lines.map((line): unknown => JSON.parse(line));
+-  z.object({ type: z.literal("worker_cpu_started") }).parse(records[0]);
++  z.object({ type: z.literal(`${role}_cpu_started`) }).parse(records[0]);
+   const captured = z
+     .object({
+-      type: z.literal("worker_cpu_profile"),
++      type: z.literal(`${role}_cpu_profile`),
++      ...(role === "control" ? { reason: z.literal("supervisor") } : {}),
+       profile: z.object({
+         startTime: z.number(),
+         endTime: z.number(),
+@@ -366,7 +438,7 @@
+     throw new Error("WORKER_CPU_PROFILE_INVALID");
+   }
+   z.object({
+-    type: z.literal("worker_cpu_result"),
++    type: z.literal(`${role}_cpu_result`),
+     ok: z.literal(true),
+     retainedProfile: z.literal(true),
+     validation: z.object({ valid: z.literal(true) }),
+diff --color -ruN rc12-final-review-v2/source/tests/pro/runtime-profiling.ts rc12-final-review-v4/source/tests/pro/runtime-profiling.ts
+--- frozen-v2/tests/pro/runtime-profiling.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro/runtime-profiling.ts	2026-11-28 11:16:35
+@@ -10,6 +10,33 @@
+ 
+ export const profilingStartupLogBytes = 8 * 1024 * 1024;
+ 
++export const controlCpuInspectorFlags: readonly string[] = Object.freeze([
++  "--inspect=127.0.0.1:9229",
++]);
++
++/** The failed rc12 comparison has a separate diagnostic path; witness grants stay closed. */
++export function resolveControlCpuProfiling(
++  mode: string,
++  profile: string,
++  qualificationSet: string,
++  value: unknown,
++): boolean {
++  if (value === undefined) {
++    return false;
++  }
++
++  if (
++    value !== "1" ||
++    mode !== "comparison" ||
++    profile !== "pg17" ||
++    qualificationSet !== "candidate-20261112-m5-rc12"
++  ) {
++    throw new Error("CONTROL_CPU_REQUIRES_RC12_PG17_COMPARISON_DIAGNOSTIC");
++  }
++
++  return true;
++}
++
+ /** CPU profiling belongs only to the explicitly non-release control diagnostic. */
+ export function resolveCpuProfiling(mode: string, value: unknown): readonly string[] {
+   if (value === undefined) {
+diff --color -ruN rc12-final-review-v2/source/tests/pro-performance-worker-cpu.test.ts rc12-final-review-v4/source/tests/pro-performance-worker-cpu.test.ts
+--- frozen-v2/tests/pro-performance-worker-cpu.test.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro-performance-worker-cpu.test.ts	2026-11-28 11:16:35
+@@ -7,8 +7,10 @@
+ import {
+   captureWorkerCpu,
+   expectedWorkerCpuArguments,
++  expectedControlCpuArguments,
+   validateWorkerCpuOutput,
+   validateWorkerCpuTarget,
++  validateControlCpuTarget,
+   workerCpuMaximumCaptureMs,
+   workerCpuSelection,
+ } from "./pro/performance/worker-cpu-profile.ts";
+@@ -45,11 +47,12 @@
+   };
+ }
+ 
+-function records() {
++function records(role: "worker" | "control" = "worker") {
+   return [
+-    { type: "worker_cpu_started", wallMs: 1000 },
++    { type: `${role}_cpu_started`, wallMs: 1000 },
+     {
+-      type: "worker_cpu_profile",
++      type: `${role}_cpu_profile`,
++      reason: "supervisor",
+       profile: {
+         startTime: 1,
+         endTime: 10001,
+@@ -63,7 +66,7 @@
+         timeDeltas: [5000, 5000],
+       },
+     },
+-    { type: "worker_cpu_result", ok: true, retainedProfile: true, validation: { valid: true } },
++    { type: `${role}_cpu_result`, ok: true, retainedProfile: true, validation: { valid: true } },
+   ];
+ }
+ 
+@@ -71,6 +74,85 @@
+   return Buffer.from(value.map((record) => JSON.stringify(record) + "\n").join(""));
+ }
+ 
++await test("Control CPU target cannot borrow worker identity, capacity or a published inspector", () => {
++  function controlTarget() {
++    const worker = target();
++    return {
++      ...worker,
++      Config: {
++        ...worker.Config,
++        Cmd: [...expectedControlCpuArguments],
++        Labels: { ...worker.Config.Labels, "org.pqe.component": "control" },
++      },
++      HostConfig: {
++        ...worker.HostConfig,
++        Memory: 201326592,
++        NanoCpus: 1000000000,
++        PortBindings: {
++          "4435/tcp": [{ HostIp: "127.0.0.1", HostPort: "49153" }],
++          "4436/tcp": [{ HostIp: "127.0.0.1", HostPort: "49154" }],
++        },
++      },
++    };
++  }
++
++  validateControlCpuTarget([controlTarget()], binding, image);
++  assert.throws(() => validateControlCpuTarget([target()], binding, image));
++  assert.throws(() => validateWorkerCpuTarget([controlTarget()], binding, image));
++
++  for (const change of [
++    (value: ReturnType<typeof controlTarget>) => {
++      value.Id = "d".repeat(64);
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.Image = `sha256:${"d".repeat(64)}`;
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.Config.Labels["org.pqe.component"] = "provider";
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.Config.Labels["org.pqe.generation"] = "foreign";
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.Config.Cmd = [...expectedWorkerCpuArguments];
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.HostConfig.Memory++;
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.HostConfig.NanoCpus++;
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.HostConfig.ReadonlyRootfs = false;
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.HostConfig.PortBindings["4435/tcp"][0] = { HostIp: "0.0.0.0", HostPort: "4435" };
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      Object.assign(value.HostConfig.PortBindings, {
++        "9229/tcp": [{ HostIp: "127.0.0.1", HostPort: "9229" }],
++      });
++    },
++    (value: ReturnType<typeof controlTarget>) => {
++      value.State.Running = false;
++    },
++  ]) {
++    const value = controlTarget();
++    change(value);
++    assert.throws(() => validateControlCpuTarget([value], binding, image));
++  }
++});
++
++await test("Control CPU records reject a worker capture or a collector that exhausted its cap", () => {
++  validateWorkerCpuOutput(wire(records("control")), "control");
++  assert.throws(() => validateWorkerCpuOutput(wire(records()), "control"));
++  assert.throws(() => validateWorkerCpuOutput(wire(records("control"))));
++  const ended = records("control").map((record) =>
++    record.type === "control_cpu_profile" ? { ...record, reason: "lifetime" } : record,
++  );
++  assert.throws(() => validateWorkerCpuOutput(wire(ended), "control"));
++});
++
+ await test("Worker CPU capture is disabled by default and limited to one fixed control diagnostic", () => {
+   for (const mode of ["comparison", "stress", "soak", "skew", "smoke", "control-witness"]) {
+     assert.equal(workerCpuSelection(mode, undefined, undefined), undefined);
+@@ -188,15 +270,18 @@
+     readonly corrupt?: boolean;
+     readonly invalidStart?: boolean;
+     readonly maximumCaptureMs?: 90000 | 600000;
++    readonly role?: "worker" | "control";
+   } = {},
+ ) {
+   const directory = await mkdtemp(join(tmpdir(), "pqe-worker-cpu-parent-"));
+   const path = join(directory, "capture.jsonl");
+-  const value = records();
++  const role = options.role ?? "worker";
++  const value = records(role);
+ 
+   if (options.corrupt) {
+     const invalid = {
+-      type: "worker_cpu_profile",
++      type: `${role}_cpu_profile`,
++      reason: "supervisor",
+       profile: { startTime: 1, endTime: 2, nodes: [], samples: [99], timeDeltas: [1] },
+     };
+     value.splice(1, 1, invalid);
+@@ -220,6 +305,7 @@
+     const maximumCaptureMs = options.maximumCaptureMs ?? 90000;
+     const pending = captureWorkerCpu("unused", binding.containerId, file, {
+       maximumCaptureMs,
++      role,
+       launch(source, containerId, duration) {
+         assert.equal(source, "unused");
+         assert.equal(containerId, binding.containerId);
+@@ -231,6 +317,13 @@
+       },
+     });
+ 
++    if (role === "control" && maximumCaptureMs !== 90000) {
++      await assert.rejects(pending, /CONTROL_CPU_CAPTURE_DURATION/u);
++      assert.equal(launches, 0);
++      await file.close();
++      return;
++    }
++
+     if (options.invalidStart) {
+       await assert.rejects(pending, /WORKER_CPU_START_RECORD_INVALID/u);
+       assert.match(await readFile(path, "utf8"), /foreign/u);
+@@ -252,7 +345,7 @@
+     assert.deepEqual(await readFile(path), payload);
+ 
+     if (!options.corrupt) {
+-      validateWorkerCpuOutput(await readFile(path));
++      validateWorkerCpuOutput(await readFile(path), role);
+     }
+   } finally {
+     await rm(directory, { recursive: true });
+@@ -277,4 +370,12 @@
+ 
+ await test("Worker CPU parent joins an early-stopped long capture without replay or extra children", async () => {
+   await childScenario({ maximumCaptureMs: 600000 });
++});
++
++await test("Control CPU parent joins and retains its role-framed success and failure profiles", async () => {
++  await childScenario({ role: "control" });
++  await childScenario({ role: "control", exitCode: 2 });
++  await childScenario({ role: "control", corrupt: true });
++  await childScenario({ role: "control", invalidStart: true });
++  await childScenario({ role: "control", maximumCaptureMs: 600000 });
+ });
+diff --color -ruN rc12-final-review-v2/source/tests/pro-runtime-profiling.test.ts rc12-final-review-v4/source/tests/pro-runtime-profiling.test.ts
+--- frozen-v2/tests/pro-runtime-profiling.test.ts	2026-11-13 17:52:32
++++ successor-v4/tests/pro-runtime-profiling.test.ts	2026-11-28 11:16:35
+@@ -6,8 +6,31 @@
+   profiledWorkerStartupOutput,
+   profilingStartupLogBytes,
+   resolveCpuProfiling,
++  resolveControlCpuProfiling,
++  controlCpuInspectorFlags,
+ } from "./pro/runtime-profiling.ts";
+ import { workerStartupLogEvidence } from "./pro/worker-startup-evidence.ts";
++
++void test("coordinator attribution is opt-in only for the failed rc12 PG17 comparison", () => {
++  const set = "candidate-20261112-m5-rc12";
++  assert.equal(resolveControlCpuProfiling("comparison", "pg17", set, "1"), true);
++  assert.deepEqual(controlCpuInspectorFlags, ["--inspect=127.0.0.1:9229"]);
++  assert.ok(Object.isFrozen(controlCpuInspectorFlags));
++
++  for (const mode of ["comparison", "control-witness", "soak", "stress", "skew", "smoke"]) {
++    assert.equal(resolveControlCpuProfiling(mode, "pg17", set, undefined), false);
++    if (mode !== "comparison") {
++      assert.throws(() => resolveControlCpuProfiling(mode, "pg17", set, "1"));
++    }
++  }
++
++  for (const value of ["0", "true", true, 1, null, {}, ["1"]]) {
++    assert.throws(() => resolveControlCpuProfiling("comparison", "pg17", set, value));
++  }
++
++  assert.throws(() => resolveControlCpuProfiling("comparison", "pg18", set, "1"));
++  assert.throws(() => resolveControlCpuProfiling("comparison", "pg17", "component", "1"));
++});
+ 
+ void test("runtime profiling is disabled by default and rejected outside control diagnosis", () => {
+   const modes = ["comparison", "stress", "skew", "soak", "smoke", "control-witness"];
+diff --color -ruN rc12-final-review-v2/source/tests/qualification/contracts.test.mjs rc12-final-review-v4/source/tests/qualification/contracts.test.mjs
+--- frozen-v2/tests/qualification/contracts.test.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/qualification/contracts.test.mjs	2026-11-28 11:16:35
+@@ -12,6 +12,8 @@
+   sha256,
+ } from "../../scripts/qualification/image-context.mjs";
+ import {
++  assertNoDiagnosticEnvironment,
++  diagnosticEnvironmentSelectors,
+   verificationPlan,
+   validateFinalGates,
+   releaseReviewPaths,
+@@ -196,9 +198,27 @@
+   assert.throws(() => verificationPlan("quick-pass", "base", "artifact"), /PROFILE/u);
+ });
+ 
++test("qualification refuses every inherited diagnostic selector before any stage", () => {
++  assert.deepEqual(diagnosticEnvironmentSelectors, [
++    "PQE_PRO_COMPARISON_CPU_PROFILE",
++    "PQE_PRO_V8_PROFILE",
++    "PQE_PRO_WORKER_CPU_INDEX",
++  ]);
++  assertNoDiagnosticEnvironment({ PQE_PRO_QUALIFICATION_SET: "candidate-20261112-m5-rc12" });
++
++  for (const name of diagnosticEnvironmentSelectors) {
++    for (const value of ["1", "0", ""]) {
++      assert.throws(
++        () => assertNoDiagnosticEnvironment({ [name]: value }),
++        /QUALIFICATION_DIAGNOSTIC_ENVIRONMENT/u,
++      );
++    }
++  }
++});
++
+ test("release receipt arguments select the new exact review without rewriting historical selections", () => {
+   const directory =
+-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2";
++    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v4";
+   const expected = {
+     security: directory + "/security.json",
+     baseReview: directory + "/base-review.json",
+diff --color -ruN rc12-final-review-v2/source/tests/qualification/final-receipts.test.mjs rc12-final-review-v4/source/tests/qualification/final-receipts.test.mjs
+--- frozen-v2/tests/qualification/final-receipts.test.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/qualification/final-receipts.test.mjs	2026-11-28 11:16:35
+@@ -52,6 +52,25 @@
+   };
+ }
+ 
++void test("instrumented performance cannot become release evidence by claiming passed status", async (t) => {
++  const f = await fixture(t);
++  await f.put("performance-result.json", { status: "passed" });
++
++  for (const instrumentation of [
++    { diagnosticOnly: true },
++    { diagnosticOnly: false, diagnosticInstrumentation: {} },
++    { diagnosticOnly: false, workerCpuObservation: {} },
++    { diagnosticOnly: false, controlCpuObservation: {} },
++    { diagnosticOnly: false, controlCpuObservation: null },
++  ]) {
++    await f.put("performance-frozen.json", instrumentation);
++    await assert.rejects(
++      inspectPerformance(new EvidenceReader(f.root), f.directory, "pg17", "comparison", {}),
++      /FINAL_PERFORMANCE_DIAGNOSTIC_EXCLUDED/u,
++    );
++  }
++});
++
+ void test("final performance collection rejects missing, stale or forged physical resources", async (t) => {
+   const f = await fixture(t);
+   const resources = {
+@@ -332,8 +351,24 @@
+       allocations: generations.map((id) => ({ id, state: "active", units: 19 })),
+     },
+     activity: [],
++    providerLocal: {
++      active: 0,
++      debt: 0,
++      contractViolations: 0,
++      firstContractViolation: null,
++      businessCalls: 900,
++      mutations: { active: 0, queued: 0 },
++    },
+   };
+ }
++// The runner writes this record first, before bindings, dataset, browser profile and samples.
++function controlPreflightRecord() {
++  return {
++    type: "control_preflight",
++    operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
++    clean: true,
++  };
++}
+ function sourceActivity() {
+   return {
+     application_name: `pqe.pro.${generations[0]}`,
+@@ -447,10 +482,10 @@
+     },
+   ];
+ }
+-async function scan(f, records) {
++async function scan(f, records, lead = [controlPreflightRecord()]) {
+   const path = await f.put(
+     "performance.jsonl",
+-    [browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
++    [...lead, browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
+   );
+   return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
+     browserArtifact: referenceBrowser,
+@@ -618,6 +653,33 @@
+     (proof) => {
+       proof.durable.allocations[0].units = 0;
+     },
++    (proof) => {
++      proof.providerLocal.active = 1;
++    },
++    (proof) => {
++      proof.providerLocal.debt = 1;
++    },
++    (proof) => {
++      proof.providerLocal.contractViolations = 1;
++    },
++    (proof) => {
++      proof.providerLocal.firstContractViolation = { code: "LATE_SETTLEMENT" };
++    },
++    (proof) => {
++      proof.providerLocal.mutations.active = 1;
++    },
++    (proof) => {
++      proof.providerLocal.mutations.queued = 1;
++    },
++    (proof) => {
++      proof.providerLocal.businessCalls = -1;
++    },
++    (proof) => {
++      proof.providerLocal.unexpected = 0;
++    },
++    (proof) => {
++      delete proof.providerLocal;
++    },
+   ]) {
+     const rows = journal();
+     const proof = quiescentRecord();
+@@ -634,6 +696,54 @@
+   await assert.rejects(evaluate(component));
+ });
+ 
++test("collector requires exactly one clean control preflight as the first journal record", async (t) => {
++  const evaluate = async (rows, lead) => await scan(await fixture(t), rows, lead);
++  const quiet = () => {
++    const rows = journal();
++    rows.splice(3, 0, quiescentRecord());
++    return rows;
++  };
++
++  await evaluate(quiet());
++  await assert.rejects(evaluate(quiet(), []), /FINAL_JOURNAL_INCOMPLETE/u);
++  await assert.rejects(
++    evaluate(quiet(), [controlPreflightRecord(), controlPreflightRecord()]),
++    /FINAL_CONTROL_PREFLIGHT_ORDER/u,
++  );
++
++  const late = quiet();
++  late.splice(1, 0, controlPreflightRecord());
++  await assert.rejects(evaluate(late, []), /FINAL_CONTROL_PREFLIGHT_ORDER/u);
++
++  for (const mutate of [
++    (record) => {
++      record.operations.acquiring = 1;
++    },
++    (record) => {
++      record.operations.running = 1;
++    },
++    (record) => {
++      record.operations.debt = 1;
++    },
++    (record) => {
++      record.operations.unidentified = 1;
++    },
++    (record) => {
++      record.clean = false;
++    },
++    (record) => {
++      delete record.operations.unidentified;
++    },
++    (record) => {
++      record.unexpected = true;
++    },
++  ]) {
++    const record = controlPreflightRecord();
++    mutate(record);
++    await assert.rejects(evaluate(quiet(), [record]));
++  }
++});
++
+ test("journal refuses duplicate or missing attempts, fabricated summaries and foreign worker/heap identities", async (t) => {
+   const corruptions = [
+     (rows) => {
+@@ -956,7 +1066,9 @@
+   const evaluate = async (selected, filename) => {
+     const path = await f.put(
+       filename,
+-      [browserProfile, ...selected].map((row) => JSON.stringify(row)).join("\n") + "\n",
++      [controlPreflightRecord(), browserProfile, ...selected]
++        .map((row) => JSON.stringify(row))
++        .join("\n") + "\n",
+     );
+     return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
+       sourceId,
+diff --color -ruN rc12-final-review-v2/source/tests/qualification/m5-reference-host.test.mjs rc12-final-review-v4/source/tests/qualification/m5-reference-host.test.mjs
+--- frozen-v2/tests/qualification/m5-reference-host.test.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/qualification/m5-reference-host.test.mjs	2026-11-28 11:16:35
+@@ -41,7 +41,7 @@
+   OperatingSystem: "Ubuntu 24.04.4 LTS",
+   Architecture: "aarch64",
+   NCPU: 8,
+-  MemTotal: 8306868224,
++  MemTotal: 8308129792,
+   ServerVersion: "29.2.1",
+   DockerRootDir: "/var/lib/docker",
+   Driver: "overlayfs",
+@@ -141,7 +141,7 @@
+     OperatingSystem: "Docker Desktop",
+     Architecture: "x86_64",
+     NCPU: 9,
+-    MemTotal: 8306868225,
++    MemTotal: 8308195329,
+     ServerVersion: "29.2.2",
+     DockerRootDir: "/foreign",
+     Driver: "overlay2",
+@@ -153,6 +153,26 @@
+       /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
+     );
+   }
++
++  // Image manifests keep the value recorded under the earlier host OS. Current boots vary by single
++  // pages around the later value; a differently sized VM differs by 1 MiB under either.
++  for (const MemTotal of [8306868223, 8306868225, 8307081216, 8308064255, 8309178368]) {
++    assert.throws(
++      () => parseReferenceDockerHost(m5DockerTarget.endpoint, { ...host, MemTotal }, environment),
++      /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
++    );
++  }
++
++  if (process.platform === "darwin" && process.arch === "arm64") {
++    for (const MemTotal of [8306868224, 8308064256, 8308125696, 8308133888, 8308195328]) {
++      assert.equal(
++        parseReferenceDockerHost(m5DockerTarget.endpoint, { ...host, MemTotal }, environment)
++          .MemTotal,
++        MemTotal,
++      );
++    }
++  }
++
+   for (const endpoint of [
+     "unix:///tmp/foreign.sock",
+     "tcp://127.0.0.1:2375",
+diff --color -ruN rc12-final-review-v2/source/tests/qualification/performance-mix.test.mjs rc12-final-review-v4/source/tests/qualification/performance-mix.test.mjs
+--- frozen-v2/tests/qualification/performance-mix.test.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/qualification/performance-mix.test.mjs	2026-11-28 11:16:35
+@@ -375,10 +375,17 @@
+   return { records, plan: f.plan };
+ }
+ 
++// The runner writes its clean control preflight as the first journal record.
++const controlPreflight = {
++  type: "control_preflight",
++  operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
++  clean: true,
++};
++
+ async function scanRaw(f) {
+   const reader = {
+     async jsonl(_path, consume) {
+-      for (const row of [browserProfile, ...f.records]) {
++      for (const row of [controlPreflight, browserProfile, ...f.records]) {
+         await consume(row);
+       }
+     },
+diff --color -ruN rc12-final-review-v2/source/tests/qualification/worker-cpu-retention.test.mjs rc12-final-review-v4/source/tests/qualification/worker-cpu-retention.test.mjs
+--- frozen-v2/tests/qualification/worker-cpu-retention.test.mjs	2026-11-13 17:52:32
++++ successor-v4/tests/qualification/worker-cpu-retention.test.mjs	2026-11-28 11:16:35
+@@ -10,6 +10,7 @@
+   captureCpuProfile,
+   cpuCheckpointReceipt,
+   isCpuStopRecord,
++  nativeCpuArguments,
+ } from "../pro/performance/worker-cpu-collector.mjs";
+ 
+ const endpoint = "ws://127.0.0.1:9229/11111111-1111-4111-8111-111111111111";
+@@ -49,6 +50,7 @@
+ }
+ 
+ async function scenario(profile, options = {}) {
++  const role = options.role ?? "worker";
+   const input = new PassThrough();
+   const output = new EventEmitter();
+   const records = [];
+@@ -57,14 +59,14 @@
+   let drains = 0;
+   output.write = (line) => {
+     const record = JSON.parse(line);
+-    if (options.failRawWrite && record.type === "worker_cpu_profile") {
++    if (options.failRawWrite && record.type === `${role}_cpu_profile`) {
+       throw new Error("private-write-error-must-not-escape");
+     }
+     records.push(record);
+-    if (record.type === "worker_cpu_started") {
++    if (record.type === `${role}_cpu_started`) {
+       input.write("stop\n");
+     }
+-    if (options.backpressure && record.type === "worker_cpu_profile") {
++    if (options.backpressure && record.type === `${role}_cpu_profile`) {
+       queueMicrotask(() => {
+         drains++;
+         output.emit("drain");
+@@ -123,6 +125,7 @@
+ 
+   const outcome = await captureCpuProfile(endpoint, options.durationMs ?? 2000, output, {
+     input,
++    role,
+     socketFactory() {
+       socket = new InspectorDouble();
+       return socket;
+@@ -157,6 +160,43 @@
+   ]);
+ });
+ 
++await test("coordinator collection uses only profiler commands and preserves failed capture evidence", async () => {
++  const result = await scenario(smallProfile(), { role: "control", durationMs: 90000 });
++  assert.deepEqual(
++    result.records.map((record) => record.type),
++    ["control_cpu_started", "control_cpu_profile", "control_cpu_result"],
++  );
++  assert.equal(result.outcome.ok, true);
++  assert.equal(result.records[1].reason, "supervisor");
++  assert.deepEqual(result.methods, [
++    "Profiler.enable",
++    "Profiler.setSamplingInterval",
++    "Profiler.start",
++    "Profiler.stop",
++    "Profiler.disable",
++  ]);
++  const failed = await scenario(smallProfile(), {
++    role: "control",
++    durationMs: 90000,
++    disableError: true,
++  });
++  assert.equal(failed.outcome.ok, false);
++  assert.equal(failed.outcome.type, "control_cpu_failure");
++  assert.equal(failed.outcome.retainedProfile, true);
++  assert.equal(hash(failed.records[1].profile), hash(smallProfile()));
++  assert.deepEqual(nativeCpuArguments("control"), [
++    "node",
++    "--max-old-space-size=96",
++    "--max-semi-space-size=4",
++    "--single-threaded",
++    "--inspect=127.0.0.1:9229",
++    "entrypoint.mjs",
++    "/private/config.json",
++  ]);
++  assert.throws(() => nativeCpuArguments("provider"));
++  await assert.rejects(captureCpuProfile(endpoint, 600000, undefined, { role: "control" }));
++});
++
+ await test("the fixed long capture retains a full 600-second sample set within the original bounds", async () => {
+   const profile = smallProfile();
+   profile.samples = Array.from({ length: 120000 }, () => 2);
+@@ -320,8 +360,12 @@
+ const playwrightRoot = dirname(require.resolve("playwright-core/package.json"));
+ const { wsServer: FixtureWebSocketServer } = require(join(playwrightRoot, "lib/utilsBundle.js"));
+ 
+-for (const fragmented of [false, true]) {
+-  await test(`native WebSocket retains a multi-megabyte ${fragmented ? "fragmented" : "single-frame"} profiler reply`, async () => {
++for (const [fragmented, role] of [
++  [false, "worker"],
++  [true, "worker"],
++  [true, "control"],
++]) {
++  await test(`native WebSocket retains a multi-megabyte ${fragmented ? "fragmented" : "single-frame"} ${role} profiler reply`, async () => {
+     const profile = largeProfile();
+     const expectedHash = hash(profile);
+     const input = new PassThrough();
+@@ -338,7 +382,7 @@
+     output.write = (line) => {
+       const record = JSON.parse(line);
+       records.push(record);
+-      if (record.type === "worker_cpu_started") {
++      if (record.type === `${role}_cpu_started`) {
+         input.write("stop\n");
+       }
+       return true;
+@@ -376,7 +420,8 @@
+       const address = server.address();
+       assert.equal(address.address, "127.0.0.1");
+       const target = `ws://127.0.0.1:${address.port}/11111111-1111-4111-8111-111111111111`;
+-      const outcome = await captureCpuProfile(target, 2000, output, { input });
++      const duration = role === "control" ? 90000 : 2000;
++      const outcome = await captureCpuProfile(target, duration, output, { input, role });
+       assert.equal(serverFailure, undefined);
+       assert.equal(outcome.ok, true, JSON.stringify(outcome));
+       assert.equal(outcome.retainedProfile, true);

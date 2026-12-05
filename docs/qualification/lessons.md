@@ -28,7 +28,7 @@ The sources are the old rules file ([archived copy](../archive/2026-11-29-AGENTS
 The control-path latency investigation began on 27 October with the first failed warm-ups of complete pipelines. On 31 October a CPU attribution noted that the failing intervals overlapped CPU spikes of the Codex desktop application, in which the operator itself ran, and one 120-second run with that application hidden passed. The next run failed with a different signature, and the quiet condition was not made a precondition: the checkpoints of the status document for 2 to 12 November say 23 times that the application stays open. On 28 November a passive host observer on the M5 host showed that engine CPU inside the virtual machine followed the machine's cycles per instruction (correlation +0.975 to +0.998) and its share of cycles on the upper tier of host processor cores (−0.966 to −0.985), with the same application as the largest competing process. With the host quiet, both comparison stages passed.
 
 - **Cost.** 32 calendar days from the first diagnostics to that observation, about 15 of them paused. Nine experiments with PostgreSQL write-ahead-log or commit settings, and 173 control-witness directories with three clean 600-second passes among at least 24 documented outcomes. The latency tail on the first host never received an assigned cause; that the 28 November finding explains it is an inference.
-- **Rule now.** The measurement host condition in [host.md](host.md); "Quiet host" and "Measure the environment before tuning the product" in [AGENTS.md](../../AGENTS.md#working-method); steps 3 and 5 of ["When a run fails"](process.md#when-a-run-fails). Enforcing the condition inside the performance runner is an [open proposal](process.md#open-proposals).
+- **Rule now.** The measurement host condition in [host.md](host.md); "Quiet host" and "Measure the environment before tuning the product" in [AGENTS.md](../../AGENTS.md#working-method); steps 3 and 5 of ["When a run fails"](process.md#when-a-run-fails). From freeze v8 [the launcher](host.md#the-launcher) checks the quiet host and AC power once before a complete start; enforcing the condition inside the performance runner is still an [open proposal](process.md#open-proposals).
 
 ### A2. New stands were created instead of causes being found
 
@@ -54,10 +54,10 @@ Grants were written around artifacts: a proposal file, its SHA-256 and "exactly 
 
 ### A5. The rules file became a journal
 
-By 29 November `AGENTS.md` had 72,346 bytes in 167 lines, and 48,074 of those bytes (66%) were dated authorization records. It disagreed with the code and with itself: it named "nine explicitly allowlisted qualification sets" where the allowlist held 15, and one paragraph required closing the Codex application before load while another said it "stays open". The file is a member of the frozen source (`sourceManifest()` in `scripts/qualification/plan.mjs`), so recording an authorization changed the candidate's binding, and during a freeze the file could not be corrected. Superseded grants were appended, never rewritten, because they were evidence.
+By 29 November `AGENTS.md` had 72,346 bytes in 167 lines, and 48,074 of those bytes (66%) were dated authorization records. It disagreed with the code and with itself: it named "nine explicitly allowlisted qualification sets" where the allowlist held 15, and one paragraph required closing the Codex application before load while another said it "stays open". The file was then a member of the frozen source (`sourceManifest()` in `scripts/qualification/plan.mjs`), so recording an authorization changed the candidate's binding, and during a freeze the file could not be corrected. Superseded grants were appended, never rewritten, because they were evidence.
 
 - **Cost.** Every session loaded 72 KB of which two thirds was history. On 13 November one source binding differed from its predecessor only in `AGENTS.md`.
-- **Rule now.** "Never write dates, authorizations, hashes, run history or status into this file" in [AGENTS.md](../../AGENTS.md#boundaries), and the four kinds of record in [process.md](process.md#records). The file is still a frozen member; taking it out is an [open proposal](process.md#open-proposals).
+- **Rule now.** "Never write dates, authorizations, hashes, run history or status into this file" in [AGENTS.md](../../AGENTS.md#boundaries), and the four kinds of record in [process.md](process.md#records). The working tree takes it out of the frozen source, effective from freeze v8 ([freeze-and-review.md](freeze-and-review.md#membership)).
 
 ### A6. The complete pipeline was the first integration test of its late stages
 
@@ -65,14 +65,14 @@ Of 23 documented complete starts between 27 October and 29 November, the best re
 
 - **Cost.** Two approved starts ended before any measured stage, and each was followed by a correction, a freeze and a review (A7).
 - **What worked.** Scoped runs of stages 31 to 59 and pre-start checks under the host condition. The third start, on 29 November, passed stage 50 before the human stopped it for an unrelated reason (B9).
-- **Rule now.** Step 5, "Rehearse", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), detailed in [pipeline.md](pipeline.md), and "Rehearse before a complete start" in [AGENTS.md](../../AGENTS.md#pro-qualification). A no-load preflight mode of the pipeline is an [open proposal](process.md#open-proposals).
+- **Rule now.** Step 5, "Rehearse", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), detailed in [pipeline.md](pipeline.md), and "Rehearse before a complete start" in [AGENTS.md](../../AGENTS.md#pro-qualification). The pipeline's no-load `--preflight` mode, implemented in the working tree, takes effect with freeze v8 ([pipeline.md](pipeline.md#preflight)).
 
 ### A7. Every correction needed a freeze, a review and a restart
 
-On 28 November the rc12 candidate went through freeze v3 (review blocked), v4 (clean), v5 (clean, with a decision request), v6 (prepared, never reviewed) and v7 (clean). Four coupled rules produced this. The frozen source includes `AGENTS.md`, `README.md`, `NOTICE.md`, the specification and three plan and status documents, so one status sentence changes the binding. Receipts bind the whole-source hash. The pipeline has no resume. Each review round needs a human answer that names it.
+On 28 November the rc12 candidate went through freeze v3 (review blocked), v4 (clean), v5 (clean, with a decision request), v6 (prepared, never reviewed) and v7 (clean). Four coupled rules produced this. The frozen source included `AGENTS.md`, `README.md`, `NOTICE.md`, the specification and three plan and status documents, so one status sentence changed the binding. Receipts bind the whole-source hash. The pipeline has no resume. Each review round needs a human answer that names it.
 
 - **Cost.** Five freezes and four reviews in one day; seven freezes and six reviews for the rc12 final candidate overall; about 23 distinct source bindings on rc12 between 12 and 29 November. Each freeze repeated the static checks, the specification check and the qualification contract tests.
-- **Rule now.** Step 2, "Batch corrections", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), and [freeze-and-review.md](freeze-and-review.md). Correction classes, a smaller frozen member list and stage-level resume are [open proposals](process.md#open-proposals).
+- **Rule now.** Step 2, "Batch corrections", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), and [freeze-and-review.md](freeze-and-review.md). A smaller member list, without `AGENTS.md` and the plan and status documents, is implemented in the working tree and takes effect with freeze v8 ([freeze-and-review.md](freeze-and-review.md#membership)). Correction classes and stage-level resume are [open proposals](process.md#open-proposals).
 
 ### A8. A side task grew into a patched browser build
 
@@ -95,7 +95,7 @@ The repository has one commit, "init", made on 27 November with 1,159 files as a
 At least 20 documented stops happened before any load. Examples from 12 and 13 November: Docker build-context routing, a new certificate authority without Basic Constraints under the LibreSSL defaults of the M5 host, a missing proxy log directory. On 13 November came the nine build stops of A8. On 28 November: the host memory pin after the operating-system upgrade, two unset environment variables found after 18 seconds, a launcher whose quiet-host check matched its own command line, and the stage 10 and stage 31 stops of A6.
 
 - **Cost.** Each stop stayed as failed evidence, and most needed a new human question (B2).
-- **Rule now.** The no-load preflight in step 5 of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate) and the invocation requirements in [pipeline.md](pipeline.md). A `verify-pro --preflight` mode is an [open proposal](process.md#open-proposals).
+- **Rule now.** The no-load preflight in step 5 of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate) and the invocation requirements in [pipeline.md](pipeline.md). `verify-pro --preflight`, which the launcher runs before every start, is implemented in the working tree and takes effect with freeze v8 ([pipeline.md](pipeline.md#preflight)).
 
 ### B2. Single-use approvals consumed without load
 
@@ -116,14 +116,14 @@ Three approvals for "exactly one" run were used up by runs that offered no load:
 Identity guards compared values the operating system may change: file change time (stage 10 and stage 30 guards, 28 November), the microseconds of the kernel boot time (13 November; the second was unchanged), the exact memory size the Docker daemon reports (28 November, after the upgrade), and the default certificate extensions of the installed TLS library (12 November).
 
 - **Cost.** A false stop each time. On 28 November the memory pin and the change-time guards were each corrected twice.
-- **Rule now.** Host pins and their provenance are described in [host.md](host.md); changing a pin is a reserved decision under "Definitions" in [process.md](process.md#what-always-needs-a-named-human-answer). Removing change-time comparisons from the remaining guards is an [open proposal](process.md#open-proposals).
+- **Rule now.** Host pins and their provenance are described in [host.md](host.md); changing a pin is a reserved decision under "Definitions" in [process.md](process.md#what-always-needs-a-named-human-answer). The working tree removes change-time from every file-identity check, effective from freeze v8 ([stands.md](stands.md#locks-and-guard-files)).
 
 ### B5. Producers and consumers drifting apart behind synthetic fixtures
 
 The final receipt collector rejected records its own producer writes (A6). The corrected memory pin was also validated by the image-manifest parser, a second consumer that the first correction missed. Audits and reviews on 13 November found the CI contract test, the runner metadata and the release review paths in `scripts/qualification/plan.mjs` still naming rc11. Reviews that inherited coverage for unchanged files had missed the collector defect.
 
 - **Cost.** One blocked review on 28 November, and a defect that would otherwise have surfaced at stage 69 after both 7,200-second soaks.
-- **Rule now.** The rehearsal step runs changed stages on real data (A6), and "A fixture never stands in for a real database, browser or provider" in [AGENTS.md](../../AGENTS.md#working-method). No rule or listed proposal yet requires a contract test built from a retained real record of each producer.
+- **Rule now.** The rehearsal step runs changed stages on real data (A6), and "A fixture never stands in for a real database, browser or provider" in [AGENTS.md](../../AGENTS.md#working-method). A contract test built from a retained real record of each producer is an [open proposal](process.md#open-proposals).
 
 ### B6. Diagnostics and reruns without new information
 
@@ -186,7 +186,7 @@ On 13 November three consecutive agent turns audited the same unanswered questio
 On 28 November the host was found on battery with a one-minute idle sleep, and the Colima profile had been stopped since an unclean database stop on 22 November. Power was missing before one armed start. An unannounced reboot at 15:32 local time cleared the scratch directory that held the launcher, which then had to be recreated.
 
 - **Cost.** Delays before starts, and a launcher recreated by hand.
-- **Rule now.** Power, virtual-machine state and boot identity are checked at every launch under [host.md](host.md). Keeping the launcher in `scripts/qualification/` is an [open proposal](process.md#open-proposals).
+- **Rule now.** Power and virtual-machine clock state are checked at every launch; boot identity is not checked yet. The launcher now lives in `scripts/qualification/launch-qualification.mjs` and checks power and the clock before every start; it takes effect with freeze v8 ([host.md](host.md#the-launcher)).
 
 ### B15. System-wide side effects of tooling
 

@@ -1,0 +1,71 @@
+# npm run check (2026-12-05T05:15:31Z, node v24.13.0)
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 check
+> npm run lint && npm run format:check && npm run typecheck && npm run check:architecture
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 lint
+> eslint . --max-warnings 0
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 format:check
+> prettier . --check
+
+Checking formatting...
+All matched files use Prettier code style!
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 typecheck
+> tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 check:architecture
+> node scripts/check-architecture.mjs
+
+[pqe] domain/application dependency boundaries passed, including TSX
+exit 0
+
+# npm run check:spec
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 check:spec
+> node scripts/check-spec.mjs
+
+✔ the document wire fixture decodes exactly (4.508833ms)
+✔ every two-way byte boundary preserves complete document events (63.9475ms)
+✔ one byte per chunk including Unicode and emoji (1.024292ms)
+✔ 1000 deterministic randomized chunk partitions (112.547541ms)
+✔ CRLF framing including split CR/LF (0.380209ms)
+✔ escaped newline is payload, not framing (0.4875ms)
+✔ event size includes LF and CR (1.050667ms)
+✔ event limit is enforced across fragmented chunks (0.157542ms)
+✔ response byte cap is enforced (0.177584ms)
+✔ event count cap is enforced (0.223792ms)
+✔ empty LF and CRLF records fail (0.168667ms)
+✔ BOM is rejected on first and subsequent lines (3.130459ms)
+✔ invalid UTF-8 is rejected instead of replacement decoding (0.662875ms)
+✔ invalid JSON is rejected (0.229708ms)
+✔ missing terminal LF is rejected even for valid JSON (0.0815ms)
+✔ empty stream returns zero records: protocol layer decides validity (0.089916ms)
+✔ invalid configuration is rejected before allocation (0.244541ms)
+✔ early consumer return closes the owned upstream iterable (0.15775ms)
+✔ source failure propagates without becoming a successful EOF (0.132084ms)
+✔ document stream has correct IDs, ordering, terminal states and summary (0.207666ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 270.406834
+[pqe] English specification: 34 fences, 37 anchors, valid JSON; appendix types/parser passed
+exit 0

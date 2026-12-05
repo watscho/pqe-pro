@@ -102,7 +102,7 @@ export function parseReferenceDockerHost(endpoint, raw, environment = process.en
       host.OperatingSystem !== "Ubuntu 24.04.4 LTS" ||
       host.Architecture !== "aarch64" ||
       host.NCPU !== 8 ||
-      host.MemTotal !== 8306868224 ||
+      (host.MemTotal !== 8306868224 && Math.abs(host.MemTotal - 8308129792) > 65536) ||
       host.ServerVersion !== "29.2.1" ||
       host.Driver !== "overlayfs" ||
       host.DockerRootDir !== "/var/lib/docker"

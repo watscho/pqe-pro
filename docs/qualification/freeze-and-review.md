@@ -8,13 +8,13 @@ One function defines the frozen source: `sourceManifest()` in `scripts/qualifica
 
 <a id="membership"></a>
 
-| Rule                    | Members                                                                                                                                                                                                      | Notes                                                                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Six directories, walked | Every regular file under `src`, `tests`, `scripts`, `infra`, `ops` and `.github`, hidden files included                                                                                                      | Entries named `node_modules` or `.DS_Store` are skipped at any depth. A symlink throws `QUALIFICATION_SOURCE_SYMLINK`; any other non-regular entry throws `QUALIFICATION_SOURCE_KIND`. |
-| Root files, by name     | `package.json`, `package-lock.json`, `tsconfig*.json`, `eslint.config.mjs`, `playwright.config.ts`, `.prettierrc` or `.prettierrc.json`, `.prettierignore`, `.editorconfig`, `.npmrc`, `.nvmrc`, `AGENTS.md` | Included when present. Removing one changes the binding but does not break the function.                                                                                               |
-| Six named paths         | `docs/PQE-PRO-Implementation-Plan.md`, `docs/Progressive-Query-Engine-Production-Design.md`, `docs/PRO-Acceptance-Matrix.md`, `docs/implementation-status.md`, `README.md`, `NOTICE.md`                      | Required. If one is missing the function throws, and nothing that needs a binding can start.                                                                                           |
+| Rule                    | Members                                                                                                                                                                                         | Notes                                                                                                                                                                                  |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six directories, walked | Every regular file under `src`, `tests`, `scripts`, `infra`, `ops` and `.github`, hidden files included                                                                                         | Entries named `node_modules` or `.DS_Store` are skipped at any depth. A symlink throws `QUALIFICATION_SOURCE_SYMLINK`; any other non-regular entry throws `QUALIFICATION_SOURCE_KIND`. |
+| Root files, by name     | `package.json`, `package-lock.json`, `tsconfig*.json`, `eslint.config.mjs`, `playwright.config.ts`, `.prettierrc` or `.prettierrc.json`, `.prettierignore`, `.editorconfig`, `.npmrc`, `.nvmrc` | Included when present. Removing one changes the binding but does not break the function.                                                                                               |
+| Three named paths       | `docs/Progressive-Query-Engine-Production-Design.md`, `README.md`, `NOTICE.md`                                                                                                                  | Required. If one is missing the function throws, and nothing that needs a binding can start.                                                                                           |
 
-Everything else is outside the binding: the rest of `docs/` (this page, `docs/domains/`, `docs/release/`, `docs/evidence/`), `.claude/`, `HANDOFF.md`, `.gitignore`, `.gitattributes`, the generated `sbom.cdx.json` and `dependency-notices.json`, and the ignored trees `dist/`, `artifacts/`, `.runtime/` and `.cache/`.
+Everything else is outside the binding: `AGENTS.md`, the rest of `docs/` (including `docs/PQE-PRO-Implementation-Plan.md`, `docs/PRO-Acceptance-Matrix.md`, `docs/implementation-status.md`, this page, `docs/domains/`, `docs/release/` and `docs/evidence/`), `.claude/`, `HANDOFF.md`, `.gitignore`, `.gitattributes`, the generated `sbom.cdx.json` and `dependency-notices.json`, and the ignored trees `dist/`, `artifacts/`, `.runtime/` and `.cache/`.
 
 The aggregate covers the bytes of every member and the exact set of paths, so an addition, a deletion and a rename each change it. It does not cover file modes, timestamps or ownership. Paths are ordered with `String.prototype.localeCompare` before hashing, so an independent reimplementation must order them the same way.
 
@@ -24,7 +24,7 @@ To print the binding of the working tree without running anything else:
 node --input-type=module -e 'import { sourceManifest } from "./scripts/qualification/plan.mjs"; console.log((await sourceManifest()).sha256);'
 ```
 
-Why documents are members: `README.md` and `NOTICE.md` are copied into the package, and `NOTICE.md` into every image. The design specification is executed by `scripts/check-spec.mjs`. No code reads `AGENTS.md`, the implementation plan, the acceptance matrix or the status document; their membership is a binding choice, and [an open proposal](process.md#open-proposals) would end it. `tests/qualification/source-freeze.test.mjs` covers the walk, the root names and hidden files. It does not assert that the documents are members.
+Why documents are members: `README.md` and `NOTICE.md` are copied into the package, and `NOTICE.md` into every image. The design specification is executed by `scripts/check-spec.mjs`. `AGENTS.md`, the implementation plan, the acceptance matrix and the status journal are not execution inputs, so they are not members, and editing them never makes a different candidate. Up to and including freeze v7 they were members; the change takes effect with freeze v8, and every earlier binding and receipt still covers them. `tests/qualification/source-freeze.test.mjs` covers the walk, the root names and hidden files, and asserts both sides: an edit to `README.md`, `NOTICE.md` or the specification changes the binding, and an edit to `AGENTS.md`, the plan, the matrix, the status journal or `docs/qualification/state.md` does not.
 
 ## What an edit does
 
@@ -33,7 +33,7 @@ Why documents are members: `README.md` and `NOTICE.md` are copied into the packa
 | Any byte of a member changes                           | The aggregate changes.                                                                                               |
 | A file is added to or removed from a walked directory  | The aggregate changes. This includes scratch files and a `.claude` tree placed under one.                            |
 | A member inside a walked directory is moved or renamed | The aggregate changes.                                                                                               |
-| One of the six named paths is moved or renamed         | `sourceManifest()` throws until `plan.mjs` and the fixture in `source-freeze.test.mjs` change, and both are members. |
+| One of the three named paths is moved or renamed       | `sourceManifest()` throws until `plan.mjs` and the fixture in `source-freeze.test.mjs` change, and both are members. |
 | A file outside the rule is added or edited             | The aggregate does not change.                                                                                       |
 
 A changed aggregate is a different candidate. It has these consequences, in the order they surface:
@@ -90,7 +90,7 @@ The collector proves that the receipts are well-formed and bound. It cannot prov
 
 ### What voids a receipt
 
-- Any change to the binding (see above), including an edit to `AGENTS.md` or a status document.
+- Any change to the binding (see above). From freeze v8 an edit to `AGENTS.md`, the plan, the acceptance matrix or the status journal is not one; for receipts bound up to v7 it still was.
 - A package that is not byte-identical to the reviewed one. The package contains `dist`, `README.md`, `NOTICE.md` and the regenerated notices and SBOM, so a change to any input of those changes it.
 - An image identifier or a base attribution manifest that differs from the reviewed one.
 - Any listed evidence file that is edited, renamed, moved, replaced, hard-linked or touched during the read. Evidence that a receipt lists must stay byte-identical and single-link until the final stage of the run that uses it.
@@ -111,7 +111,7 @@ Before a successor freeze, also check:
 
 - **Retained worker bindings.** `retainedWorkerArtifacts` in `tests/pro/control-v6-shared-history.ts` lists the worker builds whose generations may appear in a stand's control history. For each retired generation the history audit expects the image listed there for its artifact hash, the current production build, or otherwise the plain base image; a generation from any other build fails the audit. When a successor changes the worker image and the active stand already holds history from the previous build, that build's binding must be added in the same freeze.
 - **Pinned evidence.** `scripts/qualification/reference-browser-proofs.ts` pins browser proof files under `docs/evidence/` by path and hash. They must still be present and unchanged.
-- **Every pending member edit.** Documents included: one freeze per batch ([process.md](process.md#the-chain-to-a-release-candidate)).
+- **Every pending member edit.** One freeze per batch ([process.md](process.md#the-chain-to-a-release-candidate)).
 
 ## Package and images
 
@@ -173,8 +173,8 @@ Two settings help: `.gitattributes` disables end-of-line conversion for every fi
 
 - **No freeze tool.** The freeze directory, `binding.json` and the transcription of the report and receipts are manual. Nothing validates them except `inspectReviewReceipt` on the two receipts.
 - **Receipts are checked late.** The pipeline first reads them just before its last stage. Validate both with `inspectReviewReceipt` against the live binding when they are stored, as the skill says.
-- **Documents void receipts.** `AGENTS.md` and three plan and status documents are members although no code reads them.
+- **Documents void receipts.** Resolved in the working tree and effective from freeze v8: `AGENTS.md`, the plan, the acceptance matrix and the status journal are no longer members. Bindings up to v7 still include them.
 - **Evidence lists grow.** A receipt may list at most 64 files. Listing every earlier review generation in each successor approaches that limit.
-- **Change-time in the evidence reader.** `EvidenceReader` compares device, inode, size, modification time and change-time across each read. The reference host has moved change-time without a write ([lessons.md](lessons.md)), so a read can fail with `FINAL_EVIDENCE_CHANGED` and must then be repeated by a new decision, not silently.
+- **Change-time in the evidence reader.** Resolved in the working tree and effective from freeze v8. The reference host has moved change-time without a write ([lessons.md](lessons.md)), so no file-identity check compares it any more: `EvidenceReader` compares device, inode, size, modification time, mode and link count across each read. Up to v7 it compared change-time, and a read could fail with `FINAL_EVIDENCE_CHANGED`.
 - **Cross-build reproduction is not checked early.** See "Reproduced" above.
 - **Stale release notes.** Parts of `docs/release/` predate the current pipeline; where they disagree with this page and the code, the code is right.

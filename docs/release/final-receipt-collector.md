@@ -27,7 +27,7 @@ A complete inspection prints its source/package/image bindings, verified raw evi
 
 ## Input and resource boundaries
 
-All evidence references must resolve to regular, non-hardlinked files below project `docs/evidence/pro/`, without traversal or symlinks. Inode, size, timestamps and bytes are checked across reads; changed bytes and conflicting hashes fail. Duplicate JSON keys, malformed UTF8, truncation and framing errors reject input before acceptance. Errors never print raw exceptions, input bodies, credentials or foreign paths.
+All evidence references must resolve to regular, non-hardlinked files below project `docs/evidence/pro/`, without traversal or symlinks. Device, inode, size, modification time, mode, link count and bytes are checked across reads (change time is not compared); changed bytes and conflicting hashes fail. Duplicate JSON keys, malformed UTF8, truncation and framing errors reject input before acceptance. Errors never print raw exceptions, input bodies, credentials or foreign paths.
 
 Performance JSONL is streamed with a 1 GiB file, 65536-byte complete-frame and 2000000-record bound. Node assertion reports are additionally limited to 64 MiB and 32768 records. Small JSON is capped at 1 MiB, image JSON/logs at 4 MiB, package compressed and decompressed contents through the existing archive validator at 64 MiB. Attempt coverage uses bounded per-window bitsets and fixed histograms; samples/attempt streams are never retained as unbounded arrays.
 

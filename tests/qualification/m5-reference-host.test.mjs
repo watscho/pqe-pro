@@ -41,7 +41,7 @@ const host = Object.freeze({
   OperatingSystem: "Ubuntu 24.04.4 LTS",
   Architecture: "aarch64",
   NCPU: 8,
-  MemTotal: 8306868224,
+  MemTotal: 8308129792,
   ServerVersion: "29.2.1",
   DockerRootDir: "/var/lib/docker",
   Driver: "overlayfs",
@@ -141,7 +141,7 @@ test("the approved Colima host is accepted only with its exact physical identity
     OperatingSystem: "Docker Desktop",
     Architecture: "x86_64",
     NCPU: 9,
-    MemTotal: 8306868225,
+    MemTotal: 8308195329,
     ServerVersion: "29.2.2",
     DockerRootDir: "/foreign",
     Driver: "overlay2",
@@ -153,6 +153,26 @@ test("the approved Colima host is accepted only with its exact physical identity
       /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
     );
   }
+
+  // Image manifests keep the value recorded under the earlier host OS. Current boots vary by single
+  // pages around the later value; a differently sized VM differs by 1 MiB under either.
+  for (const MemTotal of [8306868223, 8306868225, 8307081216, 8308064255, 8309178368]) {
+    assert.throws(
+      () => parseReferenceDockerHost(m5DockerTarget.endpoint, { ...host, MemTotal }, environment),
+      /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
+    );
+  }
+
+  if (process.platform === "darwin" && process.arch === "arm64") {
+    for (const MemTotal of [8306868224, 8308064256, 8308125696, 8308133888, 8308195328]) {
+      assert.equal(
+        parseReferenceDockerHost(m5DockerTarget.endpoint, { ...host, MemTotal }, environment)
+          .MemTotal,
+        MemTotal,
+      );
+    }
+  }
+
   for (const endpoint of [
     "unix:///tmp/foreign.sock",
     "tcp://127.0.0.1:2375",

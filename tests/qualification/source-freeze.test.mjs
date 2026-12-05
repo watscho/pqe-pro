@@ -14,10 +14,7 @@ test("source freeze ignores only generated dependencies and Finder metadata whil
       await mkdir(join(root, directory));
     }
     for (const path of [
-      "docs/PQE-PRO-Implementation-Plan.md",
       "docs/Progressive-Query-Engine-Production-Design.md",
-      "docs/PRO-Acceptance-Matrix.md",
-      "docs/implementation-status.md",
       "README.md",
       "NOTICE.md",
     ]) {
@@ -45,6 +42,27 @@ test("source freeze ignores only generated dependencies and Finder metadata whil
       assert.notEqual((await sourceManifest()).sha256, baseline.sha256);
       await unlink(name);
       assert.deepEqual(await sourceManifest(), baseline);
+    }
+    for (const name of [
+      "AGENTS.md",
+      "docs/PQE-PRO-Implementation-Plan.md",
+      "docs/PRO-Acceptance-Matrix.md",
+      "docs/implementation-status.md",
+      "docs/qualification/state.md",
+    ]) {
+      await mkdir(join(root, "docs/qualification"), { recursive: true });
+      await writeFile(name, "Instruction or status text\n");
+      assert.deepEqual(await sourceManifest(), baseline);
+      await unlink(name);
+    }
+    for (const name of [
+      "README.md",
+      "NOTICE.md",
+      "docs/Progressive-Query-Engine-Production-Design.md",
+    ]) {
+      await writeFile(name, "Changed packaged or executed document\n");
+      assert.notEqual((await sourceManifest()).sha256, baseline.sha256);
+      await writeFile(name, "English synthetic source contract\n");
     }
     await writeFile("scripts/.guard.json", '{"required":true}\n');
     assert.notEqual((await sourceManifest()).sha256, baseline.sha256);

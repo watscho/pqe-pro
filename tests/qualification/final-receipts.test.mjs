@@ -351,6 +351,22 @@ function quiescentRecord() {
       allocations: generations.map((id) => ({ id, state: "active", units: 19 })),
     },
     activity: [],
+    providerLocal: {
+      active: 0,
+      debt: 0,
+      contractViolations: 0,
+      firstContractViolation: null,
+      businessCalls: 900,
+      mutations: { active: 0, queued: 0 },
+    },
+  };
+}
+// The runner writes this record first, before bindings, dataset, browser profile and samples.
+function controlPreflightRecord() {
+  return {
+    type: "control_preflight",
+    operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
+    clean: true,
   };
 }
 function sourceActivity() {
@@ -466,10 +482,10 @@ function journal() {
     },
   ];
 }
-async function scan(f, records) {
+async function scan(f, records, lead = [controlPreflightRecord()]) {
   const path = await f.put(
     "performance.jsonl",
-    [browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
+    [...lead, browserProfile, ...records].map((record) => JSON.stringify(record)).join("\n") + "\n",
   );
   return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
     browserArtifact: referenceBrowser,
@@ -637,6 +653,33 @@ test("collector rejects raw debt, source cap breaches and falsely quiescent dura
     (proof) => {
       proof.durable.allocations[0].units = 0;
     },
+    (proof) => {
+      proof.providerLocal.active = 1;
+    },
+    (proof) => {
+      proof.providerLocal.debt = 1;
+    },
+    (proof) => {
+      proof.providerLocal.contractViolations = 1;
+    },
+    (proof) => {
+      proof.providerLocal.firstContractViolation = { code: "LATE_SETTLEMENT" };
+    },
+    (proof) => {
+      proof.providerLocal.mutations.active = 1;
+    },
+    (proof) => {
+      proof.providerLocal.mutations.queued = 1;
+    },
+    (proof) => {
+      proof.providerLocal.businessCalls = -1;
+    },
+    (proof) => {
+      proof.providerLocal.unexpected = 0;
+    },
+    (proof) => {
+      delete proof.providerLocal;
+    },
   ]) {
     const rows = journal();
     const proof = quiescentRecord();
@@ -651,6 +694,54 @@ test("collector rejects raw debt, source cap breaches and falsely quiescent dura
   const component = journal();
   component[2].components.control.store.pool.total = 3;
   await assert.rejects(evaluate(component));
+});
+
+test("collector requires exactly one clean control preflight as the first journal record", async (t) => {
+  const evaluate = async (rows, lead) => await scan(await fixture(t), rows, lead);
+  const quiet = () => {
+    const rows = journal();
+    rows.splice(3, 0, quiescentRecord());
+    return rows;
+  };
+
+  await evaluate(quiet());
+  await assert.rejects(evaluate(quiet(), []), /FINAL_JOURNAL_INCOMPLETE/u);
+  await assert.rejects(
+    evaluate(quiet(), [controlPreflightRecord(), controlPreflightRecord()]),
+    /FINAL_CONTROL_PREFLIGHT_ORDER/u,
+  );
+
+  const late = quiet();
+  late.splice(1, 0, controlPreflightRecord());
+  await assert.rejects(evaluate(late, []), /FINAL_CONTROL_PREFLIGHT_ORDER/u);
+
+  for (const mutate of [
+    (record) => {
+      record.operations.acquiring = 1;
+    },
+    (record) => {
+      record.operations.running = 1;
+    },
+    (record) => {
+      record.operations.debt = 1;
+    },
+    (record) => {
+      record.operations.unidentified = 1;
+    },
+    (record) => {
+      record.clean = false;
+    },
+    (record) => {
+      delete record.operations.unidentified;
+    },
+    (record) => {
+      record.unexpected = true;
+    },
+  ]) {
+    const record = controlPreflightRecord();
+    mutate(record);
+    await assert.rejects(evaluate(quiet(), [record]));
+  }
 });
 
 test("journal refuses duplicate or missing attempts, fabricated summaries and foreign worker/heap identities", async (t) => {
@@ -975,7 +1066,9 @@ test("exact parent observation events prove elapsed active time, complete outsid
   const evaluate = async (selected, filename) => {
     const path = await f.put(
       filename,
-      [browserProfile, ...selected].map((row) => JSON.stringify(row)).join("\n") + "\n",
+      [controlPreflightRecord(), browserProfile, ...selected]
+        .map((row) => JSON.stringify(row))
+        .join("\n") + "\n",
     );
     return await scanPerformanceJournal(f.reader, path, [plan], undefined, {
       sourceId,

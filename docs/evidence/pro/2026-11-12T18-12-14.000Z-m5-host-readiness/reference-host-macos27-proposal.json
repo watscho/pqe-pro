@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "kind": "Finite successor of the M5 rc12 reference-host memory pin after a host operating-system upgrade",
+  "preparedAtLocal": "2026-11-28 Asia/Tbilisi",
+  "status": "Proposed; not applied. No source, test, database, container or guard was changed.",
+  "finding": {
+    "guard": "scripts/qualification/docker-host.mjs:105 requires host.MemTotal === 8306868224 for PQE_PRO_QUALIFICATION_SET=candidate-20261112-m5-rc12",
+    "observedResult": "inspectReferenceDockerHost() rejects the host with M5_DOCKER_REFERENCE_HOST_MISMATCH; every tests/pro/run.mjs and tests/pro/profiles.mjs invocation calls it first",
+    "recordedReferenceHost": "macOS 26.7.2 (25G332), one VM boot from 12 to 22 November 2026, daemon-visible memory 8306868224 bytes",
+    "currentHost": "macOS 27.2.1 (26B131), installed 27 November 2026 09:18 local, host boot 27 November 2026 09:23 local",
+    "unchangedBindings": {
+      "dockerDaemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+      "context": "colima-pqe-pro",
+      "endpoint": "unix:///Users/Vacho_Aivazov/.colima/pqe-pro/docker.sock",
+      "name": "colima-pqe-pro",
+      "operatingSystem": "Ubuntu 24.04.4 LTS",
+      "kernel": "6.8.0-100-generic, the only installed kernel; no guest package change since February 2026",
+      "architecture": "aarch64",
+      "ncpu": 8,
+      "limaMemory": "8192MiB",
+      "serverVersion": "29.2.1",
+      "driver": "overlayfs",
+      "dockerRootDir": "/var/lib/docker",
+      "clockDropinSha256": "c17cf29e679e832ec9e7f522aa7e6f97e1e15e29094791bbdbbf9d4cf56af7a9",
+      "guestAgentUnitSha256": "446c7fac4681b02c325a5220dccb5be328415493feb0cc498e682a554c2991c6",
+      "guestAgentBinarySha256": "ef550a5ac12a24d9c44e1561344c542d1bbfc742ea49fd0f16802f7b2024768c",
+      "guestAgentCapBnd": "000001fffdffffff (CAP_SYS_TIME absent)",
+      "ntp": "enabled; synchronized within the first minute of the first boot"
+    },
+    "memTotalByBootOn28November": [
+      { "bootId": "ae69d212-6dd8-4bdc-8b01-dbdb98374ac2", "memTotalBytes": 8308129792 },
+      { "bootId": "e03870a3-a6b6-4816-b7a7-3a2609623f93", "memTotalBytes": 8308125696 },
+      { "bootId": "1fe23efa-84e5-4044-a4a1-feb0fab8a0ac", "memTotalBytes": 8308133888 },
+      { "bootId": "702c6db2-3c09-49f7-a532-f9d9b241be4c", "memTotalBytes": 8308125696 },
+      { "bootId": "3729f2dc-592a-49e7-8d40-bd41faa960ad", "memTotalBytes": 8308129792 }
+    ],
+    "interpretation": "The daemon-visible memory is 1257472 to 1265664 bytes above the pin on every boot and varies by one 4096-byte page between boots (KASLR is enabled). The exact historical value cannot recur on this host operating system. The cause of the systematic shift is attributed to the host upgrade by timing only; the guest kernel, VM configuration and Docker engine are unchanged.",
+    "containerState": "The three rc12 database containers were found Exited (255) at the first daemon start and were never started in this session. PostgreSQL may run crash recovery at its next start. No profile command ran."
+  },
+  "proposedChange": {
+    "files": ["scripts/qualification/docker-host.mjs", "tests/qualification/m5-reference-host.test.mjs"],
+    "production": "Replace only the comparison host.MemTotal !== 8306868224 with Math.abs(host.MemTotal - 8308129792) > 65536. Every other field of the M5 reference-host check, the ambient-override rejection, the explicit endpoint/context arguments and the non-M5 Docker Desktop branch stay byte-identical.",
+    "rationale": "65536 bytes is eight times the observed boot spread and one sixteenth of the 1 MiB step by which a differently sized VM would differ, so an 8191 MiB or 8193 MiB VM is still rejected. The historical value 8306868224 is rejected afterwards; evidence recorded with it stays historical.",
+    "tests": "Update the accepted fixture to 8308129792 and add boundary cases: both band edges accepted, one byte outside each edge rejected, the historical value rejected. Authoring and execution follow the implementation and its static checks as separate stages."
+  },
+  "verification": [
+    "Pinned formatter and scoped zero-warning lint on the two files, then npm run typecheck",
+    "node --test tests/qualification/m5-reference-host.test.mjs (Fast, no service)",
+    "Read-only inspectReferenceDockerHost() against the started existing VM",
+    "New source inventory hash recorded as the successor of 878bf402ff89e3013eb8fc6eb4469002e8dffba93232c6658f88153f0f40b805 with exactly these two changed members"
+  ],
+  "consequences": [
+    "The already authorized single PG17 comparison host-tier observation then runs on the successor source; its performance, sampling and gate code are byte-identical to 878bf402.",
+    "All rc12 results recorded on macOS 26.7.2 keep their original host binding. The final candidate must pass the complete qualification on the current host from the beginning, as already required.",
+    "The successor source needs the independent exact review of the final candidate like any other correction."
+  ],
+  "notAuthorizedByThisProposal": [
+    "Any other guard, threshold, deadline, resource, workload or acceptance change",
+    "A new qualification set, profile, database, volume or witness",
+    "Debt release, old-target action, deletion, publication, deployment or delegation",
+    "A further host upgrade or a different VM configuration"
+  ]
+}

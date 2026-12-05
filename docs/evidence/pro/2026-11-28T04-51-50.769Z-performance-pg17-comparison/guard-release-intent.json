@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-28T05:01:44.205621+00:00",
+  "authorization": {
+    "proposal": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal-v2.json",
+    "proposalSha256": "56daf220a5421ded6de2eb979dd630043780a5f7715a477c79228a65596eb10c",
+    "humanReply": "Да, повторяй"
+  },
+  "runId": "3addb056-3ee4-4943-b453-1901bfa156ba",
+  "path": ".runtime/resilience.lock",
+  "lock": {
+    "sha256": "57c47bfe8ddf6dfc2e88f884145ffcc0bcdce2bfc7e8282f0e70d94f5afea74e",
+    "bytes": "{\"pid\":30339,\"runId\":\"3addb056-3ee4-4943-b453-1901bfa156ba\",\"target\":\"pro-performance-pg17-comparison\"}\n",
+    "dev": 16777234,
+    "ino": 69428118,
+    "size": 104,
+    "mode": "0o600",
+    "nlink": 1,
+    "uid": 501,
+    "regular": true,
+    "mtimeNs": 1795841510771297567
+  },
+  "observed": {
+    "ownerPidAlive": false,
+    "relatedProcesses": [],
+    "containers": [
+      "pqe-pro-control-deff2b5e-9bb0-4e8b-8aae-d906b530b9c2|running",
+      "pqe-pro-pg17-63c1277c-1f94-4ef6-a733-6563105a1111|running",
+      "pqe-pro-pg18-4618d598-1f66-43b4-bca6-cc7c7717ef65|running"
+    ]
+  },
+  "scope": "Unlink exactly this run lock after unchanged identity and confirmed actor absence; nothing else is touched."
+}

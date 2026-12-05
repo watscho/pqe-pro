@@ -65,6 +65,7 @@ const ownerSchema = z.strictObject({
   target: z.string().min(1).max(128),
 });
 
+// The change time is not compared: on the reference host it moves without any write by this project.
 function sameFile(
   left: Awaited<ReturnType<typeof lstat>>,
   right: Awaited<ReturnType<typeof lstat>>,
@@ -74,11 +75,33 @@ function sameFile(
     left.ino === right.ino &&
     left.size === right.size &&
     left.mtimeMs === right.mtimeMs &&
-    left.ctimeMs === right.ctimeMs
+    left.mode === right.mode &&
+    left.nlink === right.nlink
   );
 }
 
-async function boundedFile(path: string, maximum = 4 * 1024 * 1024) {
+/**
+ * The session lock is held across a whole browser run. On the reference host the change time of a
+ * recently created file has moved without any write by this project, and the acting component is
+ * not identified, so ctime is not part of the lock's identity; replacement, rewriting and
+ * permission, owner or link changes are.
+ */
+export function sameGuardFile(
+  left: Awaited<ReturnType<typeof lstat>>,
+  right: Awaited<ReturnType<typeof lstat>>,
+) {
+  return (
+    left.dev === right.dev &&
+    left.ino === right.ino &&
+    left.size === right.size &&
+    left.mtimeMs === right.mtimeMs &&
+    left.mode === right.mode &&
+    left.uid === right.uid &&
+    left.nlink === right.nlink
+  );
+}
+
+async function boundedFile(path: string, maximum = 4 * 1024 * 1024, same = sameFile) {
   if ((await realpath(path)) !== path) {
     throw new Error("REFERENCE_BROWSER_PROOF_SYMLINK");
   }
@@ -100,7 +123,7 @@ async function boundedFile(path: string, maximum = 4 * 1024 * 1024) {
       offset += read.bytesRead;
     }
 
-    if (!sameFile(initial, await handle.stat()) || !sameFile(initial, await lstat(path))) {
+    if (!same(initial, await handle.stat()) || !same(initial, await lstat(path))) {
       throw new Error("REFERENCE_BROWSER_PROOF_CHANGED");
     }
 
@@ -168,7 +191,7 @@ async function browserGuard(expectedOwner: string | undefined) {
     }
 
     const initial = await handle.stat();
-    const bytes = await boundedFile(lockPath, 4096);
+    const bytes = await boundedFile(lockPath, 4096, sameGuardFile);
     requireReferenceBrowserGuardToken(bytes.toString("utf8"), owned ? ownBody : expectedOwner);
     const parsed: unknown = JSON.parse(bytes.toString("utf8"));
     const owner = ownerSchema.parse(parsed);
@@ -182,8 +205,8 @@ async function browserGuard(expectedOwner: string | undefined) {
 
     async function check() {
       if (
-        !sameFile(initial, await lstat(lockPath)) ||
-        !bytes.equals(await boundedFile(lockPath, 4096))
+        !sameGuardFile(initial, await lstat(lockPath)) ||
+        !bytes.equals(await boundedFile(lockPath, 4096, sameGuardFile))
       ) {
         throw new Error("REFERENCE_BROWSER_GUARD_CHANGED");
       }

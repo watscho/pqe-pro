@@ -427,6 +427,10 @@ for (const [artifactHash, image] of [
     "2a3e81be9186d6316706f851611dcb76b6f87fa87d5f411c5e18b2aed8f782e7",
     "sha256:3b06e1daa0e4f0919182b528a4146da021a9b85cef958b2fe1141ea65e43ab95",
   ],
+  [
+    "6a48027c208e119a589d805b34f1d1195786b928b84a3da3c1f9b1d4b128b948",
+    "sha256:854633251d762badba80e506657ed950db49ea9d3abbb4678e272d162721410f",
+  ],
 ]) {
   test(`the frozen worker retains its exact historical image binding: ${artifactHash}`, async () => {
     const value = fixture([generation(generationId, owner, { artifactHash }, image)]);
