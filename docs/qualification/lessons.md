@@ -50,7 +50,7 @@ The old rules file classed the journals, fencing proofs, reservations and failed
 Grants were written around artifacts: a proposal file, its SHA-256 and "exactly one" invocation. Three records between 29 October and 2 November state that the human did not review the hash. The human asked five times not to be asked again (11, 12 and 13 November, 28 and 29 November). Two forces kept the questions coming: the session's automatic permission review refused derived or general grants at least four times between 30 October and 28 November, and grants were single-use, so a failure before load used them up (B2).
 
 - **Cost.** At least 45 recorded approvals and three control messages in 34 days, 16 of the approvals on 28 and 29 November.
-- **Rule now.** ["How to ask"](process.md#how-to-ask): plain words that name the action, its cost and whether it can be undone, a whole chain in one question, and never a hash. The short form is "Decisions" in [AGENTS.md](../../AGENTS.md#pro-qualification).
+- **Rule now.** ["How to ask"](process.md#how-to-ask): plain words that name the action, its cost and whether it can be undone, a whole chain in one question, and never a hash. The short form is "Decisions" in [AGENTS.md](../archive/2026-12-05-AGENTS.md#pro-qualification).
 
 ### A5. The rules file became a journal
 
@@ -65,7 +65,7 @@ Of 23 documented complete starts between 27 October and 29 November, the best re
 
 - **Cost.** Two approved starts ended before any measured stage, and each was followed by a correction, a freeze and a review (A7).
 - **What worked.** Scoped runs of stages 31 to 59 and pre-start checks under the host condition. The third start, on 29 November, passed stage 50 before the human stopped it for an unrelated reason (B9).
-- **Rule now.** Step 5, "Rehearse", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), detailed in [pipeline.md](pipeline.md), and "Rehearse before a complete start" in [AGENTS.md](../../AGENTS.md#pro-qualification). The pipeline's no-load `--preflight` mode, implemented in the working tree, takes effect with freeze v8 ([pipeline.md](pipeline.md#preflight)).
+- **Rule now.** Step 5, "Rehearse", of [the chain to a release candidate](process.md#the-chain-to-a-release-candidate), detailed in [pipeline.md](pipeline.md), and "Rehearse before a complete start" in [AGENTS.md](../archive/2026-12-05-AGENTS.md#pro-qualification). The pipeline's no-load `--preflight` mode, implemented in the working tree, takes effect with freeze v8 ([pipeline.md](pipeline.md#preflight)).
 
 ### A7. Every correction needed a freeze, a review and a restart
 
@@ -102,7 +102,7 @@ At least 20 documented stops happened before any load. Examples from 12 and 13 N
 Three approvals for "exactly one" run were used up by runs that offered no load: the first rc12 witness on 12 November (zero offers), the single host observation on 28 November (18 seconds, unset variables), and the single complete start on 28 November (0.9 seconds, stage 10).
 
 - **Cost.** A new proposal and a new question each time.
-- **Rule now.** An approval for a run is worded so that it is used only when offered load starts: ["How to ask"](process.md#how-to-ask) and "Decisions" in [AGENTS.md](../../AGENTS.md#pro-qualification).
+- **Rule now.** An approval for a run is worded so that it is used only when offered load starts: ["How to ask"](process.md#how-to-ask) and "Decisions" in [AGENTS.md](../archive/2026-12-05-AGENTS.md#pro-qualification).
 
 ### B3. A hand-maintained table of image bindings
 
