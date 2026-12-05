@@ -75,3 +75,10 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: a business statement that ends with SQLSTATE 57014 while the adapter sent no CancelRequest: report it with the task's deadline outcome instead of `UPSTREAM_ERROR`?
 - Answer: "Да, дедлайн".
 - Effect: the v9 implementation in `src/execution/infrastructure/postgres/source.ts` (commit `514c7f5` on `rc12-v9`) stands as written. A native PostgreSQL case for it runs in the agreed v9 testing stage.
+
+### 5 December 2026 — change of direction: a reusable package, not a formal qualification
+
+- The owner's goal, in their words: "Просто хотел написать пакет, который использовал бы на больших проектах".
+- Proposal put to the owner: stop the v8 chain; take `rc12-v9` as the base; set up CI on GitHub Actions (static checks, fast tests, integration tests against PostgreSQL 16, 17 and 18 in service containers, the packed-consumer test); run the v9 database tests in CI and fix what fails; simplify `AGENTS.md` and the process to ordinary package development; decide separately on licence, publication and package contents.
+- Answer: "Даваай".
+- Effect: the PRO qualification programme is parked. Its records, stands and evidence stay as history and are not deleted. The v8 chain (rehearsal and complete start) will not run. The rc12 stand is stopped with its data kept. Work continues on `rc12-v9` with CI as the verification path. The licence, publication and package-contents decisions stay open.
