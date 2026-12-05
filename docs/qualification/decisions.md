@@ -87,3 +87,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Answer: "Упростить AGENTS.md" (choosing between simplifying the instructions and deciding the package contents).
 - Effect: `AGENTS.md` now describes ordinary package development: commits and pushes of working branches are free, pushes to `main`, publication, licence and breaking changes need the owner. The qualification rules moved to `docs/archive/2026-12-05-AGENTS.md`, verbatim.
+
+### 5 December 2026 — simpler development workflow
+
+- Answer: "Да, упростить" (to simplifying `docs/development-workflow.md` as well).
+- Effect: the workflow page describes ordinary package work (agree, implement, static checks, Fast and Long tests, CI, finishing). The previous version is archived verbatim as `docs/archive/2026-12-05-development-workflow.md`. The heading "Failures, diagnostics and reruns" and its anchor are kept for the specification's link.
