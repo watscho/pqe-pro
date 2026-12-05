@@ -165,8 +165,7 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 
 ## Known divergences and open questions
 
-1. **The specification describes the lab's surface as the product's.** Its route `POST /api/pqe/v1/query`, its headers and the client states of section 17.2 are those of the lab; the packaged stack differs ([protocol and clients](protocol-and-clients.md#known-divergences)).
-2. **Two catalog contracts share one query identifier.** The lab's `querySchema` (page size 18, sort `newest`, group `delivery`) and the registered contract both name `products.list.v1` ([Catalog](catalog.md)).
-3. **Duplicated vocabulary.** `failureSchema`, `summarySchema` and `summarize` exist in both `src/protocol/catalog.ts` and the packaged protocol, with different bounds and signatures; other duplicate names are listed under [known tensions](README.md#known-tensions).
-4. **Fleet code lives in Catalog infrastructure** although it serves engine admission (see [Catalog](catalog.md)).
-5. Open question for the owner: whether to retire the lab and its pipeline stages, or to move the lab engine out of `src/execution` and `src/catalog` into a directory the name guard covers.
+1. **Two catalog contracts share one query identifier.** The lab's `querySchema` (page size 18, sort `newest`, group `delivery`) and the registered contract both name `products.list.v1` ([Catalog](catalog.md)).
+2. **Duplicated vocabulary.** `failureSchema`, `summarySchema` and `summarize` exist in both `src/protocol/catalog.ts` and the packaged protocol, with different bounds and signatures; other duplicate names are listed under [known tensions](README.md#known-tensions).
+3. **Fleet code lives in Catalog infrastructure** although it serves engine admission (see [Catalog](catalog.md)).
+4. **Retirement is decided, not done.** The owner decided on 5 December 2026 to fence the lab off from the library build now and delete it later ([decisions](../qualification/decisions.md)). The name guard in `scripts/library-graph.mjs` keeps lab files out of the packages; the files themselves still live in `src/execution`, `src/catalog`, `src/protocol`, `src/server` and `src/web`.

@@ -239,9 +239,5 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 
 ## Known divergences
 
-1. **Headers and routes.** The specification names the response headers `X-Request-Id` and `X-PQE-Protocol-Version` and the route `POST /api/pqe/v1/query` (6.1, 6.3). The SDK reads `x-pqe-request-id`, requires `x-pqe-protocol-version: 1` on a successful response, and calls the `QueryServer` routes `/v1/query/ndjson`, `/v1/query/json` and `/v1/enrichment`. The specification's names are those of the [legacy lab](legacy-lab.md).
-2. **Patch order.** The specification (11.3) says patch rows should follow root order. The reducer checks set equality only, and `ProgressiveReducer.group` returns rows in patch order.
-3. **`elapsedMs` in control D.** The synthesized `complete` carries client-measured elapsed time, not the server's.
-4. **Facet contents.** `/browser` also exports `defineContract`; `/protocol` also exports `defineContract`, `summarize` and the structure limits. Section 7.5 does not list them. Section 28 still shows the historical directory layout, without `browser`, `react` or `exports`.
-5. **Event size is measured on re-serialized JSON** of the parsed value, not on received bytes; received bytes are bounded separately by `parseNdjson`. No document states the reason.
-6. **Rejection paths are thinly tested.** For the generic reducer and the SDK, tests assert by name only `MISSING_COMPLETE`, `INVALID_BATCH_IDS`, `TRUNCATED_EVENT`, `INVALID_JSON`, `DTO_BYTE_LIMIT`, `DTO_ARRAY_LIMIT`, `STORE_RUN_LIMIT` and the two contract codes. The sequence, pending-group, resolution, summary and completion rejections are asserted only for the legacy lab reducer (`tests/core.test.ts`), and the client deadline has no test.
+1. **`elapsedMs` in control D.** The synthesized `complete` carries client-measured elapsed time, not the server's. Whether to derive it on the server is an open owner decision (item 17 of [the divergence review](../qualification/divergences-v8.md)).
+2. **Event size is measured on re-serialized JSON** of the parsed value, not on received bytes; received bytes are bounded separately by `parseNdjson`. No document states the reason.

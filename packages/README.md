@@ -17,7 +17,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | `@pqe-pro/oidc`            | OIDC/JWT identity verification behind the engine's identity port.                                                             |
 | `@pqe-pro/source-postgres` | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
 | `@pqe-pro/source-http`     | The bounded HTTP source adapter.                                                                                              |
-| `@pqe-pro/coordination`    | Coordination of capacity and authority between processes, with a PostgreSQL store and settlement probes.                      |
+| `@pqe-pro/coordination`    | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
 | `@pqe-pro/browser`         | The browser query store and its fetch transport. No Node or server code.                                                      |
 | `@pqe-pro/react`           | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
 
