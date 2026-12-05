@@ -57,7 +57,6 @@ const identitySchema = z.strictObject({
   gid: z.number().int().nonnegative(),
   mode: z.literal(0o600),
   mtimeMs: z.number().nonnegative(),
-  ctimeMs: z.number().nonnegative(),
 });
 export const quietConformanceGuardSchema = z.strictObject({
   path: z.string().min(1).max(4096),
@@ -130,7 +129,13 @@ export async function quietConformanceStartedAt(pid: number): Promise<string> {
   return z.string().min(1).max(256).parse(output.stdout.trim());
 }
 
-/** Capture exact guard custody without following a final link or accepting a rewritten inode. */
+/**
+ * Capture exact guard custody without following a final link or accepting a rewritten inode.
+ *
+ * The change time is compared neither across the read nor in the retained identity: on the
+ * reference host the change time of a recently created file has moved without any write by this
+ * project.
+ */
 export async function captureQuietConformanceGuard(path: string): Promise<QuietConformanceGuard> {
   assert.equal(await realpath(path), resolve(path), "QUIET_CONFORMANCE_GUARD_SYMLINK");
   const before = await lstat(path);
@@ -148,16 +153,8 @@ export async function captureQuietConformanceGuard(path: string): Promise<QuietC
     assert.equal(opened.ino, before.ino, "QUIET_CONFORMANCE_GUARD_INODE");
     const bytes = await file.readFile();
     const after = await lstat(path);
-    for (const field of [
-      "dev",
-      "ino",
-      "size",
-      "uid",
-      "gid",
-      "mode",
-      "mtimeMs",
-      "ctimeMs",
-    ] as const) {
+    // The change time is not compared: on the reference host it moves without any write by this project.
+    for (const field of ["dev", "ino", "size", "uid", "gid", "mode", "mtimeMs", "nlink"] as const) {
       assert.equal(after[field], before[field], "QUIET_CONFORMANCE_GUARD_CHANGED_DURING_READ");
     }
     assert.equal(bytes.length, before.size, "QUIET_CONFORMANCE_GUARD_SIZE");
@@ -173,7 +170,6 @@ export async function captureQuietConformanceGuard(path: string): Promise<QuietC
         gid: before.gid,
         mode: before.mode & 0o777,
         mtimeMs: before.mtimeMs,
-        ctimeMs: before.ctimeMs,
       },
     });
   } finally {

@@ -233,6 +233,11 @@ const retainedWorkerArtifacts = Object.freeze([
     artifactHash: "09f987875671afba06d609a44663b0eb8761ca199acaada4da7e1799d24a2253",
     image: "sha256:a8754a517f9bf48a9087e74126671a38f009f100714339eb79963d9059698f84",
   }),
+  // Exact first rc12 build from manifest 6ed32441; its retired generations stay read-only history.
+  Object.freeze({
+    artifactHash: "6a48027c208e119a589d805b34f1d1195786b928b84a3da3c1f9b1d4b128b948",
+    image: "sha256:854633251d762badba80e506657ed950db49ea9d3abbb4678e272d162721410f",
+  }),
 ]);
 const settledUnknownOperationSchema = z.strictObject({
   operation_id: z.string().min(1).max(256),

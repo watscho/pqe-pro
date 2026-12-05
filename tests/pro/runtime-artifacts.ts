@@ -241,7 +241,9 @@ async function artifactBytes(path: string, maximum: number): Promise<Buffer> {
   assert.equal(after.ino, before.ino);
   assert.equal(after.size, before.size);
   assert.equal(after.mtimeMs, before.mtimeMs);
-  assert.equal(after.ctimeMs, before.ctimeMs);
+  // The change time is not compared: on the reference host it moves without any write by this project.
+  assert.equal(after.mode, before.mode);
+  assert.equal(after.nlink, before.nlink);
   return bytes;
 }
 

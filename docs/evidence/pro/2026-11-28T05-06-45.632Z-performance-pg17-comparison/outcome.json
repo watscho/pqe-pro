@@ -1,0 +1,28 @@
+{
+  "runId": "987cc5c6-a74b-4145-80b5-6bef4fd4b371",
+  "completedAt": "2026-11-28T05:27:57.231Z",
+  "exitCode": 0,
+  "sourceDrift": [],
+  "referenceBrowser": {
+    "version": 1,
+    "runId": "987cc5c6-a74b-4145-80b5-6bef4fd4b371",
+    "phase": "after",
+    "startedAt": "2026-11-28T05:27:56.731Z",
+    "completedAt": "2026-11-28T05:27:57.188Z",
+    "artifact": {
+      "label": "pqe-local-chromium-goaway-f842f52e",
+      "browserVersion": "156.0.8078.4",
+      "revision": "f842f52ef39fd97b449eb27cff414bf05a98ddce",
+      "patchSha256": "38edc3989b29fbaf37d4eab727e1f864cd895cb68a2e204ff6fb642adfc5c895",
+      "buildInputsSha256": "a80ecb3d106c5a0103dd5191593868f309c3409e1de2a07a24242d28e61a05d0",
+      "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+      "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+      "executableSha256": "a8fc620e9697396cf52e71d540896577079f15f1a6bd6bc4d67d05dddd389f89",
+      "causalResultSha256": "b1d331f9725c281f6859ace1b255ed61dcafb7931ed57bcc0636c343d7ec11b2",
+      "causalReviewSha256": "5d5fda3018c0fd55039c9fee94dfb0cbd86eed111b373fe9887d875721377cc5"
+    },
+    "wholeBundleVerified": true
+  },
+  "quietAudit": null,
+  "passed": true
+}

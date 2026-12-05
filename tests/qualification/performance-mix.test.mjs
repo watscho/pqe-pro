@@ -375,10 +375,17 @@ function rawComparison() {
   return { records, plan: f.plan };
 }
 
+// The runner writes its clean control preflight as the first journal record.
+const controlPreflight = {
+  type: "control_preflight",
+  operations: { acquiring: 0, running: 0, debt: 0, unidentified: 0 },
+  clean: true,
+};
+
 async function scanRaw(f) {
   const reader = {
     async jsonl(_path, consume) {
-      for (const row of [browserProfile, ...f.records]) {
+      for (const row of [controlPreflight, browserProfile, ...f.records]) {
         await consume(row);
       }
     },

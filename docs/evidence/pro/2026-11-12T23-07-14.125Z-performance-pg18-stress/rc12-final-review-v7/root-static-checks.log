@@ -1,0 +1,32 @@
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 check
+> npm run lint && npm run format:check && npm run typecheck && npm run check:architecture
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 lint
+> eslint . --max-warnings 0
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 format:check
+> prettier . --check
+
+Checking formatting...
+All matched files use Prettier code style!
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 typecheck
+> tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit
+
+npm warn Unknown env config "email". This will stop working in the next major version of npm.
+npm warn Unknown user config "email". This will stop working in the next major version of npm.
+
+> progressive-query-engine@0.1.0 check:architecture
+> node scripts/check-architecture.mjs
+
+[pqe] domain/application dependency boundaries passed, including TSX

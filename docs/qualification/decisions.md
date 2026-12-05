@@ -34,3 +34,10 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Answer: "Да на оба, коммить и готовь v8".
 - Permits: one local commit of the documentation on a branch; implementing those four improvements, the v8 receipt paths, and their static checks and affected fast tests.
 - Does not permit: a push, the freeze itself, a review, any stage run or a complete start. Those come as one question once v8 is ready.
+
+### 5 December 2026 — the v8 chain
+
+- Question: one freeze v8 with its local commit and annotated tag (no push), one independent review of v8 by a fresh local reviewer agent, the rehearsal (start the stand, `verify-pro --preflight`, scoped runs of stages 10, 13, 30, 31 and five runs of 37, the launcher's `--check-only`; an unexplained failure stops the chain), and one complete start through the launcher, eight to nine hours with only Claude and Finder open. A failure before offered load is repaired in scope and the start repeated once from stage 1; a failure after offered load stops and is reported.
+- Answer: "Да, всю цепочку".
+- Permits: exactly that chain, including the package and image rebuild the freeze needs and starting the existing rc12 stand.
+- Does not permit: a push, a second review round, a second complete start after offered load, any new set, threshold or deadline change.

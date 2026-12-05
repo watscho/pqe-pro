@@ -1,0 +1,70 @@
+{
+  "version": 2,
+  "kind": "Correction of the M5 reference-host memory successor, exact guard recovery and one replacement observation invocation",
+  "preparedAtLocal": "2026-11-28 Asia/Tbilisi",
+  "status": "Proposed; not applied",
+  "supersedes": {
+    "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/reference-host-macos27-proposal.json",
+    "sha256": "a26e892d31dd6e5bf981e669874143fddb10f81871bfb6e5f4c18c3a6253d952",
+    "scope": "Only its production predicate, its test cases and the consumed single observation invocation"
+  },
+  "whatHappened": {
+    "invocation": "The authorized single invocation ran as run 3addb056-3ee4-4943-b453-1901bfa156ba at 2026-11-28T04:51:49Z on AC power and exited 1 after 18 seconds with PERFORMANCE_PRODUCTION_IMAGES_REQUIRED at tests/pro/performance/run.ts:539.",
+    "operatorError": "The operator started the stage without PQE_PRO_IMAGE_MANIFEST and PQE_NGINX_BIN. The run manifest of earlier stages records neither variable and the operator did not read tests/pro/runtime-artifacts.ts before the start.",
+    "load": "No application container, proxy, browser process, generator or load started. The reference browser bundle was verified before the test. Source drift is empty. The three database containers and their seals are unaffected.",
+    "retainedGuard": {
+      "path": ".runtime/resilience.lock",
+      "sha256": "57c47bfe8ddf6dfc2e88f884145ffcc0bcdce2bfc7e8282f0e70d94f5afea74e",
+      "bytes": 104,
+      "device": 16777234,
+      "inode": 69428118,
+      "mode": "600",
+      "owner": { "pid": 30339, "runId": "3addb056-3ee4-4943-b453-1901bfa156ba", "target": "pro-performance-pg17-comparison" },
+      "reason": "tests/pro/run.mjs preserves the run lock whenever a browser-requiring stage fails after its test process started",
+      "observed": "PID 30339 is absent; no tests/pro, observer, Chromium, nginx or caffeinate process remains; only the three database containers exist"
+    },
+    "evidence": "docs/evidence/pro/2026-11-28T04-51-50.769Z-performance-pg17-comparison (preserved as a failed preflight; 26 observer ticks, idle VM upper-tier cycle share 0.895)"
+  },
+  "gapInVersion1": {
+    "finding": "parseReferenceDockerHost() also validates the build host recorded inside production image manifests (tests/pro/runtime-artifacts.ts:176 and :317). The rc12 manifest artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json, SHA-256 d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd, records MemTotal 8306868224 from its build under macOS 26.7.2.",
+    "effect": "With the version 1 predicate the live host is accepted and that manifest is rejected with M5_DOCKER_REFERENCE_HOST_MISMATCH, so the frozen worker, control and provider images cannot be selected. Version 1 searched for the literal value only and missed this second consumer.",
+    "verified": "A pure call of validateProductionImageManifest() on that manifest under the applied version 1 change returns M5_DOCKER_REFERENCE_HOST_MISMATCH. All three frozen image IDs are present in the VM."
+  },
+  "proposedChange": {
+    "files": ["scripts/qualification/docker-host.mjs", "tests/qualification/m5-reference-host.test.mjs"],
+    "production": "The memory condition of the M5 check becomes: mismatch when host.MemTotal !== 8306868224 and Math.abs(host.MemTotal - 8308129792) > 65536. The recorded reference under macOS 26.7.2 and the measured band under macOS 27.2.1 are both accepted; every other byte stays as in 878bf402.",
+    "tests": "Accept 8306868224, 8308064256, 8308125696, 8308129792, 8308133888 and 8308195328. Reject 8306868223, 8306868225, 8307081216, 8308064255, 8308195329 and 8309178368.",
+    "rationale": "Image manifests and evidence recorded on the earlier reference host stay valid inputs, the current host is accepted, and a VM of another size is still rejected under either operating system."
+  },
+  "guardRecovery": {
+    "steps": [
+      "Write an intent record with the exact lock bytes, hash, device, inode, mode and owner into the failed run directory",
+      "Re-verify immediately before release: lock unchanged, PID 30339 absent, no process with the run identity or project test path, no container other than the three sealed database containers, no Chromium or nginx child",
+      "Unlink only that file; on any difference retain it and stop",
+      "Write the outcome record beside the intent"
+    ],
+    "scope": "Only .runtime/resilience.lock of run 3addb056. No database, journal, reservation, debt or other guard is touched."
+  },
+  "replacementInvocation": {
+    "count": 1,
+    "command": ["node", "tests/pro/run.mjs", "performance-pg17-comparison"],
+    "environment": {
+      "PQE_PRO_QUALIFICATION_SET": "candidate-20261112-m5-rc12",
+      "PQE_PRO_IMAGE_MANIFEST": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json",
+      "PQE_NGINX_BIN": ".runtime/tools/nginx-1.29.8/sbin/nginx (absolute path; nginx/1.29.8)"
+    },
+    "preflightWithoutLoad": [
+      "Static checks and the contract test for the corrected predicate",
+      "runtimeArtifacts() with that manifest returns production true and the three frozen image IDs ecc283a4, e78acb2b and 8613e9f1",
+      "inspectReferenceDockerHost() accepts the live host; clock policy and profile seals re-verified",
+      "AC power, held power assertion, guest clock within 50 ms, no runtime guard"
+    ],
+    "unchanged": "Workload, warmup, window order, rate, resources, deadlines, 1.1 gate, stop rule, artifacts, browser and the passive host observer",
+    "stopRule": "If this invocation fails before load for another reason, nothing is repeated without a new decision. A gate failure under load stops load under the original rule and is preserved."
+  },
+  "notAuthorizedByThisProposal": [
+    "Any other guard, threshold, deadline, resource, workload or acceptance change",
+    "A new qualification set, profile, database, volume, witness or image build",
+    "Debt release, old-target action, deletion of evidence, publication, deployment or delegation"
+  ]
+}

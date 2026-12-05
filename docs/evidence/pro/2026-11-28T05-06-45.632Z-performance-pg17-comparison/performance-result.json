@@ -1,0 +1,2288 @@
+{
+  "evidenceVersion": 2,
+  "status": "passed",
+  "profile": "pg17",
+  "mode": "comparison",
+  "summaries": [
+    {
+      "id": "warmup",
+      "attempted": 3600,
+      "offered": 3600,
+      "dropped": 0,
+      "outcomes": {
+        "full": 3600
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 2.805458999999246,
+      "actualActiveSeconds": 120.00089233399999,
+      "comparison": null,
+      "cpuMicroseconds": {
+        "workers": 45222060,
+        "control": 17981108,
+        "provider": 3045189
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 647.9,
+            "upperMs": 648,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 650.6,
+            "upperMs": 650.7,
+            "count": 600
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 59.8,
+            "upperMs": 59.9,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 64.4,
+            "upperMs": 64.5,
+            "count": 600
+          }
+        },
+        {
+          "key": "C:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 29.8,
+            "upperMs": 29.9,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 642.4,
+            "upperMs": 642.5,
+            "count": 600
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 28.9,
+            "upperMs": 29,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 53.4,
+            "upperMs": 53.5,
+            "count": 600
+          }
+        },
+        {
+          "key": "D:catalog",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 33.1,
+            "upperMs": 33.2,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 667.6,
+            "upperMs": 667.7,
+            "count": 600
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 600,
+          "outcomes": {
+            "full": 600
+          },
+          "initialSamples": 600,
+          "completeSamples": 600,
+          "firstP95": {
+            "lowerMs": 30.6,
+            "upperMs": 30.7,
+            "count": 600
+          },
+          "fullP95": {
+            "lowerMs": 82.6,
+            "upperMs": 82.7,
+            "count": 600
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-1-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 4.455999666659409,
+      "actualActiveSeconds": 60.00045533299999,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 18854.675,
+        "rssPeakBytes": 119099392,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 649.7,
+              "upperMs": 649.8,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 652.4,
+              "upperMs": 652.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.9,
+              "upperMs": 11,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 61.7,
+              "upperMs": 61.8,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 66.3,
+              "upperMs": 66.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.9,
+              "upperMs": 11,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 24242976,
+        "control": 9695439,
+        "provider": 1463200
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 649.7,
+            "upperMs": 649.8,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 652.4,
+            "upperMs": 652.5,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 61.7,
+            "upperMs": 61.8,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 66.3,
+            "upperMs": 66.4,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-1-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 7.8536670000175945,
+      "actualActiveSeconds": 60.00090008300001,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 15192.84888888889,
+        "rssPeakBytes": 119541760,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 29.1,
+              "upperMs": 29.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 640.9,
+              "upperMs": 641,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10,
+              "upperMs": 10.1,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 28.1,
+              "upperMs": 28.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 50.9,
+              "upperMs": 51,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9.2,
+              "upperMs": 9.3,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 19294180,
+        "control": 8052948,
+        "provider": 1241346
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 29.1,
+            "upperMs": 29.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 640.9,
+            "upperMs": 641,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 28.1,
+            "upperMs": 28.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 50.9,
+            "upperMs": 51,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-1-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 7.925208999979077,
+      "actualActiveSeconds": 60.00064958399997,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 22620.656666666666,
+        "rssPeakBytes": 120778752,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 35,
+              "upperMs": 35.1,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 672.7,
+              "upperMs": 672.8,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 12.3,
+              "upperMs": 12.4,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 33.8,
+              "upperMs": 33.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 85.9,
+              "upperMs": 86,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 11.7,
+              "upperMs": 11.8,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 29281946,
+        "control": 11435236,
+        "provider": 1531366
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 35,
+            "upperMs": 35.1,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 672.7,
+            "upperMs": 672.8,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 33.8,
+            "upperMs": 33.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 85.9,
+            "upperMs": 86,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-2-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 23.049957666640694,
+      "actualActiveSeconds": 60.000672374999965,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 14844.235555555555,
+        "rssPeakBytes": 121155584,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 27.1,
+              "upperMs": 27.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 637.3,
+              "upperMs": 637.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 8.8,
+              "upperMs": 8.9,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 26.5,
+              "upperMs": 26.6,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 46.5,
+              "upperMs": 46.6,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 8.5,
+              "upperMs": 8.6,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 18644717,
+        "control": 8074907,
+        "provider": 1268930
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 27.1,
+            "upperMs": 27.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 637.3,
+            "upperMs": 637.4,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 26.5,
+            "upperMs": 26.6,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 46.5,
+            "upperMs": 46.6,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-2-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 7.249125333291886,
+      "actualActiveSeconds": 60.000737082999954,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 18983.66888888889,
+        "rssPeakBytes": 121155584,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 29.6,
+              "upperMs": 29.7,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 661.9,
+              "upperMs": 662,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9.5,
+              "upperMs": 9.6,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 27.1,
+              "upperMs": 27.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 68.4,
+              "upperMs": 68.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 8.6,
+              "upperMs": 8.7,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 24714288,
+        "control": 9456316,
+        "provider": 1315133
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 29.6,
+            "upperMs": 29.7,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 661.9,
+            "upperMs": 662,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 27.1,
+            "upperMs": 27.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 68.4,
+            "upperMs": 68.5,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-2-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 39.87970833337022,
+      "actualActiveSeconds": 60.00076916600001,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 13816.990555555556,
+        "rssPeakBytes": 120836096,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 642.4,
+              "upperMs": 642.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 646.6,
+              "upperMs": 646.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7.8,
+              "upperMs": 7.9,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 49.1,
+              "upperMs": 49.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 56.6,
+              "upperMs": 56.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7.6,
+              "upperMs": 7.7,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 17695764,
+        "control": 7174819,
+        "provider": 1069779
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 642.4,
+            "upperMs": 642.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 646.6,
+            "upperMs": 646.7,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 49.1,
+            "upperMs": 49.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 56.6,
+            "upperMs": 56.7,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-3-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 15.465582999982871,
+      "actualActiveSeconds": 60.00089708300005,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 18942.49388888889,
+        "rssPeakBytes": 120897536,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 29.8,
+              "upperMs": 29.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 661.1,
+              "upperMs": 661.2,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9.3,
+              "upperMs": 9.4,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 28.8,
+              "upperMs": 28.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 70.6,
+              "upperMs": 70.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9.1,
+              "upperMs": 9.2,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 24565895,
+        "control": 9530594,
+        "provider": 1301590
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 29.8,
+            "upperMs": 29.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 661.1,
+            "upperMs": 661.2,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 28.8,
+            "upperMs": 28.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 70.6,
+            "upperMs": 70.7,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-3-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 15.006958666643186,
+      "actualActiveSeconds": 60.001546458999975,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 17677.40388888889,
+        "rssPeakBytes": 121688064,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 648.9,
+              "upperMs": 649,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 651.6,
+              "upperMs": 651.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.6,
+              "upperMs": 10.7,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 60.9,
+              "upperMs": 61,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 65.8,
+              "upperMs": 65.9,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.3,
+              "upperMs": 10.4,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 22132234,
+        "control": 9687093,
+        "provider": 1310835
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 648.9,
+            "upperMs": 649,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 651.6,
+            "upperMs": 651.7,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 60.9,
+            "upperMs": 61,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 65.8,
+            "upperMs": 65.9,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-1-3-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 13.33945866666545,
+      "actualActiveSeconds": 60.00015654199989,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 18923.121666666666,
+        "rssPeakBytes": 121364480,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 31.1,
+              "upperMs": 31.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 644,
+              "upperMs": 644.1,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.6,
+              "upperMs": 10.7,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 29.1,
+              "upperMs": 29.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 52.9,
+              "upperMs": 53,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 10.4,
+              "upperMs": 10.5,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 23077855,
+        "control": 10983764,
+        "provider": 1483736
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 31.1,
+            "upperMs": 31.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 644,
+            "upperMs": 644.1,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 29.1,
+            "upperMs": 29.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 52.9,
+            "upperMs": 53,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-1-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 16.03187499998603,
+      "actualActiveSeconds": 60.00134058399999,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 14714.684444444445,
+        "rssPeakBytes": 121466880,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 645.3,
+              "upperMs": 645.4,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 648.4,
+              "upperMs": 648.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9,
+              "upperMs": 9.1,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 52.6,
+              "upperMs": 52.7,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 58.3,
+              "upperMs": 58.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 9.1,
+              "upperMs": 9.2,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 18733699,
+        "control": 7752733,
+        "provider": 1160843
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 645.3,
+            "upperMs": 645.4,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 648.4,
+            "upperMs": 648.5,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 52.6,
+            "upperMs": 52.7,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 58.3,
+            "upperMs": 58.4,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-1-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 1.8908329999540001,
+      "actualActiveSeconds": 60.000154332999955,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 13615.205,
+        "rssPeakBytes": 121589760,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 26.6,
+              "upperMs": 26.7,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 636.9,
+              "upperMs": 637,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 8.4,
+              "upperMs": 8.5,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 25.4,
+              "upperMs": 25.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 45.4,
+              "upperMs": 45.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 8.8,
+              "upperMs": 8.9,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 17158074,
+        "control": 7349295,
+        "provider": 1136412
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 26.6,
+            "upperMs": 26.7,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 636.9,
+            "upperMs": 637,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 25.4,
+            "upperMs": 25.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 45.4,
+            "upperMs": 45.5,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-1-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 8.355833333294868,
+      "actualActiveSeconds": 60.00086124999996,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 15198.227222222222,
+        "rssPeakBytes": 121679872,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 27.3,
+              "upperMs": 27.4,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 656.1,
+              "upperMs": 656.2,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7.2,
+              "upperMs": 7.3,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 24.8,
+              "upperMs": 24.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 65.1,
+              "upperMs": 65.2,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7,
+              "upperMs": 7.1,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 19976405,
+        "control": 7380404,
+        "provider": 1063808
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 27.3,
+            "upperMs": 27.4,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 656.1,
+            "upperMs": 656.2,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 24.8,
+            "upperMs": 24.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 65.1,
+            "upperMs": 65.2,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-2-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 2.06354200001806,
+      "actualActiveSeconds": 60.001272,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 11584.762222222222,
+        "rssPeakBytes": 121745408,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 21.4,
+              "upperMs": 21.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 628.6,
+              "upperMs": 628.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6,
+              "upperMs": 6.1,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 20.1,
+              "upperMs": 20.2,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 34.4,
+              "upperMs": 34.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 5.9,
+              "upperMs": 6,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 14845678,
+        "control": 6006894,
+        "provider": 940201
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 21.4,
+            "upperMs": 21.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 628.6,
+            "upperMs": 628.7,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 20.1,
+            "upperMs": 20.2,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 34.4,
+            "upperMs": 34.5,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-2-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 16.123208333352522,
+      "actualActiveSeconds": 60.00087470799999,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 14954.128888888888,
+        "rssPeakBytes": 121745408,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 26.7,
+              "upperMs": 26.8,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 654.3,
+              "upperMs": 654.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.6,
+              "upperMs": 6.7,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 24.9,
+              "upperMs": 25,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 63.4,
+              "upperMs": 63.5,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.4,
+              "upperMs": 6.5,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 19539200,
+        "control": 7378232,
+        "provider": 1046509
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 26.7,
+            "upperMs": 26.8,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 654.3,
+            "upperMs": 654.4,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 24.9,
+            "upperMs": 25,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 63.4,
+            "upperMs": 63.5,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-2-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 2.123583000036888,
+      "actualActiveSeconds": 60.00002379200002,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 11680.624444444444,
+        "rssPeakBytes": 121753600,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 636.8,
+              "upperMs": 636.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 641.3,
+              "upperMs": 641.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.2,
+              "upperMs": 6.3,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 43.3,
+              "upperMs": 43.4,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 52,
+              "upperMs": 52.1,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.1,
+              "upperMs": 6.2,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 15360627,
+        "control": 5664497,
+        "provider": 916319
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 636.8,
+            "upperMs": 636.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 641.3,
+            "upperMs": 641.4,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 43.3,
+            "upperMs": 43.4,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 52,
+            "upperMs": 52.1,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-3-D",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 2.5189999998547137,
+      "actualActiveSeconds": 60.001249707999875,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "D",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 14676.166666666666,
+        "rssPeakBytes": 122695680,
+        "domains": [
+          {
+            "variant": "D",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 26.4,
+              "upperMs": 26.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 655.3,
+              "upperMs": 655.4,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.7,
+              "upperMs": 6.8,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 900,
+            "httpBoundaries": 1800
+          },
+          {
+            "variant": "D",
+            "domain": "work",
+            "first": {
+              "lowerMs": 25.4,
+              "upperMs": 25.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 64.8,
+              "upperMs": 64.9,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.4,
+              "upperMs": 6.5,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 1800,
+            "deliveryCalls": 0,
+            "httpBoundaries": 1800
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 19280697,
+        "control": 7136403,
+        "provider": 1030414
+      },
+      "cohorts": [
+        {
+          "key": "D:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 26.4,
+            "upperMs": 26.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 655.3,
+            "upperMs": 655.4,
+            "count": 900
+          }
+        },
+        {
+          "key": "D:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 25.4,
+            "upperMs": 25.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 64.8,
+            "upperMs": 64.9,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-3-B",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 10.809999666564181,
+      "actualActiveSeconds": 60.001529124999884,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "B",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 11675.713333333333,
+        "rssPeakBytes": 123031552,
+        "domains": [
+          {
+            "variant": "B",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 638.4,
+              "upperMs": 638.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 642.6,
+              "upperMs": 642.7,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.7,
+              "upperMs": 6.8,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "B",
+            "domain": "work",
+            "first": {
+              "lowerMs": 45.4,
+              "upperMs": 45.5,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 53.9,
+              "upperMs": 54,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 6.4,
+              "upperMs": 6.5,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 15271786,
+        "control": 5744498,
+        "provider": 911500
+      },
+      "cohorts": [
+        {
+          "key": "B:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 638.4,
+            "upperMs": 638.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 642.6,
+            "upperMs": 642.7,
+            "count": 900
+          }
+        },
+        {
+          "key": "B:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 45.4,
+            "upperMs": 45.5,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 53.9,
+            "upperMs": 54,
+            "count": 900
+          }
+        }
+      ]
+    },
+    {
+      "id": "comparison-mixed-2-3-C",
+      "attempted": 1800,
+      "offered": 1800,
+      "dropped": 0,
+      "outcomes": {
+        "full": 1800
+      },
+      "cancellationIntended": 0,
+      "cancellationFired": 0,
+      "maxSchedulingLagMs": 13.01133400015533,
+      "actualActiveSeconds": 60.00007333400007,
+      "comparison": {
+        "scope": "fixed-variant-balanced-domains",
+        "variant": "C",
+        "attempts": 1800,
+        "cpuMicrosecondsPerAttempt": 12616.276666666667,
+        "rssPeakBytes": 122064896,
+        "domains": [
+          {
+            "variant": "C",
+            "domain": "catalog",
+            "first": {
+              "lowerMs": 22.9,
+              "upperMs": 23,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 631,
+              "upperMs": 631.1,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7,
+              "upperMs": 7.1,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 900,
+            "authorizationCalls": 900,
+            "deliveryCalls": 900,
+            "httpBoundaries": 900
+          },
+          {
+            "variant": "C",
+            "domain": "work",
+            "first": {
+              "lowerMs": 22.8,
+              "upperMs": 22.9,
+              "count": 900
+            },
+            "full": {
+              "lowerMs": 38.8,
+              "upperMs": 38.9,
+              "count": 900
+            },
+            "root": {
+              "lowerMs": 7.1,
+              "upperMs": 7.2,
+              "count": 900
+            },
+            "failures": 0,
+            "attempts": 900,
+            "rootCalls": 900,
+            "groupCalls": 3600,
+            "authorizationCalls": 900,
+            "deliveryCalls": 0,
+            "httpBoundaries": 900
+          }
+        ]
+      },
+      "cpuMicroseconds": {
+        "workers": 15766146,
+        "control": 6943152,
+        "provider": 999158
+      },
+      "cohorts": [
+        {
+          "key": "C:catalog",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 22.9,
+            "upperMs": 23,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 631,
+            "upperMs": 631.1,
+            "count": 900
+          }
+        },
+        {
+          "key": "C:work",
+          "attempts": 900,
+          "outcomes": {
+            "full": 900
+          },
+          "initialSamples": 900,
+          "completeSamples": 900,
+          "firstP95": {
+            "lowerMs": 22.8,
+            "upperMs": 22.9,
+            "count": 900
+          },
+          "fullP95": {
+            "lowerMs": 38.8,
+            "upperMs": 38.9,
+            "count": 900
+          }
+        }
+      ]
+    }
+  ],
+  "violations": [],
+  "failure": null,
+  "scope": "declared frozen local profile only"
+}
