@@ -1018,7 +1018,9 @@ export class PostgresCoordinationStore {
       throw new Error("SOURCE_SETTLEMENT_UNCONFIRMED");
     }
     await this.#command(token, commandId, "retire", receipt, okay, async (client) => {
-      const generation = await this.#generation(client, receipt.generation, false, true);
+      // A fenced generation can only leave that state here, with the verified runtime receipt and
+      // the settlement probe above; otherwise its reservation would be held forever.
+      const generation = await this.#generation(client, receipt.generation, false, true, true);
       await client.query({
         text: "SELECT b.server_id FROM pqe_control.budgets b JOIN pqe_control.allocations a ON a.server_id=b.server_id WHERE a.generation=$1 ORDER BY b.server_id FOR UPDATE OF b",
         values: [receipt.generation],
@@ -1120,6 +1122,7 @@ export class PostgresCoordinationStore {
     id: string,
     active: boolean,
     exclusiveBudget = false,
+    allowFenced = false,
   ): Promise<Record<string, unknown>> {
     const row = (
       await client.query<Record<string, unknown>>({
@@ -1130,7 +1133,7 @@ export class PostgresCoordinationStore {
     if (
       !row ||
       row.state === "retired" ||
-      row.state === "fenced" ||
+      (row.state === "fenced" && !allowFenced) ||
       (active && row.state !== "active")
     ) {
       throw new Error("GENERATION_FENCED");
