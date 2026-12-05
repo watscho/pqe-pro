@@ -75,10 +75,10 @@ Resetting data or broadening a role's privileges is never done; see "Never" in `
 Every step keeps its unchanged gate. The steps exist so that the expensive last one fails as rarely as possible.
 
 1. **Stabilize.** Finish planned modules. Continue from failed and affected scenarios with scoped runners. Do not restart the complete pipeline after each fix.
-2. **Batch corrections.** Collect every pending change to frozen source members, documents included, into one successor. Each freeze costs a review and a complete start.
+2. **Batch corrections.** Collect every pending change to frozen source members, including `README.md`, `NOTICE.md` and the specification, into one successor. Each freeze costs a review and a complete start.
 3. **Freeze.** Follow the [freezing-candidate-for-review](../../.claude/skills/freezing-candidate-for-review/SKILL.md) skill. A freeze is a recorded source binding plus a local git commit and an annotated tag that carries the binding, the package hash and the image identifiers. The hash binding stays authoritative; the tag is a pointer, and by itself it does not reproduce a runnable checkout, because most evidence is ignored by git.
 4. **Review.** One independent review of the exact frozen bytes. Store the reviewer's report verbatim with a note on how it was transcribed. Findings are fixed or put to the human; they are not waved through.
-5. **Rehearse.** Before a complete start, run the no-load preflight, then a scoped run of every stage whose code, environment or host changed since it last passed, and run each timing-bound stage several times under the host condition. An unexplained failure blocks the start until the human decides. See [pipeline.md](pipeline.md).
+5. **Rehearse.** Before a complete start, run the no-load preflight (`verify-pro --preflight`, inside the launcher's `--check-only`, plus the manual rows of the checklist), then a scoped run of every stage whose code, environment or host changed since it last passed, and run each timing-bound stage several times under the host condition. An unexplained failure blocks the start until the human decides. See [pipeline.md](pipeline.md).
 6. **Start once.** Follow the [starting-complete-qualification](../../.claude/skills/starting-complete-qualification/SKILL.md) skill under [the host condition](host.md). The run is complete only when all 69 stages pass from stage 1 on unchanged frozen bytes, including both uninterrupted 7,200-second soaks.
 7. **Close.** Rewrite `state.md`, reconcile the status documents once, and report implemented, verified, release-certified and deployed as separate facts.
 
@@ -106,21 +106,19 @@ Before any work expected to take more than two hours, or any build or patch of t
 
 ## Open proposals
 
-These would remove known causes of waste. None is adopted; each needs a human decision, and those that change code need a freeze.
+Four earlier proposals are implemented in the working tree and take effect with freeze v8: `AGENTS.md`, the plan, the acceptance matrix and the status journal are out of `sourceManifest()`; `verify-pro --preflight` checks the no-load prerequisites; the launcher lives in `scripts/qualification/launch-qualification.mjs`; and no file-identity check compares change-time.
 
-| Proposal                                                                                                       | Removes                                                         |
-| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Take `AGENTS.md` and the three status and plan documents out of `sourceManifest()`                             | Documentation edits voiding review receipts                     |
-| Add a `verify-pro --preflight` mode that checks every stage's prerequisites without load                       | Complete starts that fail before any load                       |
-| Keep the launcher (quiet-host, clock and power checks, observer for the whole run) in `scripts/qualification/` | A launcher that lives in scratch space and is lost on reboot    |
-| Allow stage-level resume on unchanged inputs during stabilization                                              | One flaky stage voiding hours of passed stages                  |
-| Define correction classes (documentation only; harness outside the measured path; product)                     | A full freeze, review and restart for every small correction    |
-| Move bulky evidence out of `docs/` into an indexed store                                                       | 6 GB of mostly untracked evidence under `docs/`                 |
-| Cost a proxy-configuration alternative (`keepalive_requests`) to the patched browser                           | Maintaining a locally patched Chromium                          |
-| Add a guarded teardown command for retired stands                                                              | Manual, error-prone teardown                                    |
-| Add a contract test that fails when the control history names a worker artifact without a retained binding     | The stage-31 class of failure, which has occurred three times   |
-| Record the failing stage and code in the pipeline outcome                                                      | Outcomes that always say `QUALIFICATION_FAILED_OR_INCOMPLETE`   |
-| Remove change-time comparisons from the remaining file-identity guards                                         | False stops when the operating system touches a file's metadata |
-| Enforce the host condition and the observer in the performance runner                                          | A measurement rule that only prose enforces                     |
-| Give every collector or validator of runtime records a contract test built from a retained real record         | Producer and consumer drift hidden by synthetic fixtures        |
-| Record stage and audit durations per run and flag any above half of its supervisor                             | Supervisors discovered too late as history grows                |
+The proposals below would remove known causes of waste. None is adopted; each needs a human decision, and those that change code need a freeze.
+
+| Proposal                                                                                                   | Removes                                                       |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Allow stage-level resume on unchanged inputs during stabilization                                          | One flaky stage voiding hours of passed stages                |
+| Define correction classes (documentation only; harness outside the measured path; product)                 | A full freeze, review and restart for every small correction  |
+| Move bulky evidence out of `docs/` into an indexed store                                                   | 6 GB of mostly untracked evidence under `docs/`               |
+| Cost a proxy-configuration alternative (`keepalive_requests`) to the patched browser                       | Maintaining a locally patched Chromium                        |
+| Add a guarded teardown command for retired stands                                                          | Manual, error-prone teardown                                  |
+| Add a contract test that fails when the control history names a worker artifact without a retained binding | The stage-31 class of failure, which has occurred three times |
+| Record the failing stage and code in the pipeline outcome                                                  | Outcomes that always say `QUALIFICATION_FAILED_OR_INCOMPLETE` |
+| Enforce the host condition and the observer in the performance runner                                      | A measurement rule that only prose enforces                   |
+| Give every collector or validator of runtime records a contract test built from a retained real record     | Producer and consumer drift hidden by synthetic fixtures      |
+| Record stage and audit durations per run and flag any above half of its supervisor                         | Supervisors discovered too late as history grows              |

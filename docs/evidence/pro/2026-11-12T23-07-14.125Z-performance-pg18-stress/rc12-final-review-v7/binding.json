@@ -1,0 +1,348 @@
+{
+  "version": 1,
+  "sourceSha256": "51a23f1e239f7aeb238b5d96a22cc136161ef8be5d4f7cedb26b02cac2da9bf5",
+  "inputCount": 865,
+  "sourceSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/source",
+  "sourceManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/source-manifest.json",
+    "sha256": "194889b6eb8586c75f9466cf25757d4b00b7e77eacfd42678cba0115d12ef826"
+  },
+  "predecessorSourceSha256": "b1ccd28aa5ba4fa276c1d1f15bd3c5b4009c21009c551e02842fd08eae5d617b",
+  "predecessorManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/source-manifest.json",
+    "sha256": "8884447c9ad0e0bccb4ade280ecc374180e53a8ef6a31fb85c1cf5bf58f82c08"
+  },
+  "predecessorSnapshot": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/source",
+  "identicalInputs": 855,
+  "delta": {
+    "added": [
+      "tests/qualification/quiet-conformance-guard.test.mjs"
+    ],
+    "changed": [
+      "AGENTS.md",
+      "docs/PRO-Acceptance-Matrix.md",
+      "docs/implementation-status.md",
+      "scripts/qualification/plan.mjs",
+      "scripts/qualification/reference-browser.ts",
+      "tests/pro/control-v6-shared-history.ts",
+      "tests/pro/quiet-audit-conformance-worker.ts",
+      "tests/qualification/contracts.test.mjs",
+      "tests/qualification/control-v6-shared-history.test.mjs"
+    ],
+    "removed": []
+  },
+  "deltaPatch": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/candidate-delta.patch",
+    "sha256": "36d1447edd21111394a0158e6b970bdde1bc7578b060151c4cc2a22b7080ac02"
+  },
+  "predecessorReview": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/report.md",
+    "sha256": "b52cf1821ae374e29118e5b6d0edf52e2c9a96ad2c6883c7cfca0eb45a4e9350",
+    "disposition": "Clean exact review of b1ccd28a with receipts; RC12V5-1 (P2) left open for the run"
+  },
+  "predecessorBinding": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/binding.json",
+    "sha256": "45f6d3ffd2c3a0d0a878fa8bbdd2a17c231166bd4deb398be9a4ac410a556e92"
+  },
+  "predecessorReceipts": {
+    "security": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/security.json",
+      "sha256": "463dbfef768179ea3248f765ae5ca9cfafe15e9c979c48e5e7b28159b24462b1"
+    },
+    "baseReview": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v5/base-review.json",
+      "sha256": "4605e6e0775d5f881c316c108fb6a0d3cccb540d5f21255e6ba0e671cfe73130"
+    }
+  },
+  "unreviewedPreparedSuccessor": {
+    "directory": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v6",
+    "sourceSha256": "c32916bce39a7077f90d8aab1021d34380c87ad46b6bf12fd4130740723bb03e",
+    "status": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v6/STATUS.md",
+      "sha256": "f80153919d7d137d00e7830e993222b1ed1f18784efc8d6a8e76af1257bcf784"
+    },
+    "deltaPatch": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v6/candidate-delta.patch",
+      "sha256": "e0e80e1e0fb76ecde995e056febaa6ac2d785413bee52ab3ccc04e8eb865f41b"
+    },
+    "note": "Prepared on 28 November with the stage 30 guard correction; its review was not sanctioned and it was never reviewed. Its three code and test files are part of this candidate byte-identically."
+  },
+  "packageSha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+  "packageArchive": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+    "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+  },
+  "packageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+    "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+    "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+  },
+  "compiledHashesMatchingPackage": 272,
+  "imageManifest": {
+    "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+    "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+    "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+  },
+  "imageContextRoot": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2",
+  "imageIds": [
+    "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+    "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+    "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5"
+  ],
+  "roles": [
+    {
+      "role": "worker",
+      "imageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "configId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656",
+      "artifactHash": "0d680afef43ef062ecf6a6b2dfe1e3766d6155f02fa160b0a57d014415c1d0a6",
+      "independentRebuildImageId": "sha256:ecc283a4342d58150b5333073c97417785ed1e58a649f6efec813016b8868d1c",
+      "independentRebuildConfigId": "sha256:8630ba0b3ad557cce6522aa34ae17be5d37ccd0264a84c29f434d9272cc83656"
+    },
+    {
+      "role": "control",
+      "imageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "configId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1",
+      "artifactHash": "f042b7e83b385922c566c3f79af1ad258082b287411d2776e856d2db4c4d3119",
+      "independentRebuildImageId": "sha256:e78acb2b3803866364489ccd0191cf46df9b441d281f858bf17a18623c062359",
+      "independentRebuildConfigId": "sha256:c381553bc09d9ff7ef0e76ffe2790996282c790ed97a401af64b2e29805342b1"
+    },
+    {
+      "role": "provider",
+      "imageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "configId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b",
+      "artifactHash": "2a9e53e3d3d457a2f327988f67925950652b7da816b50ee292c3ba8e481f0c15",
+      "independentRebuildImageId": "sha256:8613e9f16fc82f85e352d0704e33d74d3dd492b0e1a063015c53185c039fb6f5",
+      "independentRebuildConfigId": "sha256:1f196e6d6212da865f9bf3bf31b57ed03c6522cc8ee169a9b42df8b990f5d83b"
+    }
+  ],
+  "base": "node@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203",
+  "baseAttributionManifestSha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+  "baseInventorySha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+  "artifactCopies": {
+    "package.tgz": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/progressive-query-engine-0.1.0.tgz"
+    },
+    "package-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/package-manifest.json",
+      "sha256": "3b55b3010435b9673b361c4fe4fbaaf1486ce8d9fda2450cc2004afd556dd3fa",
+      "originalPath": "artifacts/distribution/2026-11-12T22-24-46.486Z/manifest.json"
+    },
+    "image-manifest.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-manifest.json",
+      "sha256": "d8ab64b86093009c6681b3137cf65efca5862950dcba61f779a9ed129eccf6fd",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/manifest.json"
+    },
+    "image-SHA256SUMS": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/image-SHA256SUMS",
+      "sha256": "c27d9dab782d8217f2c52155c458276253bfd4bfa100e3093f8da7bafdfba105",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/SHA256SUMS"
+    },
+    "base-attribution.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-attribution.json",
+      "sha256": "145e8b7ec621b2959634be3758435587a6d5e57532381815724e0f2b30a9c565",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-attribution.json"
+    },
+    "base-os-notices.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/base-os-notices.json",
+      "sha256": "4623eceec6c4ca6369f7b50b60587eb3f4385bbad8c696c45f41a47787166a90",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/base-os-notices.json"
+    },
+    "worker.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/worker.sbom.cdx.json",
+      "sha256": "2ad6db2cec5adbe13823ed052967d2e377eb1679feafe9966da39f363c587019",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/worker.sbom.cdx.json"
+    },
+    "control.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/control.sbom.cdx.json",
+      "sha256": "d51b7d30fa9d67c46944bc2f6ee28edaa87f87425da3ec4fffec1af6868ae44b",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/control.sbom.cdx.json"
+    },
+    "provider.sbom.cdx.json": {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2/provider.sbom.cdx.json",
+      "sha256": "ecf9b5a3785a8657f9b2397f3db98110259cd96714ea16a8d2c355f022c38e72",
+      "originalPath": "artifacts/images/5b372f30-1fe7-448c-9626-14aaa0c8fdf2/provider.sbom.cdx.json"
+    }
+  },
+  "artifactCopyNote": "Package, image, SBOM and attribution artifacts are unchanged; their verified copies stay in the v2 review directory and are referenced there.",
+  "browser": {
+    "label": "pqe-local-chromium-goaway-f842f52e",
+    "version": "156.0.8078.4",
+    "sealSha256": "6fd2483fdcfb34dc7345827ced1212ab81de9c0f18a693ccf5c14b660c9b7bd7",
+    "inventorySha256": "501d3834b821e9ec73b0ff56fa1e820645541b7d61622ae570b0990dd426216f",
+    "classification": "explicit local patched qualification artifact; no stock-browser qualification claim"
+  },
+  "verificationPlanStages": 69,
+  "host": {
+    "macOS": "27.2.1 (26B131)",
+    "earlierReference": "26.7.2 (25G332)",
+    "dockerDaemonId": "c3e844ee-784f-4b7c-805d-d2130ae584a8",
+    "memoryCheck": "exactly 8306868224 or within 65536 bytes of 8308129792",
+    "note": "The host was rebooted at 15:32:44 +04 on 28 November between the failed run and the scoped runs; macOS version and build are unchanged, the daemon ID is unchanged and daemon-visible memory was 8308121600 bytes after the restart."
+  },
+  "rebuildComparison": {
+    "package": {
+      "path": "artifacts/distribution/2026-11-28T07-48-33.379Z/progressive-query-engine-0.1.0.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480"
+    },
+    "imageManifest": {
+      "path": "artifacts/images/f8e61a1d-1b77-4e00-bfab-2cb9fb1102f2/manifest.json",
+      "sha256": "92804bb2710100db60beff14c2a71bfd7af868ca071176e862e2bdc7e40446c3"
+    },
+    "result": "Package bytes and the three image IDs rebuilt on 28 November equal the receipt-bound identities; a fresh npm run build reproduced all 272 compiled files."
+  },
+  "pipelineRebuild": {
+    "package": {
+      "path": "artifacts/distribution/2026-11-28T09-43-41.915Z/progressive-query-engine-0.1.0.tgz",
+      "sha256": "145ac0786bc2e5b62447ef523ff03b47475bb2674a9867eb24f771b95220b480"
+    },
+    "imageManifest": {
+      "path": "artifacts/images/5de6f262-bc3f-435b-95b8-0b165deb14e2/manifest.json",
+      "sha256": "b67476c9d5d90086ad7ca2dc479c3a6eab63e20a951461f98dd5d11ab81f12d9"
+    },
+    "result": "Stages 11 and 13 of run 4a3a6311 rebuilt the package and the three images on 28 November; the package bytes equal 145ac078 and the image manifest lists the three bound image IDs."
+  },
+  "failedQualificationStage10": {
+    "runId": "f95b3949-ec47-4355-a10c-2914c85057e1",
+    "sourceSha256": "17a5a19fe01eba54b5878d457e2e61358bbb686f6742c64ef97e72fcbe7e3d44",
+    "outcome": {
+      "path": "docs/evidence/pro/2026-11-28T08-19-46.903Z-verification/outcome.json",
+      "sha256": "6f7f6094df74774b8ee705b34e060fabe9f1618085a63db8207436199b20d363"
+    },
+    "failedStepLog": {
+      "path": "docs/evidence/pro/2026-11-28T08-19-46.903Z-verification/legacy-proxy-browser.log",
+      "sha256": "b2cc9281cb178f8d35a7b4f02f17e25140a88f5cd85ad4f9668bc0441010b6fd"
+    },
+    "launcherLog": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T081944Z/launcher.log",
+      "sha256": "f5863e5374be5c5065f1fa8ea8500cce46bd9841fb9d30dfe134eff7d6c0065e"
+    },
+    "guardReleaseIntent": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T081944Z/guard-release-intent.json",
+      "sha256": "a130d000154025aaec5b955666a69e279ad4c0151944b2df55adf9ca33ef3a39"
+    },
+    "guardReleaseOutcome": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T081944Z/guard-release-outcome.json",
+      "sha256": "0542107dc613009b111d54ec4c9a632e6c59e313d554d11435178834dda95d4b"
+    },
+    "summary": "Stages 1-9 passed; stage 10 legacy-proxy-browser failed in Playwright global setup with REFERENCE_BROWSER_GUARD_CHANGED. The lock bytes, device, inode, size and mtime were unchanged; its ctime had moved 1.4 seconds after creation."
+  },
+  "failedQualificationStage31": {
+    "runId": "4a3a6311-e1cb-47e1-b338-e1f7893b9635",
+    "sourceSha256": "b1ccd28aa5ba4fa276c1d1f15bd3c5b4009c21009c551e02842fd08eae5d617b",
+    "outcome": {
+      "path": "docs/evidence/pro/2026-11-28T09-42-18.281Z-verification/outcome.json",
+      "sha256": "9839c64e819b70d84a871b9c5f838c69d82a24356c1625ede2e63fa87a9fa5c1"
+    },
+    "failedStepLog": {
+      "path": "docs/evidence/pro/2026-11-28T09-42-18.281Z-verification/native-control-v6-native.log",
+      "sha256": "6eb801674de8d279472fd4649d078090eacadc5b116b1a2a995fb0b30a914c7b"
+    },
+    "stageOutcome": {
+      "path": "docs/evidence/pro/2026-11-28T10-30-32.309Z-control-v6-native/outcome.json",
+      "sha256": "c19f4f3a4e1f23bb19ad4efcdcb5566c38ec05b27634bb9a95a2be675dc46de4"
+    },
+    "stageTestLog": {
+      "path": "docs/evidence/pro/2026-11-28T10-30-32.309Z-control-v6-native/test.log",
+      "sha256": "86a988df2e861bbdc23eb84b3e6ffc2f5608bcc11c7253691b6642075607e991"
+    },
+    "analysis": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T094216Z/stage-31-analysis.md",
+      "sha256": "a80f56f492548595172310f07dfada01fa83dd2cda4aa59400718ccd5c491c34"
+    },
+    "launcherLog": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T094216Z/launcher.log",
+      "sha256": "f234b2c58192af2cc222465bf745c66612163e7f0e429d7d2469d420751506cb"
+    },
+    "guardReleaseIntent": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T094216Z/guard-release-intent.json",
+      "sha256": "eb00fbddfafd8dba2a2c163636a0790acd0c7e29fd55d95736543e9af932837c"
+    },
+    "guardReleaseOutcome": {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/full-qualification-20261128T094216Z/guard-release-outcome.json",
+      "sha256": "5a262ce9d084af53aee61b685380a2282a91568cf45cb601e4f008d31bec3e5a"
+    },
+    "retainedManifest": {
+      "path": "artifacts/images/6ed32441-3962-4163-b610-1d4c2521121a/manifest.json",
+      "sha256": "3a1459bb3a4dad020f455b56621ceff79c758ea0dc620f1507e4adda996c8dd9"
+    },
+    "summary": "Stages 1-30 passed on b1ccd28a, including stage 30 where RC12V5-1 predicted a possible false stop. Stage 31 native-control-v6-native failed with CONTROL_V6_HISTORY_FENCE_INVALID: 49 retired generations of the first rc12 worker build (artifact 6a48027c, image sha256:85463325) had no retained image binding in the frozen source."
+  },
+  "scopedStabilization": {
+    "sourceSha256": "51a23f1e239f7aeb238b5d96a22cc136161ef8be5d4f7cedb26b02cac2da9bf5",
+    "firstRun": {
+      "summary": {
+        "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/scoped-stabilization-20261128T123111Z/summary.tsv",
+        "sha256": "633fca1036f282145d6d02dea5f02e06a889ddcbd5abd89ee7edfd3034dbd0eb"
+      },
+      "runnerLog": {
+        "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/scoped-stabilization-20261128T123111Z/runner.log",
+        "sha256": "da815ca94edfb14883e62a8a5c13f99df8930fef0f1200e21a040eb01c17cb55"
+      }
+    },
+    "secondRun": {
+      "summary": {
+        "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/scoped-stabilization-20261128T124050Z/summary.tsv",
+        "sha256": "cf6b57b4e09e47ea9721a335dc0059758033a409e707516b44075a7d7d7a3f8f"
+      },
+      "runnerLog": {
+        "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/scoped-stabilization-20261128T124050Z/runner.log",
+        "sha256": "25547afd9fa7264ae772a9df34c0017f417348c4df7801c4a6e751fe4eabcea8"
+      }
+    },
+    "stage37Failure": {
+      "outcome": {
+        "path": "docs/evidence/pro/2026-11-28T12-37-37.559Z-application/outcome.json",
+        "sha256": "d30d51f2362953ec009983bdbea6aa9a693ec49e70f3f3dcfd6dd585ae2d34f7"
+      },
+      "testLog": {
+        "path": "docs/evidence/pro/2026-11-28T12-37-37.559Z-application/test.log",
+        "sha256": "70acd0cf6d95c07e53cecbcb75fcd9132f148db851c795e56d85ba3236c95042"
+      }
+    },
+    "stage37Rerun": {
+      "context": {
+        "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/scoped-stabilization-20261128T123111Z/rerun-37-application-20261128T123945Z/context.txt",
+        "sha256": "683c612f58935eab0694442273b6f142227e9bf251b5b0a0d0a9164a9bb4b7f9"
+      },
+      "outcome": {
+        "path": "docs/evidence/pro/2026-11-28T12-39-46.753Z-application/outcome.json",
+        "sha256": "bdf2ec4bdd838d541c26b6513fc51f7115ac36ea8db2237ff121611df158b8c8"
+      },
+      "testLog": {
+        "path": "docs/evidence/pro/2026-11-28T12-39-46.753Z-application/test.log",
+        "sha256": "7dc2950f4d7f36f005d5d067fec7369a87002ade0c196fcf2de5464df94ffb9f"
+      }
+    },
+    "result": "Stages 31 to 59 were run one at a time with the pipeline's per-stage commands and environment on exactly these frozen bytes. All exited 0 except the first attempt of stage 37 native-application, which failed once in a deadline-bound test and passed on one unchanged rerun. The host was in ordinary use during these runs; none is a performance measurement."
+  },
+  "measurementStatus": "No complete qualification has used this frozen source. The complete 69-stage qualification and both uninterrupted 7,200-second soaks have not completed on any source. Stages 60 to 69 have not run on this source.",
+  "scope": "Exact static security review and bounded technical base attribution for the rc12 successor; no legal assurance, licensing decision, external distribution, runtime execution or acceptance claim.",
+  "evidence": [
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/root-static-checks.log",
+      "sha256": "e766fd0de7b82b16e10ced0ff197be799db819458391c7d0d4133b362b12f7e2"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v7/root-contract-tests.log",
+      "sha256": "8ec32d53301cc48837555fa50632a620dea90591e3b4ecf41be25244d060780a"
+    },
+    {
+      "path": "docs/evidence/pro/2026-11-12T18-12-14.000Z-m5-host-readiness/quiet-host-comparisons.md",
+      "sha256": "17b7a506f6c9a71c040236bdba50ebbd1a50596be72619ca6c27e18202cc0eb0"
+    }
+  ],
+  "authorizationBasis": {
+    "question": "Выполнить план: два исправления, проверка этапов 31–59, одно ревью и новый запуск?",
+    "humanReply": "Да, выполняй",
+    "planAsPutToTheHuman": [
+      "1. Снять удержанную блокировку с записью в журнале.",
+      "2. Добавить недостающую строку о первой сборке образа и тест на неё.",
+      "3. Вернуть уже готовое исправление этапа 30 (заготовка v6).",
+      "4. Прогнать по отдельности этапы 31–59, примерно час.",
+      "5. Заморозить новую версию, отдать её на одно ревью тому же ревьюеру, получить квитанции и запустить полную квалификацию заново."
+    ]
+  }
+}

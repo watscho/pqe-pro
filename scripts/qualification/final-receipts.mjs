@@ -71,8 +71,9 @@ function decode(bytes) {
     return fail("FINAL_EVIDENCE_INVALID_JSON");
   }
 }
+// The change time is not compared: on the reference host it moves without any write by this project.
 function fingerprint(stat) {
-  return [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
+  return [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.mode, stat.nlink].join(":");
 }
 
 /** Reads existing owned evidence only. The CLI never follows latest pointers or scans unrelated runs. */
@@ -287,6 +288,16 @@ const sampleSchema = z.object({
     provider: componentSampleSchema("provider"),
   }),
 });
+const controlPreflightSchema = z.strictObject({
+  type: z.literal("control_preflight"),
+  operations: z.strictObject({
+    acquiring: z.literal(0),
+    running: z.literal(0),
+    debt: z.literal(0),
+    unidentified: z.literal(0),
+  }),
+  clean: z.literal(true),
+});
 const quiescentSchema = z.strictObject({
   type: z.literal("quiescent"),
   durable: z.strictObject({
@@ -297,6 +308,14 @@ const quiescentSchema = z.strictObject({
       .length(3),
   }),
   activity: z.array(sourceActivityRowSchema).max(28),
+  providerLocal: z.strictObject({
+    active: z.literal(0),
+    debt: z.literal(0),
+    contractViolations: z.literal(0),
+    firstContractViolation: z.null().optional(),
+    businessCalls: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+    mutations: z.strictObject({ active: z.literal(0), queued: z.literal(0) }),
+  }),
 });
 function sampleTotals(sample) {
   const cpu = (value) => value.process.cpu.user + value.process.cpu.system;
@@ -473,6 +492,8 @@ export async function scanPerformanceJournal(reader, path, plans, workerArtifact
   let lastMonotonic = -Infinity;
   let firstMonotonic;
   let quiescentProof = false;
+  let controlPreflight = false;
+  let records = 0;
   const active = new Set();
   const gc = new Map();
   let sourceSettlement;
@@ -496,7 +517,14 @@ export async function scanPerformanceJournal(reader, path, plans, workerArtifact
       check(browserProfile, "FINAL_BROWSER_PROFILE_REQUIRED_BEFORE_TRAFFIC");
       browserTrafficStarted = true;
     }
-    if (type === "browser_profile") {
+    records += 1;
+
+    if (type === "control_preflight") {
+      // The runner proves a clean control ledger once, before any binding, sample or traffic.
+      controlPreflightSchema.parse(raw);
+      check(!controlPreflight && records === 1, "FINAL_CONTROL_PREFLIGHT_ORDER");
+      controlPreflight = true;
+    } else if (type === "browser_profile") {
       check(!browserProfile && !browserTrafficStarted, "FINAL_BROWSER_PROFILE_ORDER");
       browserProfile = performanceBrowserProfileSchema.parse(raw);
       referenceBrowserSchema.parse(context.browserArtifact);
@@ -928,7 +956,8 @@ export async function scanPerformanceJournal(reader, path, plans, workerArtifact
     }
   });
   check(
-    browserProfile &&
+    controlPreflight &&
+      browserProfile &&
       dataset &&
       baseline &&
       final &&

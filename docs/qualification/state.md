@@ -2,14 +2,15 @@
 
 This is the only current-state document of the PRO qualification. Rewrite it in place whenever the state changes; do not append history here. Human decisions go to [decisions.md](decisions.md), run results to their own evidence directories.
 
-Last rewritten: 4 December 2026 (Asia/Tbilisi).
+Last rewritten: 5 December 2026 (Asia/Tbilisi).
 
 ## Position
 
 - **Goal paused.** The human stopped the third complete start on 29 November to make room for this documentation overhaul. PRO goal work resumes only on the human's word.
 - **No release candidate.** Stages 51 to 69 have never run in a complete rc12 pipeline. No performance stage of a complete run and neither 7,200-second soak has started on this host.
 - **Review receipts do not apply.** The overhaul changed frozen source members (`AGENTS.md`, `README.md`, `docs/implementation-status.md`, `docs/PRO-Acceptance-Matrix.md`, `docs/PQE-PRO-Implementation-Plan.md`), so the live tree no longer matches freeze v7 (`51a23f1e…`). Its receipts and the results bound to it are history.
-- **Uncommitted.** The repository has one commit (`init`, 27 November). Everything since, including the whole rc12 continuation and this overhaul, is uncommitted working-tree state.
+- **v8 code changes made, nothing frozen.** On 5 December the four changes the human approved for v8 were implemented in the working tree: `AGENTS.md`, the plan, the acceptance matrix and the status journal are out of `sourceManifest()`; `verify-pro --preflight` checks the no-load prerequisites; the launcher is `scripts/qualification/launch-qualification.mjs`; and no file-identity check compares change-time. The release review receipt paths point at `rc12-final-review-v8`. Static checks and the 1,054 qualification contract tests pass.
+- **Committed only as documentation.** The repository has two commits on branch `rc12-v8`: `init` (27 November) and the documentation commit `54bba44` (5 December). The documentation commit holds documents only. Every source change since `init`, the rc12 continuation and the v8 code changes included, and this documentation update are uncommitted working-tree state; nothing is frozen or reviewed.
 
 ## Active target
 
@@ -40,8 +41,6 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 
 - **Stage 37 timing.** The deadline-bound test in `tests/pro/optional-admission-native.test.ts` failed once in eight attempts on freeze v7 (3,201 ms against its budget; passes took 2,152 to 2,441 ms). The cause is not identified and the complete run has no retry.
 - **History audits near their supervisors.** Stages 31 and 32 audited the control history in 85, 81 and 59 seconds against 180-second supervisors. A run after performance stages and soaks add history may not fit; that is a decision for the human if it happens.
-- **Change-time guards.** Several file-identity guards still compare change-time across reads (for example `tests/pro/native-file-guard.ts`), which macOS 27 can move without a write.
-- **Unmaintained launcher.** The operator launcher (quiet-host, clock and power checks, observer attachment) lived in scratch space and is not in the repository. The observer's default duration (10,800 s) is shorter than a complete run.
 - **Stand certificates.** The rc12 profiles' CA and server certificates were issued on 12 November with 30-day validity, and nothing renews them. After about 12 December the stand cannot be used without a human decision; see [stands.md](stands.md#known-gaps).
 - **Host disturbance.** A system-service burst can still fail a single comparison triplet; such a window is reported with the observer evidence and decided by the human.
 
@@ -50,9 +49,9 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 Each needs the human's answer naming it (see [process.md](process.md)).
 
 1. Resume the PRO goal.
-2. Batch any pending corrections, then one successor freeze (v8) of the overhauled tree with its local commit and tag. The release review receipt paths in `scripts/qualification/plan.mjs` and the paired expectation in `tests/qualification/contracts.test.mjs` move to `rc12-final-review-v8`.
+2. Batch any pending corrections, then one successor freeze (v8) of the working tree, including the four v8 changes and the receipt paths already moved to `rc12-final-review-v8`, with its local commit and tag.
 3. One independent review of freeze v8.
-4. Rehearsal: the no-load preflight, scoped runs of the stages whose inputs changed, and several runs of stage 37 under the host condition.
-5. One complete start from stage 1 under [the host condition](host.md), taking eight to nine hours.
+4. Rehearsal: the launcher's `--check-only` (which runs `verify-pro --preflight`) and the manual rows of [the checklist](pipeline.md#rehearsal-checklist), scoped runs of the stages whose inputs changed (the change-time edits reach many stages, from the browser guard of stage 10 to the collector of stage 69), and several runs of stage 37 under the host condition.
+5. One complete start from stage 1 through the launcher under [the host condition](host.md), taking eight to nine hours.
 
 Proposals that would make this chain cheaper are listed in [process.md](process.md#open-proposals).

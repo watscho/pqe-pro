@@ -103,17 +103,17 @@ Borrowing is narrow. `sharedBuildLock` in `scripts/qualification/locks.mjs` acce
 
 Each tool decides that a lock is still its own in a slightly different way:
 
-| Checker                                                         | Compares                                                                                                    | Change-time                                                                                                  |
-| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `scripts/verify-pro.mjs`                                        | Exact bytes                                                                                                 | Not compared                                                                                                 |
-| `checkRunGuard` in `tests/pro/run.mjs`                          | Regular file, one link, owner, mode 0600, device, inode, exact bytes                                        | Not compared                                                                                                 |
-| `verifyGuard` in `tests/pro/bootstrap-control-v6.mjs`           | Real path, device, inode, owner, mode, link count, exact bytes                                              | Not compared by `verifyGuard`; the first read of a borrowed `qualification.lock` compares it across the read |
-| `sameGuardFile` in `scripts/qualification/reference-browser.ts` | Device, inode, size, modification time, mode, owner, link count, exact bytes                                | Deliberately excluded                                                                                        |
-| `boundedFile` in `tests/pro/control-v6-native-guards.ts`        | Real path, regular file, one link, owner; device, inode, size, modification time before and after each read | Compared across each read                                                                                    |
-| `assertNativeFileGuard` in `tests/pro/native-file-guard.ts`     | Real path, device, inode, owner, mode, one link, exact bytes; size and modification time across the read    | Compared across each read                                                                                    |
-| `tests/pro/quiet-audit-conformance-worker.ts`                   | Stored identity without change-time; exact bytes                                                            | Compared across each read                                                                                    |
+| Checker                                                         | Compares                                                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/verify-pro.mjs`                                        | Exact bytes                                                                                                                                                                          |
+| `checkRunGuard` in `tests/pro/run.mjs`                          | Regular file, one link, owner, mode 0600, device, inode, exact bytes                                                                                                                 |
+| `verifyGuard` in `tests/pro/bootstrap-control-v6.mjs`           | Real path, device, inode, owner, mode, link count, exact bytes; device, inode, size, modification time, mode and link count across the first read of a borrowed `qualification.lock` |
+| `sameGuardFile` in `scripts/qualification/reference-browser.ts` | Device, inode, size, modification time, mode, owner, link count, exact bytes                                                                                                         |
+| `boundedFile` in `tests/pro/control-v6-native-guards.ts`        | Real path, regular file, one link, owner; device, inode, size, modification time, mode and link count before and after each read                                                     |
+| `assertNativeFileGuard` in `tests/pro/native-file-guard.ts`     | Real path, device, inode, owner, mode, one link, exact bytes; size and modification time across the read                                                                             |
+| `tests/pro/quiet-audit-conformance-worker.ts`                   | Stored identity (device, inode, size, owner, group, mode 0600, modification time); exact bytes; also the link count across the read                                                  |
 
-The reference host has moved the change-time of a freshly created file without any write by this project, which is why the browser session lock no longer compares it. The checkers that still do can stop a run for the same reason; see [lessons.md](lessons.md).
+None of them compares change-time. The reference host has moved the change-time of a freshly created file without any write by this project ([lessons.md](lessons.md)), so the working tree removed it from every file-identity check; the change takes effect with freeze v8, and the checkers of v7 and earlier still compare it across a read.
 
 ## Capacity envelopes
 
@@ -198,6 +198,5 @@ On the reference host this cluster lives inside the active set's root, so it sha
 - **Stand certificates expire.** `create` in `tests/pro/profiles.mjs` issues the certificate authority and the server certificate for 30 days. Clients verify them, the tool has no renewal path, and the active set's seal pins both certificate hashes. A stand older than 30 days needs a human decision before it can be used.
 - **No teardown command.** See [the open proposals](process.md#open-proposals).
 - **`db:down` ignores the run lock.** It can stop the local cluster under a running suite.
-- **Change-time comparisons remain** in several of the lock checkers above, across a single read.
 - **The debt of older sets is prose only.** No file in the repository other than the archived rules and the evidence records it, and the ledgers themselves are not on this host.
 - **The allowlist only grows.** Old entries, their per-set branches (`qualifiedControlSet`, WAL settings) and the tests over them cannot be removed without a successor freeze.

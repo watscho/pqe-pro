@@ -101,12 +101,12 @@ The canonical behaviour specification is `docs/Progressive-Query-Engine-Producti
 
 ## PRO qualification
 
-- **Frozen source.** `scripts/qualification/plan.mjs` hashes everything under `src`, `tests`, `scripts`, `infra`, `ops` and `.github`, the root configuration files, this file, `README.md`, `NOTICE.md` and four documents: `docs/PQE-PRO-Implementation-Plan.md`, `docs/Progressive-Query-Engine-Production-Design.md`, `docs/PRO-Acceptance-Matrix.md` and `docs/implementation-status.md`. Editing any of them creates a different candidate: a running pipeline aborts and the review receipts no longer apply. Moving one of the six named documents breaks the pipeline.
+- **Frozen source.** `scripts/qualification/plan.mjs` hashes everything under `src`, `tests`, `scripts`, `infra`, `ops` and `.github`, the root configuration files, and three named documents: `README.md`, `NOTICE.md` and `docs/Progressive-Query-Engine-Production-Design.md`. Editing any of them creates a different candidate: a running pipeline aborts and the review receipts no longer apply. Moving one of the three named documents breaks the pipeline. This file, the plan, the acceptance matrix and the status journal are not members.
 - **Quiet host.** During performance and soak stages nothing else runs on the reference host, and the agent stays idle until the run exits. Follow [the host condition](docs/qualification/host.md).
 - **Evidence is permanent.** A failed or interrupted run stays failed evidence with its original binding. Explain it in the current record; do not edit it.
 - **Terminal fault last.** The `postgres-interruption-terminal` suite may leave the active stand's ledger unusable. It runs only as stage 68, the last stage that uses the stand (only the final receipts follow), inside a complete run, never as a scoped run.
 - **Decisions.** Record each human decision in [docs/qualification/decisions.md](docs/qualification/decisions.md) with the question and the answer verbatim, then update `state.md`. Ask in plain words that name the action, its cost and whether it can be undone; never ask the human to approve a hash. Ask for a whole chain at once, for example one freeze, one review, one rehearsal and one start, worded so that a failure before offered load does not use up the approval.
-- **Rehearse before a complete start.** Run the no-load preflight and a scoped run of every stage whose code, environment or host changed since it last passed.
+- **Rehearse before a complete start.** Run the no-load preflight (`node scripts/verify-pro.mjs … --preflight`, which the launcher's `--check-only` includes, plus the manual rows of [the checklist](docs/qualification/pipeline.md#rehearsal-checklist)) and a scoped run of every stage whose code, environment or host changed since it last passed.
 
 ## Procedures
 

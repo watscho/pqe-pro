@@ -13,32 +13,38 @@ import {
   writeFile,
   realpath,
   copyFile,
+  readdir,
 } from "node:fs/promises";
 import { resolve, join, relative, dirname } from "node:path";
 import { randomUUID, createHash } from "node:crypto";
 import {
+  assertNoDiagnosticEnvironment,
   sourceManifest,
   verificationPlan,
   releaseSuites,
   validateFinalGates,
+  releaseReviewPaths,
 } from "./qualification/plan.mjs";
 import { suites } from "../tests/pro/suite-registry.mjs";
 import { prepareGateCoverage } from "./qualification/gate-coverage.mjs";
+import { EvidenceReader, inspectReviewReceipt } from "./qualification/final-receipts.mjs";
 import { activeQualification } from "../tests/pro/active-qualification.ts";
 
 const input = process.argv.slice(2);
 const executing = input.includes("--execute");
-const values = input.filter((value) => value !== "--execute");
+const preflighting = input.includes("--preflight");
+const values = input.filter((value) => value !== "--execute" && value !== "--preflight");
 if (
   values.length !== 6 ||
   values[0] !== "--profile" ||
   values[2] !== "--node-base" ||
   values[4] !== "--source-sha256" ||
+  (executing && preflighting) ||
   !/^[a-f0-9]{64}$/u.test(values[5]) ||
   !/^node(?::[a-zA-Z0-9_.-]+)?@sha256:[a-f0-9]{64}$/u.test(values[3])
 ) {
   throw new Error(
-    "Use verify-pro.mjs --profile component|release --node-base node:<tag>@sha256:<digest> --source-sha256 <reviewed-tree-hash> [--execute]",
+    "Use verify-pro.mjs --profile component|release --node-base node:<tag>@sha256:<digest> --source-sha256 <reviewed-tree-hash> [--execute | --preflight]",
   );
 }
 const profile = values[1];
@@ -47,7 +53,9 @@ if (initial.sha256 !== values[5]) {
   throw new Error("QUALIFICATION_REVIEWED_SOURCE_DRIFT");
 }
 const plan = verificationPlan(profile, values[3], "<generated-private-distribution>");
-if (!executing) {
+if (preflighting) {
+  await preflight();
+} else if (!executing) {
   process.stdout.write(
     JSON.stringify(
       { sourceSha256: initial.sha256, profile, plan, execution: "not performed" },
@@ -63,6 +71,9 @@ async function qualify() {
   if (process.env.PQE_PRO_QUALIFICATION_SET !== activeQualification.qualificationSet) {
     throw new Error("QUALIFICATION_EXPLICIT_OWNED_SET_REQUIRED");
   }
+
+  assertNoDiagnosticEnvironment();
+
   if (
     process.platform !== "darwin" ||
     process.arch !== "arm64" ||
@@ -385,4 +396,194 @@ async function qualify() {
       `[pqe] ${profile} verification ${outcome.passed ? "passed" : "failed"}; evidence: ${directory}; publication not performed\n`,
     );
   }
+}
+
+/**
+ * Checks every prerequisite of a complete run that can be checked without offered load, and
+ * reports all results instead of stopping at the first. It takes no lock, creates no evidence
+ * directory and starts nothing; complete starts have failed on several of these before any load.
+ */
+async function preflight() {
+  // The Prometheus image that stage 7 runs; it must equal `image` in scripts/qualification/observability.mjs,
+  // which cannot be imported because importing it runs its command line.
+  const prometheusImageId =
+    "sha256:fa3302279710be2f21a8301ec17a8b4f2301fd829bd113839b3b6b02b6f191a2";
+  const checks = [];
+
+  async function record(id, probe) {
+    try {
+      const detail = await probe();
+      checks.push({ id, passed: true, detail: detail ?? "ok" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const stderr =
+        typeof error?.stderr === "string"
+          ? (error.stderr
+              .trim()
+              .split("\n")
+              .findLast((line) => /Error|[A-Z][A-Z0-9_]{5,}/u.test(line)) ??
+            error.stderr.trim().split("\n").at(-1))
+          : "";
+      const detail = stderr ? `${message.split("\n")[0]}: ${stderr}` : message;
+
+      checks.push({ id, passed: false, detail: detail.slice(0, 300) });
+    }
+  }
+
+  function ensure(condition, code) {
+    if (!condition) {
+      throw new Error(code);
+    }
+  }
+
+  await record("qualification-set", () => {
+    ensure(
+      process.env.PQE_PRO_QUALIFICATION_SET === activeQualification.qualificationSet,
+      "QUALIFICATION_EXPLICIT_OWNED_SET_REQUIRED",
+    );
+  });
+
+  await record("diagnostic-selectors", () => {
+    assertNoDiagnosticEnvironment();
+  });
+
+  await record("platform-and-node", () => {
+    ensure(process.platform === "darwin" && process.arch === "arm64", "PLATFORM_NOT_DARWIN_ARM64");
+    ensure(/^v24\./u.test(process.version), `NODE_24_REQUIRED: ${process.version}`);
+    ensure(
+      Number(process.versions.node.split(".")[1]) >= 13,
+      `NODE_24_13_REQUIRED: ${process.version}`,
+    );
+
+    return process.version;
+  });
+
+  await record("ambient-variables", () => {
+    const refused = [
+      "DOCKER_HOST",
+      "DOCKER_CONTEXT",
+      "DOCKER_TLS_VERIFY",
+      "DOCKER_CERT_PATH",
+      "DATABASE_URL",
+      "PGHOST",
+      "PGPORT",
+      "PGDATABASE",
+      "PGUSER",
+      "PGPASSWORD",
+      "PQE_PRO_IMAGE_MANIFEST",
+    ].filter((name) => process.env[name]);
+
+    ensure(refused.length === 0, `REFUSED_VARIABLES_SET: ${refused.join(", ")}`);
+    ensure(process.env.NODE_TLS_REJECT_UNAUTHORIZED !== "0", "TLS_VERIFICATION_DISABLED");
+  });
+
+  if (profile === "release") {
+    await record("release-suites", () => {
+      const missing = releaseSuites.filter((name) => !Object.hasOwn(suites, name));
+
+      ensure(missing.length === 0, `RELEASE_SUITE_NOT_IMPLEMENTED: ${missing.join(", ")}`);
+    });
+  }
+
+  await record("disk-headroom", async () => {
+    const filesystem = await statfs(".", { bigint: true });
+    const available = filesystem.bavail * filesystem.bsize;
+
+    ensure(available >= 15n * 1024n * 1024n * 1024n, "QUALIFICATION_DISK_HEADROOM");
+
+    return `${available / (1024n * 1024n * 1024n)} GiB free`;
+  });
+
+  await record("no-retained-locks", async () => {
+    const names = await readdir(".runtime").catch(() => []);
+    const locks = names.filter((name) => name.endsWith(".lock"));
+
+    ensure(locks.length === 0, `RETAINED_LOCKS: ${locks.join(", ")}`);
+  });
+
+  await record("no-published-final-gates", async () => {
+    const present = await readFile("docs/release/final-gates.json").then(
+      () => true,
+      () => false,
+    );
+
+    ensure(!present, "FINAL_GATES_ALREADY_PUBLISHED");
+  });
+
+  await record("reference-docker-host", async () => {
+    await inspectReferenceDockerHost();
+  });
+
+  await record("nginx", async () => {
+    ensure(Boolean(process.env.PQE_NGINX_BIN), "PQE_NGINX_BIN_REQUIRED");
+    await execute(process.env.PQE_NGINX_BIN, ["-v"]);
+  });
+
+  await record("openssl", async () => {
+    await execute("openssl", ["version"]);
+  });
+
+  await record("postgres-binaries", async () => {
+    const directory = process.env.PQE_PG_BIN ?? "";
+
+    ensure(directory.startsWith("/"), "PQE_PG_BIN_ABSOLUTE_REQUIRED");
+
+    const version = await execute(join(directory, "postgres"), ["--version"]);
+    const text = String(version.stdout ?? version);
+
+    ensure(text.includes("17.6"), `POSTGRES_17_6_REQUIRED: ${text.trim()}`);
+
+    return text.trim();
+  });
+
+  for (const image of [
+    values[3],
+    "postgres@sha256:b8faeff7712663c2773a190181e1246e37e364b887611c04658c28b44e2408fe",
+    "postgres@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6",
+    prometheusImageId,
+  ]) {
+    await record(`image ${image.slice(0, 40)}`, async () => {
+      await execute("docker", ["image", "inspect", image]);
+    });
+  }
+
+  for (const name of ["pg17", "pg18", "control"]) {
+    await record(`profile ${name}`, async () => {
+      await execute(process.execPath, ["tests/pro/profiles.mjs", "status", name]);
+    });
+  }
+
+  if (profile === "release") {
+    await record("review-receipts", async () => {
+      const images = JSON.parse(await readFile(".runtime/latest-images.json", "utf8"));
+      const binding = { sourceSha256: initial.sha256, packageSha256: images.packageSha256 };
+      const reader = new EvidenceReader();
+
+      await inspectReviewReceipt(
+        reader,
+        releaseReviewPaths.security,
+        "independent-security",
+        binding,
+      );
+      await inspectReviewReceipt(
+        reader,
+        releaseReviewPaths.baseReview,
+        "explicit-base-attribution-review",
+        binding,
+      );
+
+      return `receipts bind ${initial.sha256.slice(0, 12)} and package ${String(images.packageSha256).slice(0, 12)}`;
+    });
+  }
+
+  const passed = checks.every((entry) => entry.passed);
+
+  process.stdout.write(
+    JSON.stringify(
+      { sourceSha256: initial.sha256, profile, preflight: { passed, checks } },
+      null,
+      2,
+    ) + "\n",
+  );
+  process.exitCode = passed ? 0 : 1;
 }

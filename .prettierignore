@@ -6,6 +6,7 @@ ops/containers/base-attribution/integration-manifest.json
 test-results/
 playwright-report/
 docs/evidence/
+docs/handoff/
 docs/operations/evidence/
 docs/security/2026-10-26-prefreeze/
 docs/security/2026-10-26-integrated/

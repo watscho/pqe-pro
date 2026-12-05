@@ -12,6 +12,8 @@ import {
   sha256,
 } from "../../scripts/qualification/image-context.mjs";
 import {
+  assertNoDiagnosticEnvironment,
+  diagnosticEnvironmentSelectors,
   verificationPlan,
   validateFinalGates,
   releaseReviewPaths,
@@ -196,9 +198,28 @@ test("qualification plan serializes exact guarded bootstrap prerequisites and pr
   assert.throws(() => verificationPlan("quick-pass", "base", "artifact"), /PROFILE/u);
 });
 
+test("qualification refuses every inherited diagnostic selector before any stage", () => {
+  assert.deepEqual(diagnosticEnvironmentSelectors, [
+    "PQE_PRO_COMPARISON_CPU_PROFILE",
+    "PQE_PRO_V8_PROFILE",
+    "PQE_PRO_WORKER_CPU_INDEX",
+    "PQE_PRO_PROVIDER_TRANSPORT",
+  ]);
+  assertNoDiagnosticEnvironment({ PQE_PRO_QUALIFICATION_SET: "candidate-20261112-m5-rc12" });
+
+  for (const name of diagnosticEnvironmentSelectors) {
+    for (const value of ["1", "0", ""]) {
+      assert.throws(
+        () => assertNoDiagnosticEnvironment({ [name]: value }),
+        /QUALIFICATION_DIAGNOSTIC_ENVIRONMENT/u,
+      );
+    }
+  }
+});
+
 test("release receipt arguments select the new exact review without rewriting historical selections", () => {
   const directory =
-    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v2";
+    "docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8";
   const expected = {
     security: directory + "/security.json",
     baseReview: directory + "/base-review.json",
