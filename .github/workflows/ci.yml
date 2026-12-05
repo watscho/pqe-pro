@@ -264,11 +264,21 @@ jobs:
       - name: Control bootstrap chain (CI component mode)
         run: |
           set -euo pipefail
-          node tests/pro/migrate-control.mjs
-          node tests/pro/bootstrap-control-v3.mjs
-          node tests/pro/bootstrap-provider-v4.mjs
-          node tests/pro/bootstrap-control-v5.mjs
-          node tests/pro/bootstrap-control-ci.mjs
+          # Job logs need a signed-in reader; a failing step's last lines also become an annotation.
+          step() {
+            local output
+            if ! output="$("$@" 2>&1)"; then
+              printf '%s\n' "$output"
+              echo "::error title=$2 failed::$(printf '%s' "$output" | tail -n 8 | tr '\n' ' ' | cut -c1-1500)"
+              return 1
+            fi
+            printf '%s\n' "$output"
+          }
+          step node tests/pro/migrate-control.mjs
+          step node tests/pro/bootstrap-control-v3.mjs
+          step node tests/pro/bootstrap-provider-v4.mjs
+          step node tests/pro/bootstrap-control-v5.mjs
+          step node tests/pro/bootstrap-control-ci.mjs
       # Coordination runs first: it creates the fencer key that the provider fixture reads.
       - name: Coordination and domains suites
         run: |
