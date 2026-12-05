@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/node",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Node query server (NDJSON, JSON, enrichment), monotonic clock and NDJSON encoder for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -48,7 +48,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.1.2"
+    "@pqe-pro/core": "0.2.0"
   },
   "publishConfig": {
     "access": "public",
