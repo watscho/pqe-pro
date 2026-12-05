@@ -33,14 +33,24 @@ Notes from the implementation:
 - The comparison transport still reports `PROTOCOL_ERROR` for end of stream during the root phase; it belongs with G3-05.
 - The divergence lists on `docs/domains/catalog.md`, `work-items.md` and the protocol and client pages describe the v8 behaviour; update them when v9 is frozen.
 
-## Batch 2: decided by the owner on 5 December 2026
+## Batch 2: decided by the owner on 5 December 2026, implemented, Long suites pending
 
-| Item                            | Decision                                                                                                                                                             | Consequence                                    |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| G1-05                           | Separate preparation class below root at the source gate, with its own bound                                                                                         | Rerun stress, skew and comparison stages       |
-| G1-14                           | `statement_timeout` is the remaining budget minus the cleanup reserve; refuse to start when nothing is left                                                          | Rerun deadline and native PostgreSQL stages    |
-| G1-19, G3-04, G4-30             | Add `X-PQE-Protocol-Version: 1`, `charset=utf-8`, `Cache-Control: private, no-store, no-transform`; rename `X-Request-Id` to `x-pqe-request-id` in the specification | Older servers become incompatible with the SDK |
-| Lab legacy (section 4, item 21) | Fence the lab code off from the library build and remove the hard-coded host path now; delete it later                                                               | Rename clashing types and identifiers          |
+| Item                            | Decision                                                                                                                                                             | Consequence                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| G1-05                           | Separate preparation class below root at the source gate, with its own bound                                                                                         | Rerun stress, skew and comparison stages                                          |
+| G1-14                           | `statement_timeout` is the remaining budget minus the cleanup reserve; refuse to start when nothing is left                                                          | Rerun deadline and native PostgreSQL stages                                       |
+| G1-19, G3-04, G4-30             | Add `X-PQE-Protocol-Version: 1`, `charset=utf-8`, `Cache-Control: private, no-store, no-transform`; rename `X-Request-Id` to `x-pqe-request-id` in the specification | SDK unchanged: `fetchTransport` does not require the version header (not decided) |
+| Lab legacy (section 4, item 21) | Fence the lab code off from the library build and remove the hard-coded host path now; delete it later                                                               | Rename clashing types and identifiers                                             |
+
+Commit `514c7f5` on `rc12-v9`, pushed. Static checks, `check:spec` and all 1,208 fast tests pass; `test:qualification` in the worktree has only the 8 known evidence-file failures. Choices made in the implementation:
+
+- G1-05: `preparationCapacity` defaults to capacity minus root reserve (4 of 6 on the reference PostgreSQL source); no pool, capacity, queue or deadline changed.
+- G1-14: a separate `cleanupReserveMs` (default 50 ms, 1 to 200) instead of `cleanupMs`, which at 1,000 ms would refuse every query against the 700 ms root budget.
+- Lab fence: guard moved to `scripts/library-graph.mjs`; the lab `TaskContext` renamed `LabTaskContext`; the reference checkout is recognised by a `candidate-*` set root under `.runtime` instead of a hard-coded path.
+
+Pending owner decision: a business statement that ends with SQLSTATE 57014 without a CancelRequest from the adapter is now reported with the task's deadline outcome instead of `UPSTREAM_ERROR`, so that the new reserve does not turn timeouts into upstream errors. This is an outcome-classification change.
+
+Hard-coded host paths remain outside this batch: `scripts/qualification/m5-profile-seal.mjs`, `scripts/qualification/docker-host.mjs`, `ops/ci/runner-contract.json`, `tests/qualification/m5-reference-host.test.mjs`.
 
 ## Still open
 
