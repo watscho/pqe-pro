@@ -209,6 +209,53 @@ test("the retained Docker Desktop host branch never admits a generic Linux daemo
   );
 });
 
+test("the CI host mode admits only a GitHub-hosted Linux Docker Engine for component profiles", () => {
+  const ci = {
+    PQE_PRO_DOCKER_HOST: "github-actions",
+    GITHUB_ACTIONS: "true",
+    PQE_PRO_QUALIFICATION_SET: "component",
+  };
+  const runner = { ...host, OperatingSystem: "Ubuntu 24.04.3 LTS" };
+  const socket = "unix:///var/run/docker.sock";
+  if (process.platform === "linux") {
+    assert.equal(
+      parseReferenceDockerHost(socket, runner, ci).OperatingSystem,
+      runner.OperatingSystem,
+    );
+  } else {
+    assert.throws(() => parseReferenceDockerHost(socket, runner, ci), /CI_DOCKER_HOST_MISMATCH/u);
+  }
+  // Each condition is required; none falls back to another branch.
+  for (const environment of [
+    { ...ci, PQE_PRO_DOCKER_HOST: "yes" },
+    { ...ci, GITHUB_ACTIONS: undefined },
+    { ...ci, PQE_PRO_QUALIFICATION_SET: undefined },
+    { ...ci, PQE_PRO_QUALIFICATION_SET: "candidate-20261104-rc11" },
+  ]) {
+    assert.throws(
+      () => parseReferenceDockerHost(socket, runner, environment),
+      /CI_DOCKER_HOST_MISMATCH/u,
+    );
+  }
+  assert.throws(
+    () => parseReferenceDockerHost("unix:///tmp/other.sock", runner, ci),
+    /CI_DOCKER_HOST_MISMATCH/u,
+  );
+  assert.throws(
+    () => parseReferenceDockerHost(socket, { ...runner, OperatingSystem: "Docker Desktop" }, ci),
+    /CI_DOCKER_HOST_MISMATCH/u,
+  );
+  // The M5 reference set never reaches the CI branch.
+  assert.throws(
+    () =>
+      parseReferenceDockerHost(socket, runner, {
+        ...ci,
+        PQE_PRO_QUALIFICATION_SET: m5QualificationSet,
+      }),
+    /M5_DOCKER_REFERENCE_HOST_MISMATCH/u,
+  );
+});
+
 test("fresh M5 native PostgreSQL requires explicit selection and cannot traverse into copied or arbitrary state", async () => {
   if (!isM5Workspace) {
     assert.throws(() => localPostgresTarget(environment), /M5_LEGACY_PROJECT_ROOT_MISMATCH/u);
