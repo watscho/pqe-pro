@@ -160,3 +160,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge the status commit that records the 0.1.2 publication into `main`? Answer: "Да, мержить".
 - Effect: `main` is fast-forwarded to `examples-node-floor` and pushed. Used up with this merge.
+
+### 5 December 2026 — upgrade `actions/upload-artifact`
+
+- Question: upgrade `actions/upload-artifact` from v4, which runs on the deprecated Node 20, to a major version that runs on Node 24? Answer: "Да".
+- Effect: the four CI upload steps use `actions/upload-artifact@v7` (Node 24 since v6; v7 adds ESM and an optional `archive` input, and the inputs used here are unchanged). Merging into `main` is asked by name.
