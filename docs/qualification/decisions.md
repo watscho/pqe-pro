@@ -150,3 +150,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: add a CI mode to the parked qualification bootstrap scripts so that the coordination and domains suites run in CI? Answer: "Yes, add CI mode".
 - Effect: the control bootstrap chain, the Docker runtime fencer target and the provider fixture may gain an explicitly selected CI mode for the disposable `component` profiles on a GitHub-hosted runner (`PQE_PRO_DOCKER_HOST=github-actions`), never a fallback; the qualification-set paths keep their guards unchanged.
 - Does not permit by itself: running these scripts against the qualification stands under `.runtime`, merging into `main` or publishing.
+
+### 5 December 2026 — merge `examples-node-floor` and publish 0.1.2
+
+- Question: merge `examples-node-floor` into `main` and publish 0.1.2? Answer: "Мержить и публиковать".
+- Effect: `main` is fast-forwarded to `examples-node-floor` (CI run `47517606368` passed all nine jobs) and pushed; the owner publishes 0.1.2 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.1.2` is pushed. Used up with this release.
