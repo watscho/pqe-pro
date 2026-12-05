@@ -8,12 +8,9 @@ import { analyzePackages, lockClosure } from "./packages.mjs";
 const execute = promisify(execFile);
 const root = JSON.parse(await readFile("package.json", "utf8"));
 const lock = JSON.parse(await readFile("package-lock.json", "utf8"));
-if (
-  !root.private ||
-  root.license ||
-  Object.keys(root.scripts).some((name) => /publish|deploy/u.test(name))
-) {
-  throw new Error("PRIVATE_DISTRIBUTION_BOUNDARY");
+if (!root.private || Object.keys(root.scripts).some((name) => /publish|deploy/u.test(name))) {
+  // The workspace root is never published; only the packages under packages/ are.
+  throw new Error("WORKSPACE_ROOT_BOUNDARY");
 }
 if (lock.lockfileVersion !== 3) {
   throw new Error("UNSUPPORTED_RUNTIME_LOCK_FORMAT");
@@ -92,9 +89,7 @@ function sbom(name, version, components) {
             type: "library",
             name,
             version,
-            properties: [
-              { name: "pqe:distribution", value: "private; licensing undecided; no publication" },
-            ],
+            properties: [{ name: "pqe:distribution", value: "MIT; public npm registry" }],
           },
         },
         components,
@@ -112,19 +107,22 @@ function dependencyNotices(scope, notices) {
 const directory = resolve("artifacts/distribution", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(directory, { recursive: true });
 const allowed =
-  /^(dist\/|README\.md$|NOTICE\.md$|dependency-notices\.json$|sbom\.cdx\.json$|package\.json$|npm-shrinkwrap\.json$)/u;
+  /^(dist\/|README\.md$|NOTICE\.md$|LICENSE$|dependency-notices\.json$|sbom\.cdx\.json$|package\.json$|npm-shrinkwrap\.json$)/u;
 const forbidden = /(?:\.runtime|fixtures?|lab-identities|simulator|tests?\/|reference)/u;
 const packed = [];
 for (const entry of graph.packages) {
   const manifest = entry.manifest;
   if (
-    !manifest.private ||
-    manifest.license ||
+    manifest.private !== undefined ||
+    manifest.license !== "MIT" ||
+    manifest.publishConfig?.access !== "public" ||
+    manifest.publishConfig?.registry !== "https://registry.npmjs.org/" ||
+    !manifest.files.includes("LICENSE") ||
     manifest.scripts ||
     manifest.devDependencies ||
     manifest.version !== root.version
   ) {
-    throw new Error(`PRIVATE_DISTRIBUTION_BOUNDARY: ${entry.name}`);
+    throw new Error(`PACKAGE_MANIFEST_BOUNDARY: ${entry.name}`);
   }
   const closure = await runtimeClosure(entry.thirdPartyDependencies);
   const { components, notices } = await bill(closure);
@@ -139,7 +137,7 @@ for (const entry of graph.packages) {
     recursive: true,
     filter: (source) => basename(source) !== ".DS_Store",
   });
-  for (const path of ["README.md", "NOTICE.md"]) {
+  for (const path of ["README.md", "NOTICE.md", "LICENSE"]) {
     await cp(path, join(staging, path));
   }
   await writeFile(join(staging, "sbom.cdx.json"), sbom(entry.name, manifest.version, components));
@@ -249,7 +247,7 @@ await writeFile(
   JSON.stringify(
     {
       version: root.version,
-      private: true,
+      license: "MIT",
       packages: packed.map(({ path, ...rest }) => ({ ...rest, path: basename(path) })),
       publication: "not performed",
     },
@@ -273,6 +271,6 @@ await writeFile(
 );
 for (const entry of packed) {
   process.stdout.write(
-    `[pqe] private tarball ${entry.package}: ${entry.path}; ${entry.size} bytes; sha256 ${entry.sha256}\n`,
+    `[pqe] tarball ${entry.package}: ${entry.path}; ${entry.size} bytes; sha256 ${entry.sha256}\n`,
   );
 }

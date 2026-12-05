@@ -10,7 +10,7 @@
       "properties": [
         {
           "name": "pqe:distribution",
-          "value": "private; licensing undecided; no publication"
+          "value": "MIT; public npm registry"
         }
       ]
     }

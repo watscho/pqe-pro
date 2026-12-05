@@ -1,8 +1,8 @@
 {
   "name": "@pqe/core",
   "version": "0.1.0",
-  "private": true,
   "description": "Query engine, protocol v1 contracts, query definitions and bounded telemetry for the Progressive Query Engine.",
+  "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
@@ -32,6 +32,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "NOTICE.md",
     "dependency-notices.json",
@@ -39,5 +40,9 @@
   ],
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

@@ -52,7 +52,8 @@ process.stdout.write("All explicit ESM exports imported without network/database
 for (const name of names) {
   const packageRoot = roots.get(name);
   const metadata = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
-  assert.equal(metadata.private, true);
+  assert.equal(metadata.private, undefined);
+  assert.equal(metadata.license, "MIT");
   assert.deepEqual(metadata.scripts ?? {}, {});
   assert.deepEqual(metadata.devDependencies ?? {}, {});
   const dependencyRequire = createRequire(join(packageRoot, "package.json"));

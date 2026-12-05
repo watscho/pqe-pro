@@ -98,3 +98,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: publish each provider as its own package so a project installs only what it uses; either move the code physically into npm workspaces (two to three days) or keep the code in `src/` and publish several packages from one build (about a day).
 - Answer: "ОК давай сделаем пока второй, просто чтобы довести до продакшена".
 - Effect: eight packages built from `src/`: `@pqe/core`, `@pqe/node`, `@pqe/oidc`, `@pqe/source-postgres`, `@pqe/source-http`, `@pqe/coordination`, `@pqe/browser`, `@pqe/react`. The reference applications and the lab stay unpublished. The `@pqe` scope is a working name until the publishing decision. Operator's call, not the owner's: identity verification goes into its own `@pqe/oidc` so that `jose` is installed only where it is used.
+
+### 5 December 2026 — licence and publication
+
+- Request: "Лицензия и публикация". Answers: licence "MIT"; registry "Публичный npm"; scope "Оставить @pqe"; copyright holder "Vacho Aivazov".
+- Effect: `LICENSE` (MIT) added; the eight package manifests drop `"private"` and declare `"license": "MIT"` and `publishConfig` for the public npm registry; the pack script, boundary and consumer tests enforce it. A manual release workflow and `scripts/publish.mjs` prepare publication ([releasing.md](../engineering/releasing.md)).
+- Does not permit: the publication itself, creating npm accounts, organizations or tokens, or pushing to `main`. Each publication needs the owner's word.
