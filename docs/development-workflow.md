@@ -23,7 +23,7 @@ After the code is written, in this order:
 
 1. `node_modules/.bin/prettier --write <changed paths>`
 2. `node_modules/.bin/eslint --max-warnings 0 <changed paths>`
-3. `npm run typecheck` (all four TypeScript programs)
+3. `npm run typecheck` (all five TypeScript programs)
 4. Read every changed hunk for structure, contracts, security and scope; a clean formatter run does not replace reading the diff.
 
 `npm run lint` and `npm run format` act on the whole repository even when given a path; use the direct forms above for scoped work. `npm run check` runs lint, the format check, the type check and the architecture check together. Code shape and the command reference are in [development quality](development-quality.md).

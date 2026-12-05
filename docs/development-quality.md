@@ -35,7 +35,7 @@ What follows from running TypeScript without a loader:
 - A fifth file, `tsconfig.package.json`, is not part of `typecheck`. `npm run build:library` uses it to emit `dist/` with declarations, then copies into each `packages/<name>/dist/` only the modules that package owns (see [the public package surface](domains/README.md#public-package-surface)).
 - No `.mjs` file is type-checked: there is no `checkJs`. A few `.mjs` modules that TypeScript imports have a hand-written `.d.mts` next to them under `scripts/qualification/`.
 - A helper that no `include` pattern names, such as `tests/helpers.ts`, is checked only because an included file imports it.
-- ESLint takes its type information from the same four programs (`parserOptions.project` in `eslint.config.mjs`). A new TypeScript file has to belong to one of them.
+- ESLint takes its type information from the same five programs (`parserOptions.project` in `eslint.config.mjs`): the four repository programs and `examples/board/tsconfig.json`. A new TypeScript file has to belong to one of them.
 
 ## Lint and format
 
@@ -50,7 +50,7 @@ node_modules/.bin/eslint --max-warnings 0 <paths>
 node --test tests/<name>.test.ts
 ```
 
-`npm run typecheck` has no scoped form; it always checks all four programs. Typed lint of a single file still loads those programs, and needs a current `packages/*/dist` (`npm run build:library`) when it covers a consumer test.
+`npm run typecheck` has no scoped form; it always checks all five programs. Typed lint of a single file still loads those programs, and needs a current `packages/*/dist` (`npm run build:library`) when it covers a consumer test.
 
 ### What each tool covers
 

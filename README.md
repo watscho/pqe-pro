@@ -41,9 +41,11 @@ Every module of `src` that a package needs belongs to exactly one package; a pac
 
 Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, the user README [packages/README.md](packages/README.md) (shown on npm, with examples a test type-checks), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`.
 
+[examples/board](examples/board/README.md) is a complete small application on the packages: an HTTPS query server over an upstream HTTP service, a Node client and a React component. CI installs it from the packed tarballs and runs it on every supported Node line.
+
 ## Requirements
 
-- **Node 24.13.0**, pinned in `.nvmrc`. The `engines` field of `package.json` accepts `>=24.13.0 <25`, and npm does not enforce it here, so check `node --version` yourself. Scripts and tests execute the TypeScript sources directly through Node's built-in type stripping; an older Node cannot run them.
+- **Node 24.13.0** for working on this repository, pinned in `.nvmrc`. Scripts and tests execute the TypeScript sources directly through Node's built-in type stripping, which needs Node 22.18 or later; the scripts are maintained on the `.nvmrc` Node. The published packages need Node 22.12.0 or later (`engines` is `>=22.12.0`, in `package.json` and every package), and CI runs the packed packages on 22.12.0 and on the latest 22, 24 and 26. npm does not enforce `engines` here, so check `node --version` yourself.
 - **npm**, as shipped with that Node. Install the locked dependencies with `npm ci --ignore-scripts`.
 - **Nginx** on `PATH`, only for the lab below.
 

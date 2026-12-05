@@ -137,3 +137,10 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `ci-adapters` into `main`? Answer: "Да, мержить".
 - Effect: `main` fast-forwarded to `ci-adapters` (the PostgreSQL 17 and 18 source adapter job and the CI host mode) and pushed.
+
+### 5 December 2026 — examples, PRO suites in CI, minimum Node
+
+- Question: what next, with four proposals: trusted publishing from GitHub Actions; a runnable example application in CI; the coordination and domains suites in CI; anything else. Answer: "1 пропускаем, делаем 2 и 3; 4 нам нужно задать минимальную версию где все будет работать и все".
+- Effect: trusted publishing is skipped. In scope: the example application (`examples/board`), the coordination and domains suites in CI, and the lowest Node version on which everything works, set in `engines` and documented.
+- Operator's choice where the answer named none: the floor is Node 22.12.0, the oldest maintained line on which the fast suite and the example pass; Node 18 and 20 run the example but are past end of life and cannot run the test suite, so they are not claimed. The upper bound `<25` is dropped because Node 26 passes.
+- Does not permit by itself: merging into `main` or publishing 0.1.2; each is asked by name.
