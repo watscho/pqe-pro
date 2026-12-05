@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "Scoped, bounded PostgreSQL source for the Progressive Query Engine.",
   "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "postgresql",
+    "pg"
+  ],
+  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/source-postgres"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=24.13.0 <25"

@@ -3,6 +3,25 @@
   "version": "0.1.0",
   "description": "Query engine, protocol v1 contracts, query definitions and bounded telemetry for the Progressive Query Engine.",
   "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "engine",
+    "protocol"
+  ],
+  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/core"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
   "type": "module",
   "sideEffects": false,
   "engines": {

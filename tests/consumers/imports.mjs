@@ -54,6 +54,12 @@ for (const name of names) {
   const metadata = JSON.parse(await readFile(join(packageRoot, "package.json"), "utf8"));
   assert.equal(metadata.private, undefined);
   assert.equal(metadata.license, "MIT");
+  assert.equal(metadata.repository?.url, "git+https://github.com/watscho/pqe-pro.git");
+  // The npm page carries the user README (packages/README.md), not the contributor README.
+  const readme = await readFile(join(packageRoot, "README.md"), "utf8");
+  assert.ok(readme.startsWith("# Progressive Query Engine\n"), `${name} README title`);
+  assert.ok(readme.includes("npm install @pqe-pro/core"), `${name} README install line`);
+  assert.ok(!readme.includes("AGENTS.md"), `${name} README must not be the contributor README`);
   assert.deepEqual(metadata.scripts ?? {}, {});
   assert.deepEqual(metadata.devDependencies ?? {}, {});
   const dependencyRequire = createRequire(join(packageRoot, "package.json"));
