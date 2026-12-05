@@ -162,6 +162,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # The domains suite hashes the compiled library through its provider fixture.
+      - name: Build the library
+        run: npm run build:library
       - name: Start the TLS PostgreSQL 17 and 18 component profiles
         run: |
           node tests/pro/profiles.mjs up pg17
