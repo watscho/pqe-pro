@@ -74,7 +74,7 @@ test("no package reaches the reference applications, the lab or test code", () =
   }
 });
 
-test("manifests are private, exact and point at laid-out entries", async () => {
+test("manifests are MIT, public, exact and point at laid-out entries", async () => {
   const workspace = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   assert.equal(workspace.private, true);
   assert.deepEqual(workspace.workspaces, ["packages/*"]);
@@ -83,10 +83,15 @@ test("manifests are private, exact and point at laid-out entries", async () => {
     const manifest = entry.manifest;
     assert.equal(manifest.name, `@pqe/${entry.directory}`);
     assert.equal(manifest.version, workspace.version);
-    assert.equal(manifest.private, true);
+    assert.equal(manifest.private, undefined);
+    assert.deepEqual(manifest.publishConfig, {
+      access: "public",
+      registry: "https://registry.npmjs.org/",
+    });
+    assert.ok(manifest.files.includes("LICENSE"));
     assert.equal(manifest.type, "module");
     assert.deepEqual(manifest.engines, workspace.engines);
-    assert.equal(manifest.license, undefined);
+    assert.equal(manifest.license, "MIT");
     assert.equal(manifest.scripts, undefined);
     assert.equal(manifest.devDependencies, undefined);
     assert.ok(manifest.files.includes("dist"));

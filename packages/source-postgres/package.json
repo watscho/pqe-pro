@@ -1,8 +1,8 @@
 {
   "name": "@pqe/source-postgres",
   "version": "0.1.0",
-  "private": true,
   "description": "Scoped, bounded PostgreSQL source for the Progressive Query Engine.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=24.13.0 <25"
@@ -21,6 +21,7 @@
   },
   "files": [
     "dist",
+    "LICENSE",
     "README.md",
     "NOTICE.md",
     "dependency-notices.json",
@@ -30,5 +31,9 @@
     "@pqe/core": "0.1.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

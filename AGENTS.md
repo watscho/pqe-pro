@@ -61,7 +61,7 @@ The behaviour specification is `docs/Progressive-Query-Engine-Production-Design.
 
 **Ask first.** Each needs the owner's answer naming the action.
 
-- Pushing to `main`, force-pushing, deleting branches or tags; publishing the package, deploying, choosing a licence; any external message.
+- Pushing to `main`, force-pushing, deleting branches or tags; publishing the packages, deploying, changing the licence; any external message.
 - Spawning or messaging another agent or chat.
 - Changing the public API in a breaking way, a protocol, a threshold, deadline, budget, resource limit or outcome classification.
 - Adding or upgrading dependencies; installing tools; changing system settings.

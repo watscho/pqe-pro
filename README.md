@@ -12,8 +12,9 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- The packages are private (`"private": true` in every `packages/*/package.json`). Licensing is undecided and no open-source licence is granted: read the [distribution notice](NOTICE.md). Publication and deployment need separate decisions.
-- A qualification programme called PRO tests a reference deployment before any release. Its current state is recorded in [docs/qualification/state.md](docs/qualification/state.md). A specification section, an authored test or a passing smoke run is not a release certificate, and the programme covers the reference deployment only: a consumer's own infrastructure needs its own validation.
+- The packages are released under the [MIT License](LICENSE) and are meant for the public npm registry under the `@pqe` scope. Third-party notices are described in [NOTICE.md](NOTICE.md).
+- Version 0.1.0 is the first release line: the public API may still change between minor versions until 1.0.
+- Continuous integration runs the static checks, the fast tests, the packed-consumer test and the PostgreSQL 17 suite on every push. An earlier formal qualification programme (PRO) is parked; its records are in [docs/qualification/](docs/qualification/README.md). A consumer's own infrastructure needs its own validation.
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
 
 ## Using the packages
@@ -38,7 +39,7 @@ Typical installations:
 
 Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
 
-The packages are private and not published to any registry: `npm run pack:private` writes one tarball per package under `artifacts/distribution/`, to be installed from local files. Each tarball contains `dist/`, this file, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`, so the links in this file resolve only in the source repository.
+Install from npm, for example `npm install @pqe/core @pqe/node @pqe/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, this file, `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. Links in this file resolve in the source repository.
 
 ## Requirements
 
