@@ -200,7 +200,7 @@ The sources also consume two concrete application classes, `PhysicalOperations` 
 | HTTP request and response bodies         | Request 16,384 bytes; response `maxBodyBytes` (128 to 65,536) after decoding        | `boundedHttps`, `httpSourceConfigSchema`                       |
 | Remote settlement window                 | Later of start and deadline, plus `remoteDurationMs` plus `guardMs`; calls 250 ms   | `HttpSource` (`#run`)                                          |
 | Bearer token, key set, host context      | 8,192 characters; 4 keys and 16,384 bytes; 4,096 bytes                              | `OidcIdentityPort`                                             |
-| Query request body                       | 16,384 bytes; JSON depth 12, 256 keys, 50 array items                               | `readRequestBody`                                              |
+| Query request body                       | 16,384 bytes; JSON depth 8, 256 keys, 50 array items, 4,096 nodes                   | `readRequestBody`                                              |
 | One write; JSON response                 | 524,288 bytes; metrics summary 65,536; Prometheus text 262,144                      | `writeBounded`, `QueryServer`                                  |
 | Write-idle timeout, terminal write grace | 250 ms, 100 ms until the first event, then the registered query's policy            | `referencePolicy`, `QueryServer`                               |
 | Server sockets                           | 256 connections, 64 requests per socket, 3,000 ms idle, 8,192-byte headers          | `QueryServer` constructor                                      |
@@ -230,11 +230,5 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Qu
 
 ## Known divergences and open questions
 
-1. **ROLLBACK, not COMMIT.** §14.2 ends the sequence with `COMMIT`; `PostgresSource` always ends with `ROLLBACK`, also on success.
-2. **Server major.** The archived rules name PostgreSQL 17 only. The configuration accepts 17 or 18.
-3. **Variant byte cap.** A variant may declare `maxBytes` up to 524,288, but results are cut at 65,536.
-4. **Routes.** §6.1, §6.4 and §21.1 name `/api/pqe/v1/query` and `/api/pqe/v1/query-json`; `QueryServer` serves the three `/v1/...` routes above.
-5. **Parser depth.** §6.2 limits request depth to 8; `readRequestBody` parses to depth 12 and the engine applies the depth-8 `preparationStructure` afterwards.
-6. **Conservative HTTP dispatch.** `HttpSource` counts a call as dispatched as soon as the acknowledgement returns and does not use `isHttpsNotDispatchedFailure`, so a request that provably never left is still charged.
-7. **Oversized HTTP input.** Raw input over 16,384 bytes is rejected as `OVERLOADED`; only the later check after encoding uses `REQUEST_TOO_LARGE`.
-8. **Guards without a test that names them.** No test refers to `INVALID_SQL_VARIANT`, `INVALID_HTTP_ENDPOINT_OR_RESERVE`, `REMOTE_CONTRACT_MISMATCH`, `CANCEL_TRANSPORT_UNCONFIRMED`, `INVALID_PUBLIC_JWKS`, `INVALID_DRAIN_POLICY`, `DRAIN_OWNERSHIP_UNCONFIRMED`, `INVALID_PUBLICATION` or `UNKNOWN_ROUTE` by name, and `sendTlsCancel` is exercised only by the native suites. Whether they are covered indirectly is not established.
+1. **Conservative HTTP dispatch.** `HttpSource` counts a call as dispatched as soon as the acknowledgement returns and does not use `isHttpsNotDispatchedFailure`, so a request that provably never left is still charged.
+2. **Guards without a test that names them.** No test refers to `INVALID_HTTP_ENDPOINT_OR_RESERVE`, `REMOTE_CONTRACT_MISMATCH`, `CANCEL_TRANSPORT_UNCONFIRMED`, `INVALID_PUBLIC_JWKS`, `INVALID_DRAIN_POLICY` or `INVALID_PUBLICATION` by name. Whether they are covered indirectly is not established.

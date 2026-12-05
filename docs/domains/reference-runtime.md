@@ -216,11 +216,5 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: section 7.5 (packages, 
 
 ## Known divergences and open questions
 
-- **Delivery capacity and scope.** Sections 10.1 and 15.1 of the specification say reference delivery uses `local_io` with capacity 16. The worker requires capacity 6, sections 8.2 and 10.3 also say six, and the qualified configuration uses `local_and_remote`. The two sentences describe the lab profile and are stale for the reference deployment.
-- **`local_io` delivery cannot serve the summary.** `createReferenceRuntime` accepts a `local_io` delivery source, but `referenceMetricsSummarySchema` accepts only `local_and_remote`, so `/metrics/summary` would fail for such a worker. No test covers this combination.
-- **Launch policy scope.** Section 3 states the `--single-threaded` policy for the control container. `runtime-node-policy.mjs` applies it to all three roles.
-- **"Production" in code comments.** The comments on `createReferenceRuntime` and `createProviderRuntime` say "production composition". They mean the non-lab graph; no production deployment exists.
-- **Unbounded configuration strings.** Several worker fields (`authority.ca`, `oidc.audience`, `cursor.active`, cursor `kid`, `tls.cert`, `tls.key`, `listen.host`) have no length bound of their own, unlike their control and provider counterparts. The file size limit is their only bound.
-- **Control startup diagnostics.** The provider and the worker print a categorized startup failure record. The control process prints only the fixed recovery line.
 - **Unlayered files.** `metrics-summary.ts`, `startup-diagnostic.ts` and `optional-policy.ts` sit outside any layer folder, and the first two import from `src/execution/infrastructure`. No rule forbids this; it is noted so that nobody mistakes them for domain code.
-- **Untested codes.** No test names `REFERENCE_SOURCE_PROFILE_MISMATCH`, `REFERENCE_GRANT_BUDGET_MISMATCH`, `DUPLICATE_CURSOR_KEY`, `AUTHORITY_ALREADY_OWNED`, `DUPLICATE_CONTROL_ARTIFACT` or `DRAIN_OWNERSHIP_UNCONFIRMED`.
+- **Untested codes.** No test names `REFERENCE_SOURCE_PROFILE_MISMATCH`, `REFERENCE_GRANT_BUDGET_MISMATCH`, `DUPLICATE_CURSOR_KEY` or `DUPLICATE_CONTROL_ARTIFACT`.

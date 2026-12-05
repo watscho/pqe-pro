@@ -204,8 +204,4 @@ These are facts of the current code, not rules. Do not copy them, and do not rem
 
 Where the specification `docs/Progressive-Query-Engine-Production-Design.md` and the code disagree, this page describes the code.
 
-- Section 5.1 names two bounded contexts, Catalog and Query Execution. The code also has Work Items and the Delivery Provider. Treating Coordination as a sub-context is a choice of this documentation; the specification does not name it.
-- Section 28 shows a repository layout with only `catalog`, `execution`, `protocol`, `shared/application`, `server` and `web`, and calls the shared module "Bounded JSON decoder only". That is the layout of the historical lab.
-- Section 28 says Execution and Catalog communicate through application ports. The `SqlVariant` import is an infrastructure-to-infrastructure dependency.
-- Section 6.1 shows the route `POST /api/pqe/v1/query`, which is the lab route. `QueryServer` serves `/v1/query/ndjson`, `/v1/query/json` and `/v1/enrichment`.
-- Section 6.3 names the response header `X-Request-Id`. `QueryServer` sets `x-pqe-request-id`, and the browser transports read that name.
+- Section 28 says Execution and Catalog communicate through application ports. The `SqlVariant` type import in Catalog's and Work Items' SQL modules is an infrastructure-to-infrastructure dependency.

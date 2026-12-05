@@ -16,6 +16,37 @@ Large preservation audits explicitly use quiescent read-only windows of at most 
 
 The PG18 control-only fixture remains on the existing owned PG18 server, separate from provider objects. Its one generation retains eight conservative operator units: four Store, one owner, one observer, one metadata client and one settlement probe. Installation/ACL-check clients close before native actors. This does not establish fleet or performance acceptance.
 
+## Installing on your own database
+
+`@pqe-pro/coordination` exports everything the store needs as DDL strings. `controlInstallationSteps` lists them in order: the control ledger (`controlLedgerInstallSql`, version `pro-control-ledger-v1`), then operations v6, lookup v1, operations v7, lookup v2, registered-borrow v1, operations v8 and registered-borrow v2. Each step has a `version`, the SHA-256 `digest` of its DDL and its `installSql`.
+
+Create these first, as the database owner:
+
+- the schema `pqe_meta` with `pqe_meta.identity(singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), server_id uuid NOT NULL)` and one row whose `server_id` is the store's configured `serverId`;
+- the `NOLOGIN` group role `pqe_control_writer`;
+- one login role per store process that is a member of `pqe_control_writer`, with `CONNECTION LIMIT 2`, `NOSUPERUSER`, `NOCREATEDB`, `NOCREATEROLE` and `NOBYPASSRLS`. `verify()` refuses any other role shape (`CONTROL_STORE_IDENTITY_GUARD`).
+
+Then run each step once, as the owner, over verified TLS, each in its own transaction:
+
+```ts
+import { controlInstallationSteps } from "@pqe-pro/coordination";
+
+for (const step of controlInstallationSteps) {
+  await owner.query("BEGIN");
+  try {
+    await owner.query(step.installSql);
+    await owner.query("COMMIT");
+  } catch (error) {
+    await owner.query("ROLLBACK");
+    throw error;
+  }
+}
+```
+
+No step uses `IF NOT EXISTS` or `OR REPLACE`, so a repeated or overlapping step fails instead of passing silently. Record the applied versions and digests in your migration tool and run only the missing steps on an existing database. The function steps also record their own version and digest in the installation ledgers that the store attests at startup; the ledger step records nothing in the database. After installation the owner configures one budget row per server with `configureBudget` and admits generations as described in section 10.7 of the specification.
+
+The qualification stands build the same tables from `tests/pro/control-schema.sql` and its migrations. `tests/pro/control-ledger.test.ts` runs both chains on PostgreSQL 17 and 18 in transactions it rolls back and requires the same tables, columns, constraints, indexes, functions, grants and installation rows.
+
 ## Maintained qualification composition
 
 The fixed local prerequisite order after control v2/v3, provider v4 and control v5 is:

@@ -197,11 +197,5 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable r
 
 ## Known divergences and open questions
 
-- **Outcome naming.** A business computation that throws, for example on an unknown destination or a duplicate product ID, settles as `cancelled`. `rejected` is used only for admission refusal and for an oversized value. The worker treats every outcome other than `ready` the same way, so this is a naming question, not a safety one.
-- **Error mapping.** `ProviderServer` answers every handler failure, including an idempotency conflict, a malformed body, a closed admission and a missing or malformed `Authorization` header, with 503 `PROVIDER_UNAVAILABLE`. The specification does not define a finer mapping.
-- **Preparation slot during status and cancel.** Only a dispatch releases its preparation slot before it waits for the provider. A status read or a cancellation holds one of the 32 slots until the provider call returns. No test covers this.
-- **Schema ownership.** The ledger tables are defined only in test bootstrap SQL, so the adapter's database contract has no home in `src/` or `infra/`.
-- **Wording in code.** The comment on `createProviderRuntime` calls it the "production delivery provider". It is the reference provider: no production deployment of it exists.
-- **Loose status schema.** The `running` and `unknown` variants of `providerStatusSchema` accept any string as the operation ID, while every other schema requires the 64-character form.
+- **Schema ownership.** The provider ledger tables are defined only in test bootstrap SQL, so the adapter's database contract has no home in `src/` or `infra/`. Unlike the control ledger, `@pqe-pro/coordination` does not export them, because the reference provider is not part of any package.
 - **Untested codes.** No test names `PROVIDER_ADMISSION_CLOSED`, `PROVIDER_INPUT_LIMIT`, `PROVIDER_VALUE_LIMIT`, `INVALID_PROVIDER_PROFILE`, `FOREIGN_PROVIDER_GENERATION`, `UNTRUSTED_PROVIDER_FENCE` or `PROVIDER_OPERATIONS_REMAIN_CHARGED`. The behaviour may be exercised indirectly.
-- **Reported debt.** The `debt` field of the metrics adds jobs that are currently past their settlement guard to the never-decreasing debt counter, and that addition falls again when such a job finishes. Readiness does not depend on it (a guard overrun closes readiness through the violation count), but a reader of the metric cannot tell the two apart.

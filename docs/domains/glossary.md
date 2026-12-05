@@ -135,5 +135,4 @@ The operational vocabulary of the PRO qualification (qualification set, stand, p
 
 ## Known divergences
 
-- The specification (section 8.1) names execution states such as `PREPARATION_ADMISSION`, `PREINITIAL_FAILED` and `DISPOSED`. None of these names occurs in the code; the lifecycle is the control flow of `ExecutionOwner`. The [query execution page](query-execution.md) maps the two.
 - The specification says "debt" or "retained debt"; the code and these pages also say "cancellation debt" for the per-execution count in `CleanupReport`.
