@@ -63,3 +63,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Message: "так же проконтролиру, чтобы весь наш статус был бы текстом всегда, чтобы можно было легко продолжать работу на другом компзе спулив с гита".
 - Effect: everything needed to continue lives as text in the repository (`state.md`, `decisions.md`, `v9-plan.md`, evidence records already allowlisted). The operator commits these status documents after every change of state. Pushing to `origin` needs the owner's word.
+
+### 5 December 2026 — pushing status
+
+- Question: push `rc12-v8` with its tag to `origin` now, and from now on push status commits right after committing them?
+- Answer: "Да, пушить".
+- Permits: pushing the working branches (`rc12-v8`, and `rc12-v9` once it has commits) and freeze tags to `origin`, after each status or freeze commit. Does not permit force-pushing, pushing to `main`, deleting remote branches or tags, or publishing packages or images.
