@@ -8,6 +8,8 @@ import type {
 } from "../../application/generic-engine.ts";
 import type { CallContext, TelemetryPhase } from "../../application/generic-contracts.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
+import type { Clock } from "../../application/ports.ts";
+import { systemClock } from "../../infrastructure/clock.ts";
 import { publicProblem, problemDocument, accepts } from "./problem.ts";
 import { referencePolicy } from "../../domain/query-model.ts";
 import { preparationStructure } from "../../domain/json-structure.ts";
@@ -75,6 +77,7 @@ export async function writeBounded(
   bytes: Uint8Array,
   idleMs: number,
   accepted?: (record: { readonly bytes: number; readonly bufferedBytes: number }) => void,
+  clock: Pick<Clock, "schedule"> = systemClock,
 ): Promise<void> {
   if (response.destroyed || response.writableEnded || bytes.byteLength > 524288) {
     throw new TaskFailure("WRITE_FAILED");
@@ -90,7 +93,7 @@ export async function writeBounded(
   }
   await new Promise<void>((resolve, reject) => {
     const dispose = () => {
-      clearTimeout(timer);
+      stopTimer();
       response.off("drain", drain);
       response.off("close", failed);
       response.off("error", failed);
@@ -104,7 +107,7 @@ export async function writeBounded(
       response.destroy();
       reject(new TaskFailure("WRITE_FAILED"));
     };
-    const timer = setTimeout(failed, idleMs);
+    const stopTimer = clock.schedule(failed, idleMs);
     response.once("drain", drain);
     response.once("close", failed);
     response.once("error", failed);
@@ -113,7 +116,11 @@ export async function writeBounded(
     }
   });
 }
-async function finish(response: ServerResponse, graceMs: number): Promise<void> {
+async function finish(
+  response: ServerResponse,
+  graceMs: number,
+  clock: Pick<Clock, "schedule">,
+): Promise<void> {
   if (response.destroyed) {
     throw new TaskFailure("WRITE_FAILED");
   }
@@ -122,7 +129,7 @@ async function finish(response: ServerResponse, graceMs: number): Promise<void> 
   }
   await new Promise<void>((resolve, reject) => {
     const dispose = () => {
-      clearTimeout(timer);
+      stopTimer();
       response.off("finish", finished);
       response.off("close", failed);
       response.off("error", failed);
@@ -136,7 +143,7 @@ async function finish(response: ServerResponse, graceMs: number): Promise<void> 
       response.destroy();
       reject(new TaskFailure("WRITE_FAILED"));
     };
-    const timer = setTimeout(failed, graceMs);
+    const stopTimer = clock.schedule(failed, graceMs);
     response.once("finish", finished);
     response.once("close", failed);
     response.once("error", failed);
@@ -257,6 +264,7 @@ export class QueryServer {
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const requestId = uuidV7();
     const started = performance.now();
+    const clock = this.#engine.options.clock;
     let queryRequest = false;
     let interruptionRecorded = false;
     const phase = (
@@ -288,13 +296,19 @@ export class QueryServer {
     const write = async (bytes: Uint8Array, idleMs: number, initial = false) => {
       const writeStarted = performance.now();
       try {
-        await writeBounded(response, bytes, idleMs, (record) => {
-          phase("writer_accepted", "accepted", "none", performance.now(), record.bytes);
-          phase("writer_buffer", "observed", "none", performance.now(), record.bufferedBytes);
-          if (initial) {
-            phase("initial_write", "accepted", "none", started);
-          }
-        });
+        await writeBounded(
+          response,
+          bytes,
+          idleMs,
+          (record) => {
+            phase("writer_accepted", "accepted", "none", performance.now(), record.bytes);
+            phase("writer_buffer", "observed", "none", performance.now(), record.bufferedBytes);
+            if (initial) {
+              phase("initial_write", "accepted", "none", started);
+            }
+          },
+          clock,
+        );
         phase("writer_write", "success", "none", writeStarted);
       } catch (error) {
         phase("writer_write", "failed", "write_failed", writeStarted);
@@ -320,7 +334,7 @@ export class QueryServer {
       }
       response.writeHead(status, { ...headers, "content-type": mediaType });
       await write(bytes, referencePolicy.writeIdleTimeoutMs, initial);
-      await finish(response, referencePolicy.terminalWriteGraceMs);
+      await finish(response, referencePolicy.terminalWriteGraceMs, clock);
     };
     let handle: ExecutionHandle | EnrichmentHandle | undefined;
     const controller = new AbortController();
@@ -375,8 +389,8 @@ export class QueryServer {
           throw new TaskFailure("RESPONSE_LIMIT");
         }
         response.writeHead(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8" });
-        await writeBounded(response, bytes, referencePolicy.writeIdleTimeoutMs);
-        await finish(response, referencePolicy.terminalWriteGraceMs);
+        await writeBounded(response, bytes, referencePolicy.writeIdleTimeoutMs, undefined, clock);
+        await finish(response, referencePolicy.terminalWriteGraceMs, clock);
         return;
       }
       if (this.#draining) {
@@ -445,7 +459,7 @@ export class QueryServer {
           }
         }
         if (route === "stream") {
-          await finish(response, graceMs);
+          await finish(response, graceMs, clock);
         } else {
           const initial = events[0];
           const completion = events.at(-1);
@@ -539,11 +553,12 @@ export class QueryServer {
         }),
       );
       this.server.closeIdleConnections();
-      const cutoff = setTimeout(() => {
+      const clock = this.#engine.options.clock;
+      const cutoff = clock.schedule(() => {
         this.#engine.drain();
         this.#drainRecord("grace_expired");
       }, this.#options.drainMs);
-      const hard = setTimeout(() => {
+      const hard = clock.schedule(() => {
         this.#hardCutoff = true;
         this.#engine.drain();
         this.server.closeAllConnections();
@@ -558,8 +573,8 @@ export class QueryServer {
         }
         this.#drainRecord("released");
       } finally {
-        clearTimeout(cutoff);
-        clearTimeout(hard);
+        cutoff();
+        hard();
       }
     })());
   }

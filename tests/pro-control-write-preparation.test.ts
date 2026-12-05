@@ -10,7 +10,7 @@ import {
   controlWritePreparationSnapshotSchema,
 } from "../src/execution/infrastructure/coordination/control-write-preparation.ts";
 import { controlOperationV8Queries } from "../src/execution/infrastructure/coordination/operation-functions.ts";
-import { deferred } from "./helpers.ts";
+import { ManualClock, deferred } from "./helpers.ts";
 
 const commandId = "44444444-4444-4444-8444-444444444444";
 const query = {
@@ -30,8 +30,8 @@ const query = {
   ],
 };
 
-void test("preparation separates timer, executor and blocked checkout without releasing owned work", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("preparation separates timer, executor and blocked checkout without releasing owned work", async () => {
+  const timers = new ManualClock();
   let now = 0;
   const entered = deferred<undefined>();
   const grant = deferred<undefined>();
@@ -46,10 +46,11 @@ void test("preparation separates timer, executor and blocked checkout without re
       }
     },
     () => now,
+    timers,
   );
   const result = coalescer.submit(commandId, query, (value) => value);
   now = 10;
-  t.mock.timers.tick(1);
+  timers.advance(1);
   now = 15;
   await entered.promise;
 
@@ -73,8 +74,8 @@ void test("preparation separates timer, executor and blocked checkout without re
 });
 
 for (const unavailable of [undefined, Number.NaN, -1, Number.POSITIVE_INFINITY]) {
-  void test(`unavailable diagnostic clock ${String(unavailable)} preserves command completion and ownership`, async (t) => {
-    t.mock.timers.enable({ apis: ["setTimeout"] });
+  void test(`unavailable diagnostic clock ${String(unavailable)} preserves command completion and ownership`, async () => {
+    const timers = new ManualClock();
     const coalescer = new ControlWriteCoalescer(
       async (writes) => {
         for (const write of writes) {
@@ -83,9 +84,10 @@ for (const unavailable of [undefined, Number.NaN, -1, Number.POSITIVE_INFINITY])
         }
       },
       () => unavailable,
+      timers,
     );
     const result = coalescer.submit(commandId, query, (value) => value);
-    t.mock.timers.tick(1);
+    timers.advance(1);
 
     assert.equal(await result, "confirmed");
     await coalescer.close();
@@ -99,8 +101,8 @@ for (const unavailable of [undefined, Number.NaN, -1, Number.POSITIVE_INFINITY])
   });
 }
 
-void test("a throwing diagnostic clock preserves executor rejection and close drains all owners", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("a throwing diagnostic clock preserves executor rejection and close drains all owners", async () => {
+  const timers = new ManualClock();
   const failure = new Error("ORIGINAL_EXECUTOR_FAILURE");
   const coalescer = new ControlWriteCoalescer(
     async () => {
@@ -109,10 +111,11 @@ void test("a throwing diagnostic clock preserves executor rejection and close dr
     () => {
       throw new Error("PRIVATE_CLOCK_DETAIL");
     },
+    timers,
   );
   const result = coalescer.submit(commandId, query, (value) => value);
   const rejection = assert.rejects(result, (error: unknown) => error === failure);
-  t.mock.timers.tick(1);
+  timers.advance(1);
   await rejection;
   await coalescer.close();
 
@@ -178,17 +181,18 @@ void test("clock reversal and missing checkout milestones remain explicitly unob
   });
 });
 
-void test("queued close retains no stale preparation owner", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+void test("queued close retains no stale preparation owner", async () => {
+  const timers = new ManualClock();
   const coalescer = new ControlWriteCoalescer(
     async () => undefined,
     () => 0,
+    timers,
   );
   const result = coalescer.submit(commandId, query, (value) => value);
   const rejection = assert.rejects(result);
   await coalescer.close();
   await rejection;
-  t.mock.timers.tick(1);
+  timers.advance(1);
 
   assert.equal(coalescer.diagnostics().owned, 0);
   assert.equal(coalescer.diagnostics().preparation.unobserved, 1);
