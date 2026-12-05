@@ -74,25 +74,44 @@ export function signedCursor<T>(
       if (!body || !signed) {
         throw new Error("INVALID_CURSOR");
       }
-      const value = envelope.parse(
-        parseBoundedJson(Buffer.from(body, "base64url").toString("utf8"), {
-          maxDepth: 6,
-          maxKeys: 32,
-          maxArrayItems: 16,
-        }),
-      );
-      const mac = signature(body, value.kid);
       const actual = Buffer.from(signed, "base64url");
+      if (actual.toString("base64url") !== signed) {
+        throw new Error("INVALID_CURSOR");
+      }
+      // The MAC is checked against every key of the bounded keyring before any byte of the body is
+      // decoded or parsed, so unsigned input never reaches the JSON parser or the schemas.
+      let verifiedKid: string | undefined;
+      for (const kid of keys.keys()) {
+        const mac = signature(body, kid);
+        if (mac.length === actual.length && timingSafeEqual(mac, actual)) {
+          verifiedKid ??= kid;
+        }
+      }
+      if (verifiedKid === undefined) {
+        throw new Error("INVALID_CURSOR");
+      }
+      let value: z.infer<typeof envelope>;
+      let payload: T;
+      try {
+        value = envelope.parse(
+          parseBoundedJson(Buffer.from(body, "base64url").toString("utf8"), {
+            maxDepth: 6,
+            maxKeys: 32,
+            maxArrayItems: 16,
+          }),
+        );
+        payload = snapshot(schema, value.payload, 768);
+      } catch {
+        throw new Error("INVALID_CURSOR");
+      }
       if (
-        actual.toString("base64url") !== signed ||
-        mac.length !== actual.length ||
-        !timingSafeEqual(mac, actual) ||
+        value.kid !== verifiedKid ||
         value.bindingHash !== createHash("sha256").update(binding).digest("hex") ||
         value.expiresAt <= now()
       ) {
         throw new Error("INVALID_CURSOR");
       }
-      return snapshot(schema, value.payload, 768);
+      return payload;
     },
   });
 }
