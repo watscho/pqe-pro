@@ -114,7 +114,7 @@ Rules that follow from this table:
 
 The control database has no row-level security; its isolation is grants, function ACLs and the owner, epoch and credential checks inside the functions. Both business schemas use row-level security, enabled and forced on every table, so that even the table owner is subject to the policies.
 
-`PostgresSource` checks, whenever it opens a session, that each relation in its `rlsRelations` configuration exists, has row-level security enabled and forced, and is not owned by the session role (`POSTGRES_FORCE_RLS_GUARD`). The reference configuration in `tests/pro/config.ts` lists all seven tables of the source schema.
+`PostgresSource` checks, whenever it opens a session, that each relation in its `rlsRelations` configuration exists, has row-level security enabled and forced, is not owned by the session role, and is read only through tenant-scoped permissive policies: at least one permissive `SELECT` or `ALL` policy applies to the session role, and every such policy reads `current_setting('pqe.tenant_id', …)` and is not literally `true` (`POSTGRES_FORCE_RLS_GUARD`). The reference configuration in `tests/pro/config.ts` lists all seven tables of the source schema.
 
 <a id="setting-contract"></a>
 
@@ -168,6 +168,5 @@ It throws `UNSAFE_FLEET_CONNECTION_BUDGET` if the conservative figure exceeds th
 
 - Section 20 of the specification asks for tenant predicates in every business query. The packaged SQL in `registered-sql.ts` and `sql.ts` has none; tenant isolation rests on the `tenant_scope` policy alone. The lab SQL does carry tenant predicates.
 - `tenant_scope` compares a text column with `current_setting('pqe.tenant_id', true)`. Without the setting no seeded row matches, but the schema does not forbid an empty `tenant_id`, and on a session that has set the value before, PostgreSQL reports the reset setting as an empty string rather than null. The lab policies avoid this with `nullif(..., '')::uuid`.
-- `POSTGRES_FORCE_RLS_GUARD` checks that row-level security is enabled and forced on the configured relations, not that a policy reads `pqe.tenant_id`. A consumer schema whose policies ignore the setting would pass the guard.
 - The table DDL of the packaged stack lives under `tests/pro/`. The package exports the control function installation SQL but no DDL for the tables those functions use.
 - Only the harness calls `configureBudget`; no composition root in `src/` configures a budget or admits a generation.

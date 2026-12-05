@@ -41,7 +41,7 @@ Reason: an unowned promise or listener outlives its request, and a release that 
 
 A promise that nobody awaits is rejected by lint. Enforced by `@typescript-eslint/no-floating-promises`, part of the `strictTypeChecked` preset in `eslint.config.mjs`. Everything else in this table is a convention kept by review and by the tests named on the domain pages.
 
-Local deadlines use the injected monotonic `Clock`, never wall time. Application and domain code cannot import Node built-ins, so they cannot reach `node:timers` directly. Enforced by `scripts/check-architecture.mjs` (run with `npm run check:architecture`); using the global `setTimeout` there is prevented only by review.
+Local deadlines use the injected monotonic `Clock`, never wall time. Application and domain code cannot import Node built-ins, so they cannot reach `node:timers` directly. Enforced by `scripts/check-architecture.mjs` (run with `npm run check:architecture`); using the global `setTimeout` there is prevented only by review. Infrastructure and presentation timers (`QueryServer` write, terminal and drain timers, `sendTlsCancel`, `ControlWriteCoalescer`) also go through the injected `Clock`. `HttpSource` sends the provider an absolute expiry computed from `Date.now()`: a deadline handed to another process, which a monotonic clock cannot express, so the configured `guardMs` covers clock skew (§15.1).
 
 ## Admission comes before expensive work
 
@@ -132,5 +132,4 @@ The one approved exception is [metadata redispatch](../domains/coordination.md#m
 
 - **The legacy lab cleanup waits for the transport without a bound.** `Session.cleanup` in `src/execution/application/session.ts` awaits the transport-closed signal before its grace timer starts. The generic path (`ExecutionOwner.#clean`) includes the transport acknowledgement in the bounded wait and reports a quarantine. The legacy path is described in [legacy-lab.md](../domains/legacy-lab.md).
 - **`ROLLBACK` instead of `COMMIT`.** Section 14.2 of the specification ends the read-only transaction with `COMMIT`. `PostgresSource` always ends it with `ROLLBACK`; the legacy catalog executor (`src/catalog/infrastructure/postgres-executor.ts`) commits on success.
-- **Two timers do not use the injected clock.** `sendTlsCancel` in `src/execution/infrastructure/postgres/tls-cancel.ts` uses the global `setTimeout`. `HttpSource` sends the provider an absolute expiry computed from `Date.now()`; this is a deadline handed to another process, which a monotonic clock cannot express, and the configured `guardMs` has to cover clock skew.
 - **The old rule named only HTTP sources.** The capacity-scope declaration applies to every source adapter, and PostgreSQL adapters are required to declare `local_and_remote`.

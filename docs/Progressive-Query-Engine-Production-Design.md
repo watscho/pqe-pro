@@ -630,6 +630,18 @@ complete does not automatically release an execution slot. Without free quaranti
 
 PostgreSQL uses local_and_remote; HTTP default is local_io (§15.1). Counters, dashboards, and release evidence name the tested scope. Count queue bytes and retained writer/socket copies. write(false) does not free its buffer. Runtime/kernel overhead needs measured headroom.
 
+### 10.7. Fleet coordination owner path
+
+A coordinated fleet keeps durable reservations in a control ledger (`@pqe-pro/coordination`, `PostgresCoordinationStore`). Workers only `boot`, `begin`, `acquired` and `settle` through the authenticated authority client. Every other step belongs to a trusted infrastructure owner, which calls the exported store methods directly; there is no public wire command for them, and the package ships no owner composition.
+
+1. **Budgets.** `configureBudget` writes one immutable profile per physical server (`max_units`, `operations_reserve`, `controller_units`, `generation_units`). Reserved units are always the sum of allocations of non-retired generations.
+2. **Admission.** `admit` admits a whole generation or nothing, under the exclusive authority lock: at most four non-retired and three active generations, and every requested server within its profile.
+3. **Transitions.** `transition` moves a generation to `draining` or `orphan`; nothing returns it to `active`. An operator may also mark a generation `fenced`; no worker command is accepted for it.
+4. **Fencing.** The owner stops the generation's runtime and obtains a signed runtime receipt from a trusted fencer, journaling each phase so that a repeated call resumes instead of restarting.
+5. **Retirement.** `retire` is the only step that releases a reservation. It requires a trusted receipt for the generation's own runtime, an identity for every unsettled operation, positive settlement proof for every recorded resource and unsettled identity, and an unchanged ledger between proof and commit. It accepts a generation that is `active`, `draining`, `orphan` or `fenced`.
+
+Elapsed time, heartbeat loss, process death and a new authority token release nothing. A worker's late `settle` may move an operation from `debt` to `settled`: it releases no capacity, because the generation's reservation stays charged until `retire`, which probes every resource regardless of the recorded phase.
+
 <a id="section-11"></a>
 
 ## 11. Wire protocol v1
@@ -891,7 +903,9 @@ With server_timeout_only, logical waiting ends but the lease remains through set
 
 ### 14.5. Reference read model
 
-This DDL is a test catalog model, not an authorized migration of an existing database.
+The packaged reference stack uses a narrower model than the DDL below. Its catalog tables (`tests/pro/source-schema.sql`) hold products keyed by tenant and ID with name, price in minor units, currency and a creation timestamp, plus separate memberships, reviews and delivery contexts. The registered statements (`src/catalog/infrastructure/registered-sql.ts`) carry an explicit tenant predicate, page by keyset on (creation time, ID) or (price, ID), and use one statement for every page. Price lists, categories, a `published` flag and separate first-page statements are not required of the packaged stack.
+
+The DDL below is the historical lab model. It is a test catalog model, not an authorized migration of an existing database.
 
 ```sql
 CREATE TABLE catalog_product_cards (
@@ -1008,6 +1022,8 @@ See [ADR 001](adr/001-local-postgres-adapter.md), [native qualification](evidenc
 
 ### 14.10. Explicit debt recovery and tested outage boundary
 
+This section describes the process-local recovery of the legacy lab adapter (`src/catalog/infrastructure/postgres-executor.ts`). The packaged `PostgresSource` and `HttpSource` have no `reconcile()`: their per-process debt keeps readiness closed until the process is replaced, and durable debt in a coordinated fleet is cleared only by owner retirement with a verified runtime receipt and positive settlement proof (§10.7).
+
 Retained PostgreSQL debt requires an infrastructure owner to reconcile it. Recovery MUST NOT release a lease because a timer elapsed or a socket/pool is locally empty. The local adapter exposes explicit reconcile() to its source/composition owner, with no public HTTP endpoint, background retry or business-SQL retry. It accepts recovery only when no source operations remain active, joins concurrent recovery calls, holds readiness/admission closed, and revalidates the owned database/role/RLS/version before any debt release. A failed verification client is destroyed.
 
 Each retained PID/backend-start identity receives a bounded independent activity check. A confirmed absent backend permits exactly-once release of that lease; unavailable/unconfirmed checks retain it. One local pass has a monotonic two-second probe budget plus at most one in-flight bounded probe and the initial bounded verification. Remaining debt keeps readiness/admission closed and needs another explicit owner decision. This is process-local recovery, not durable fleet/restart ownership.
@@ -1041,7 +1057,7 @@ Fix scope at registration and publish it in release metadata; never silently dow
 
 Disable redirects; unexpected 3xx fails. Count decoded body bytes while reading and abort before parse on overflow. Do not retry 429/503; sanitize errors and update tested breaker policy. Invalid 200 schema or missing/extra/duplicate IDs invalidates the entire group. Per-ID business/error outcomes are allowed only inside a valid envelope. Body timeout maps to UPSTREAM_TIMEOUT; disconnect aborts owned fetch/reader. Consume within budget or cancel unread bodies; never leave orphan readers.
 
-Use a supported smaller upstream deadline or cancel local waiting; trusted remaining-budget headers are capped by the receiver. Build destination/version from immutable context.authorized, never by re-resolving the raw ID. Validate current scope binding. Keep addresses/tokens out of logs and provider credentials server-side. The receiving service must authorize every ID. Bound in-flight calls and response memory independently of batch count.
+Use a supported smaller upstream deadline or cancel local waiting; trusted remaining-budget headers are capped by the receiver. Build destination/version from immutable context.authorized, never by re-resolving the raw ID. Validate current scope binding. Keep addresses/tokens out of logs and provider credentials server-side. A receiving service that returns per-ID protected data must authorize every ID; one whose answers for a destination it has authorized carry no per-ID tenant data needs no per-ID check. Bound in-flight calls and response memory independently of batch count.
 
 ### 15.3. Durable reference provider metadata
 
@@ -1098,25 +1114,27 @@ request/fetch
   → subscribers / React adapter
 ```
 
-The byte parser emits unknown values; runtime event schemas and cross-event protocol validation precede store mutation. Validate HTTP status/content type/protocol/query/expected groups/request ID/limits. Read pre-initial problem bodies with a cap. Never call response.json on NDJSON. Duplicate-key detection must run on raw JSON text before JSON.parse loses duplicates; an iterative bounded structural walk precedes recursive validation.
+The byte parser emits unknown values; runtime event schemas and cross-event protocol validation precede store mutation. Validate HTTP status/content type/protocol/query/expected groups/request ID/limits; a successful response without `X-PQE-Protocol-Version: 1` is refused before its body is read. Read pre-initial problem bodies with a cap. Never call response.json on NDJSON. Duplicate-key detection must run on raw JSON text before JSON.parse loses duplicates; an iterative bounded structural walk precedes recursive validation.
 
 ### 17.2. Client state
 
+The state is split between the store, which owns runs, and the reducer, which owns one execution's events.
+
 ```text
-QueryState:
+StoreSnapshot:
   generation
-  phase: idle | connecting | streaming | complete | interrupted | protocol_error
-  requestId
-  queryId
-  nextSeq
-  order: readonly entityId[]
-  baseById: immutable map
-  groupsById: immutable map of cell states
-  patchedGroups: set
-  completion: optional validated complete
+  status: idle | running | complete | interrupted | cancelled | error | disposed
+  execution: PublicSnapshot (reducer state below)
+  error: null | CANCELLED | CLIENT_DEADLINE | CLIENT_INTERRUPTED | PROTOCOL_ERROR | REJECTED | TRANSPORT_ERROR
+  rejection: { status, code } with error REJECTED, otherwise null
+
+Reducer state:
+  phase: connecting | streaming | complete | interrupted
+  initial, accepted patches, completion
+  interruption: pending groups closed with CLIENT_INTERRUPTED (interrupted phase only)
 ```
 
-Cells contain wire terminal states, pending, or client-only client_error with CLIENT_INTERRUPTED/CLIENT_TIMEOUT/PROTOCOL_ERROR. Never attribute a client failure to the upstream.
+An invalid event leaves the reducer state as it was and the store reports `PROTOCOL_ERROR`; a client budget overrun is `CLIENT_DEADLINE`. Cells contain wire terminal states or pending; after an interruption the pending groups are closed with the client-only `CLIENT_INTERRUPTED`. Never attribute a client failure to the upstream.
 
 ### 17.3. Reducer
 
@@ -1124,7 +1142,7 @@ Initial requires connecting phase, seq=0, unique IDs and expected query/groups; 
 
 ### 17.4. Generations and cancellation
 
-New filter/cursor/sort increments generation before aborting previous fetch. Check generation at callback application, including queued UI work. Default replaces old page with loading. Optional previousData mode explicitly marks old data and never applies new patches to it. Unmount removes fetch/readers/timers/subscriptions. Manual retry creates a new generation/request; no automatic retries or snapshot continuation.
+New filter/cursor/sort increments generation before aborting previous fetch. Check generation at callback application, including queued UI work. A new generation replaces the old page with loading. A previousData mode that keeps old data visible is not provided in v1. Unmount removes fetch/readers/timers/subscriptions. Manual retry creates a new generation/request; no automatic retries or snapshot continuation.
 
 ### 17.5. React and SSR
 
@@ -1160,7 +1178,7 @@ Use a versioned signed cursor bound to query/sort/normalized filters/tenant/pric
 }
 ```
 
-The example is not a valid token. Format: base64url(payloadBytes).base64url(HMAC-SHA-256(payloadBytes)). Use supported crypto, secret-manager keys with a separate purpose, constant-time same-length MAC comparison, and original bytes rather than client-reserialized JSON. Before decode bound length/charset/part count. Verify MAC, then schema/expiry/exact bindings. kid selects only a bounded keyring; current/previous keys coexist for the 15-minute reference TTL. Return INVALID_CURSOR without revealing MAC details.
+The example is not a valid token. Format: base64url(payloadBytes).base64url(HMAC-SHA-256(payloadBytes)). Use supported crypto, secret-manager keys with a separate purpose, constant-time same-length MAC comparison, and original bytes rather than client-reserialized JSON. Before decode bound length/charset/part count. Verify MAC, then schema/expiry/exact bindings: the MAC is tried against each key of the bounded keyring before any byte of the payload is decoded, and the payload's kid must name the key that verified it. kid selects only a bounded keyring; current/previous keys coexist for the 15-minute reference TTL. Return INVALID_CURSOR without revealing MAC details.
 
 Signing is not encryption. Include no private address/email/access token. Root authorization remains mandatory. LIMIT requires deterministic ordering with a tie-breaker. [S18]
 

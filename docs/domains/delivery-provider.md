@@ -198,7 +198,6 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable r
 ## Known divergences and open questions
 
 - **Outcome naming.** A business computation that throws, for example on an unknown destination or a duplicate product ID, settles as `cancelled`. `rejected` is used only for admission refusal and for an oversized value. The worker treats every outcome other than `ready` the same way, so this is a naming question, not a safety one.
-- **Per-ID authorization.** Section 15.2 says the receiving service must authorize every ID. `deliveryBusiness` checks the destination token and its version and does not check individual product IDs; the worker side authorizes products in Catalog.
 - **Error mapping.** `ProviderServer` answers every handler failure, including an idempotency conflict, a malformed body, a closed admission and a missing or malformed `Authorization` header, with 503 `PROVIDER_UNAVAILABLE`. The specification does not define a finer mapping.
 - **Preparation slot during status and cancel.** Only a dispatch releases its preparation slot before it waits for the provider. A status read or a cancellation holds one of the 32 slots until the provider call returns. No test covers this.
 - **Schema ownership.** The ledger tables are defined only in test bootstrap SQL, so the adapter's database contract has no home in `src/` or `infra/`.
