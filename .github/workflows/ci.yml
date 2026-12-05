@@ -212,6 +212,9 @@ jobs:
       - name: Annotate failed adapter tests
         if: failure()
         run: node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
+      - name: Summarize adapter tests
+        if: always() && env.PQE_EVIDENCE_DIR != ''
+        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "source adapter suites"
       - name: Stop the profiles
         if: always()
         run: |
@@ -296,6 +299,9 @@ jobs:
           if [ -n "${PQE_EVIDENCE_DIR:-}" ] && [ -f "$PQE_EVIDENCE_DIR/tests.tap" ]; then
             node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
           fi
+      - name: Summarize coordination and domains tests
+        if: always() && env.PQE_EVIDENCE_DIR != ''
+        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "coordination and domains suites"
       - name: Stop the profiles
         if: always()
         run: |
