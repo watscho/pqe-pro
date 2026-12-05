@@ -1,0 +1,152 @@
+# Continuous integration on GitHub-hosted runners. It uses no secrets and none of the reference
+# host's stands, Docker host or patched browser; docs/engineering/testing.md#continuous-integration
+# describes each job and how to reproduce it locally. The manual pqe-qualification.yml workflow is
+# separate and unchanged.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Static checks
+        run: npm run check
+      - name: Fast tests
+        run: npm test
+      - name: Specification appendices
+        run: npm run check:spec
+      # Contracts that bind git-ignored reference-host evidence are reported as skipped, naming the
+      # missing file (tests/qualification/reference-evidence.mjs).
+      - name: Qualification tooling contracts
+        run: npm run test:qualification
+      - name: Build
+        run: npm run build
+
+  consumers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Portable mode: stock Playwright Chromium instead of the patched reference browser, without
+      # reference bundle verification. The results are labelled stock-playwright.
+      PQE_CONSUMER_BROWSER: playwright
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install stock Chromium and WebKit for the locked Playwright version
+        run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
+      - name: Packed React 18 and 19 consumers
+        run: npm run test:consumers
+      - name: Keep consumer evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consumers
+          path: artifacts/consumers/
+          if-no-files-found: ignore
+
+  postgres:
+    name: postgres (PostgreSQL ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # This suite drives the legacy catalog adapter, whose safety guard accepts only major 17
+        # (src/catalog/infrastructure/postgres-executor.ts verify), so 18 would fail by design; PG18
+        # belongs to the PRO source adapter and its suites (TODO at the end of this file). PostgreSQL 16
+        # is not supported: every adapter sets transaction_timeout, which 16 does not know.
+        postgres: ["17"]
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      PQE_PG_BIN: /usr/lib/postgresql/${{ matrix.postgres }}/bin
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL ${{ matrix.postgres }} binaries from PGDG without a default cluster
+        env:
+          POSTGRES_MAJOR: ${{ matrix.postgres }}
+        run: |
+          set -euo pipefail
+          sudo install -d -m 0755 /etc/postgresql-common/createcluster.d /usr/share/postgresql-common/pgdg
+          echo "create_main_cluster = false" | sudo tee /etc/postgresql-common/createcluster.d/pqe-ci.conf
+          sudo curl --fail --silent --show-error --location \
+            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends "postgresql-${POSTGRES_MAJOR}"
+          "${PQE_PG_BIN}/postgres" --version | grep -E "\(PostgreSQL\) ${POSTGRES_MAJOR}\."
+      # A checkout without qualification sets under .runtime selects .runtime/postgres on
+      # 127.0.0.1:55432; the reference checkout's explicit set and 17.6 pin do not apply here.
+      - name: Start the project-owned loopback cluster
+        run: npm run db:up
+      - name: Native PostgreSQL suite
+        run: npm run test:postgres
+      - name: Confirm the observed server major
+        env:
+          POSTGRES_MAJOR: ${{ matrix.postgres }}
+        run: |
+          node --input-type=module -e '
+            import { readFile } from "node:fs/promises";
+            const { postgres } = JSON.parse(await readFile("docs/evidence/postgres/qualification.json", "utf8"));
+            if (typeof postgres !== "string" || !postgres.startsWith(`${process.env.POSTGRES_MAJOR}.`)) {
+              throw new Error(`Observed PostgreSQL ${postgres}, expected ${process.env.POSTGRES_MAJOR}`);
+            }
+            console.log(`Observed PostgreSQL ${postgres}`);
+          '
+      - name: Stop the cluster
+        if: always() && hashFiles('.runtime/postgres/owner.json') != ''
+        run: npm run db:down
+      - name: Keep database evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-${{ matrix.postgres }}
+          path: |
+            docs/evidence/postgres/qualification.json
+            .runtime/postgres/server.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # TODO(pro-database-suites): the PRO database suites (tests/pro: domains, native, postgres-races,
+  # coordination, provider and the rest) do not run here, so the package's PostgreSQL source and
+  # coordination adapters and PostgreSQL 18 have no CI coverage yet. The suites need TLS PostgreSQL
+  # 17, 18 and control profiles created by tests/pro/profiles.mjs, and on a checkout without the
+  # reference set that module and tests/pro/run.mjs refuse any Docker daemon except Docker Desktop
+  # and read host memory only on macOS. A CI path needs an explicitly selected CI host mode for both
+  # guards (an owner decision: it amounts to a new qualification target), the source and control
+  # schemas loaded into TLS databases, and a review of each suite's own assumptions.
+  # See docs/engineering/testing.md#continuous-integration.
