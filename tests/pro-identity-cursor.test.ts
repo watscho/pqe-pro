@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { z } from "zod";
 import { OidcIdentityPort } from "../src/execution/infrastructure/identity/oidc.ts";
@@ -168,4 +168,41 @@ void test("signed keyset cursors bind tenant, scope and filters, preserve exact 
   assert.throws(() => retired.open(token, "tenant-a:scope-v1:newest"), /INVALID_CURSOR/u);
   now = 2000;
   assert.throws(() => rotated.open(token, "tenant-a:scope-v1:newest"), /INVALID_CURSOR/u);
+});
+void test("cursor signatures are verified against the keyring before the body is parsed", () => {
+  const key = randomBytes(32);
+  const schema = z.strictObject({ id: z.string() });
+  const codec = signedCursor(schema, {
+    active: "a",
+    keys: new Map([["a", key]]),
+    ttlMs: 1000,
+    now: () => 1000,
+  });
+  const encode = (value: string) => Buffer.from(value).toString("base64url");
+  const sign = (body: string, secret: Uint8Array) =>
+    `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
+  const binding = "tenant-a:scope-v1:newest";
+  const bindingHash = createHash("sha256").update(binding).digest("hex");
+  const envelope = (kid: string) =>
+    encode(JSON.stringify({ version: 1, kid, expiresAt: 2000, bindingHash, payload: { id: "x" } }));
+
+  // Unsigned garbage never reaches the JSON parser: the codec answers INVALID_CURSOR, not a parse error.
+  const deep = encode("[".repeat(64));
+  assert.throws(() => codec.open(sign(deep, randomBytes(32)), binding), /^Error: INVALID_CURSOR$/u);
+  assert.throws(
+    () => codec.open(sign(encode("{"), randomBytes(32)), binding),
+    /^Error: INVALID_CURSOR$/u,
+  );
+  // A body signed with a keyring key that is not JSON, not an envelope or not the payload schema is
+  // still INVALID_CURSOR from inside the codec.
+  assert.throws(() => codec.open(sign(encode("{"), key), binding), /^Error: INVALID_CURSOR$/u);
+  assert.throws(() => codec.open(sign(deep, key), binding), /^Error: INVALID_CURSOR$/u);
+  assert.throws(() => codec.open(sign(encode("{}"), key), binding), /^Error: INVALID_CURSOR$/u);
+  const wrongPayload = encode(
+    JSON.stringify({ version: 1, kid: "a", expiresAt: 2000, bindingHash, payload: { id: 1 } }),
+  );
+  assert.throws(() => codec.open(sign(wrongPayload, key), binding), /^Error: INVALID_CURSOR$/u);
+  // The envelope must name the key that actually verified it.
+  assert.throws(() => codec.open(sign(envelope("b"), key), binding), /^Error: INVALID_CURSOR$/u);
+  assert.deepEqual(codec.open(sign(envelope("a"), key), binding), { id: "x" });
 });

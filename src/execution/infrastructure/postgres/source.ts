@@ -98,6 +98,25 @@ interface PostgresVerification {
   readonly driverVersion: "8.23.1";
   readonly protocol: "3.0";
 }
+/**
+ * True when every relation in $1 exists, has row-level security enabled and forced, is not owned by
+ * the session role, and is read only through tenant-scoped permissive policies: at least one
+ * permissive SELECT or ALL policy applies to the session role, and every such policy has a USING
+ * expression that reads `current_setting('pqe.tenant_id'...)` and is not literally `true`. A
+ * permissive policy that ignores the tenant would open every row, because permissive policies are
+ * combined with OR. Restrictive policies can only narrow access and are not inspected.
+ */
+const rlsQualifiedSql = `(SELECT count(c.oid)=cardinality($1::text[]) AND bool_and(
+  c.relrowsecurity AND c.relforcerowsecurity AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)
+  AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polpermissive AND p.polcmd IN ('r','*')
+    AND EXISTS (SELECT 1 FROM unnest(p.polroles) r(oid) WHERE r.oid=0 OR pg_has_role(current_user,r.oid,'MEMBER')))
+  AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid=c.oid AND p.polpermissive AND p.polcmd IN ('r','*')
+    AND EXISTS (SELECT 1 FROM unnest(p.polroles) r(oid) WHERE r.oid=0 OR pg_has_role(current_user,r.oid,'MEMBER'))
+    AND (p.polqual IS NULL
+      OR btrim(pg_get_expr(p.polqual,p.polrelid),' ()')='true'
+      OR strpos(pg_get_expr(p.polqual,p.polrelid),'current_setting(''pqe.tenant_id''')=0)))
+  FROM unnest($1::text[]) names(name) LEFT JOIN pg_class c ON c.oid=to_regclass(names.name))`;
+
 function samePhysicalSession(left: PhysicalSessionBinding, right: PhysicalSessionBinding): boolean {
   return (
     left.connection === right.connection &&
@@ -611,7 +630,7 @@ export class PostgresSource implements SourceAdapter {
       this.#controls++;
       const relations = (
         await client.query<Record<string, unknown>>({
-          text: "SELECT count(c.oid)=cardinality($1::text[]) AND bool_and(c.relrowsecurity AND c.relforcerowsecurity AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS qualified FROM unnest($1::text[]) names(name) LEFT JOIN pg_class c ON c.oid=to_regclass(names.name)",
+          text: `SELECT ${rlsQualifiedSql} AS qualified`,
           values: [config.rlsRelations],
         })
       ).rows[0];
@@ -1131,8 +1150,7 @@ export class PostgresSource implements SourceAdapter {
                   current_setting('server_version') AS "serverVersion",current_setting('transaction_read_only') AS readonly,
                   (SELECT server_id::text FROM pqe_meta.identity WHERE singleton) AS marker,
                   rolsuper,rolbypassrls,rolcreatedb,rolcreaterole,
-                  (SELECT count(c.oid)=cardinality($1::text[]) AND bool_and(c.relrowsecurity AND c.relforcerowsecurity AND c.relowner<>(SELECT oid FROM pg_roles WHERE rolname=current_user))
-                  FROM unnest($1::text[]) names(name) LEFT JOIN pg_class c ON c.oid=to_regclass(names.name)) AS qualified
+                  ${rlsQualifiedSql} AS qualified
                   FROM pg_roles WHERE rolname=current_user`,
                     values: [this.#config.rlsRelations],
                   })
