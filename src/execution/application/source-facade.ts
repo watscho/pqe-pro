@@ -15,7 +15,7 @@ import type {
 import { snapshot, identifier, type Schema } from "../domain/query-model.ts";
 import { AuthorityError } from "./authority-error.ts";
 import { SourceFailure } from "./source-failure.ts";
-import { FairAdmission } from "./admission.ts";
+import { defaultPreparationCapacity, FairAdmission } from "./admission.ts";
 import { boundary, deferred, TaskFailure, untilAborted } from "./task-boundary.ts";
 import { resourceIdentitySchema } from "../domain/control-contracts.ts";
 import { sourceOperationSettlementSchema } from "./source-operation-settlement.ts";
@@ -32,6 +32,18 @@ interface ResultBudget {
 
 function validOptionalAdmission(value: unknown): boolean {
   return value === undefined || value === "queue" || value === "reject_if_busy";
+}
+
+function validPreparationCapacity(value: unknown, capacity: number): boolean {
+  return (
+    value === undefined ||
+    (typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= capacity)
+  );
+}
+
+/** Identity and authorization calls form the preparation class at the source gate (§10.3). */
+function preparing(kind: CallContext["kind"]): boolean {
+  return kind === "identity" || kind === "authorization";
 }
 
 function samePhysicalIdentity(
@@ -86,6 +98,7 @@ export class SourceFacades {
         !Number.isSafeInteger(adapter.maxDurationMs) ||
         adapter.maxDurationMs <= 0 ||
         !validOptionalAdmission(adapter.optionalAdmission) ||
+        !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
         (adapter.kind === "postgres" && adapter.capacityScope !== "local_and_remote") ||
         (adapter.kind === "http" &&
           adapter.capacityScope === "local_and_remote" &&
@@ -130,6 +143,9 @@ export class SourceFacades {
           adapter.maxQueuedTasks,
           adapter.rootReserve,
           clock,
+          "root_priority",
+          adapter.preparationCapacity ??
+            defaultPreparationCapacity(adapter.capacity, adapter.rootReserve),
         ),
         failures: [],
         openUntil: 0,
@@ -186,8 +202,7 @@ export class SourceFacades {
   ): TaskContext<A> {
     let calls = 0;
     const scope = { closed: false };
-    const preparing = context.kind === "identity" || context.kind === "authorization";
-    const resultBudget: ResultBudget = preparing
+    const resultBudget: ResultBudget = preparing(context.kind)
       ? { bytes: 16384, structure: preparationStructure }
       : { bytes: 65536, structure: publicEnvelopeStructure(maxEntities, 0, "event") };
     const task = Object.freeze({
@@ -310,7 +325,8 @@ export class SourceFacades {
     const lease = await this.#timed(context, "source_queue", () =>
       entry.admission.acquire({
         tenant: context.tenantId,
-        root: context.kind !== "group",
+        root: context.kind !== "group" && !preparing(context.kind),
+        preparation: preparing(context.kind),
         deadline: context.deadlineAtMs,
         signal: context.signal,
         waitForCapacity: context.kind !== "group" || adapter.optionalAdmission !== "reject_if_busy",

@@ -7,9 +7,11 @@ export class AdmissionError extends Error {
     this.code = code;
   }
 }
+/** Ranked root, then preparation, then optional under `root_priority` (§10.3). */
+export type AdmissionClass = "root" | "preparation" | "optional";
 interface Waiting {
   readonly tenant: string;
-  readonly root: boolean;
+  readonly taskClass: AdmissionClass;
   readonly deadline: number;
   readonly orderingDeadline: number;
   readonly grant: (lease: Lease) => void;
@@ -19,6 +21,11 @@ interface Waiting {
 export interface AdmissionRequest {
   readonly tenant: string;
   readonly root: boolean;
+  /**
+   * Identity and authorization work: a required class below root with its own bound. It may use
+   * capacity that optional work cannot, but never more than `preparationCapacity` leases.
+   */
+  readonly preparation?: boolean;
   readonly deadline: number;
   /** Transport urgency may differ from this queue's shorter hard expiry; it never extends it. */
   readonly orderingDeadline?: number;
@@ -37,45 +44,69 @@ function validateAdmissionPriority(value: unknown): AdmissionPriority {
   throw new Error("INVALID_ADMISSION_PRIORITY");
 }
 
+/** Default preparation bound: preparation alone can never occupy the root reserve. */
+export function defaultPreparationCapacity(capacity: number, rootReserve: number): number {
+  return Math.max(1, capacity - rootReserve);
+}
+
+function admissionClass(request: Pick<AdmissionRequest, "root" | "preparation">): AdmissionClass {
+  if (request.root) {
+    return "root";
+  }
+
+  return request.preparation === true ? "preparation" : "optional";
+}
+
+const classRank: readonly AdmissionClass[] = ["root", "preparation", "optional"];
+
 /** Bounded reserved capacity, tenant round robin and deadline ordering. */
 export class FairAdmission {
   #active = 0;
   #optional = 0;
+  #preparation = 0;
   #queue: Waiting[] = [];
   #draining = false;
-  #lastRoot = "";
-  #lastOptional = "";
+  #last: Record<AdmissionClass, string> = { root: "", preparation: "", optional: "" };
   #lastDeadline = "";
   readonly #priority: AdmissionPriority;
   private readonly clock: Clock;
   readonly rootReserve: number;
   readonly maxQueued: number;
   readonly capacity: number;
+  readonly preparationCapacity: number;
   constructor(
     capacity: number,
     maxQueued: number,
     rootReserve: number,
     clock: Clock,
     priority: AdmissionPriority = "root_priority",
+    preparationCapacity: number = defaultPreparationCapacity(capacity, rootReserve),
   ) {
     this.capacity = capacity;
     this.maxQueued = maxQueued;
     this.rootReserve = rootReserve;
+    this.preparationCapacity = preparationCapacity;
     this.clock = clock;
     this.#priority = validateAdmissionPriority(priority);
 
     if (
-      ![capacity, maxQueued, rootReserve].every(Number.isSafeInteger) ||
+      ![capacity, maxQueued, rootReserve, preparationCapacity].every(Number.isSafeInteger) ||
       capacity <= 0 ||
       maxQueued < 0 ||
       rootReserve < 0 ||
-      rootReserve > capacity
+      rootReserve > capacity ||
+      preparationCapacity < 1 ||
+      preparationCapacity > capacity
     ) {
       throw new Error("INVALID_ADMISSION_LIMITS");
     }
   }
   get active() {
     return this.#active;
+  }
+  /** Leases currently held by the preparation class. */
+  get preparationActive() {
+    return this.#preparation;
   }
   get queued() {
     return this.#queue.length;
@@ -89,7 +120,9 @@ export class FairAdmission {
       request.tenant.length > 128 ||
       !Number.isFinite(request.deadline) ||
       (request.orderingDeadline !== undefined && !Number.isFinite(request.orderingDeadline)) ||
-      (request.waitForCapacity !== undefined && typeof request.waitForCapacity !== "boolean")
+      (request.waitForCapacity !== undefined && typeof request.waitForCapacity !== "boolean") ||
+      (request.preparation !== undefined &&
+        (typeof request.preparation !== "boolean" || (request.preparation && request.root)))
     ) {
       return Promise.reject(new Error("INVALID_ADMISSION_REQUEST"));
     }
@@ -102,8 +135,9 @@ export class FairAdmission {
     if (this.clock.now() >= request.deadline) {
       return Promise.reject(new AdmissionError("DEADLINE_EXCEEDED"));
     }
-    if (!this.#queue.length && this.#canGrant(request.root)) {
-      return Promise.resolve(this.#lease(request.root));
+    const taskClass = admissionClass(request);
+    if (!this.#queue.length && this.#canGrant(taskClass)) {
+      return Promise.resolve(this.#lease(taskClass));
     }
     if (request.waitForCapacity === false || this.#queue.length >= this.maxQueued) {
       return Promise.reject(new AdmissionError("OVERLOADED"));
@@ -125,7 +159,7 @@ export class FairAdmission {
       );
       const waiting: Waiting = {
         tenant: request.tenant,
-        root: request.root,
+        taskClass,
         deadline: request.deadline,
         orderingDeadline: request.orderingDeadline ?? request.deadline,
         grant: resolve,
@@ -147,15 +181,22 @@ export class FairAdmission {
       entry.reject(new AdmissionError("DRAINING"));
     }
   }
-  #canGrant(root: boolean): boolean {
-    return (
-      this.#active < this.capacity && (root || this.#optional < this.capacity - this.rootReserve)
-    );
+  #canGrant(taskClass: AdmissionClass): boolean {
+    if (this.#active >= this.capacity) {
+      return false;
+    }
+    if (taskClass === "preparation") {
+      return this.#preparation < this.preparationCapacity;
+    }
+
+    return taskClass === "root" || this.#optional < this.capacity - this.rootReserve;
   }
-  #lease(root: boolean): Lease {
+  #lease(taskClass: AdmissionClass): Lease {
     this.#active++;
-    if (!root) {
+    if (taskClass === "optional") {
       this.#optional++;
+    } else if (taskClass === "preparation") {
+      this.#preparation++;
     }
     let released = false;
     return {
@@ -165,8 +206,10 @@ export class FairAdmission {
         }
         released = true;
         this.#active--;
-        if (!root) {
+        if (taskClass === "optional") {
           this.#optional--;
+        } else if (taskClass === "preparation") {
+          this.#preparation--;
         }
         this.#pump();
       },
@@ -181,29 +224,25 @@ export class FairAdmission {
       }
     }
     while (this.#active < this.capacity) {
-      let root: boolean | undefined;
+      let taskClass: AdmissionClass | undefined;
       let candidates: Waiting[];
 
       if (this.#priority === "deadline_with_reserve") {
-        candidates = this.#queue.filter((entry) => this.#canGrant(entry.root));
+        candidates = this.#queue.filter((entry) => this.#canGrant(entry.taskClass));
       } else {
-        root = this.#queue.some((entry) => entry.root);
-        if (!this.#canGrant(root)) {
+        // The highest waiting class that its own bound admits; a bounded class never blocks lower ones.
+        taskClass = classRank.find(
+          (rank) => this.#canGrant(rank) && this.#queue.some((entry) => entry.taskClass === rank),
+        );
+        if (taskClass === undefined) {
           return;
         }
 
-        candidates = this.#queue.filter((entry) => entry.root === root);
+        candidates = this.#queue.filter((entry) => entry.taskClass === taskClass);
       }
 
       const tenants = [...new Set(candidates.map((entry) => entry.tenant))];
-      let last = this.#lastDeadline;
-
-      if (root === true) {
-        last = this.#lastRoot;
-      } else if (root === false) {
-        last = this.#lastOptional;
-      }
-
+      const last = taskClass === undefined ? this.#lastDeadline : this.#last[taskClass];
       const tenant = tenants[(tenants.indexOf(last) + 1) % tenants.length];
       if (tenant === undefined) {
         return;
@@ -221,14 +260,12 @@ export class FairAdmission {
         continue;
       }
 
-      if (root === undefined) {
+      if (taskClass === undefined) {
         this.#lastDeadline = tenant;
-      } else if (root) {
-        this.#lastRoot = tenant;
       } else {
-        this.#lastOptional = tenant;
+        this.#last[taskClass] = tenant;
       }
-      next.grant(this.#lease(next.root));
+      next.grant(this.#lease(next.taskClass));
     }
   }
 }

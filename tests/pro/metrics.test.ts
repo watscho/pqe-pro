@@ -195,7 +195,7 @@ void test("compiled private metrics verify bearer/TLS, expose bounded aggregates
       });
       assert.equal(result.status, 200);
       assert.equal(result.headers["content-type"], "text/plain; version=0.0.4; charset=utf-8");
-      assert.equal(result.headers["cache-control"], "no-store");
+      assert.equal(result.headers["cache-control"], "private, no-store, no-transform");
       assert.equal(typeof result.body, "string");
       if (typeof result.body !== "string") {
         assert.fail("Text scrape required");

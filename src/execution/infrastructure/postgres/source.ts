@@ -12,35 +12,52 @@ import type {
 } from "../../application/generic-contracts.ts";
 import type { PhysicalOperations, PhysicalResult } from "../../application/physical-operations.ts";
 import type { SourceOperationSettlement } from "../../application/source-operation-settlement.ts";
-import { FairAdmission } from "../../application/admission.ts";
+import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
 import { deferred, TaskFailure } from "../../application/task-boundary.ts";
 import { PostgresPreparationDiagnostics } from "./preparation-diagnostic.ts";
 import { BoundedPostgresClient } from "./bounded-client.ts";
 import { backendKey, sendTlsCancel } from "./tls-cancel.ts";
 import { PostgresSessionInventory, type OwnedSessionSlot } from "./session-inventory.ts";
 
-export const postgresSourceConfigSchema = z.strictObject({
-  id: z.string().min(1).max(128),
-  serverId: z.uuid(),
-  host: z.string().min(1).max(253),
-  port: z.number().int().min(1).max(65535),
-  database: z.string().min(1).max(63),
-  user: z.string().min(1).max(63),
-  password: z.string().min(1).max(512),
-  servername: z.string().min(1).max(253),
-  ca: z.string().min(64).max(32768),
-  expectedMajor: z.union([z.literal(17), z.literal(18)]),
-  rlsRelations: z
-    .array(z.string().regex(/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/u))
-    .min(1)
-    .max(16),
-  generation: z.uuid(),
-  capacity: z.number().int().min(1).max(6),
-  rootReserve: z.number().int().min(0).max(5),
-  maxQueuedTasks: z.number().int().nonnegative().max(128),
-  maxDurationMs: z.number().int().min(1).max(1500),
-  cleanupMs: z.number().int().min(1).max(1000),
-});
+/** Default time kept free after the business statement for ROLLBACK, release and settlement. */
+export const defaultPostgresCleanupReserveMs = 50;
+
+export const postgresSourceConfigSchema = z
+  .strictObject({
+    id: z.string().min(1).max(128),
+    serverId: z.uuid(),
+    host: z.string().min(1).max(253),
+    port: z.number().int().min(1).max(65535),
+    database: z.string().min(1).max(63),
+    user: z.string().min(1).max(63),
+    password: z.string().min(1).max(512),
+    servername: z.string().min(1).max(253),
+    ca: z.string().min(64).max(32768),
+    expectedMajor: z.union([z.literal(17), z.literal(18)]),
+    rlsRelations: z
+      .array(z.string().regex(/^[a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*$/u))
+      .min(1)
+      .max(16),
+    generation: z.uuid(),
+    capacity: z.number().int().min(1).max(6),
+    rootReserve: z.number().int().min(0).max(5),
+    /** Concurrent identity/authorization leases; defaults to `max(1, capacity - rootReserve)`. */
+    preparationCapacity: z.number().int().min(1).max(6).optional(),
+    maxQueuedTasks: z.number().int().nonnegative().max(128),
+    maxDurationMs: z.number().int().min(1).max(1500),
+    cleanupMs: z.number().int().min(1).max(1000),
+    /** Subtracted from the remaining task budget to form `statement_timeout` (§14.2). */
+    cleanupReserveMs: z.number().int().min(1).max(200).optional(),
+  })
+  .superRefine((config, issue) => {
+    if (config.preparationCapacity !== undefined && config.preparationCapacity > config.capacity) {
+      issue.addIssue({
+        code: "custom",
+        path: ["preparationCapacity"],
+        message: "exceeds capacity",
+      });
+    }
+  });
 export type PostgresSourceConfig = z.infer<typeof postgresSourceConfigSchema>;
 export interface SqlVariant {
   readonly id: string;
@@ -161,6 +178,28 @@ interface AcquisitionFailureInput {
   readonly cancelled: boolean;
   readonly cleanupForced: boolean;
 }
+/**
+ * §14.2: the business statement gets the remaining task budget minus the cleanup reserve, capped
+ * by the adapter's maximum duration. `null` means no positive remainder: do not execute.
+ */
+export function businessStatementTimeoutMs(
+  remainingMs: number,
+  maxDurationMs: number,
+  cleanupReserveMs: number,
+): number | null {
+  const timeout = Math.floor(Math.min(maxDurationMs, remainingMs)) - cleanupReserveMs;
+
+  return Number.isSafeInteger(timeout) && timeout > 0 ? timeout : null;
+}
+
+/** The failure the engine's boundary reports when this kind of task reaches its own deadline. */
+export function deadlineFailure(kind: CallContext["kind"]): TaskFailure {
+  if (kind === "identity" || kind === "authorization") {
+    return new TaskFailure("PREPARATION_TIMEOUT");
+  }
+
+  return new TaskFailure(kind === "group" ? "GROUP_TIMEOUT" : "DEADLINE_EXCEEDED");
+}
 function ownErrorString(error: unknown, key: "code" | "message" | "name"): string | undefined {
   try {
     const descriptor =
@@ -260,8 +299,10 @@ export class PostgresSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly preparationCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
+  readonly cleanupReserveMs: number;
   #config: PostgresSourceConfig;
   #pool: Pool;
   #probe: Pool;
@@ -307,13 +348,17 @@ export class PostgresSource implements SourceAdapter {
     this.id = config.id;
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
+    this.preparationCapacity =
+      config.preparationCapacity ?? defaultPreparationCapacity(config.capacity, config.rootReserve);
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
+    this.cleanupReserveMs = config.cleanupReserveMs ?? defaultPostgresCleanupReserveMs;
     this.#inventory = new PostgresSessionInventory(
       config.capacity,
       config.maxQueuedTasks,
       config.rootReserve,
       physical.clock,
+      this.preparationCapacity,
     );
     for (const variant of variants) {
       if (
@@ -1141,14 +1186,17 @@ export class PostgresSource implements SourceAdapter {
           } finally {
             preparation.mark("beginEndMs");
           }
-          const remaining = Math.max(
-            1,
-            Math.min(this.maxDurationMs, Math.floor(context.remainingMs())),
-          );
-
           context.throwIfExpired();
           if (stopped()) {
             throw new TaskFailure("CANCELLED");
+          }
+          const statementTimeoutMs = businessStatementTimeoutMs(
+            context.remainingMs(),
+            this.maxDurationMs,
+            this.cleanupReserveMs,
+          );
+          if (statementTimeoutMs === null) {
+            throw deadlineFailure(context.kind);
           }
 
           this.#controls++;
@@ -1156,7 +1204,11 @@ export class PostgresSource implements SourceAdapter {
           try {
             await client.query({
               text: `SELECT set_config('pqe.tenant_id',$1,true),set_config('statement_timeout',$2,true),set_config('lock_timeout',$3,true),set_config('idle_in_transaction_session_timeout','1500',true),set_config('transaction_timeout','2500',true)`,
-              values: [context.tenantId, String(remaining), String(Math.min(remaining, 200))],
+              values: [
+                context.tenantId,
+                String(statementTimeoutMs),
+                String(Math.min(statementTimeoutMs, 200)),
+              ],
             });
           } finally {
             preparation.mark("tenantScopeEndMs");
@@ -1164,6 +1216,16 @@ export class PostgresSource implements SourceAdapter {
           context.throwIfExpired();
           if (stopped()) {
             throw new TaskFailure("CANCELLED");
+          }
+          // The settings round trip consumed budget: never start SQL inside the cleanup reserve.
+          if (
+            businessStatementTimeoutMs(
+              context.remainingMs(),
+              this.maxDurationMs,
+              this.cleanupReserveMs,
+            ) === null
+          ) {
+            throw deadlineFailure(context.kind);
           }
           if (
             !samePhysicalSession(session, this.#sessionBinding(client)) ||
@@ -1179,6 +1241,12 @@ export class PostgresSource implements SourceAdapter {
           preparation.mark("businessDispatchMs");
           try {
             value = await this.#rows(client, variant, parameters, cancel);
+          } catch (error) {
+            // Without our CancelRequest, 57014 is the statement_timeout derived from this deadline.
+            if (!cancelled && ownErrorString(error, "code") === "57014") {
+              throw deadlineFailure(context.kind);
+            }
+            throw error;
           } finally {
             preparation.mark("businessEndMs");
             businessActive = false;

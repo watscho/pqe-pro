@@ -14,6 +14,10 @@ import { preparationStructure } from "../../domain/json-structure.ts";
 import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
 import type { ProgressiveEvent } from "../../../protocol/progressive.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+/** §6.3 success media types and the protocol version header of every successful query response. */
+const ndjsonMediaType = "application/x-ndjson; charset=utf-8";
+const jsonMediaType = "application/json; charset=utf-8";
+const protocolHeaders = Object.freeze({ "x-pqe-protocol-version": "1" });
 export async function readRequestBody(
   request: IncomingMessage,
   context: CallContext,
@@ -297,21 +301,23 @@ export class QueryServer {
         throw error;
       }
     };
-    response.setHeader("cache-control", "no-store");
+    // §6.3: no intermediary may cache, store or transform (compress, buffer) a response.
+    response.setHeader("cache-control", "private, no-store, no-transform");
     response.setHeader("x-content-type-options", "nosniff");
     response.setHeader("x-pqe-request-id", requestId);
     const json = async (
       body: unknown,
       status = 200,
-      mediaType = "application/json",
+      mediaType = jsonMediaType,
       initial = false,
       maximumBytes = 524288,
+      headers: Readonly<Record<string, string>> = {},
     ) => {
       const bytes = new TextEncoder().encode(JSON.stringify(body));
       if (bytes.byteLength > maximumBytes) {
         throw new TaskFailure("RESPONSE_LIMIT");
       }
-      response.writeHead(status, { "content-type": mediaType });
+      response.writeHead(status, { ...headers, "content-type": mediaType });
       await write(bytes, referencePolicy.writeIdleTimeoutMs, initial);
       await finish(response, referencePolicy.terminalWriteGraceMs);
     };
@@ -350,7 +356,7 @@ export class QueryServer {
         await json(
           this.#options.metricsSummary(request.headers.authorization),
           200,
-          "application/json",
+          jsonMediaType,
           false,
           65536,
         );
@@ -409,7 +415,7 @@ export class QueryServer {
       if (route === "enrichment") {
         const enrichment = this.#engine.enrich(input);
         handle = enrichment;
-        await json(await enrichment.result);
+        await json(await enrichment.result, 200, jsonMediaType, false, 524288, protocolHeaders);
       } else {
         const execution = this.#engine.execute(input);
         handle = execution;
@@ -425,8 +431,9 @@ export class QueryServer {
           if (route === "stream") {
             if (!response.headersSent) {
               response.writeHead(200, {
-                "content-type": "application/x-ndjson",
+                "content-type": ndjsonMediaType,
                 "x-accel-buffering": "no",
+                ...protocolHeaders,
               });
             }
             await write(encoded.bytes, idleMs, encoded.event.type === "initial");
@@ -455,7 +462,7 @@ export class QueryServer {
             phase("protocol_fault", "failed", "invalid_result", performance.now(), 1);
             throw error;
           }
-          await json(snapshot, 200, "application/json", true);
+          await json(snapshot, 200, jsonMediaType, true, 524288, protocolHeaders);
         }
       }
       transport = "finished";

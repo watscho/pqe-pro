@@ -9,7 +9,7 @@ import {
 import {
   OperationError,
   type Metrics,
-  type TaskContext,
+  type LabTaskContext,
 } from "../../execution/application/ports.ts";
 import { type PostgresExecutor } from "./postgres-executor.ts";
 
@@ -30,7 +30,7 @@ export class PostgresCatalog implements CatalogRepository {
     input: CatalogInput,
     wantsDelivery: boolean,
     scope: TrustedScope,
-    context: TaskContext<null>,
+    context: LabTaskContext<null>,
     ids?: readonly string[],
   ): Promise<unknown> {
     try {
@@ -62,7 +62,7 @@ export class PostgresCatalog implements CatalogRepository {
   }
   async list(
     scope: TrustedScope,
-    context: TaskContext<AuthorizedCatalogContext>,
+    context: LabTaskContext<AuthorizedCatalogContext>,
   ): Promise<unknown> {
     try {
       assertCatalogScope(scope);

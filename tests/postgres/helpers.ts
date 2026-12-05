@@ -12,7 +12,7 @@ import {
   type PostgresOptions,
 } from "../../src/catalog/infrastructure/postgres-executor.ts";
 import { BoundedGate, systemClock } from "../../src/execution/infrastructure/resources.ts";
-import type { TaskContext } from "../../src/execution/application/ports.ts";
+import type { LabTaskContext } from "../../src/execution/application/ports.ts";
 
 export async function observer(): Promise<Client> {
   const target = localPostgresTarget();
@@ -89,7 +89,7 @@ export async function executor(options: PostgresOptions = {}) {
 export function context(
   ms = 1000,
   signal: AbortSignal = new AbortController().signal,
-): TaskContext<null> {
+): LabTaskContext<null> {
   return { signal, clock: systemClock, deadlineAtMs: systemClock.now() + ms, authorized: null };
 }
 export async function until<T>(

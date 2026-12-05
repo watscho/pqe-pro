@@ -31,7 +31,8 @@ export interface Budgets {
   readonly delivery: Gate;
   readonly quarantine: Gate;
 }
-export interface TaskContext<A> {
+/** The lab engine's task context; the packaged one is `TaskContext` in generic-contracts.ts. */
+export interface LabTaskContext<A> {
   readonly signal: AbortSignal;
   readonly clock: Clock;
   readonly deadlineAtMs: number;
