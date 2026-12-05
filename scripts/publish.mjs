@@ -9,7 +9,7 @@
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { parseArgs, promisify } from "node:util";
 
 const run = promisify(execFile);
@@ -75,6 +75,14 @@ for (const entry of entries) {
   if (!values.execute) {
     args.push("--dry-run");
   }
-  await run("npm", args, { maxBuffer: 16 * 1024 * 1024 });
+  // Inherited stdio, so that npm can show a two-factor prompt or web authentication link.
+  const code = await new Promise((resolve, reject) => {
+    const child = spawn("npm", args, { stdio: "inherit" });
+    child.once("error", reject);
+    child.once("close", resolve);
+  });
+  if (code !== 0) {
+    throw new Error(`PUBLISH_FAILED: ${label} (npm exit ${code})`);
+  }
   process.stdout.write(`[pqe] ${values.execute ? "published" : "dry run"} ${label}\n`);
 }
