@@ -69,3 +69,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: push `rc12-v8` with its tag to `origin` now, and from now on push status commits right after committing them?
 - Answer: "Да, пушить".
 - Permits: pushing the working branches (`rc12-v8`, and `rc12-v9` once it has commits) and freeze tags to `origin`, after each status or freeze commit. Does not permit force-pushing, pushing to `main`, deleting remote branches or tags, or publishing packages or images.
+
+### 5 December 2026 — SQLSTATE 57014 classification (v9)
+
+- Question: a business statement that ends with SQLSTATE 57014 while the adapter sent no CancelRequest: report it with the task's deadline outcome instead of `UPSTREAM_ERROR`?
+- Answer: "Да, дедлайн".
+- Effect: the v9 implementation in `src/execution/infrastructure/postgres/source.ts` (commit `514c7f5` on `rc12-v9`) stands as written. A native PostgreSQL case for it runs in the agreed v9 testing stage.

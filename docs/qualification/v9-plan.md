@@ -48,7 +48,7 @@ Commit `514c7f5` on `rc12-v9`, pushed. Static checks, `check:spec` and all 1,208
 - G1-14: a separate `cleanupReserveMs` (default 50 ms, 1 to 200) instead of `cleanupMs`, which at 1,000 ms would refuse every query against the 700 ms root budget.
 - Lab fence: guard moved to `scripts/library-graph.mjs`; the lab `TaskContext` renamed `LabTaskContext`; the reference checkout is recognised by a `candidate-*` set root under `.runtime` instead of a hard-coded path.
 
-Pending owner decision: a business statement that ends with SQLSTATE 57014 without a CancelRequest from the adapter is now reported with the task's deadline outcome instead of `UPSTREAM_ERROR`, so that the new reserve does not turn timeouts into upstream errors. This is an outcome-classification change.
+Decided by the owner on 5 December ("Да, дедлайн"): a business statement that ends with SQLSTATE 57014 without a CancelRequest from the adapter is now reported with the task's deadline outcome instead of `UPSTREAM_ERROR`, so that the new reserve does not turn timeouts into upstream errors. This is an outcome-classification change, now approved.
 
 Hard-coded host paths remain outside this batch: `scripts/qualification/m5-profile-seal.mjs`, `scripts/qualification/docker-host.mjs`, `ops/ci/runner-contract.json`, `tests/qualification/m5-reference-host.test.mjs`.
 
