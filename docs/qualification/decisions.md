@@ -104,3 +104,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Request: "Лицензия и публикация". Answers: licence "MIT"; registry "Публичный npm"; scope "Оставить @pqe"; copyright holder "Vacho Aivazov".
 - Effect: `LICENSE` (MIT) added; the eight package manifests drop `"private"` and declare `"license": "MIT"` and `publishConfig` for the public npm registry; the pack script, boundary and consumer tests enforce it. A manual release workflow and `scripts/publish.mjs` prepare publication ([releasing.md](../engineering/releasing.md)).
 - Does not permit: the publication itself, creating npm accounts, organizations or tokens, or pushing to `main`. Each publication needs the owner's word.
+
+### 5 December 2026 — npm scope `@pqe-pro`
+
+- Message, after creating the npm organization: "сделал pqe-pro". Version: 0.1.0 kept as the first release (recommended over 0.0.1, which caret ranges pin to one version).
+- Effect: the eight packages are renamed from `@pqe/*` to `@pqe-pro/*` in the manifests, the lockfile, `.npmrc`, the pack and consumer tooling, the tests and the current documentation. History under `docs/evidence/`, `docs/archive/` and earlier entries of this log keep the old name.
+- Does not permit: the publication itself.

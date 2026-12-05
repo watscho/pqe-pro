@@ -150,7 +150,7 @@ for (const entry of graph.packages) {
       notices,
     ),
   );
-  // The runtime lock pins third-party dependencies only; sibling @pqe packages are exact versions.
+  // The runtime lock pins third-party dependencies only; sibling @pqe-pro packages are exact versions.
   const shrinkwrap = {
     name: entry.name,
     version: manifest.version,

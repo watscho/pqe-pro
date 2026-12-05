@@ -12,34 +12,34 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- The packages are released under the [MIT License](LICENSE) and are meant for the public npm registry under the `@pqe` scope. Third-party notices are described in [NOTICE.md](NOTICE.md).
+- The packages are released under the [MIT License](LICENSE) and are meant for the public npm registry under the `@pqe-pro` scope. Third-party notices are described in [NOTICE.md](NOTICE.md).
 - Version 0.1.0 is the first release line: the public API may still change between minor versions until 1.0.
 - Continuous integration runs the static checks, the fast tests, the packed-consumer test and the PostgreSQL 17 suite on every push. An earlier formal qualification programme (PRO) is parked; its records are in [docs/qualification/](docs/qualification/README.md). A consumer's own infrastructure needs its own validation.
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
 
 ## Using the packages
 
-The library is split into several packages under the `@pqe` scope, all built from the one `src` tree. Each is ESM only, ships type declarations and supports the Node range in its `engines` field. Install only the packages a host needs; each one brings its siblings through exact-version dependencies.
+The library is split into several packages under the `@pqe-pro` scope, all built from the one `src` tree. Each is ESM only, ships type declarations and supports the Node range in its `engines` field. Install only the packages a host needs; each one brings its siblings through exact-version dependencies.
 
-| Package                | Use it for                                                                                                                                                                                              | Depends on                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `@pqe/core`            | The engine, query and contract definitions, the ports a host implements and direct server-side rendering (`@pqe/core`); the protocol (`@pqe/core/protocol`); bounded telemetry (`@pqe/core/telemetry`). | `zod`                                                                      |
-| `@pqe/node`            | The Node HTTP query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                                                                                            | `@pqe/core`                                                                |
-| `@pqe/oidc`            | OIDC/JWT identity verification behind the engine's identity port.                                                                                                                                       | `@pqe/core`, `jose`                                                        |
-| `@pqe/source-postgres` | The PostgreSQL source adapter (PostgreSQL 17 or 18).                                                                                                                                                    | `@pqe/core`, `pg`                                                          |
-| `@pqe/source-http`     | The bounded HTTP source adapter.                                                                                                                                                                        | `@pqe/core`                                                                |
-| `@pqe/coordination`    | The coordination service between processes, with its control client and server, PostgreSQL store, fencing journal and settlement probes.                                                                | `@pqe/core`, `@pqe/node`, `@pqe/source-postgres`, `@pqe/source-http`, `pg` |
-| `@pqe/browser`         | The browser query store and its fetch transport. It contains no Node or server code.                                                                                                                    | `@pqe/core` (protocol only)                                                |
-| `@pqe/react`           | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                                                              | `@pqe/browser`, `@pqe/core`                                                |
+| Package                    | Use it for                                                                                                                                                                                                          | Depends on                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@pqe-pro/core`            | The engine, query and contract definitions, the ports a host implements and direct server-side rendering (`@pqe-pro/core`); the protocol (`@pqe-pro/core/protocol`); bounded telemetry (`@pqe-pro/core/telemetry`). | `zod`                                                                                      |
+| `@pqe-pro/node`            | The Node HTTP query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                                                                                                        | `@pqe-pro/core`                                                                            |
+| `@pqe-pro/oidc`            | OIDC/JWT identity verification behind the engine's identity port.                                                                                                                                                   | `@pqe-pro/core`, `jose`                                                                    |
+| `@pqe-pro/source-postgres` | The PostgreSQL source adapter (PostgreSQL 17 or 18).                                                                                                                                                                | `@pqe-pro/core`, `pg`                                                                      |
+| `@pqe-pro/source-http`     | The bounded HTTP source adapter.                                                                                                                                                                                    | `@pqe-pro/core`                                                                            |
+| `@pqe-pro/coordination`    | The coordination service between processes, with its control client and server, PostgreSQL store, fencing journal and settlement probes.                                                                            | `@pqe-pro/core`, `@pqe-pro/node`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `pg` |
+| `@pqe-pro/browser`         | The browser query store and its fetch transport. It contains no Node or server code.                                                                                                                                | `@pqe-pro/core` (protocol only)                                                            |
+| `@pqe-pro/react`           | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                                                                          | `@pqe-pro/browser`, `@pqe-pro/core`                                                        |
 
 Typical installations:
 
-- A Node query server: `@pqe/core`, `@pqe/node`, one or more sources, and `@pqe/oidc` when identities come from an OIDC provider.
-- A React client: `@pqe/core`, `@pqe/browser` and `@pqe/react`.
+- A Node query server: `@pqe-pro/core`, `@pqe-pro/node`, one or more sources, and `@pqe-pro/oidc` when identities come from an OIDC provider.
+- A React client: `@pqe-pro/core`, `@pqe-pro/browser` and `@pqe-pro/react`.
 
 Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
 
-Install from npm, for example `npm install @pqe/core @pqe/node @pqe/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, this file, `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. Links in this file resolve in the source repository.
+Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, this file, `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. Links in this file resolve in the source repository.
 
 ## Requirements
 
