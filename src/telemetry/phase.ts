@@ -176,7 +176,9 @@ export const phaseRecordSchema = z
     }
     if (
       record.outcome === "cancelled" &&
-      !["client_closed", "server_shutdown"].includes(record.reason)
+      !["client_closed", "write_failed", "internal_error", "server_shutdown"].includes(
+        record.reason,
+      )
     ) {
       return false;
     }
