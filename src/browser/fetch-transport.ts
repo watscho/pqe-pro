@@ -145,6 +145,11 @@ export function fetchTransport<I, B extends Entity, S extends Schemas>(
         ) {
           throw new Error("INVALID_QUERY_RESPONSE");
         }
+        // A successful answer from anything but a protocol v1 server is refused before its body is
+        // read; problem documents carry no version header and are judged by readProblem.
+        if (response.headers.get("x-pqe-protocol-version") !== "1") {
+          throw new Error("UNSUPPORTED_PROTOCOL_VERSION");
+        }
         const requestId = response.headers.get("x-pqe-request-id") ?? "";
         const chunks =
           format === "ndjson"

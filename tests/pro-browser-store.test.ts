@@ -271,7 +271,11 @@ void test("fetch transport reports a body read failure after the initial event a
     format: "ndjson",
     fetch: async () =>
       new Response(body, {
-        headers: { "content-type": "application/x-ndjson", "x-pqe-request-id": requestId },
+        headers: {
+          "content-type": "application/x-ndjson",
+          "x-pqe-request-id": requestId,
+          "x-pqe-protocol-version": "1",
+        },
       }),
   });
   const store = createQueryStore({ contract, groups: ["owner"], transport, clientBudgetMs: 1000 });
@@ -284,6 +288,57 @@ void test("fetch transport reports a body read failure after the initial event a
   assert.deepEqual(state.execution.interruption?.pendingGroups, ["owner"]);
   assert.equal(store.diagnostics().activeRuns, 0);
   store.dispose();
+});
+
+void test("fetch transport refuses a successful answer without protocol version 1 before reading it", async () => {
+  for (const version of [undefined, "2", "1.0"]) {
+    let pulls = 0;
+    let cancelled = 0;
+    const transport = fetchTransport(contract, {
+      endpoint: "/v1/query/ndjson",
+      format: "ndjson",
+      fetch: async () =>
+        new Response(
+          new ReadableStream<Uint8Array>({
+            pull(controller) {
+              pulls++;
+              controller.enqueue(encode(events("unversioned")[0]));
+            },
+            cancel() {
+              cancelled++;
+            },
+          }),
+          {
+            headers: {
+              "content-type": "application/x-ndjson",
+              "x-pqe-request-id": "unversioned",
+              ...(version === undefined ? {} : { "x-pqe-protocol-version": version }),
+            },
+          },
+        ),
+    });
+    await assert.rejects(
+      transport.open(
+        { query: contract.id, input: { size: 1 }, defer: [] },
+        new AbortController().signal,
+      ),
+      /UNSUPPORTED_PROTOCOL_VERSION/u,
+    );
+    const store = createQueryStore({
+      contract,
+      groups: ["owner"],
+      transport,
+      clientBudgetMs: 1000,
+    });
+    await store.run({ size: 1 }).settled;
+    assert.equal(store.getSnapshot().status, "error");
+    assert.equal(store.getSnapshot().error, "TRANSPORT_ERROR");
+    assert.equal(store.getSnapshot().execution.initial, null);
+    assert.equal(store.diagnostics().activeRuns, 0);
+    store.dispose();
+    assert.equal(cancelled, 2, `version ${String(version)}: each unread body is cancelled`);
+    assert.ok(pulls <= 2, `version ${String(version)}: no event is consumed`);
+  }
 });
 
 void test("a malformed event after the initial event stays a protocol error", async () => {
@@ -507,7 +562,11 @@ void test("the comparison transport surfaces an enrichment problem and interrupt
   };
   const rootResponse = () =>
     new Response(JSON.stringify(root), {
-      headers: { "content-type": "application/json", "x-pqe-request-id": "problem-1" },
+      headers: {
+        "content-type": "application/json",
+        "x-pqe-request-id": "problem-1",
+        "x-pqe-protocol-version": "1",
+      },
     });
   const cases: readonly [() => Promise<Response>, "REJECTED" | "CLIENT_INTERRUPTED"][] = [
     [async () => problemResponse(503, overloaded), "REJECTED"],

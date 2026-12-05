@@ -62,7 +62,11 @@ function publication(size: number, groups: readonly string[], data: unknown) {
 function response(value: unknown): Response {
   return new Response(JSON.stringify(value), {
     status: 200,
-    headers: { "content-type": "application/json", "x-pqe-request-id": "public-structure" },
+    headers: {
+      "content-type": "application/json",
+      "x-pqe-request-id": "public-structure",
+      "x-pqe-protocol-version": "1",
+    },
   });
 }
 
@@ -222,7 +226,11 @@ void test("raw duplicate keys and BOM remain invalid in aggregate and enrichment
       format: "json",
       fetch: async () =>
         new Response(json, {
-          headers: { "content-type": "application/json", "x-pqe-request-id": "public-structure" },
+          headers: {
+            "content-type": "application/json",
+            "x-pqe-request-id": "public-structure",
+            "x-pqe-protocol-version": "1",
+          },
         }),
     });
     await assert.rejects(consume(transport, ["a"]), /INVALID_JSON/u);
@@ -235,7 +243,11 @@ void test("raw duplicate keys and BOM remain invalid in aggregate and enrichment
           return response(publication(1, [], 0));
         }
         return new Response(json, {
-          headers: { "content-type": "application/json", "x-pqe-request-id": "public-structure" },
+          headers: {
+            "content-type": "application/json",
+            "x-pqe-request-id": "public-structure",
+            "x-pqe-protocol-version": "1",
+          },
         });
       },
     });
