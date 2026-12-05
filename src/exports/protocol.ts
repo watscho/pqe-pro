@@ -7,6 +7,7 @@ export type {
   Patch,
   Complete,
   BatchRow,
+  Interruption,
   Summary,
 } from "../protocol/progressive.ts";
 export { validatePublicSnapshot, serializePublicSnapshot } from "../protocol/snapshot.ts";

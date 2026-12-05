@@ -310,7 +310,14 @@ export class ExecutionOwner {
         preparationContext.signal,
       ),
     );
-    if (plainBytes(raw, preparationStructure) > 16384) {
+    let requestBytes: number;
+    try {
+      requestBytes = plainBytes(raw, preparationStructure);
+    } catch {
+      // §6.2: depth, node, key and property limits of the decoded body are request errors.
+      throw new QueryRejection("INVALID_REQUEST");
+    }
+    if (requestBytes > 16384) {
       throw new TaskFailure("REQUEST_TOO_LARGE");
     }
     if (
@@ -420,6 +427,43 @@ export class ExecutionOwner {
       this.engine.sources.close(authContext);
     }
   }
+  /**
+   * §10.2: an execution-admission wait that outlives the admission timeout is 503 OVERLOADED.
+   * §9.3: the preparation deadline reached during that wait stays 504 PREPARATION_TIMEOUT.
+   */
+  async #admitExecution(
+    tenant: string,
+    admissionDeadline: number,
+    preparationDeadline: number,
+    preparationSignal: AbortSignal,
+  ) {
+    try {
+      return await this.engine.executions.acquire({
+        tenant,
+        root: true,
+        deadline: admissionDeadline,
+        signal: preparationSignal,
+      });
+    } catch (error) {
+      if (!(error instanceof AdmissionError)) {
+        throw error;
+      }
+      const reason: unknown = preparationSignal.reason;
+      const preparationExpired =
+        (reason instanceof TaskFailure && reason.code === "PREPARATION_TIMEOUT") ||
+        (!preparationSignal.aborted && this.engine.options.clock.now() >= preparationDeadline);
+      if (
+        (error.code === "CANCELLED" || error.code === "DEADLINE_EXCEEDED") &&
+        preparationExpired
+      ) {
+        throw new TaskFailure("PREPARATION_TIMEOUT");
+      }
+      if (error.code === "DEADLINE_EXCEEDED") {
+        throw new AdmissionError("OVERLOADED");
+      }
+      throw error;
+    }
+  }
   async #run(): Promise<void> {
     const { clock } = this.engine.options;
     const signal = this.#controller.signal;
@@ -466,12 +510,12 @@ export class ExecutionOwner {
       this.#started = clock.now();
       const admissionDeadline = this.#started + query.policy.admissionTimeoutMs;
       this.#execution = await this.#timed("execution_admission", "request", () =>
-        this.engine.executions.acquire({
-          tenant: verified.tenantId,
-          root: true,
-          deadline: admissionDeadline,
-          signal: preparation.signal,
-        }),
+        this.#admitExecution(
+          verified.tenantId,
+          admissionDeadline,
+          preparationDeadline,
+          preparation.signal,
+        ),
       );
       const requiredBytes = executionMemoryAllowance(
         query.contract.limits,

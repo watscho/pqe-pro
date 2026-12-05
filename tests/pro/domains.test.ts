@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID, randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Client } from "pg";
+import { Client, type QueryResult } from "pg";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { GenericQueryEngine } from "../../src/execution/application/generic-engine.ts";
 import { QueryRegistry } from "../../src/execution/application/query-definition.ts";
@@ -16,7 +16,10 @@ import type {
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
 import { systemClock } from "../../src/execution/infrastructure/resources.ts";
-import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import {
+  PostgresSource,
+  type SqlVariant,
+} from "../../src/execution/infrastructure/postgres/source.ts";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
 import { OidcIdentityPort } from "../../src/execution/infrastructure/identity/oidc.ts";
 import { signedCursor } from "../../src/shared/infrastructure/signed-cursor.ts";
@@ -172,6 +175,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
         groups: readonly string[],
         authorization: string,
         aggregate = false,
+        expectedStatus: "full" | "partial" = "full",
       ) => {
         const id = randomUUID();
         const handle = engine.execute({
@@ -192,10 +196,43 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
         } finally {
           handle.transportClosed();
         }
-        assert.equal((await handle.finished).status, "full");
+        assert.equal((await handle.finished).status, expectedStatus);
         assert.equal((await handle.cleanupDone).disposition, "released");
         return events;
       };
+      const rejected = async (
+        query: string,
+        input: unknown,
+        groups: readonly string[],
+        authorization: string,
+        code: string,
+      ) => {
+        const handle = engine.execute({
+          requestId: randomUUID(),
+          async readRequest() {
+            return { protocolVersion: 1, query, input, defer: groups };
+          },
+          async readIdentity() {
+            return authorization;
+          },
+        });
+        try {
+          await assert.rejects(
+            async () => {
+              for await (const encoded of handle.events) {
+                assert.fail(`Rejected request published ${encoded.event.type}`);
+              }
+            },
+            { code },
+          );
+        } finally {
+          handle.transportClosed();
+        }
+        assert.equal((await handle.finished).initialAccepted, false);
+        assert.equal((await handle.cleanupDone).disposition, "released");
+      };
+      const intentCount = (kind: string) =>
+        [...intents.values()].filter((intent) => intent.kind === kind).length;
       const enrich = (
         input: unknown,
         ids: readonly string[],
@@ -322,6 +359,8 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           profile,
           cursors: signedCursor(catalogCursor, keys),
           run: (input) => run(catalogContract.id, input, [], paginationAuthorization),
+          rejects: (input, code) =>
+            rejected(catalogContract.id, input, [], paginationAuthorization, code),
         });
         for (const tenant of [1, 2, 3, 4]) {
           const authorization = await token(tenant);
@@ -430,6 +469,94 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               invalid.transportClosed();
             }
             assert.equal((await invalid.cleanupDone).disposition, "released");
+
+            // Appendix C.1: delivery needs deliveryContextId; the request fails before any I/O.
+            const authorizationsBefore = intentCount("authorization");
+            await rejected(
+              catalogContract.id,
+              { categoryId: "chairs", sort: "newest", pageSize: 18 },
+              ["delivery"],
+              authorization,
+              "INVALID_REQUEST",
+            );
+            assert.equal(intentCount("authorization"), authorizationsBefore);
+
+            // §18.1: the Work Items cursor continues with its pageSize and restarts with another.
+            const workCursorValue = workInitial.page.pageInfo.endCursor;
+            assert.ok(workCursorValue);
+            const workNext = await run(
+              workItemsContract.id,
+              { boardId: "board-1", pageSize: 18, cursor: workCursorValue },
+              [],
+              authorization,
+            );
+            const workNextInitial = workNext[0];
+            if (workNextInitial?.type !== "initial") {
+              assert.fail("Work next initial required");
+            }
+            assert.equal(
+              new Set(
+                [...workInitial.page.items, ...workNextInitial.page.items].map((row) => row.id),
+              ).size,
+              36,
+            );
+            await rejected(
+              workItemsContract.id,
+              { boardId: "board-1", pageSize: 17, cursor: workCursorValue },
+              [],
+              authorization,
+              "INVALID_CURSOR",
+            );
+
+            // §14.6: an accessible product without its stats row fails the reviews group.
+            const missingStatsId = ids[0];
+            assert.ok(missingStatsId);
+            const removed = await admin.query<{ rating: string | null; review_count: number }>({
+              text: "DELETE FROM catalog.reviews WHERE tenant_id='tenant-1' AND id=$1 RETURNING rating::text AS rating,review_count",
+              values: [missingStatsId],
+            });
+            assert.equal(removed.rowCount, 1);
+            const saved = removed.rows[0];
+            assert.ok(saved);
+            const evidenceDirectory = process.env.PQE_EVIDENCE_DIR;
+            if (evidenceDirectory) {
+              await writeFile(
+                join(evidenceDirectory, `${profile}-missing-review-stats-backup.json`),
+                JSON.stringify({ profile, tenant: "tenant-1", id: missingStatsId, saved }) + "\n",
+                { mode: 0o600, flag: "wx" },
+              );
+            }
+            try {
+              const missing = await run(
+                catalogContract.id,
+                input,
+                ["reviews"],
+                authorization,
+                false,
+                "partial",
+              );
+              const reviewsPatch = missing.find(
+                (event) => event.type === "patch" && event.group === "reviews",
+              );
+              if (reviewsPatch?.type !== "patch") {
+                assert.fail("Reviews patch required");
+              }
+              assert.equal(reviewsPatch.items.length, 18);
+              for (const row of reviewsPatch.items) {
+                assert.deepEqual(row.result, { status: "error", code: "INVALID_RESULT" });
+              }
+            } finally {
+              assert.equal(
+                (
+                  await admin.query({
+                    text: "INSERT INTO catalog.reviews(tenant_id,id,rating,review_count) VALUES('tenant-1',$1,$2::numeric,$3)",
+                    values: [missingStatsId, saved.rating, saved.review_count],
+                  })
+                ).rowCount,
+                1,
+              );
+            }
+
             revoked = `revoked-${randomUUID()}`;
             assert.equal(
               (
@@ -466,6 +593,66 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
             revoked = undefined;
           }
         }
+        // §20: the tenant predicates exclude rows that row-level security alone would return.
+        // The reader sees tenant-2 through RLS; a tenant-1 predicate must still return nothing.
+        const variants = new Map<string, SqlVariant>(
+          [...catalogSqlVariants, ...workSqlVariants].map((variant) => [variant.id, variant]),
+        );
+        const productId = "00000000-0000-4000-8000-000000000001";
+        const visible = (rows: readonly Record<string, unknown>[]) => rows.length > 0;
+        const predicateCases: readonly {
+          readonly variant: string;
+          readonly parameters: (tenant: string) => readonly unknown[];
+          readonly visible: (rows: readonly Record<string, unknown>[]) => boolean;
+        }[] = [
+          {
+            variant: "catalog.authorize",
+            parameters: (tenant) => ["principal-2", "v1", null, [productId], tenant],
+            visible,
+          },
+          { variant: "catalog.newest", parameters: (tenant) => [5, null, null, tenant], visible },
+          { variant: "catalog.price", parameters: (tenant) => [5, null, null, tenant], visible },
+          {
+            variant: "catalog.reviews",
+            parameters: (tenant) => [[productId], tenant],
+            visible: (rows) => rows.length === 1 && rows.every((row) => row.accessible === true),
+          },
+          {
+            variant: "work.authorize",
+            parameters: (tenant) => ["principal-2", "v1", "board-2", ["WK-000001"], tenant],
+            visible,
+          },
+          {
+            variant: "work.root",
+            parameters: (tenant) => ["board-2", 5, null, null, tenant],
+            visible,
+          },
+          ...["work.activity", "work.owners", "work.labels", "work.audit"].map((variant) => ({
+            variant,
+            parameters: (tenant: string) => [["WK-000001"], tenant],
+            visible,
+          })),
+        ];
+        assert.equal(predicateCases.length, variants.size);
+        await admin.query("BEGIN READ ONLY");
+        try {
+          await admin.query("SET LOCAL ROLE pqe_pro_reader");
+          await admin.query("SELECT set_config('pqe.tenant_id','tenant-2',true)");
+          for (const entry of predicateCases) {
+            const variant = variants.get(entry.variant);
+            assert.ok(variant, entry.variant);
+            for (const tenant of ["tenant-2", "tenant-1"]) {
+              const result: QueryResult<Record<string, unknown>> = await admin.query({
+                text: variant.text,
+                values: [...entry.parameters(tenant)],
+              });
+              assert.equal(entry.visible(result.rows), tenant === "tenant-2", entry.variant);
+            }
+          }
+        } finally {
+          await admin.query("ROLLBACK");
+        }
+
         assert.equal(engine.memory.used, 0);
         assert.equal(engine.owned, 0);
         assert.equal(physical.snapshot().debt, 0);

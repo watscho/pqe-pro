@@ -14,6 +14,10 @@ function groupCell(snapshot: PublicSnapshot, group: string, id: string): string 
   );
   const result = row?.result ?? pendingResolution?.result;
 
+  if (!result && snapshot.interruption?.pendingGroups.includes(group)) {
+    return snapshot.interruption.code;
+  }
+
   if (!result) {
     return snapshot.completion ? "Not requested" : "Loading…";
   }

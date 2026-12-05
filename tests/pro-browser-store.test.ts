@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
 import { defineContract } from "../src/execution/application/query-definition.ts";
-import { createQueryStore, type BrowserTransport } from "../src/browser/store.ts";
+import {
+  createQueryStore,
+  TransportInterruption,
+  type BrowserTransport,
+} from "../src/browser/store.ts";
+import { fetchTransport } from "../src/browser/fetch-transport.ts";
 import { ProgressiveReducer } from "../src/protocol/progressive.ts";
 import { serializePublicSnapshot, validatePublicSnapshot } from "../src/protocol/snapshot.ts";
 import { deferred, flush } from "./helpers.ts";
@@ -10,8 +15,16 @@ const contract = defineContract({
   id: "notes.list.v1",
   input: z.strictObject({ size: z.number().int().positive() }),
   base: z.strictObject({ id: z.string(), text: z.string() }),
-  groups: { owner: z.strictObject({ name: z.string() }) },
+  groups: {
+    owner: z.strictObject({ name: z.string() }),
+    tags: z.strictObject({ count: z.number().int().nonnegative() }),
+  },
 });
+/** Initial with both groups pending, then a ready owner patch; tags stay pending. */
+function twoGroupPrefix(requestId: string) {
+  const [initial, ownerPatch] = events(requestId);
+  return [{ ...initial, pendingGroups: ["owner", "tags"] }, ownerPatch];
+}
 function events(requestId: string) {
   const meta = { protocolVersion: 1, requestId };
   const id = "note:α";
@@ -166,14 +179,16 @@ void test("browser EOF without complete is interruption and dispose owns origina
   let closed = 0;
   const store = createQueryStore({
     contract,
-    groups: ["owner"],
+    groups: ["owner", "tags"],
     clientBudgetMs: 1000,
     transport: {
       async open() {
         return {
           requestId: "truncated",
           chunks: (async function* () {
-            yield encode(events("truncated")[0]);
+            for (const event of twoGroupPrefix("truncated")) {
+              yield encode(event);
+            }
           })(),
           async close() {
             closed++;
@@ -183,12 +198,148 @@ void test("browser EOF without complete is interruption and dispose owns origina
     },
   });
   await store.run({ size: 1 }).settled;
-  assert.equal(store.getSnapshot().status, "error");
-  assert.equal(store.getSnapshot().error, "PROTOCOL_ERROR");
+  const state = store.getSnapshot();
+  assert.equal(state.status, "interrupted");
+  assert.equal(state.error, "CLIENT_INTERRUPTED");
+  assert.equal(state.execution.phase, "interrupted");
+  assert.equal(state.execution.completion, null);
+  assert.deepEqual(
+    state.execution.initial?.page.items.map((item) => item.id),
+    ["note:α"],
+  );
+  assert.deepEqual(
+    state.execution.patches.map((patch) => [patch.group, patch.items[0]?.result.status]),
+    [["owner", "ready"]],
+  );
+  assert.deepEqual(state.execution.interruption, {
+    code: "CLIENT_INTERRUPTED",
+    pendingGroups: ["tags"],
+  });
   assert.equal(closed, 1);
   assert.equal(store.diagnostics().activeRuns, 0);
   store.dispose();
   assert.throws(() => store.run({ size: 1 }));
+});
+
+void test("a transport interruption after the initial event is a client interruption", async () => {
+  let closed = 0;
+  const store = createQueryStore({
+    contract,
+    groups: ["owner"],
+    clientBudgetMs: 1000,
+    transport: {
+      async open() {
+        return {
+          requestId: "network-cut",
+          chunks: (async function* () {
+            yield encode(events("network-cut")[0]);
+            throw new TransportInterruption(new TypeError("network error"));
+          })(),
+          async close() {
+            closed++;
+          },
+        };
+      },
+    },
+  });
+  await store.run({ size: 1 }).settled;
+  const state = store.getSnapshot();
+  assert.equal(state.status, "interrupted");
+  assert.equal(state.error, "CLIENT_INTERRUPTED");
+  assert.equal(state.execution.initial?.page.items.length, 1);
+  assert.deepEqual(state.execution.interruption?.pendingGroups, ["owner"]);
+  assert.equal(closed, 1);
+  assert.equal(store.diagnostics().activeRuns, 0);
+  store.dispose();
+});
+
+void test("fetch transport reports a body read failure after the initial event as an interruption", async () => {
+  const requestId = "fetch-cut";
+  let pulls = 0;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encode(events(requestId)[0]));
+    },
+    pull(controller) {
+      pulls++;
+      controller.error(new TypeError("network error"));
+    },
+  });
+  const transport = fetchTransport(contract, {
+    endpoint: "/v1/query/ndjson",
+    format: "ndjson",
+    fetch: async () =>
+      new Response(body, {
+        headers: { "content-type": "application/x-ndjson", "x-pqe-request-id": requestId },
+      }),
+  });
+  const store = createQueryStore({ contract, groups: ["owner"], transport, clientBudgetMs: 1000 });
+  await store.run({ size: 1 }).settled;
+  const state = store.getSnapshot();
+  assert.ok(pulls >= 1);
+  assert.equal(state.status, "interrupted");
+  assert.equal(state.error, "CLIENT_INTERRUPTED");
+  assert.equal(state.execution.initial?.page.items.length, 1);
+  assert.deepEqual(state.execution.interruption?.pendingGroups, ["owner"]);
+  assert.equal(store.diagnostics().activeRuns, 0);
+  store.dispose();
+});
+
+void test("a malformed event after the initial event stays a protocol error", async () => {
+  const store = createQueryStore({
+    contract,
+    groups: ["owner"],
+    clientBudgetMs: 1000,
+    transport: {
+      async open() {
+        const [initial, patch] = events("malformed");
+        return {
+          requestId: "malformed",
+          chunks: (async function* () {
+            yield encode(initial);
+            yield encode({
+              ...patch,
+              items: [{ id: "note:unknown", result: { status: "ready" } }],
+            });
+          })(),
+          async close() {
+            /* The generator owns no reader. */
+          },
+        };
+      },
+    },
+  });
+  await store.run({ size: 1 }).settled;
+  const state = store.getSnapshot();
+  assert.equal(state.status, "error");
+  assert.equal(state.error, "PROTOCOL_ERROR");
+  assert.equal(state.execution.interruption, undefined);
+  store.dispose();
+});
+
+void test("reducer interruption keeps accepted data, closes pending groups once and rejects later events", () => {
+  const reducer = new ProgressiveReducer(contract, ["owner", "tags"], "reducer-cut");
+  const [initial, ownerPatch] = twoGroupPrefix("reducer-cut");
+  reducer.accept(initial);
+  reducer.accept(ownerPatch);
+  const before = reducer.snapshot;
+  reducer.interrupt();
+  const after = reducer.snapshot;
+  assert.equal(after.phase, "interrupted");
+  assert.equal(after.initial, before.initial);
+  assert.equal(after.patches, before.patches);
+  assert.deepEqual(after.interruption, { code: "CLIENT_INTERRUPTED", pendingGroups: ["tags"] });
+  assert.equal(Object.isFrozen(after.interruption), true);
+  assert.throws(() => reducer.interrupt(), /NOT_INTERRUPTIBLE/u);
+  assert.throws(() => {
+    reducer.accept({ ...events("reducer-cut")[1], seq: 2, group: "tags" });
+  }, /INVALID_SEQUENCE/u);
+  assert.throws(() => reducer.end(), /MISSING_COMPLETE/u);
+
+  const complete = new ProgressiveReducer(contract, ["owner"], "complete");
+  events("complete").forEach((event) => complete.accept(event));
+  assert.throws(() => complete.interrupt(), /NOT_INTERRUPTIBLE/u);
+  assert.equal(complete.snapshot.interruption, undefined);
 });
 
 void test("cancelled reader rejection during close preserves cancellation and owns pending cleanup", async () => {
