@@ -13,6 +13,9 @@ export function optionalSourcePolicy(
     capacity: adapter.capacity,
     rootReserve: adapter.rootReserve,
     maxQueuedTasks: adapter.maxQueuedTasks,
+    ...(adapter.preparationCapacity === undefined
+      ? {}
+      : { preparationCapacity: adapter.preparationCapacity }),
     optionalAdmission,
     maxBatchSize: adapter.maxBatchSize,
     maxDurationMs: adapter.maxDurationMs,

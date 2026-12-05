@@ -7,7 +7,7 @@ import {
   OperationError,
   type Gate,
   type Lease,
-  type TaskContext,
+  type LabTaskContext,
 } from "../../execution/application/ports.ts";
 import { cancellationIdentity, sendCancel } from "./postgres-cancel.ts";
 import { postgresConfigSchema, type PostgresConfig } from "./postgres-config.ts";
@@ -210,7 +210,7 @@ export class PostgresExecutor {
 
   async read(
     scope: TrustedScope,
-    context: TaskContext<unknown>,
+    context: LabTaskContext<unknown>,
     kind: "root" | "preparation",
     statement: Statement,
   ): Promise<readonly Record<string, unknown>[]> {

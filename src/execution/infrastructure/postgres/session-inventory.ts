@@ -1,6 +1,10 @@
 import type { CallContext } from "../../application/generic-contracts.ts";
 import type { Clock, Lease } from "../../application/ports.ts";
-import { AdmissionError, FairAdmission } from "../../application/admission.ts";
+import {
+  AdmissionError,
+  defaultPreparationCapacity,
+  FairAdmission,
+} from "../../application/admission.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 
 interface SessionSlot<T> {
@@ -25,8 +29,21 @@ export class PostgresSessionInventory<T> {
   #admission: FairAdmission;
   #closed = false;
 
-  constructor(capacity: number, maxQueued: number, rootReserve: number, clock: Clock) {
-    this.#admission = new FairAdmission(capacity, maxQueued, rootReserve, clock);
+  constructor(
+    capacity: number,
+    maxQueued: number,
+    rootReserve: number,
+    clock: Clock,
+    preparationCapacity: number = defaultPreparationCapacity(capacity, rootReserve),
+  ) {
+    this.#admission = new FairAdmission(
+      capacity,
+      maxQueued,
+      rootReserve,
+      clock,
+      "root_priority",
+      preparationCapacity,
+    );
     this.#slots = Array.from({ length: capacity }, () => ({
       value: undefined,
       reserved: false,
@@ -74,11 +91,13 @@ export class PostgresSessionInventory<T> {
 
   async reserve(context: CallContext): Promise<OwnedSessionSlot<T>> {
     let lease: Lease;
+    const preparation = context.kind === "identity" || context.kind === "authorization";
 
     try {
       lease = await this.#admission.acquire({
         tenant: context.tenantId,
-        root: context.kind !== "group",
+        root: context.kind !== "group" && !preparation,
+        preparation,
         deadline: context.deadlineAtMs,
         signal: context.signal,
       });

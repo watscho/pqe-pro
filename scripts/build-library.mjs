@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { rm, readFile, writeFile, readdir, lstat } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { assertNoLabModules } from "./library-graph.mjs";
 const output = resolve("dist");
 try {
   if ((await lstat(output)).isSymbolicLink()) {
@@ -22,17 +23,10 @@ const diagnostics = [...parsed.errors, ...ts.getPreEmitDiagnostics(program)];
 const ownedSources = program
   .getSourceFiles()
   .filter((source) => source.fileName.startsWith(resolve("src") + "/"));
-const forbidden = ownedSources.filter((source) =>
-  /\/(?:server|web)\/|lab-identities|fixture-catalog|local-postgres|local-fleet|http-delivery|\/protocol\/(?:lab|catalog|reducer)\.ts$/u.test(
-    source.fileName,
-  ),
+assertNoLabModules(
+  ownedSources.map((source) => source.fileName),
+  process.cwd(),
 );
-if (forbidden.length) {
-  throw new Error(
-    "LAB_OR_LEGACY_CODE_IN_PRODUCTION_GRAPH: " +
-      forbidden.map((source) => source.fileName).join(","),
-  );
-}
 if (diagnostics.length) {
   process.stderr.write(
     ts.formatDiagnosticsWithColorAndContext(diagnostics, {

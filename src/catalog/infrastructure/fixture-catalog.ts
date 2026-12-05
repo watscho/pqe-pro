@@ -11,7 +11,7 @@ import {
   OperationError,
   type Gate,
   type Metrics,
-  type TaskContext,
+  type LabTaskContext,
 } from "../../execution/application/ports.ts";
 import { labScopeA, labScopeB } from "../domain/lab-identities.ts";
 
@@ -64,7 +64,7 @@ export class FixtureCatalog implements CatalogRepository {
     input: CatalogInput,
     wantsDelivery: boolean,
     scope: TrustedScope,
-    context: TaskContext<null>,
+    context: LabTaskContext<null>,
     ids?: readonly string[],
   ): Promise<unknown> {
     try {
@@ -113,7 +113,7 @@ export class FixtureCatalog implements CatalogRepository {
 
   async list(
     scope: TrustedScope,
-    context: TaskContext<AuthorizedCatalogContext>,
+    context: LabTaskContext<AuthorizedCatalogContext>,
   ): Promise<unknown> {
     try {
       assertCatalogScope(scope);
