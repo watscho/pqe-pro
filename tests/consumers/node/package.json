@@ -1,0 +1,9 @@
+{
+  "name": "pqe-node-consumer-qualification",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "zod": "4.6.7",
+    "@types/node": "24.10.1"
+  }
+}

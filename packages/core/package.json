@@ -1,0 +1,43 @@
+{
+  "name": "@pqe/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Query engine, protocol v1 contracts, query definitions and bounded telemetry for the Progressive Query Engine.",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=24.13.0 <25"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/exports/server.d.ts",
+      "import": "./dist/exports/server.js",
+      "default": "./dist/exports/server.js"
+    },
+    "./protocol": {
+      "types": "./dist/exports/protocol.d.ts",
+      "import": "./dist/exports/protocol.js",
+      "default": "./dist/exports/protocol.js"
+    },
+    "./telemetry": {
+      "types": "./dist/exports/telemetry.d.ts",
+      "import": "./dist/exports/telemetry.js",
+      "default": "./dist/exports/telemetry.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

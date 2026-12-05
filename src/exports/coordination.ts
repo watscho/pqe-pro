@@ -16,7 +16,6 @@ export {
   PostgresCoordinationStore,
   coordinationConfigSchema,
 } from "../execution/infrastructure/coordination/postgres-store.ts";
-export { createControlRuntime, controlRuntimeConfigSchema } from "../reference-control/runtime.ts";
 export type {
   CoordinationConfig,
   GenerationAdmission,

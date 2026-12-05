@@ -14,6 +14,7 @@ export { validatePublicSnapshot, serializePublicSnapshot } from "../protocol/sna
 export { validateEnrichment } from "../protocol/enrichment.ts";
 export type { EnrichmentResponse } from "../protocol/enrichment.ts";
 export { parseNdjson, PqeFramingError } from "../protocol/byte-parser.ts";
+export type { PublicProblemCode } from "../protocol/problem.ts";
 export type { PublicContract, Schemas } from "../execution/application/generic-contracts.ts";
 export {
   publicValueStructure,

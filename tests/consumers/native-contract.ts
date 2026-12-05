@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineContract } from "progressive-query-engine/protocol";
+import { defineContract } from "@pqe/core/protocol";
 
 /** Host-owned public Work Items contract; no authorization or infrastructure fields cross this boundary. */
 export const nativeContract = defineContract({

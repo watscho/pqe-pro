@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=24.13.0 <25"
   },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:architecture",
     "check:spec": "node scripts/check-spec.mjs",
@@ -61,67 +64,5 @@
     "react-dom": "19.3.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0"
-  },
-  "exports": {
-    "./server": {
-      "types": "./dist/exports/server.d.ts",
-      "import": "./dist/exports/server.js",
-      "default": "./dist/exports/server.js"
-    },
-    "./protocol": {
-      "types": "./dist/exports/protocol.d.ts",
-      "import": "./dist/exports/protocol.js",
-      "default": "./dist/exports/protocol.js"
-    },
-    "./node": {
-      "types": "./dist/exports/node.d.ts",
-      "import": "./dist/exports/node.js",
-      "default": "./dist/exports/node.js"
-    },
-    "./postgres": {
-      "types": "./dist/exports/postgres.d.ts",
-      "import": "./dist/exports/postgres.js",
-      "default": "./dist/exports/postgres.js"
-    },
-    "./http": {
-      "types": "./dist/exports/http.d.ts",
-      "import": "./dist/exports/http.js",
-      "default": "./dist/exports/http.js"
-    },
-    "./coordination": {
-      "types": "./dist/exports/coordination.d.ts",
-      "import": "./dist/exports/coordination.js",
-      "default": "./dist/exports/coordination.js"
-    },
-    "./browser": {
-      "types": "./dist/exports/browser.d.ts",
-      "import": "./dist/exports/browser.js",
-      "default": "./dist/exports/browser.js"
-    },
-    "./react": {
-      "types": "./dist/exports/react.d.ts",
-      "import": "./dist/exports/react.js",
-      "default": "./dist/exports/react.js"
-    },
-    "./telemetry": {
-      "types": "./dist/exports/telemetry.d.ts",
-      "import": "./dist/exports/telemetry.js",
-      "default": "./dist/exports/telemetry.js"
-    }
-  },
-  "files": [
-    "dist",
-    "README.md",
-    "NOTICE.md",
-    "dependency-notices.json",
-    "sbom.cdx.json"
-  ],
-  "peerDependencies": {
-    "react": ">=18.3.1 <20"
-  },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    }
   }
 }
