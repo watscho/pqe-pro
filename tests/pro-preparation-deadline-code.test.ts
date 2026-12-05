@@ -51,6 +51,7 @@ function harness(
     readonly root?: Promise<unknown>;
     readonly memoryBytes?: number;
     readonly identityElapsedMs?: number;
+    readonly executionQueue?: number;
   } = {},
 ) {
   const clock = new ManualClock();
@@ -178,7 +179,7 @@ function harness(
       ...referenceEngineLimits,
       preparations: 1,
       executions: 1,
-      executionQueue: 0,
+      executionQueue: options.executionQueue ?? 0,
       memoryBytes: options.memoryBytes ?? referenceEngineLimits.memoryBytes,
     },
   });
@@ -374,3 +375,103 @@ for (const stage of ["request", "identity"] as const) {
     assert.deepEqual(run.intents, []);
   });
 }
+
+async function saturatedExecution() {
+  const root = deferred<unknown>();
+  const run = harness({ root: root.promise, executionQueue: 1 });
+  const holder = run.execute({ requestId: "holder-request" });
+  const holderDone = consume(holder);
+  await flush();
+  assert.deepEqual(run.starts, ["root"]);
+  assert.equal(run.engine.executions.active, 1);
+  const release = async (waiting: ExecutionHandle) => {
+    root.resolve({ items: [{ id: "item-1" }], pageInfo: { endCursor: null, hasNextPage: false } });
+    await holderDone;
+    holder.transportClosed();
+    waiting.transportClosed();
+    assert.equal((await holder.cleanupDone).disposition, "released");
+    assert.equal((await waiting.cleanupDone).disposition, "released");
+    assert.equal(run.engine.owned, 0);
+    assert.equal(run.engine.preparations.active, 0);
+    assert.equal(run.engine.executions.active, 0);
+    assert.equal(run.engine.memory.used, 0);
+  };
+  return { run, release };
+}
+
+void test("an execution-admission wait beyond the admission timeout returns 503 OVERLOADED", async () => {
+  const { run, release } = await saturatedExecution();
+  const waiting = run.execute();
+  const failure = assert.rejects(consume(waiting), (error: unknown) => {
+    assert.ok(error instanceof AdmissionError);
+    assert.equal(error.code, "OVERLOADED");
+    const problem = publicProblem(error, "deadline-request");
+    assert.equal(problem.status, 503);
+    assert.equal(problem.code, "OVERLOADED");
+    return true;
+  });
+  await flush();
+  assert.equal(run.engine.executions.queued, 1);
+  run.clock.advance(referencePolicy.admissionTimeoutMs);
+  await failure;
+  assert.equal((await waiting.finished).initialAccepted, false);
+  assert.deepEqual(run.starts, ["root"]);
+  const admission = run.phases.find(
+    (record) => record.phase === "execution_admission" && record.outcome !== "success",
+  );
+  assert.ok(admission);
+  assert.equal(admission.outcome, "rejected");
+  assert.equal(admission.reason, "overloaded");
+  await release(waiting);
+});
+
+void test("a preparation deadline reached during the execution-admission wait returns 504 PREPARATION_TIMEOUT", async () => {
+  const { run, release } = await saturatedExecution();
+  const preparationUsedMs = referenceEngineLimits.preparationTimeoutMs - 10;
+  assert.ok(
+    preparationUsedMs + referencePolicy.admissionTimeoutMs >
+      referenceEngineLimits.preparationTimeoutMs,
+  );
+  const waiting = run.execute({
+    async readRequest() {
+      run.clock.value += preparationUsedMs;
+      return envelope;
+    },
+  });
+  const failure = expectFailure(waiting, "PREPARATION_TIMEOUT", "PREPARATION_TIMEOUT");
+  await flush();
+  assert.equal(run.engine.executions.queued, 1);
+  run.clock.advance(11);
+  await failure;
+  assert.equal((await waiting.finished).initialAccepted, false);
+  assert.deepEqual(run.starts, ["root"]);
+  await release(waiting);
+});
+
+void test("a request deeper than eight levels or above the node limit is INVALID_REQUEST before identity", async () => {
+  // The envelope is depth 0 and its input depth 1, so eight wrappers put the innermost value at nine.
+  let deep: unknown = null;
+  for (let wrapper = 0; wrapper < 8; wrapper++) {
+    deep = [deep];
+  }
+  const wide = Array.from({ length: 50 }, () =>
+    Array.from({ length: 2 }, () => Array.from({ length: 50 }, () => 0)),
+  );
+  for (const input of [deep, wide]) {
+    const run = harness();
+    const handle = run.execute({
+      async readRequest() {
+        return { ...envelope, input };
+      },
+    });
+    await assert.rejects(consume(handle), (error: unknown) => {
+      const problem = publicProblem(error, "deadline-request");
+      assert.equal(problem.status, 400);
+      assert.equal(problem.code, "INVALID_REQUEST");
+      return true;
+    });
+    assert.equal(run.identityCalls(), 0);
+    assert.deepEqual(run.starts, []);
+    await assertReleased(run, handle);
+  }
+});

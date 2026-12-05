@@ -17,7 +17,18 @@ export interface BrowserResponse {
 export interface BrowserTransport<I> {
   open(request: BrowserRequest<I>, signal: AbortSignal): Promise<BrowserResponse>;
 }
-export type ClientError = "CANCELLED" | "CLIENT_DEADLINE" | "PROTOCOL_ERROR" | "TRANSPORT_ERROR";
+/**
+ * A transport raises this from its response chunks when the network fails after the body started.
+ * The store reports it as an interruption, never as a protocol error of the server.
+ */
+export class TransportInterruption extends Error {
+  constructor(cause: unknown) {
+    super("TRANSPORT_INTERRUPTED", { cause });
+    this.name = "TransportInterruption";
+  }
+}
+export type ClientError =
+  "CANCELLED" | "CLIENT_DEADLINE" | "CLIENT_INTERRUPTED" | "PROTOCOL_ERROR" | "TRANSPORT_ERROR";
 function clientError(signal: AbortSignal, parsingProtocol: boolean): ClientError {
   if (signal.aborted) {
     if (signal.reason instanceof Error && signal.reason.message === "CLIENT_DEADLINE") {
@@ -32,7 +43,8 @@ function clientError(signal: AbortSignal, parsingProtocol: boolean): ClientError
 
 export interface StoreSnapshot<B extends Entity> {
   readonly generation: number;
-  readonly status: "idle" | "running" | "complete" | "cancelled" | "error" | "disposed";
+  readonly status:
+    "idle" | "running" | "complete" | "interrupted" | "cancelled" | "error" | "disposed";
   readonly execution: PublicSnapshot<B>;
   readonly error: ClientError | null;
 }
@@ -168,7 +180,22 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     );
     const settled = (async () => {
       let response: BrowserResponse | undefined;
+      let reducer: ProgressiveReducer<I, B, S> | undefined;
       let protocol = false;
+      // §17.3: the end of the body without complete is an interruption, not a protocol error.
+      const finish = (current: ProgressiveReducer<I, B, S>) => {
+        if (current.snapshot.phase === "complete") {
+          this.#set({ generation, status: "complete", execution: current.snapshot, error: null });
+          return;
+        }
+        current.interrupt();
+        this.#set({
+          generation,
+          status: "interrupted",
+          execution: current.snapshot,
+          error: "CLIENT_INTERRUPTED",
+        });
+      };
       try {
         response = await options.transport.open(
           { query: options.contract.id, input, defer: options.groups },
@@ -180,11 +207,12 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
         if (!isCurrent()) {
           return;
         }
-        const reducer = new ProgressiveReducer(
+        const current = new ProgressiveReducer(
           options.contract,
           options.groups,
           response.requestId,
         );
+        reducer = current;
         protocol = true;
         for await (const raw of parseNdjson(response.chunks, {
           maxEventBytes: options.contract.limits.maxEventBytes,
@@ -194,22 +222,22 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
           if (!isCurrent()) {
             break;
           }
-          reducer.accept(raw);
-          if (reducer.snapshot.phase !== "complete") {
-            this.#set({ generation, status: "running", execution: reducer.snapshot, error: null });
+          current.accept(raw);
+          if (current.snapshot.phase !== "complete") {
+            this.#set({ generation, status: "running", execution: current.snapshot, error: null });
           }
         }
         if (isCurrent()) {
-          reducer.end();
-          this.#set({ generation, status: "complete", execution: reducer.snapshot, error: null });
+          finish(current);
         }
-      } catch {
-        if (!this.#disposed && generation === this.#state.generation) {
-          const error = clientError(controller.signal, protocol);
+      } catch (error) {
+        if (reducer && error instanceof TransportInterruption && isCurrent()) {
+          finish(reducer);
+        } else if (!this.#disposed && generation === this.#state.generation) {
           this.#set({
             ...this.#state,
             status: controller.signal.aborted ? "cancelled" : "error",
-            error,
+            error: clientError(controller.signal, protocol),
           });
         }
       } finally {

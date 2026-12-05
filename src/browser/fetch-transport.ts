@@ -1,4 +1,9 @@
-import type { BrowserTransport, BrowserRequest, BrowserResponse } from "./store.ts";
+import {
+  TransportInterruption,
+  type BrowserTransport,
+  type BrowserRequest,
+  type BrowserResponse,
+} from "./store.ts";
 import { parseBoundedJson } from "../shared/application/bounded-json.ts";
 import type { PublicContract, Schemas } from "../execution/application/generic-contracts.ts";
 import type { Entity } from "../execution/domain/query-model.ts";
@@ -61,7 +66,11 @@ export function fetchTransport<I, B extends Entity, S extends Schemas>(
       const read = async function* (): AsyncGenerator<Uint8Array, void, unknown> {
         try {
           for (;;) {
-            const value = await reader.read();
+            const value = await reader.read().catch((error: unknown) => {
+              // A rejected read leaves the stream errored: it is settled and has nothing to cancel.
+              ended = true;
+              throw new TransportInterruption(error);
+            });
             if (value.done) {
               ended = true;
               break;

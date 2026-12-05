@@ -18,6 +18,7 @@ export async function qualifyCatalogPagination(options: {
   readonly cursors: CursorCodec<CatalogCursor>;
   readonly profile: "pg17" | "pg18";
   readonly run: (input: unknown) => Promise<readonly ProgressiveEvent[]>;
+  readonly rejects: (input: unknown, code: string) => Promise<void>;
 }) {
   const select = {
     text: "SELECT id::text,price_minor::text AS price,created_us::text AS created FROM catalog.products WHERE tenant_id='tenant-1' ORDER BY id LIMIT 6",
@@ -60,6 +61,7 @@ export async function qualifyCatalogPagination(options: {
         sort,
         "retail",
         "GEL",
+        2,
       ]);
       const firstId = ids[0];
       assert.ok(firstId);
@@ -96,6 +98,13 @@ export async function qualifyCatalogPagination(options: {
           const key = sort === "newest" ? timestamps[ids.indexOf(last.id)] : last.priceMinor;
           assert.ok(key);
           assert.deepEqual(options.cursors.open(next, binding), { id: last.id, key });
+          if (page === 0) {
+            // §18.1: pageSize is bound in the cursor; another pageSize restarts pagination.
+            await options.rejects(
+              { categoryId: "chairs", sort, pageSize: 3, cursor: next },
+              "INVALID_CURSOR",
+            );
+          }
         } else {
           assert.deepEqual(initial.page.pageInfo, { endCursor: null, hasNextPage: false });
         }
