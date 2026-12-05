@@ -22,7 +22,7 @@ export const workspacePackages = Object.freeze([
 
 /** Subpath through which sibling packages import modules owned by this package. */
 export const internalSubpath = "./internal/*";
-export const scope = "@pqe/";
+export const scope = "@pqe-pro/";
 
 const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 
@@ -94,7 +94,7 @@ export function analyzePackages(root, definitions = workspacePackages) {
   });
   const byName = new Map(packages.map((entry) => [entry.name, entry]));
 
-  // Transitive, reflexive closure of the declared @pqe dependencies.
+  // Transitive, reflexive closure of the declared @pqe-pro dependencies.
   const closure = new Map();
   function dependsOn(name, trail = []) {
     if (closure.has(name)) {

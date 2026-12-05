@@ -1,7 +1,7 @@
-# Publishes the @pqe packages to the public npm registry. Manual only: it never runs on push or
+# Publishes the @pqe-pro packages to the public npm registry. Manual only: it never runs on push or
 # tag. Leave "execute" off for a dry run, which builds, packs and runs `npm publish --dry-run`.
 # A real publication needs the repository secret NPM_TOKEN (an npm automation or granular token
-# with publish rights on the @pqe scope) and runs in the npm-release environment, where the owner
+# with publish rights on the @pqe-pro scope) and runs in the npm-release environment, where the owner
 # can require an approval. scripts/publish.mjs publishes in dependency order and skips versions
 # that are already on the registry. docs/engineering/releasing.md describes the procedure.
 name: Release

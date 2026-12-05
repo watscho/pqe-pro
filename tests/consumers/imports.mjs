@@ -5,8 +5,8 @@ import { dirname, join, sep } from "node:path";
 
 const require = createRequire(import.meta.url);
 const consumer = JSON.parse(await readFile("package.json", "utf8"));
-const names = Object.keys(consumer.dependencies).filter((name) => name.startsWith("@pqe/"));
-assert.ok(names.length > 0, "The consumer installs at least one @pqe package");
+const names = Object.keys(consumer.dependencies).filter((name) => name.startsWith("@pqe-pro/"));
+assert.ok(names.length > 0, "The consumer installs at least one @pqe-pro package");
 
 /** The installed directory of a package, found from its main entry. */
 async function packageRootOf(name, from = require) {
@@ -59,7 +59,7 @@ for (const name of names) {
   const dependencyRequire = createRequire(join(packageRoot, "package.json"));
   // Sibling packages resolve to the single installed copy, so every module exists exactly once.
   for (const dependency of Object.keys(metadata.dependencies ?? {})) {
-    if (dependency.startsWith("@pqe/")) {
+    if (dependency.startsWith("@pqe-pro/")) {
       assert.ok(roots.has(dependency), `${name} needs ${dependency} installed by the consumer`);
       assert.equal(
         await packageRootOf(dependency, dependencyRequire),

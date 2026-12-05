@@ -6,9 +6,9 @@ import {
   referencePolicy,
   type QueryDefinition,
   type TaskContext,
-} from "@pqe/core";
-import { defineContract } from "@pqe/core/protocol";
-import { ndjsonEncoder, systemClock } from "@pqe/node";
+} from "@pqe-pro/core";
+import { defineContract } from "@pqe-pro/core/protocol";
+import { ndjsonEncoder, systemClock } from "@pqe-pro/node";
 
 const input = z.strictObject({ board: z.string(), size: z.number().int().positive() });
 const base = z.strictObject({ id: z.string(), title: z.string() });

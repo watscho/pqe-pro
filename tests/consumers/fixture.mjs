@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineContract, ProgressiveReducer } from "@pqe/core/protocol";
+import { defineContract, ProgressiveReducer } from "@pqe-pro/core/protocol";
 export const contract = defineContract({
   id: "notes.list.v1",
   input: z.strictObject({ size: z.number().int().positive() }),
