@@ -132,3 +132,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `package-polish` into `main` (fast-forward) and publish 0.1.1? Answer: "Да, мержить и публиковать".
 - Effect: `main` fast-forwarded to `30d9ade`; the owner published 0.1.1 locally; all eight packages verified against the local pack; tag `v0.1.1` pushed. Used up with this release.
+
+### 5 December 2026 — merge `ci-adapters`
+
+- Question: merge `ci-adapters` into `main`? Answer: "Да, мержить".
+- Effect: `main` fast-forwarded to `ci-adapters` (the PostgreSQL 17 and 18 source adapter job and the CI host mode) and pushed.
