@@ -9,6 +9,7 @@ This file holds only what every session needs. Detailed rules live in `docs/`, s
 1. Check that no qualification is running: `ps -axo pid,etime,command | grep -E "verify-pr[o]|tests/pr[o]/run"` and `ls .runtime | grep '\.lock$'`. The bracketed letters keep the search from matching itself: stage 31 stops a complete run if any other process names `scripts/verify-pro` or `tests/pro/` in its command line. If either prints anything, change no file, start nothing that loads the machine, and tell the human what is running. Only one session at a time may edit frozen files or load the host.
 2. Use Node 24.13.0 (`.nvmrc`). The default shell Node on the reference host is older and cannot run this project, so check `node --version` first.
 3. For anything in the PRO qualification, read [the current state](docs/qualification/state.md) first. It is the only current-state document; the large journals are history.
+4. Keep status as text in the repository: after every change of state, update `docs/qualification/state.md`, `decisions.md` and the active plan, and commit them, so the work can continue on another machine after a pull.
 
 ## Commands
 
