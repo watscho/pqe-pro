@@ -22,8 +22,10 @@ export class PostgresPoolOverloadedError extends Error {
 }
 
 function isNativeQueueTimeout(error: unknown): boolean {
-  // Node 24 supplies the native brand check; the project's ES2023 type library does not.
-  const isError: unknown = Reflect.get(Error, "isError");
+  // Node 24 supplies the native brand check; the project's ES2023 type library does not. Node 22
+  // lacks it and gets the same brand check from util.types.isNativeError, which Node deprecates only
+  // in favour of Error.isError, so the classification is the same on every supported runtime.
+  const isError: unknown = Reflect.get(Error, "isError") ?? Reflect.get(types, "isNativeError");
 
   if (
     typeof error !== "object" ||

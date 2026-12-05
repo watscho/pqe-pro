@@ -69,6 +69,39 @@ jobs:
           path: artifacts/consumers/
           if-no-files-found: ignore
 
+  runtimes:
+    name: runtime (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.12.0 is the oldest Node the packages claim (engines ">=22.12.0") and stays exact; the
+        # others follow the latest release of each line.
+        node: ["22.12.0", "22", "24", "26"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      # The repository's own tooling runs on the development Node; only the consumer side switches.
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Pack the packages
+        run: npm run pack:private
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Example application on the packed packages
+        run: node --version && node scripts/test-example.mjs
+      # The TypeScript test files need type stripping without a flag (Node 22.18 and later); the
+      # checks job already runs them on the development Node.
+      - name: Fast tests
+        if: matrix.node == '22' || matrix.node == '26'
+        run: npm test
+
   postgres:
     name: postgres (PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
