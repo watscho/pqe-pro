@@ -121,3 +121,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `rc12-v9` into `main`? Answer: "Да, мержить".
 - Effect: `main` is fast-forwarded to `rc12-v9` (no merge commit, no history rewritten) and pushed to `origin`. Further work continues from `main`.
+
+### 5 December 2026 — "Делай все"
+
+- Question: what next, with five proposals: read CI on `main`; a user README and package metadata, released as 0.1.1; decide `./internal/*`; PostgreSQL 18 and the adapter suites in CI (one to three days, an owner decision); clean up the documents naming the old single package. Answer: "Делай все".
+- Effect: all five are in scope. Operator's choice where the answer named none: `./internal/*` stays and is documented as not a public interface (closing it needs another way for sibling packages to share modules). The CI host mode for the PRO database suites is approved by this answer, selected explicitly and never as a fallback.
+- Does not permit by itself: pushing to `main` or publishing 0.1.1; each is asked by name.
