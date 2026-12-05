@@ -78,11 +78,19 @@ export interface Patch {
   readonly items: readonly BatchRow[];
 }
 export type ProgressiveEvent<B extends Entity = Entity> = Initial<B> | Patch | Complete;
+/** Client-only closure of a stream that ended without complete; never a wire failure. */
+export interface Interruption {
+  readonly code: "CLIENT_INTERRUPTED";
+  /** Groups still pending at the interruption; every cell of these groups is a client error. */
+  readonly pendingGroups: readonly string[];
+}
 export interface PublicSnapshot<B extends Entity = Entity> {
-  readonly phase: "connecting" | "streaming" | "complete";
+  readonly phase: "connecting" | "streaming" | "complete" | "interrupted";
   readonly initial: Initial<B> | null;
   readonly patches: readonly Patch[];
   readonly completion: Complete | null;
+  /** Present only in the interrupted phase; base rows and accepted patches stay as received. */
+  readonly interruption?: Interruption;
 }
 export function summarize(
   count: number,
@@ -166,6 +174,7 @@ export class ProgressiveReducer<I, B extends Entity, S extends Schemas> {
     const envelope = z.union([initialEnvelope, patchEnvelope, completeSchema]).parse(raw);
     if (
       this.#state.phase === "complete" ||
+      this.#state.phase === "interrupted" ||
       envelope.requestId !== this.requestId ||
       envelope.seq !== this.#seq ||
       this.#seq >= this.requested.length + 2
@@ -281,5 +290,17 @@ export class ProgressiveReducer<I, B extends Entity, S extends Schemas> {
     if (this.#state.phase !== "complete") {
       throw new Error("MISSING_COMPLETE");
     }
+  }
+  /** §17.3: EOF without complete keeps base and ready data and closes pending groups client-side. */
+  interrupt(): void {
+    if (this.#state.phase === "complete" || this.#state.phase === "interrupted") {
+      throw new Error("NOT_INTERRUPTIBLE");
+    }
+    const interruption: Interruption = Object.freeze({
+      code: "CLIENT_INTERRUPTED",
+      pendingGroups: Object.freeze([...this.#pending]),
+    });
+    this.#pending = [];
+    this.#state = Object.freeze({ ...this.#state, phase: "interrupted", interruption });
   }
 }

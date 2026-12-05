@@ -33,6 +33,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
             context.identity.authScopeVersion,
             input.boardId,
             ids ?? null,
+            context.identity.tenantId,
           ],
         },
         workMemberships,
@@ -61,6 +62,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
           context.identity.principalId,
           context.identity.authScopeVersion,
           input.boardId,
+          input.pageSize,
         ]);
         let cursor: WorkCursor | null = null;
         if (input.cursor) {
@@ -79,6 +81,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
               input.pageSize,
               cursor?.key ?? null,
               cursor?.id ?? null,
+              context.identity.tenantId,
             ],
           },
           workRootRows,
@@ -87,7 +90,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
         const last = rows.at(-1);
         const hasNextPage = last?.has_next ?? false;
         if (rows.some((row) => row.has_next !== hasNextPage)) {
-          throw new Error("INVALID_PAGINATION");
+          throw new QueryRejection("INVALID_ROOT_RESULT");
         }
         return {
           items: rows.map((row) =>
@@ -112,7 +115,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
         async load({ ids }, context) {
           const rows = await context.call(
             source,
-            { variant: "work.activity", parameters: [ids] },
+            { variant: "work.activity", parameters: [ids, context.identity.tenantId] },
             workEnrichment,
           );
           exactIds(rows, ids);
@@ -130,7 +133,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
         async load({ ids }, context) {
           const rows = await context.call(
             source,
-            { variant: "work.owners", parameters: [ids] },
+            { variant: "work.owners", parameters: [ids, context.identity.tenantId] },
             workEnrichment,
           );
           exactIds(rows, ids);
@@ -148,7 +151,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
         async load({ ids }, context) {
           const rows = await context.call(
             source,
-            { variant: "work.labels", parameters: [ids] },
+            { variant: "work.labels", parameters: [ids, context.identity.tenantId] },
             workEnrichment,
           );
           exactIds(rows, ids);
@@ -172,7 +175,7 @@ export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCu
           }
           const rows = await context.call(
             source,
-            { variant: "work.audit", parameters: [ids] },
+            { variant: "work.audit", parameters: [ids, context.identity.tenantId] },
             workEnrichment,
           );
           exactIds(rows, ids);

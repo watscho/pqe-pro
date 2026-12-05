@@ -31,7 +31,7 @@ export function defineCatalogQuery(
     async authorize({ input, groups, ids }, context) {
       const delivery = groups.includes("delivery");
       if (delivery && !input.deliveryContextId) {
-        throw new QueryRejection("FORBIDDEN");
+        throw new QueryRejection("INVALID_REQUEST");
       }
       const rows = await context.call(
         source,
@@ -42,6 +42,7 @@ export function defineCatalogQuery(
             context.identity.authScopeVersion,
             delivery ? input.deliveryContextId : null,
             ids ?? null,
+            context.identity.tenantId,
           ],
         },
         catalogMembershipRows,
@@ -84,6 +85,7 @@ export function defineCatalogQuery(
           input.sort,
           context.authorized.priceListId,
           context.authorized.currency,
+          input.pageSize,
         ]);
         let cursor: CatalogCursor | null = null;
         if (input.cursor) {
@@ -97,7 +99,12 @@ export function defineCatalogQuery(
           source,
           {
             variant: input.sort === "newest" ? "catalog.newest" : "catalog.price",
-            parameters: [input.pageSize, cursor?.key ?? null, cursor?.id ?? null],
+            parameters: [
+              input.pageSize,
+              cursor?.key ?? null,
+              cursor?.id ?? null,
+              context.identity.tenantId,
+            ],
           },
           catalogRootRows,
         );
@@ -105,7 +112,7 @@ export function defineCatalogQuery(
         const last = rows.at(-1);
         const hasNextPage = last?.has_next ?? false;
         if (rows.some((row) => row.has_next !== hasNextPage)) {
-          throw new Error("INVALID_PAGINATION");
+          throw new QueryRejection("INVALID_ROOT_RESULT");
         }
         const endCursor =
           last && hasNextPage
@@ -137,27 +144,32 @@ export function defineCatalogQuery(
         async load({ ids }, context) {
           const rows = await context.call(
             source,
-            { variant: "catalog.reviews", parameters: [ids] },
+            { variant: "catalog.reviews", parameters: [ids, context.identity.tenantId] },
             reviewsRows,
           );
           exactIds(rows);
-          if (rows.some((row) => !ids.includes(row.id))) {
+          if (rows.length !== ids.length || rows.some((row) => !ids.includes(row.id))) {
             throw new Error("INVALID_REVIEW_BATCH");
           }
           const byId = new Map(rows.map((row) => [row.id, row]));
           return ids.map((id) => {
             const row = byId.get(id);
+            if (!row?.accessible) {
+              return { id, result: { status: "unavailable", reason: "not_found" } };
+            }
+            // §14.6: the reference fixture keeps a stats row for every accessible product.
+            if (row.review_count === null) {
+              throw new Error("MISSING_REVIEW_STATS");
+            }
             return {
               id,
-              result: row
-                ? {
-                    status: "ready",
-                    value: {
-                      rating: row.rating === null ? null : Number(row.rating),
-                      reviewCount: row.review_count,
-                    },
-                  }
-                : { status: "unavailable", reason: "not_found" },
+              result: {
+                status: "ready",
+                value: {
+                  rating: row.rating === null ? null : Number(row.rating),
+                  reviewCount: row.review_count,
+                },
+              },
             };
           });
         },

@@ -10,6 +10,7 @@ import type { CallContext, TelemetryPhase } from "../../application/generic-cont
 import { TaskFailure } from "../../application/task-boundary.ts";
 import { publicProblem, accepts } from "./problem.ts";
 import { referencePolicy } from "../../domain/query-model.ts";
+import { preparationStructure } from "../../domain/json-structure.ts";
 import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
 import type { ProgressiveEvent } from "../../../protocol/progressive.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
@@ -50,10 +51,12 @@ export async function readRequestBody(
       throw new TaskFailure("INVALID_REQUEST");
     }
     try {
+      // §6.2: JSON depth at most 8; the node bound matches the preparation structure check.
       return parseBoundedJson(new TextDecoder("utf-8", { fatal: true }).decode(body), {
-        maxDepth: 12,
+        maxDepth: preparationStructure.maxDepth,
         maxKeys: 256,
         maxArrayItems: 50,
+        maxNodes: preparationStructure.maxNodes,
       });
     } catch {
       throw new TaskFailure("INVALID_REQUEST");

@@ -37,12 +37,14 @@ export const catalogMembershipRows = z
     }),
   )
   .max(1);
+/** One row per requested id; stats are null when the product or its stats row is absent. */
 export const reviewsRows = z
   .array(
     z.strictObject({
       id: entityIdSchema,
+      accessible: z.boolean(),
       rating: z.string().nullable(),
-      review_count: z.number().int().nonnegative(),
+      review_count: z.number().int().nonnegative().nullable(),
     }),
   )
   .max(50);

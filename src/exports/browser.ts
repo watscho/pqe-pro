@@ -1,4 +1,4 @@
-export { createQueryStore, QueryStore } from "../browser/store.ts";
+export { createQueryStore, QueryStore, TransportInterruption } from "../browser/store.ts";
 export type {
   StoreOptions,
   StoreSnapshot,
