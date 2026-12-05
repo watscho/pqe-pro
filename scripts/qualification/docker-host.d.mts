@@ -24,6 +24,8 @@ export interface ReferenceDockerHost {
   readonly DockerRootDir: string;
   readonly Driver: string;
 }
+export function isCiComponentMode(environment?: NodeJS.ProcessEnv): boolean;
+export function ciReferenceNodeImage(environment?: NodeJS.ProcessEnv): string | undefined;
 export function parseReferenceDockerHost(
   endpoint: unknown,
   raw: unknown,

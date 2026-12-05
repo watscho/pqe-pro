@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
+import { ciReferenceNodeImage } from "../../scripts/qualification/docker-host.mjs";
 
+/** The recorded reference Node 24.16.0 image; CI component mode names its own pinned pull. */
 export const referenceNodeImage =
+  ciReferenceNodeImage() ??
   "sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203";
 
 export async function fixtureFiles(directory: string): Promise<string[]> {
