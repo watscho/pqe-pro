@@ -292,7 +292,8 @@ jobs:
           PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
-            tests/pro/coordination.test.ts tests/pro/domains.test.ts
+            tests/pro/coordination.test.ts tests/pro/domains.test.ts \
+            tests/pro/control-ledger.test.ts
       - name: Annotate failed coordination and domains tests
         if: failure()
         run: |

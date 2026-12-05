@@ -81,3 +81,10 @@ export {
   registeredSessionBorrowV2InstallSql,
   registeredSessionBorrowV2Definitions,
 } from "../execution/infrastructure/coordination/registered-session-function.ts";
+export {
+  controlLedgerVersion,
+  controlLedgerDigest,
+  controlLedgerInstallSql,
+  controlInstallationSteps,
+} from "../execution/infrastructure/coordination/control-ledger.ts";
+export type { ControlInstallationStep } from "../execution/infrastructure/coordination/control-ledger.ts";
