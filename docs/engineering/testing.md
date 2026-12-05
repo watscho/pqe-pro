@@ -4,21 +4,21 @@ What each test suite proves and does not prove, what it needs, which ports and l
 
 ## Overview
 
-| Suite                                                             | Proves                                                                       | Starts services               | Run lock | Duration class                 |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------- | -------- | ------------------------------ |
-| [`npm test`](#npm-test)                                           | Domain, contract and adapter logic with doubles                              | No                            | No       | Minutes (not timed)            |
-| [`npm run test:qualification`](#test-qualification)               | The qualification tooling's own contracts                                    | No                            | No       | Minutes (not timed)            |
-| [`npm run check:spec`](#check-spec)                               | The specification's structure and its executable appendices                  | No                            | No       | Seconds                        |
-| [`npm run test:postgres`](#test-postgres)                         | Row-level security, pooling, deadlines and cancellation on real PostgreSQL   | No; needs the local database  | No       | Minutes (not timed)            |
-| [`npm run test:resilience`](#test-resilience)                     | Bounded load and faults through Nginx, including a real database restart     | Lab, Nginx; restarts database | Yes      | Minutes                        |
-| [`npm run test:fleet`](#test-fleet)                               | Three workers under one connection envelope, with process and backend faults | Workers, coordinator, Nginx   | Yes      | Minutes                        |
-| [`npm run test:coordinator-recovery`](#test-coordinator-recovery) | Explicit recovery of a killed coordinator without losing debt                | As fleet                      | Yes      | Minutes                        |
-| [`npm run test:e2e`](#test-e2e)                                   | Browser journeys of the lab through Nginx in Chromium and WebKit             | Lab, Nginx, browsers          | Yes      | Minutes                        |
-| [`npm run test:consumers`](#test-consumers)                       | The packed library installs and works for React 18 and 19 consumers          | Browsers, a local HTTP server | Yes      | Minutes                        |
-| [`npm run benchmark`](#benchmark)                                 | A small B/C/D comparison in one browser against a running lab                | Browser; needs a running lab  | Yes      | Minutes                        |
-| [`npm run test:soak`](#local-soak)                                | Thirty minutes of mixed load on the lab without leaks or stuck work          | Application process, Nginx    | Yes      | Over 32 minutes                |
-| [`npm run test:soak:smoke`](#local-soak)                          | That the soak harness starts and stops; nothing about leaks                  | As soak                       | Yes      | A few minutes                  |
-| [`npm run test:pro <suite>`](#pro-suites)                         | One component or performance suite on the active qualification stand         | What the suite needs          | Yes      | Minutes to more than two hours |
+| Suite                                                             | Proves                                                                         | Starts services               | Run lock | Duration class                 |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------- | -------- | ------------------------------ |
+| [`npm test`](#npm-test)                                           | Domain, contract and adapter logic with doubles                                | No                            | No       | Minutes (not timed)            |
+| [`npm run test:qualification`](#test-qualification)               | The qualification tooling's own contracts                                      | No                            | No       | Minutes (not timed)            |
+| [`npm run check:spec`](#check-spec)                               | The specification's structure and its executable appendices                    | No                            | No       | Seconds                        |
+| [`npm run test:postgres`](#test-postgres)                         | Row-level security, pooling, deadlines and cancellation on real PostgreSQL     | No; needs the local database  | No       | Minutes (not timed)            |
+| [`npm run test:resilience`](#test-resilience)                     | Bounded load and faults through Nginx, including a real database restart       | Lab, Nginx; restarts database | Yes      | Minutes                        |
+| [`npm run test:fleet`](#test-fleet)                               | Three workers under one connection envelope, with process and backend faults   | Workers, coordinator, Nginx   | Yes      | Minutes                        |
+| [`npm run test:coordinator-recovery`](#test-coordinator-recovery) | Explicit recovery of a killed coordinator without losing debt                  | As fleet                      | Yes      | Minutes                        |
+| [`npm run test:e2e`](#test-e2e)                                   | Browser journeys of the lab through Nginx in Chromium and WebKit               | Lab, Nginx, browsers          | Yes      | Minutes                        |
+| [`npm run test:consumers`](#test-consumers)                       | The packed packages install and work for Node, React 18 and React 19 consumers | Browsers, a local HTTP server | Yes      | Minutes                        |
+| [`npm run benchmark`](#benchmark)                                 | A small B/C/D comparison in one browser against a running lab                  | Browser; needs a running lab  | Yes      | Minutes                        |
+| [`npm run test:soak`](#local-soak)                                | Thirty minutes of mixed load on the lab without leaks or stuck work            | Application process, Nginx    | Yes      | Over 32 minutes                |
+| [`npm run test:soak:smoke`](#local-soak)                          | That the soak harness starts and stops; nothing about leaks                    | As soak                       | Yes      | A few minutes                  |
+| [`npm run test:pro <suite>`](#pro-suites)                         | One component or performance suite on the active qualification stand           | What the suite needs          | Yes      | Minutes to more than two hours |
 
 <a id="run-lock"></a>
 
@@ -76,7 +76,7 @@ Runs every `tests/*.test.ts` file serially (`--test-concurrency=1`). It proves d
 
 ### npm run test:qualification
 
-Runs `tests/qualification/*.test.mjs` and `tests/pro/performance/pure.test.ts` serially. It proves the contracts of the qualification tooling: final receipts and gate coverage, control bootstraps and fingerprinting, performance window handling, image and package reproducibility, lock and file guards, and the pinned host and stand settings. It does not run a qualification stage or touch the stand. It starts no service; tests that exercise guards work on copies in temporary directories. `verify:pro` runs the same files through `scripts/qualification/assertion-tests.mjs`.
+Runs `tests/qualification/*.test.mjs` and `tests/pro/performance/pure.test.ts` serially. It proves the contracts of the qualification tooling: final receipts and gate coverage, control bootstraps and fingerprinting, performance window handling, image and package reproducibility, lock and file guards, and the pinned host and stand settings. `tests/qualification/package-boundaries.test.mjs` also belongs here: it checks that every module reachable from a `@pqe` package's entries belongs to exactly one package, that siblings are reached only through declared dependencies, that `@pqe/core`, `@pqe/browser` and `@pqe/react` reach no Node built-in, that no package reaches the reference applications, the lab or test code, and that every third-party import is declared with its exact locked version. It does not run a qualification stage or touch the stand. It starts no service; tests that exercise guards work on copies in temporary directories. `verify:pro` runs the same files through `scripts/qualification/assertion-tests.mjs`.
 
 <a id="check-spec"></a>
 
@@ -136,7 +136,12 @@ A passing journey is not enough: also inspect the browser console, network failu
 
 ### npm run test:consumers
 
-Runs `pack:private` (which runs `build` and rewrites the tracked `sbom.cdx.json` and `dependency-notices.json`), then `scripts/test-consumers.mjs`. For React 18 and React 19 it creates `/private/tmp/pqe-packed-consumer-*`, installs the packed tarball and the consumer's locked dependencies with scripts disabled and `.runtime/npm-cache` as the npm cache, bundles the consumer with esbuild and renders it in Chromium and WebKit from a local HTTP server. It proves that the package installs, resolves its exports and renders for both React versions; it proves nothing about the server under load. The temporary directories are not removed. Evidence goes to `artifacts/consumers/<timestamp>/`. The browser session is finished in a `finally`, so the lock is released unless browser cleanup is unconfirmed. `PQE_CONSUMER_BROWSER=playwright` selects the portable stock-browser mode described under [continuous integration](#continuous-integration).
+Runs `pack:private` (which runs `build`, writes one tarball per `@pqe` package and rewrites the tracked `sbom.cdx.json` and `dependency-notices.json`), then `scripts/test-consumers.mjs`. It creates one `/private/tmp/pqe-packed-consumer-*` directory per consumer and installs the consumer's locked dependencies (`tests/consumers/<consumer>/package-lock.json`, whose versions and integrities must not change) plus the packed tarballs it names, with scripts disabled and `.runtime/npm-cache` as the npm cache. Every `@pqe` entry of the resulting lockfile must resolve to a local `file:` tarball, never to a registry.
+
+- **Node consumer** (`tests/consumers/node`): `@pqe/core`, `@pqe/node` and `@pqe/source-postgres`. It type-checks `server-types.ts.txt` (no errors) and the four expected errors of `server-negatives.ts.txt`, imports every explicit export of the three packages, checks each package's `npm-shrinkwrap.json` against the installed versions and that sibling packages resolve to one installed copy, and checks that an unsupported PostgreSQL protocol dependency is refused at import. It starts no database or server.
+- **React 18 and React 19 consumers** (`tests/consumers/react18`, `tests/consumers/react19`): `@pqe/core`, `@pqe/browser` and `@pqe/react`. Each type-checks `types.ts.txt` without `@types/node` and the three expected errors, runs the same export and shrinkwrap checks, bundles the consumer with esbuild (no Node built-in, infrastructure or engine module may enter the bundle), renders it on the server twice and hydrates it in Chromium and WebKit from a local HTTP server.
+
+It proves that the packages install from their tarballs, resolve their exports and render for both React versions; it proves nothing about the server under load. The temporary directories are not removed. Evidence goes to `artifacts/consumers/<timestamp>/`. The browser session is finished in a `finally`, so the lock is released unless browser cleanup is unconfirmed. `PQE_CONSUMER_BROWSER=playwright` selects the portable stock-browser mode described under [continuous integration](#continuous-integration).
 
 <a id="benchmark"></a>
 

@@ -1,0 +1,325 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRequire } from "node:module";
+import { mkdtemp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  analyzePackages,
+  internalSubpath,
+  lockClosure,
+  workspacePackages,
+} from "../../scripts/packages.mjs";
+
+const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
+const ts = createRequire(join(root, "package.json"))("typescript");
+const analysis = analyzePackages(root);
+
+test("the workspace packages satisfy every package boundary rule", () => {
+  assert.deepEqual(analysis.violations, []);
+  assert.deepEqual(
+    analysis.packages.map((entry) => entry.name),
+    workspacePackages.map((definition) => `@pqe/${definition.directory}`),
+  );
+});
+
+test("every reachable module belongs to exactly one package", () => {
+  const owned = analysis.packages.flatMap((entry) => [...entry.owned]);
+  assert.equal(new Set(owned).size, owned.length, "no module is laid out twice");
+  const reachable = new Set(analysis.packages.flatMap((entry) => [...entry.reachable]));
+  assert.deepEqual([...new Set(owned)].sort(), [...reachable].sort());
+  for (const entry of analysis.packages) {
+    for (const path of entry.reachable) {
+      const owner = analysis.owners.get(path);
+      assert.ok(
+        analysis.closure.get(entry.name).has(owner),
+        `${entry.name} reaches ${path} only through a declared dependency`,
+      );
+    }
+  }
+  // Modules shared by unrelated packages belong to @pqe/core.
+  for (const path of ["src/protocol/problem.ts", "src/protocol/contract.ts"]) {
+    assert.equal(analysis.owners.get(path), "@pqe/core", path);
+  }
+});
+
+test("browser packages reach no Node built-in and no server-only dependency", () => {
+  for (const name of ["@pqe/core", "@pqe/browser", "@pqe/react"]) {
+    const entry = analysis.byName.get(name);
+    assert.equal(entry.platform, "neutral");
+    for (const path of entry.reachable) {
+      const module = analysis.modules.get(path);
+      assert.deepEqual(module.builtins, [], `${name} reaches a Node built-in through ${path}`);
+      assert.deepEqual(
+        module.thirdParty.filter((dependency) => !["zod", "react"].includes(dependency)),
+        [],
+        `${name} reaches a server dependency through ${path}`,
+      );
+      assert.doesNotMatch(path, /\/(?:infrastructure|presentation)\//u, `${name}: ${path}`);
+    }
+  }
+});
+
+test("no package reaches the reference applications, the lab or test code", () => {
+  for (const entry of analysis.packages) {
+    for (const path of entry.reachable) {
+      assert.match(path, /^src\//u);
+      assert.doesNotMatch(
+        path,
+        /^src\/(?:reference|reference-control|reference-provider|server|web|catalog|work-items)\//u,
+        `${entry.name}: ${path}`,
+      );
+    }
+  }
+});
+
+test("manifests are private, exact and point at laid-out entries", async () => {
+  const workspace = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  assert.equal(workspace.private, true);
+  assert.deepEqual(workspace.workspaces, ["packages/*"]);
+  assert.equal(workspace.exports, undefined, "the workspace root is not a package");
+  for (const entry of analysis.packages) {
+    const manifest = entry.manifest;
+    assert.equal(manifest.name, `@pqe/${entry.directory}`);
+    assert.equal(manifest.version, workspace.version);
+    assert.equal(manifest.private, true);
+    assert.equal(manifest.type, "module");
+    assert.deepEqual(manifest.engines, workspace.engines);
+    assert.equal(manifest.license, undefined);
+    assert.equal(manifest.scripts, undefined);
+    assert.equal(manifest.devDependencies, undefined);
+    assert.ok(manifest.files.includes("dist"));
+    assert.ok(entry.entries.size > 0);
+    for (const [subpath, conditions] of Object.entries(manifest.exports)) {
+      assert.deepEqual(Object.keys(conditions), ["types", "import", "default"], subpath);
+      assert.equal(conditions.default, conditions.import, subpath);
+      assert.equal(conditions.types, conditions.import.replace(/\.js$/u, ".d.ts"), subpath);
+      if (subpath === internalSubpath) {
+        assert.equal(conditions.import, "./dist/*.js");
+      } else {
+        assert.match(conditions.import, /^\.\/dist\/exports\/[a-z]+\.js$/u, subpath);
+      }
+    }
+    for (const [name, version] of Object.entries(manifest.dependencies)) {
+      assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
+    }
+    const expectedPeers = entry.name === "@pqe/react" ? { react: ">=18.3.1 <20" } : undefined;
+    assert.deepEqual(manifest.peerDependencies, expectedPeers);
+    // sideEffects: false is declared exactly where no owned module runs top-level statements.
+    const effectful = [];
+    for (const path of entry.owned) {
+      const source = ts.createSourceFile(
+        path,
+        await readFile(join(root, path), "utf8"),
+        ts.ScriptTarget.Latest,
+        true,
+      );
+      if (
+        source.statements.some(
+          (statement) =>
+            ts.isExpressionStatement(statement) ||
+            ts.isIfStatement(statement) ||
+            ts.isForStatement(statement) ||
+            ts.isTryStatement(statement),
+        )
+      ) {
+        effectful.push(path);
+      }
+    }
+    assert.equal(
+      manifest.sideEffects,
+      effectful.length ? undefined : false,
+      `${entry.name}: sideEffects with top-level statements in ${effectful.join(", ")}`,
+    );
+  }
+});
+
+test("third-party dependencies are the exact root lockfile versions", () => {
+  for (const entry of analysis.packages) {
+    for (const name of entry.thirdPartyDependencies) {
+      assert.equal(
+        entry.manifest.dependencies[name],
+        analysis.lock.packages[`node_modules/${name}`].version,
+      );
+    }
+    const closure = lockClosure(analysis.lock, entry.thirdPartyDependencies);
+    for (const info of closure.values()) {
+      assert.notEqual(info.dev, true);
+    }
+  }
+  assert.deepEqual(
+    [...lockClosure(analysis.lock, ["pg"]).keys()].filter((path) => path.includes("pg-")).sort(),
+    [
+      "node_modules/pg-cloudflare",
+      "node_modules/pg-connection-string",
+      "node_modules/pg-int8",
+      "node_modules/pg-pool",
+      "node_modules/pg-protocol",
+      "node_modules/pg-types",
+    ],
+  );
+});
+
+/** A minimal workspace with its own src, manifests and lockfile, for negative rule checks. */
+async function fixture({ files, manifests }) {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), "pqe-package-boundaries-")));
+  await writeFile(join(directory, "package.json"), JSON.stringify({ private: true }));
+  await writeFile(
+    join(directory, "package-lock.json"),
+    JSON.stringify({
+      lockfileVersion: 3,
+      packages: { "": {}, "node_modules/zod": { version: "4.6.7" } },
+    }),
+  );
+  for (const [path, content] of Object.entries(files)) {
+    await mkdir(dirname(join(directory, path)), { recursive: true });
+    await writeFile(join(directory, path), content);
+  }
+  for (const [name, manifest] of Object.entries(manifests)) {
+    await mkdir(join(directory, "packages", name), { recursive: true });
+    await writeFile(
+      join(directory, "packages", name, "package.json"),
+      JSON.stringify({ name: `@pqe/${name}`, version: "0.1.0", ...manifest }),
+    );
+  }
+  return directory;
+}
+
+const entry = (name) => ({
+  ".": {
+    types: `./dist/exports/${name}.d.ts`,
+    import: `./dist/exports/${name}.js`,
+    default: `./dist/exports/${name}.js`,
+  },
+});
+const internal = {
+  [internalSubpath]: { types: "./dist/*.d.ts", import: "./dist/*.js", default: "./dist/*.js" },
+};
+const definitions = [
+  { directory: "core", platform: "neutral" },
+  { directory: "left", platform: "node" },
+  { directory: "right", platform: "neutral" },
+];
+
+async function violationsOf(files, manifests) {
+  return analyzePackages(await fixture({ files, manifests }), definitions).violations;
+}
+
+const validFiles = {
+  "src/exports/core.ts": 'export { value } from "../shared/value.ts";\n',
+  "src/shared/value.ts": "export const value = 1;\n",
+  "src/exports/left.ts": 'export { value } from "../shared/value.ts";\n',
+  "src/exports/right.ts": "export const right = 2;\n",
+};
+const validManifests = {
+  core: { exports: { ...entry("core"), ...internal } },
+  left: { exports: entry("left"), dependencies: { "@pqe/core": "0.1.0" } },
+  right: { exports: entry("right") },
+};
+
+test("the fixture workspace passes before each rule is broken", async () => {
+  assert.deepEqual(await violationsOf(validFiles, validManifests), []);
+});
+
+test("a module shared by unrelated packages is refused unless core owns it", async () => {
+  const violations = await violationsOf(
+    {
+      ...validFiles,
+      "src/exports/left.ts": 'export { helper } from "../shared/helper.ts";\n',
+      "src/exports/right.ts": 'export { helper } from "../shared/helper.ts";\n',
+      "src/shared/helper.ts": "export const helper = 3;\n",
+    },
+    { ...validManifests, left: { exports: entry("left") } },
+  );
+  assert.ok(
+    violations.some((item) =>
+      item.startsWith("src/shared/helper.ts: reached by @pqe/left, @pqe/right"),
+    ),
+    violations.join("\n"),
+  );
+});
+
+test("an import of a sibling's module needs a direct declared dependency", async () => {
+  const violations = await violationsOf(
+    {
+      ...validFiles,
+      "src/exports/left.ts":
+        'export { value } from "../shared/value.ts";\nexport { only } from "../left/only.ts";\n',
+      "src/left/only.ts": "export const only = 4;\n",
+      "src/exports/right.ts":
+        'export { value } from "../shared/value.ts";\nexport { only } from "../left/only.ts";\n',
+    },
+    {
+      ...validManifests,
+      left: { exports: { ...entry("left"), ...internal }, dependencies: { "@pqe/core": "0.1.0" } },
+      right: { exports: entry("right"), dependencies: { "@pqe/left": "0.1.0" } },
+    },
+  );
+  assert.deepEqual(violations, [
+    "@pqe/right: src/exports/right.ts imports src/shared/value.ts of undeclared @pqe/core",
+  ]);
+});
+
+test("a browser package reaching a Node built-in is refused", async () => {
+  const violations = await violationsOf(
+    { ...validFiles, "src/exports/right.ts": 'import "node:fs";\nexport const right = 2;\n' },
+    validManifests,
+  );
+  assert.ok(
+    violations.includes("@pqe/right: reaches Node built-in node:fs through src/exports/right.ts"),
+    violations.join("\n"),
+  );
+});
+
+test("an undeclared or inexact third-party dependency is refused", async () => {
+  const undeclared = await violationsOf(
+    { ...validFiles, "src/exports/right.ts": 'export { z } from "zod";\n' },
+    validManifests,
+  );
+  assert.ok(
+    undeclared.includes("@pqe/right: src/exports/right.ts imports undeclared dependency zod"),
+    undeclared.join("\n"),
+  );
+  const inexact = await violationsOf(
+    { ...validFiles, "src/exports/right.ts": 'export { z } from "zod";\n' },
+    { ...validManifests, right: { exports: entry("right"), dependencies: { zod: "^4.6.7" } } },
+  );
+  assert.ok(
+    inexact.some((item) => item.includes("is not the exact locked version 4.6.7")),
+    inexact.join("\n"),
+  );
+});
+
+test("reference applications and lab modules are refused from every package", async () => {
+  const violations = await violationsOf(
+    {
+      ...validFiles,
+      "src/exports/right.ts":
+        'export { runtime } from "../reference/runtime.ts";\nexport { lab } from "../server/app.ts";\n',
+      "src/reference/runtime.ts": "export const runtime = 1;\n",
+      "src/server/app.ts": "export const lab = 1;\n",
+    },
+    validManifests,
+  );
+  assert.ok(
+    violations.includes(
+      "@pqe/right: reaches reference application module src/reference/runtime.ts",
+    ),
+    violations.join("\n"),
+  );
+  assert.ok(
+    violations.includes("@pqe/right: reaches lab module src/server/app.ts"),
+    violations.join("\n"),
+  );
+});
+
+test("the internal subpath is exported exactly by packages that siblings import", async () => {
+  const violations = await violationsOf(validFiles, {
+    ...validManifests,
+    core: { exports: entry("core") },
+    right: { exports: { ...entry("right"), ...internal } },
+  });
+  assert.ok(violations.some((item) => item.startsWith("@pqe/core: ./internal/*")));
+  assert.ok(violations.some((item) => item.startsWith("@pqe/right: ./internal/*")));
+});

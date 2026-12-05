@@ -26,7 +26,7 @@ None of these directories has layer subfolders, and none is a composition root.
 | `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                           |
 | `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events  |
 | `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                  |
-| `src/exports/*.ts`                       | The nine facets listed under [Package facets](#package-facets)                    |
+| `src/exports/*.ts`                       | The ten package entries listed under [Package facets](#package-facets)            |
 | `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes` |
 | `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`         |
 
@@ -165,32 +165,31 @@ These are enforced at run time by the named functions; no static tool checks the
 - `useQueryStore(store)` only subscribes. The caller keeps `run`, `cancel` and `dispose`.
 - `useOwnedQuery(create)` creates the store once per component instance, retains ownership in an effect and returns `{store, snapshot}`. Unmounting releases ownership, which disposes the store and aborts its run. It never calls `run`.
 
-`react` is an optional peer dependency (`package.json`). The hooks have no unit test: they are exercised through the packed package under React 18 and 19 (`tests/consumers`) and by the reference workspace.
+`react` is a peer dependency of `@pqe/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
 
 ## Package facets
 
-The package `progressive-query-engine` is private and ESM-only, with no root entry. `package.json` `exports` lists exactly nine subpaths, and each is backed by one barrel file `src/exports/<facet>.ts` that only re-exports. The full list of what each facet exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client facets and the facet mechanism.
+The library is split into private, ESM-only `@pqe` packages. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
 
-| Facet                                 | Contents described in                           |
-| ------------------------------------- | ----------------------------------------------- |
-| `/protocol`, `/browser`, `/react`     | This page                                       |
-| `/server`                             | [Query execution](query-execution.md)           |
-| `/node`, `/postgres`, part of `/http` | [Execution adapters](execution-adapters.md)     |
-| The provider classes of `/http`       | [Delivery provider](delivery-provider.md)       |
-| `/coordination`                       | [Coordination](coordination.md)                 |
-| `/telemetry`                          | [Shared and telemetry](shared-and-telemetry.md) |
+| Entry                                                                | Contents described in                           |
+| -------------------------------------------------------------------- | ----------------------------------------------- |
+| `@pqe/core/protocol`, `@pqe/browser`, `@pqe/react`                   | This page                                       |
+| `@pqe/core`                                                          | [Query execution](query-execution.md)           |
+| `@pqe/node`, `@pqe/oidc`, `@pqe/source-postgres`, `@pqe/source-http` | [Execution adapters](execution-adapters.md)     |
+| `@pqe/coordination`                                                  | [Coordination](coordination.md)                 |
+| `@pqe/core/telemetry`                                                | [Shared and telemetry](shared-and-telemetry.md) |
 
-- `/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure` and the event, snapshot, contract and model types.
-- `/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
-- `/react` publishes `useQueryStore` and `useOwnedQuery`.
-- `twoRequestTransport` is in no facet. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
+- `@pqe/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
+- `@pqe/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
+- `@pqe/react` publishes `useQueryStore` and `useOwnedQuery`.
+- `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are not facets: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
 The build guards that keep lab code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
 
 | Guard                                                                                                                                                                       | Enforced by                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Every one of the nine facets imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                                                          | `tests/consumers/imports.mjs`                   |
+| Every explicit subpath of each installed `@pqe` package imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                               | `tests/consumers/imports.mjs`                   |
 | The browser declarations type-check with DOM libraries only and pull in no `@types/node` and no `infrastructure` module                                                     | `scripts/test-consumers.mjs`                    |
 | A consumer browser bundle contains no `node:` module, no `infrastructure` or `reference-provider` file, and none of `generic-engine`, `query-definition` or `source-facade` | `scripts/test-consumers.mjs`                    |
 | The hooks work in packed consumers under React 18 and React 19                                                                                                              | `scripts/test-consumers.mjs`, `tests/consumers` |
@@ -222,15 +221,15 @@ The client budget uses the browser timer and is cleared when the run settles. Ca
 
 ## How to change it
 
-| Change                                   | Read first                                                                        | Tests that cover it                                                                |
-| ---------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| An event field or a completion rule      | `progressive.ts`, `QueryPublication` in `query-model.ts`, `execution-owner.ts`    | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                   |
-| The cell vocabulary                      | `failureSchema` and `parseCell` in `query-model.ts`; `src/telemetry/phase.ts`     | `tests/pro-engine.test.ts`, `tests/pro-telemetry.test.ts`                          |
-| A size or structure limit                | `limitsSchema`, `json-structure.ts`, the caps in `parseNdjson`                    | `tests/pro-public-structure.test.ts`, `tests/pro-registration.test.ts`             |
-| Framing                                  | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                        | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
-| Store status, generations, error mapping | `store.ts`                                                                        | `tests/pro-browser-store.test.ts`                                                  |
-| A transport                              | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                  | `tests/pro-public-structure.test.ts`                                               |
-| A facet symbol or a new facet            | `src/exports/<facet>.ts`, `package.json` `exports`, `tests/consumers/imports.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
+| Change                                   | Read first                                                                                                            | Tests that cover it                                                                |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| An event field or a completion rule      | `progressive.ts`, `QueryPublication` in `query-model.ts`, `execution-owner.ts`                                        | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                   |
+| The cell vocabulary                      | `failureSchema` and `parseCell` in `query-model.ts`; `src/telemetry/phase.ts`                                         | `tests/pro-engine.test.ts`, `tests/pro-telemetry.test.ts`                          |
+| A size or structure limit                | `limitsSchema`, `json-structure.ts`, the caps in `parseNdjson`                                                        | `tests/pro-public-structure.test.ts`, `tests/pro-registration.test.ts`             |
+| Framing                                  | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                                                            | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
+| Store status, generations, error mapping | `store.ts`                                                                                                            | `tests/pro-browser-store.test.ts`                                                  |
+| A transport                              | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                                                      | `tests/pro-public-structure.test.ts`                                               |
+| A facet symbol or a new facet            | `src/exports/<facet>.ts`, `packages/<name>/package.json` `exports`, `tests/qualification/package-boundaries.test.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
 
 Protocol v1 is fixed: a change to event shapes or sequence rules is a new protocol version and needs a human decision, not an edit. Every file named here is frozen source in the PRO qualification ([AGENTS.md](../../AGENTS.md), "PRO qualification").
 

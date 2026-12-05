@@ -1,6 +1,6 @@
 import { createElement, StrictMode } from "react";
 import { renderToString } from "react-dom/server";
-import { serializePublicSnapshot } from "progressive-query-engine/protocol";
+import { serializePublicSnapshot } from "@pqe/core/protocol";
 import { Panel, observed } from "./component.mjs";
 import { contract, initialSnapshot } from "./fixture.mjs";
 
