@@ -35,7 +35,8 @@ import type { AuthenticatedOperationCommand } from "../../src/execution/applicat
 import { controlConfig, sourceConfig } from "./config.ts";
 import { connectionConfig, guardProfile } from "./profiles.mjs";
 import { runCrossGenerationWritePairNative } from "./cross-generation-write-pair-native.ts";
-const image = "sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203";
+import { referenceNodeImage } from "./artifact-fixture.ts";
+const image = referenceNodeImage;
 const artifactHash = createHash("sha256")
   .update("PQE guarded idle Docker fencing conformance v1")
   .digest("hex");

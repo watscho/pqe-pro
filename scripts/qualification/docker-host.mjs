@@ -79,6 +79,35 @@ export function executeQualificationFile(name, args, options = {}) {
   return execute(name, argumentsList, options);
 }
 
+/**
+ * The CI component mode, selected explicitly and never a fallback: a GitHub-hosted Linux runner
+ * carrying only the disposable `component` profiles. The Docker host itself is checked separately by
+ * parseReferenceDockerHost.
+ */
+export function isCiComponentMode(environment = process.env) {
+  return (
+    environment.PQE_PRO_DOCKER_HOST === "github-actions" &&
+    environment.GITHUB_ACTIONS === "true" &&
+    environment.PQE_PRO_QUALIFICATION_SET === "component" &&
+    process.platform === "linux"
+  );
+}
+
+/**
+ * In CI component mode only, the local configuration ID of the digest-pinned Node image the CI job
+ * pulled; the reference host keeps its recorded ID. Set anywhere else, it is refused.
+ */
+export function ciReferenceNodeImage(environment = process.env) {
+  const image = environment.PQE_PRO_CI_NODE_IMAGE;
+  if (image === undefined) {
+    return undefined;
+  }
+  if (!isCiComponentMode(environment) || !/^sha256:[a-f0-9]{64}$/u.test(image)) {
+    throw new Error("CI_NODE_IMAGE_OUTSIDE_CI_COMPONENT_MODE");
+  }
+  return image;
+}
+
 export function parseReferenceDockerHost(endpoint, raw, environment = process.env) {
   assertDockerEnvironment(environment);
   const host = hostSchema.parse(raw);
@@ -113,10 +142,7 @@ export function parseReferenceDockerHost(endpoint, raw, environment = process.en
     // CI host mode: selected explicitly, never a fallback. A GitHub-hosted Linux runner's own Docker
     // Engine may carry only the disposable component profiles, never a qualification set.
     if (
-      environment.PQE_PRO_DOCKER_HOST !== "github-actions" ||
-      environment.GITHUB_ACTIONS !== "true" ||
-      environment.PQE_PRO_QUALIFICATION_SET !== "component" ||
-      process.platform !== "linux" ||
+      !isCiComponentMode(environment) ||
       local !== "unix:///var/run/docker.sock" ||
       !/^Ubuntu \d/u.test(host.OperatingSystem)
     ) {

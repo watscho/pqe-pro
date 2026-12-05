@@ -225,8 +225,80 @@ jobs:
           path: ${{ env.PQE_EVIDENCE_DIR }}
           if-no-files-found: ignore
 
-  # TODO(pro-database-suites): the coordination adapter (tests/pro/coordination.test.ts and the
-  # control bootstrap chain v3 to v8 with the Docker runtime fencer), the domains suite (its provider
-  # fixture needs the control profile, the provider writer role, the fencer key and a Node image), the
-  # provider and the other PRO suites still have no CI run; they build on the same CI host mode.
-  # See docs/engineering/testing.md#continuous-integration.
+  coordination:
+    name: coordination and domains (PostgreSQL 17 and 18, TLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PQE_PRO_QUALIFICATION_SET: component
+      PQE_PRO_DOCKER_HOST: github-actions
+      # The reference Node release for worker and provider containers, pinned by its multi-arch
+      # index digest; the job passes the local configuration ID on as PQE_PRO_CI_NODE_IMAGE.
+      PQE_CI_NODE_REFERENCE: node:24.16.0@sha256:40ad9f3064e67d6860b4bc3fe1880b2953934fd6320ada990e45fe0efa6badd7
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The provider container runs dist/reference-provider; the artifact hash covers dist.
+      - name: Build the library and the reference runtimes
+        run: npm run build
+      - name: Pull the pinned Node image
+        run: |
+          set -euo pipefail
+          docker pull "$PQE_CI_NODE_REFERENCE"
+          test "$(docker run --rm --network none "$PQE_CI_NODE_REFERENCE" node --version)" = v24.16.0
+          echo "PQE_PRO_CI_NODE_IMAGE=$(docker image inspect --format '{{.Id}}' "$PQE_CI_NODE_REFERENCE")" >> "$GITHUB_ENV"
+      - name: Start the TLS PostgreSQL 17, 18 and control component profiles
+        run: |
+          node tests/pro/profiles.mjs up pg17
+          node tests/pro/profiles.mjs up pg18
+          node tests/pro/profiles.mjs up control
+      # v2 to v5 support the component set as they are; bootstrap-control-ci.mjs installs the v6 to
+      # v8 operation, lookup and registered-session functions with the qualification installers'
+      # own guards, attestations and seals, and refuses to run outside this CI mode.
+      - name: Control bootstrap chain (CI component mode)
+        run: |
+          set -euo pipefail
+          node tests/pro/migrate-control.mjs
+          node tests/pro/bootstrap-control-v3.mjs
+          node tests/pro/bootstrap-provider-v4.mjs
+          node tests/pro/bootstrap-control-v5.mjs
+          node tests/pro/bootstrap-control-ci.mjs
+      # Coordination runs first: it creates the fencer key that the provider fixture reads.
+      - name: Coordination and domains suites
+        run: |
+          set -euo pipefail
+          evidence="docs/evidence/pro/$(date -u +%Y-%m-%dT%H-%M-%SZ)-ci-coordination"
+          mkdir -p "$evidence"
+          echo "PQE_EVIDENCE_DIR=$evidence" >> "$GITHUB_ENV"
+          PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
+            tests/pro/coordination.test.ts tests/pro/domains.test.ts
+      - name: Annotate failed coordination and domains tests
+        if: failure()
+        run: |
+          if [ -n "${PQE_EVIDENCE_DIR:-}" ] && [ -f "$PQE_EVIDENCE_DIR/tests.tap" ]; then
+            node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
+          fi
+      - name: Stop the profiles
+        if: always()
+        run: |
+          node tests/pro/profiles.mjs down pg17 || true
+          node tests/pro/profiles.mjs down pg18 || true
+          node tests/pro/profiles.mjs down control || true
+      - name: Keep coordination evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coordination
+          path: ${{ env.PQE_EVIDENCE_DIR }}
+          if-no-files-found: ignore
+
+  # TODO(pro-database-suites): the provider suite and the other PRO suites still have no CI run;
+  # they build on the same CI component mode. See docs/engineering/testing.md#continuous-integration.
