@@ -10,7 +10,7 @@
     "packages/*"
   ],
   "scripts": {
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm run check:architecture",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:architecture",
     "check:spec": "node scripts/check-spec.mjs",
     "build": "npm run build:library && node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
@@ -28,7 +28,7 @@
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test",
     "browsers:install": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright install chromium webkit",
     "benchmark": "node scripts/benchmark.mjs",
-    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit",
+    "typecheck": "npm run build:library && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit",
     "check:architecture": "node scripts/check-architecture.mjs",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
