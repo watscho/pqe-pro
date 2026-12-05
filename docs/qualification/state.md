@@ -6,13 +6,10 @@ Last rewritten: 5 December 2026 (Asia/Tbilisi).
 
 ## Position
 
-- **v8 chain in progress.** On 5 December the human approved the chain "freeze v8, one review, rehearsal, one complete start" ("Да, всю цепочку").
-- **Freeze v8 done.** Source `766829a84cd14e9ef494afc420390c68b264fedd44d44399c76f6da05170835f` (862 members), commit `31026ae` with annotated tag `rc12-v8-freeze` on branch `rc12-v8`, not pushed. Records in `docs/evidence/pro/2026-11-12T23-07-14.125Z-performance-pg18-stress/rc12-final-review-v8/`.
-- **Review v8 done, clean.** No unresolved blocker; six P3 notes (RC12V8-1 to RC12V8-6); RC12V7-1 (stage 37 timing) stays open as a run risk. Report and both receipts stored and committed (`74c4321`). `verify-pro --preflight` passes 20 of 20.
-- **Rehearsal partly done.** Stage 10 passed (16 of 16). Stage 30 passed (9 of 9) but took 618 s instead of 233 s while the host was loaded by other work. Stages 31 and 37 and the launcher's `--check-only` wait for a quiet host; the human keeps other work running for now.
-- **v9 started in a separate worktree.** Branch `rc12-v9` (at `/Users/Vacho_Aivazov/Documents/pqe-v9` on the reference host) carries the first fixes from the [divergence review](divergences-v8.md); plan and status in [v9-plan.md](v9-plan.md). It never touches the v8 tree and pauses during measured stages.
-- **No release candidate yet.** Stages 51 to 69 have never run in a complete rc12 pipeline, and neither 7,200-second soak has started on this host.
-- **Do not edit frozen members** until the complete run ends: any change under `src`, `tests`, `scripts`, `infra`, `ops`, `.github`, the root configuration files, `README.md`, `NOTICE.md` or the specification voids the v8 receipts.
+- **Programme parked (5 December 2026).** The owner's goal is a reusable package for large projects, not a formal release certification. The PRO qualification stops here: the v8 rehearsal and complete start will not run. Everything below is kept as history; nothing is deleted.
+- **Where work continues.** Branch `rc12-v9` (three batches of fixes from the [divergence review](divergences-v8.md)) is the base. Verification moves to CI on GitHub Actions; see [v9-plan.md](v9-plan.md).
+- **Last state of the qualification.** Freeze v8 (`766829a8…`, tag `rc12-v8-freeze`) was reviewed clean with receipts; the preflight passed 20 of 20; stages 10 and 30 passed in the rehearsal. Stages 51 to 69 never ran in a complete rc12 pipeline and neither soak started on this host.
+- **Stand.** The rc12 stand is stopped with its data kept. Its TLS certificates were issued for 30 days around 12 November and nothing renews them.
 
 ## Active target
 
@@ -48,9 +45,7 @@ Evidence: `docs/evidence/pro/2026-11-28T08-19-46.903Z-verification`, `…2026-11
 
 ## Next steps
 
-Covered by the 5 December answer, in order, once the host is quiet:
-
-1. Rehearsal remainder: stage 31, five runs of stage 37 under the host condition, and the launcher's `--check-only`. An unexplained failure stops the chain until the human decides.
-2. One complete start from stage 1 through the launcher under [the host condition](host.md), taking eight to nine hours.
-
-Proposals that would make later chains cheaper are listed in [process.md](process.md#open-proposals).
+1. Set up CI on GitHub Actions for `rc12-v9`: static checks, fast tests, the specification check, the packed-consumer test, and integration tests against PostgreSQL 16, 17 and 18 in service containers.
+2. Run the v9 database tests in CI and fix what fails.
+3. Simplify `AGENTS.md` and the process to ordinary package development.
+4. Owner decisions still open: licence, how to publish, which reference parts belong in the package.
