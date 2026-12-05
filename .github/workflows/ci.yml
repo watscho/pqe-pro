@@ -63,7 +63,7 @@ jobs:
         run: npm run test:consumers
       - name: Keep consumer evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: consumers
           path: artifacts/consumers/
@@ -165,7 +165,7 @@ jobs:
         run: npm run db:down
       - name: Keep database evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: postgres-${{ matrix.postgres }}
           path: |
@@ -222,7 +222,7 @@ jobs:
           node tests/pro/profiles.mjs down pg18 || true
       - name: Keep adapter evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: adapters
           path: ${{ env.PQE_EVIDENCE_DIR }}
@@ -310,7 +310,7 @@ jobs:
           node tests/pro/profiles.mjs down control || true
       - name: Keep coordination evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coordination
           path: ${{ env.PQE_EVIDENCE_DIR }}
