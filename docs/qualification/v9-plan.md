@@ -8,20 +8,30 @@ The working plan for the successor freeze v9. It is rewritten in place as work p
 2. v9 work happens in a separate git worktree on branch `rc12-v9` (created from `rc12-v8` at `74c4321`; on the reference host at `/Users/Vacho_Aivazov/Documents/pqe-v9`). Work there stops during measured stages of the v8 run.
 3. After the v8 run: finish v9, static checks, the agreed tests, freeze v9, one review, rehearsal and one complete start, each with the owner's word.
 
-## Batch 1: in progress
+## Batch 1: implemented, Long suites pending
 
 Items where the specification is right and no owner decision is needed ([divergences-v8.md](divergences-v8.md), section 3):
 
-| Item         | Change                                                                                     | Status      |
-| ------------ | ------------------------------------------------------------------------------------------ | ----------- |
-| G2-19        | Explicit tenant predicate in every packaged Catalog and Work Items statement               | in progress |
-| G1-04        | Execution-admission expiry answers 503 `OVERLOADED`; preparation deadline answers 504      | in progress |
-| G1-21        | Over-deep or over-large request bodies answer 400, never 500                               | in progress |
-| G3-01/23/03  | Truncated stream and mid-body network failure become an interruption, not a protocol error | in progress |
-| G2-01, G2-12 | `pageSize` bound in the cursor of both registered queries                                  | in progress |
-| G2-02        | Missing reviews row for an accessible product is `INVALID_RESULT`                          | in progress |
-| G2-05        | Delivery without `deliveryContextId` is 400 with no authorizer call                        | in progress |
-| G2-09, G2-17 | Inconsistent `has_next` becomes `INVALID_ROOT_RESULT`                                      | in progress |
+| Item         | Change                                                                                     | Status |
+| ------------ | ------------------------------------------------------------------------------------------ | ------ |
+| G2-19        | Explicit tenant predicate in every packaged Catalog and Work Items statement               | done   |
+| G1-04        | Execution-admission expiry answers 503 `OVERLOADED`; preparation deadline answers 504      | done   |
+| G1-21        | Over-deep or over-large request bodies answer 400, never 500                               | done   |
+| G3-01/23/03  | Truncated stream and mid-body network failure become an interruption, not a protocol error | done   |
+| G2-01, G2-12 | `pageSize` bound in the cursor of both registered queries                                  | done   |
+| G2-02        | Missing reviews row for an accessible product is `INVALID_RESULT`                          | done   |
+| G2-05        | Delivery without `deliveryContextId` is 400 with no authorizer call                        | done   |
+| G2-09, G2-17 | Inconsistent `has_next` becomes `INVALID_ROOT_RESULT`                                      | done   |
+
+Commit `11de493` on `rc12-v9`, pushed. Static checks pass (Prettier, ESLint, all four type programs, architecture check) and 110 of 110 fast tests in the changed and affected files. `test:qualification` in the worktree: 1,046 pass, 8 fail only because git-ignored evidence files exist in the main checkout and not in the worktree. New tests: `tests/pro-registered-queries.test.ts`, `tests/pro-request-body.test.ts`, three cases in `tests/pro-preparation-deadline-code.test.ts`, the rewritten interruption cases in `tests/pro-browser-store.test.ts`; database cases added to `tests/pro/domains.test.ts` and `tests/pro/catalog-pagination.ts` are written but not run.
+
+Notes from the implementation:
+
+- The interruption is signalled by a new exported `TransportInterruption`; a custom transport must throw it for a failed read. `fetchTransport` now marks an errored stream as ended so `close()` does not cancel it.
+- The tenant-predicate database test does not loosen row-level security (the suggested `USING (true)` fixture would broaden privileges); it runs read-only inside `BEGIN READ ONLY … ROLLBACK`.
+- Any failure of the plain-JSON structure check now answers 400 `INVALID_REQUEST`, including forbidden keys and non-plain values from a host reader.
+- The comparison transport still reports `PROTOCOL_ERROR` for end of stream during the root phase; it belongs with G3-05.
+- The divergence lists on `docs/domains/catalog.md`, `work-items.md` and the protocol and client pages describe the v8 behaviour; update them when v9 is frozen.
 
 ## Batch 2: decided by the owner on 5 December 2026
 
