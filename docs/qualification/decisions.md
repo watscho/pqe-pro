@@ -265,3 +265,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: merge both working branches into `main`, verify CI, release 0.3.2 through GitHub Actions and verify Trusted Publishing and provenance for all eight packages.
 - Effect: merge `codex/consumer-hydration` and `codex/npm-trusted-publishing`, run the Release workflow and verify the npm registry attestations against the release commit.
+
+### 6 December 2026 — clean up merged branches
+
+- Request: delete merged branches, including `codex/consumer-hydration` and `codex/npm-trusted-publishing`, and resolve the `v0.3.0` name collision while preserving the tag.
+- Effect: delete merged working branches on the workstation and on `origin`. This includes both release-named branches, `v0.3.0` and `v0.3.1`. Keep unmerged branches, the two historical rc12 branches and all tags.
