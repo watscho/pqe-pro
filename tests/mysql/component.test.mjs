@@ -47,7 +47,8 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
   assert.equal(process.env.PQE_MYSQL_COMPONENT_TEST, "1", "Explicit MySQL test opt-in required");
   const directory = await mkdtemp(join(tmpdir(), "pqe-mysql-component-"));
   const tls = join(directory, "tls");
-  const serverName = "127.0.0.1";
+  // Give mysql2 a DNS name for its TLS identity check. Docker still binds IPv4 loopback.
+  const serverName = "localhost";
   const password = () => randomBytes(24).toString("hex");
   const rootPassword = password();
   const readerA = password();
@@ -68,7 +69,7 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       "-subj",
       `/CN=${serverName}`,
       "-addext",
-      `subjectAltName=IP:${serverName}`,
+      `subjectAltName=DNS:${serverName}`,
       "-out",
       join(tls, "server.pem"),
       "-keyout",
@@ -205,7 +206,15 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       typeof error.code === "string" && /^[A-Z0-9_]{1,50}$/u.test(error.code)
         ? error.code
         : "MYSQL_COMPONENT_FAILED";
-    assert.fail(`MySQL component failed: ${code}`);
+    const tlsReason =
+      code === "HANDSHAKE_SSL_ERROR" && typeof error.message === "string"
+        ? /Hostname\/IP does not match/u.test(error.message)
+          ? " (certificate identity mismatch)"
+          : /self.signed|unable to verify/u.test(error.message)
+            ? " (certificate trust failure)"
+            : ""
+        : "";
+    assert.fail(`MySQL component failed: ${code}${tlsReason}`);
   } finally {
     for (const connection of connections) {
       connection.destroy();
