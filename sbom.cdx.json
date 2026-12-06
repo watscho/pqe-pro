@@ -6,7 +6,7 @@
     "component": {
       "type": "library",
       "name": "progressive-query-engine",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "properties": [
         {
           "name": "pqe:distribution",
