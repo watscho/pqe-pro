@@ -6,6 +6,7 @@ export const publicProblemCodes = [
   "INVALID_CURSOR",
   "UNSUPPORTED_PROTOCOL",
   "QUERY_NOT_FOUND",
+  "NOT_FOUND",
   "UNAUTHENTICATED",
   "FORBIDDEN",
   "NOT_ACCEPTABLE",

@@ -97,7 +97,7 @@ A cell (`result`) is one of four outcomes.
 
 Every form ends in the same `ProgressiveReducer`, so one set of rules judges all of them. In form B the snapshot's request id must also equal the `x-pqe-request-id` header (`RESPONSE_ID_MISMATCH`). `serializePublicSnapshot` validates first and escapes `<`, `>`, `&`, U+2028 and U+2029.
 
-In control D the enrichment request body is the root request plus the root page's `ids`. The enrichment response's `requestId` must equal that response's own `x-pqe-request-id` header; the synthesized `patch` and `complete` events are then stamped with the root request id, so the reducer sees one stream.
+In control D the enrichment request body is the root request plus the root page's `ids`. The enrichment response's `requestId` must equal that response's own `x-pqe-request-id` header; the synthesized `patch` and `complete` events are then stamped with the root request id, so the reducer sees one stream. The synthesized `complete` carries `elapsedMs` as the sum of the two server answers' own `elapsedMs`, never client-measured time.
 
 ## Runtime schemas
 
@@ -239,5 +239,4 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 
 ## Known divergences
 
-1. **`elapsedMs` in control D.** The synthesized `complete` carries client-measured elapsed time, not the server's. Whether to derive it on the server is an open owner decision (item 17 of [the divergence review](../qualification/divergences-v8.md)).
-2. **Event size is measured on re-serialized JSON** of the parsed value, not on received bytes; received bytes are bounded separately by `parseNdjson`. No document states the reason.
+1. **Event size is measured on re-serialized JSON** of the parsed value, not on received bytes; received bytes are bounded separately by `parseNdjson`. No document states the reason.

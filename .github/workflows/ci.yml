@@ -61,6 +61,8 @@ jobs:
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
       - name: Packed React 18 and 19 consumers
         run: npm run test:consumers
+      - name: Reference panel accessibility in stock Chromium and WebKit
+        run: npm run test:accessibility
       - name: Keep consumer evidence
         if: always()
         uses: actions/upload-artifact@v7

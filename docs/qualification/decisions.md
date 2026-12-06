@@ -203,3 +203,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: start with OpenTelemetry among the proposed provider additions? Answer: "давай начни с OpenTelemetry". Follow-up question: add `@opentelemetry/api` 1.10.0 and `@opentelemetry/sdk-metrics` 3.1.2 (Apache-2.0) as development dependencies, not shipped in the packages, to test the exporter against the real SDK? Answer: "Yes, both dev deps (Recommended)".
 - Effect: on branch `opentelemetry`, `BoundedTelemetry` gains an optional exporter and `@pqe-pro/core/telemetry` exports `openTelemetryMetrics`; the two packages are installed from the public registry as development dependencies only. The packages' runtime dependencies are unchanged.
 - Does not permit by itself: merging into `main`, publishing, or any further dependency; each is asked by name.
+
+### 6 December 2026 — four small decisions of the divergence review
+
+- Question: continue on a separate branch, and which task next? Answer: "ок на отдельной ветке давай продолжим работу в чем проблема", then "Small decisions (Recommended)": section 4 of [divergences-v8.md](divergences-v8.md) items 22 (unknown route answers 404 with a new `NOT_FOUND` code), 17 (control D `elapsedMs` derived from server time), 20 (Playwright role and `aria-live` assertions, no new dependency) and 15 (reference cursor lifetime at most 15 minutes and at most two keys), each with its recommended option.
+- Effect: on branch `small-decisions`, the fixed public problem codes gain `NOT_FOUND`, which widens the exported `PublicProblemCode` type; the reference configuration's cursor bounds become tighter; control D reports server time; a browser test of the reference query panel joins the CI `consumers` job. No dependency is added; axe is not used.
+- Does not permit by itself: merging into `main` or publishing; each is asked by name.

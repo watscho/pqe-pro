@@ -278,7 +278,7 @@ void test("an unknown route answers a 404 problem document with the request id",
     type: "about:blank",
     title: "Not Found",
     status: 404,
-    code: "QUERY_NOT_FOUND",
+    code: "NOT_FOUND",
     requestId: result.headers.get("x-pqe-request-id"),
   });
 });

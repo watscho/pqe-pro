@@ -2,6 +2,12 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+Changed:
+
+- `@pqe-pro/core`, `@pqe-pro/node`, `@pqe-pro/browser`: the fixed public problem codes gain `NOT_FOUND`, and `QueryServer` answers a request for an unknown route with 404 `NOT_FOUND` instead of 404 `QUERY_NOT_FOUND`, which now names only an unregistered query. Code that switches exhaustively over `PublicProblemCode` must handle the new value; a 0.3.0 or older client reads a `NOT_FOUND` document as `INVALID_PROBLEM`.
+
 ## 0.3.0
 
 Added, without breaking changes:

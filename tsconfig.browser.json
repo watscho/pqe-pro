@@ -21,6 +21,7 @@
     "tests/consumers/native-contract.ts",
     "tests/consumers/native-panel.tsx",
     "tests/consumers/native-browser.tsx",
+    "tests/accessibility/reference-panel.tsx",
     "tests/pro/performance/browser-entry.tsx"
   ]
 }
