@@ -31,6 +31,14 @@ A second, older PostgreSQL adapter with its own cancellation and a `reconcile()`
 
 Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`.
 
+## gRPC
+
+`@pqe-pro/source-grpc` exports `GrpcSource`, `grpcSourceConfigSchema` and `GrpcMethod`. Register one source with the engine for each trusted TLS endpoint. Each method entry declares an ID, its `/package.Service/Method` path, request and response schemas and Protobuf encode/decode functions. Invoke the registered method with `context.call(sourceId, { method, input }, outputSchema)`. The application authorizer chooses which data the caller may request.
+
+The source opens one TLS HTTP/2 session per in-flight unary RPC and closes it at completion. Its deadline is sent in `grpc-timeout`. The request is capped at 16 KiB and the reply at one uncompressed gRPC message of at most 64 KiB. The response needs both a valid gRPC terminal status and, on success, a valid decoded message. The endpoint, CA and optional service authorization header come from server configuration.
+
+The capacity scope is `local_io`. Cancellation closes the local stream and the slot stays charged through local session closure. An interrupted call without confirmed gRPC status records an unknown remote outcome. An unconfirmed local close records debt. CI tests against a separate TLS server built with `@grpc/grpc-js`.
+
 ## MySQL 8.4
 
 `@pqe-pro/source-mysql` exports `MysqlSource`, `mysqlSourceConfigSchema` and the `MysqlVariant` type. Add a source instance to the engine's `sources` and pass `{ variant, parameters }` to `context.call`. Define each variant in server code as a single `SELECT` with MySQL prepared-statement placeholders, a parameter schema, a row schema, `maxRows` and `maxBytes`. The adapter selects the account and default database by the verified `context.tenantId`. A caller cannot choose tenant credentials or submit SQL.

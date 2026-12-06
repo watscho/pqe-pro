@@ -1,0 +1,204 @@
+import { z } from "zod";
+import { AdmissionError } from "../../application/admission.ts";
+import type {
+  SourceAdapter,
+  SourceContext,
+  SourceOperation,
+  SourceSettlement,
+} from "../../application/generic-contracts.ts";
+import { SourceFailure } from "../../application/source-failure.ts";
+import {
+  boundary,
+  deferred,
+  errorOf,
+  TaskFailure,
+  untilAborted,
+} from "../../application/task-boundary.ts";
+import { identifier, snapshot, type Schema } from "../../domain/query-model.ts";
+import { grpcRequestBytes, grpcResponseBytes, unary } from "./unary.ts";
+
+export const grpcSourceConfigSchema = z
+  .strictObject({
+    id: identifier,
+    endpoint: z
+      .url({ protocol: /^https$/u })
+      .max(512)
+      .refine((value) => {
+        try {
+          const url = new URL(value);
+          return !url.username && !url.password && url.pathname === "/" && !url.search && !url.hash;
+        } catch {
+          return false;
+        }
+      }),
+    ca: z.string().min(64).max(32768),
+    authorization: z
+      .string()
+      .min(1)
+      .max(4096)
+      .regex(/^[\x20-\x7E]+$/u)
+      .optional(),
+    capacity: z.number().int().min(1).max(6),
+    rootReserve: z.number().int().min(0).max(5),
+    maxQueuedTasks: z.number().int().nonnegative().max(128),
+    maxDurationMs: z.number().int().min(1).max(1500),
+  })
+  .refine(({ rootReserve, capacity }) => rootReserve < capacity);
+export type GrpcSourceConfig = z.infer<typeof grpcSourceConfigSchema>;
+
+export interface GrpcMethod {
+  readonly id: string;
+  readonly path: string;
+  readonly request: Schema<unknown>;
+  readonly response: Schema<unknown>;
+  encode(input: unknown): Uint8Array;
+  decode(message: Uint8Array): unknown;
+}
+
+const invocation = z.strictObject({ method: identifier, input: z.unknown() });
+const methodPath =
+  /^\/(?:[A-Za-z_][A-Za-z0-9_]*\.)*[A-Za-z_][A-Za-z0-9_]*\/[A-Za-z_][A-Za-z0-9_]*$/u;
+
+export class GrpcSource implements SourceAdapter {
+  readonly kind = "grpc";
+  readonly capacityScope = "local_io";
+  readonly cancellation = "local_abort";
+  readonly maxBatchSize = 50;
+  readonly id: string;
+  readonly capacity: number;
+  readonly rootReserve: number;
+  readonly maxQueuedTasks: number;
+  readonly maxDurationMs: number;
+  readonly #config: GrpcSourceConfig;
+  readonly #methods = new Map<string, GrpcMethod>();
+  #active = 0;
+  #debt = 0;
+
+  constructor(config: GrpcSourceConfig, methods: readonly GrpcMethod[]) {
+    this.#config = grpcSourceConfigSchema.parse(config);
+    this.id = this.#config.id;
+    this.capacity = this.#config.capacity;
+    this.rootReserve = this.#config.rootReserve;
+    this.maxQueuedTasks = this.#config.maxQueuedTasks;
+    this.maxDurationMs = this.#config.maxDurationMs;
+    for (const method of methods) {
+      identifier.parse(method.id);
+      if (
+        this.#methods.has(method.id) ||
+        method.path.length > 256 ||
+        !methodPath.test(method.path)
+      ) {
+        throw new Error("INVALID_GRPC_METHOD");
+      }
+      this.#methods.set(method.id, Object.freeze({ ...method }));
+    }
+  }
+
+  healthy(): boolean {
+    return this.#debt === 0;
+  }
+
+  start(raw: unknown, context: SourceContext): SourceOperation {
+    context.throwIfExpired();
+    const deadline = Math.min(context.deadlineAtMs, context.clock.now() + this.maxDurationMs);
+    if (!this.healthy()) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    if (this.#active >= this.capacity) {
+      throw new AdmissionError("OVERLOADED");
+    }
+    const parsed = invocation.safeParse(raw);
+    const method = parsed.success ? this.#methods.get(parsed.data.method) : undefined;
+    if (!parsed.success || !method) {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    }
+    let request: Uint8Array;
+    try {
+      request = method.encode(snapshot(method.request, parsed.data.input, grpcRequestBytes));
+    } catch {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    }
+    if (!(request instanceof Uint8Array) || request.length > grpcRequestBytes) {
+      throw new SourceFailure("invalid_response", "RESPONSE_LIMIT");
+    }
+    const ownedRequest = Buffer.from(request);
+    const task = boundary(context.clock, deadline, context.signal, "UPSTREAM_TIMEOUT");
+    const settlement = deferred<SourceSettlement>();
+    this.#active++;
+    const result = Promise.resolve().then(async () => {
+      let exchange: ReturnType<typeof unary> | undefined;
+      let terminalStatus = false;
+      let provenClosed = true;
+      let value: unknown;
+      try {
+        task.signal.throwIfAborted();
+        context.throwIfExpired();
+        if (context.clock.now() >= deadline) {
+          throw new TaskFailure("UPSTREAM_TIMEOUT");
+        }
+        exchange = unary(
+          this.#config.endpoint,
+          this.#config.ca,
+          method.path,
+          ownedRequest,
+          () => deadline - context.clock.now(),
+          this.#config.authorization,
+        );
+        const response = await untilAborted(exchange.response, task.signal);
+        terminalStatus = true;
+        if (response.status === 4) {
+          throw new SourceFailure("server", "UPSTREAM_TIMEOUT");
+        }
+        if (response.status !== 0 || !response.payload) {
+          throw new SourceFailure("server", "UPSTREAM_ERROR");
+        }
+        try {
+          value = snapshot(method.response, method.decode(response.payload), grpcResponseBytes);
+        } catch {
+          throw new SourceFailure("invalid_response", "INVALID_RESULT");
+        }
+      } finally {
+        if (exchange) {
+          if (!terminalStatus) {
+            exchange.cancel(errorOf(task.signal));
+          }
+          const cleanup = boundary(
+            context.clock,
+            context.clock.now() + 1000,
+            new AbortController().signal,
+            "UPSTREAM_TIMEOUT",
+          );
+          try {
+            await untilAborted(exchange.closed, cleanup.signal);
+          } catch {
+            provenClosed = false;
+          } finally {
+            cleanup.dispose();
+          }
+        }
+        task.dispose();
+        if (provenClosed) {
+          this.#active--;
+        } else {
+          this.#debt++;
+        }
+        settlement.resolve({
+          state: provenClosed ? "settled" : "debt",
+          unknownRemoteOutcomes: exchange?.dispatched() && !terminalStatus ? 1 : 0,
+        });
+      }
+      if (!provenClosed) {
+        throw new TaskFailure("SOURCE_DEBT");
+      }
+      if (context.clock.now() >= deadline) {
+        throw new TaskFailure("UPSTREAM_TIMEOUT");
+      }
+      return value;
+    });
+    return {
+      result: untilAborted(result, task.signal),
+      settled: settlement.promise,
+      cancel: (reason) => task.cancel(reason),
+    };
+  }
+}

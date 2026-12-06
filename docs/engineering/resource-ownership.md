@@ -77,7 +77,7 @@ Every source adapter declares `capacityScope`, and the declaration decides what 
 
 | Scope              | Meaning                                                                                                    | Who may declare it                                                         |
 | ------------------ | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `local_io`         | The lease covers only local sockets and buffers. The remote side may still be working after a local abort. | HTTP sources.                                                              |
+| `local_io`         | The lease covers only local sockets and buffers. The remote side may still be working after a local abort. | HTTP and gRPC sources.                                                     |
 | `local_and_remote` | The lease is released only when the remote work is proven finished.                                        | PostgreSQL sources (required) and HTTP sources with a settlement contract. |
 
 Rules:

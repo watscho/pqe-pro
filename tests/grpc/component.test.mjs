@@ -1,0 +1,228 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { rootCertificates } from "node:tls";
+import { Server, ServerCredentials, status } from "@grpc/grpc-js";
+import { z } from "zod";
+import { GrpcSource } from "@pqe-pro/source-grpc";
+import { SourceFacades } from "@pqe-pro/core/internal/execution/application/source-facade";
+import {
+  callContext,
+  TaskFailure,
+} from "@pqe-pro/core/internal/execution/application/task-boundary";
+import { systemClock } from "@pqe-pro/node";
+
+function latch() {
+  let resolve;
+  const promise = new Promise((accept) => {
+    resolve = accept;
+  });
+  return { promise, resolve };
+}
+
+const schema = z.strictObject({ id: z.number().int().min(0).max(127) });
+const encode = ({ id }) => Buffer.from([8, id]);
+function decode(buffer) {
+  if (buffer.length !== 2 || buffer[0] !== 8) {
+    throw new Error("Invalid test protobuf");
+  }
+  return { id: buffer[1] };
+}
+const path = "/pqe.test.v1.Catalog/Get";
+const definition = {
+  get: {
+    path,
+    requestStream: false,
+    responseStream: false,
+    requestSerialize: encode,
+    requestDeserialize: decode,
+    responseSerialize: (response) => response,
+    responseDeserialize: decode,
+  },
+};
+
+test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "pqe-grpc-component-"));
+  const server = new Server();
+  try {
+    const key = join(directory, "tls.key");
+    const cert = join(directory, "tls.pem");
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=127.0.0.1",
+        "-addext",
+        "subjectAltName=IP:127.0.0.1",
+        "-keyout",
+        key,
+        "-out",
+        cert,
+      ],
+      { stdio: "ignore" },
+    );
+    const certificate = readFileSync(cert);
+    const entered = [latch(), latch()];
+    const cancelled = [latch(), latch()];
+    let requests = 0;
+    server.addService(definition, {
+      get(call, respond) {
+        requests++;
+        const { id } = call.request;
+        if (id === 2 || id === 3) {
+          call.once("cancelled", () => cancelled[id - 2].resolve());
+          entered[id - 2].resolve(call.getDeadline());
+        } else if (id === 4) {
+          respond(null, Buffer.alloc(65537));
+        } else if (id === 5) {
+          respond(null, Buffer.from([42]));
+        } else if (id === 6) {
+          respond({ code: status.UNAVAILABLE, details: "private upstream detail" });
+        } else {
+          respond(null, encode({ id }));
+        }
+      },
+    });
+    const port = await new Promise((resolve, reject) =>
+      server.bindAsync(
+        "127.0.0.1:0",
+        ServerCredentials.createSsl(null, [
+          { private_key: readFileSync(key), cert_chain: certificate },
+        ]),
+        (error, actualPort) => (error ? reject(error) : resolve(actualPort)),
+      ),
+    );
+    const config = {
+      id: "catalog",
+      endpoint: `https://127.0.0.1:${port}`,
+      ca: certificate.toString("utf8"),
+      capacity: 1,
+      rootReserve: 0,
+      maxQueuedTasks: 0,
+      maxDurationMs: 1000,
+    };
+    const method = { id: "get", path, request: schema, response: schema, encode, decode };
+    const adapter = new GrpcSource(config, [
+      method,
+      { ...method, id: "oversized", encode: () => Buffer.alloc(16385) },
+    ]);
+    let sequence = 0;
+    const observed = new Map();
+    const makeFacade = (source) =>
+      new SourceFacades([source], systemClock, {
+        healthy: () => true,
+        async begin(context, sourceId) {
+          return { operationId: context.operationId, sourceId, generation: "test" };
+        },
+        async acquired() {},
+        async settle() {},
+      });
+    const facades = makeFacade(adapter);
+    function call(input, deadlineMs = 2500, facade = facades) {
+      const controller = new AbortController();
+      const requestId = `grpc-component-${++sequence}`;
+      const context = facade.context(
+        callContext({
+          clock: systemClock,
+          deadlineAtMs: systemClock.now() + deadlineMs,
+          operationId: requestId,
+          requestId,
+          tenantId: "tenant-a",
+          kind: "root",
+          signal: controller.signal,
+        }),
+        { tenantId: "tenant-a", principalId: "reader", authScopeVersion: "v1", context: null },
+        null,
+        ["catalog"],
+        1,
+        ({ settlement }) => observed.set(requestId, settlement),
+      );
+      const result = context.call("catalog", input, schema);
+      void result.catch(() => {});
+      return { result, controller, settlement: () => observed.get(requestId) };
+    }
+    const get = (id, deadlineMs) => call({ method: "get", input: { id } }, deadlineMs);
+
+    await t.test(
+      "success waits for settlement and unregistered methods never reach the server",
+      async () => {
+        assert.deepEqual(await get(1).result, { id: 1 });
+        await assert.rejects(call({ method: "unknown", input: { id: 1 } }).result, {
+          code: "INVALID_RESULT",
+        });
+        assert.equal(requests, 1);
+        assert.equal(facades.snapshot()[0].active, 0);
+      },
+    );
+    await t.test(
+      "invalid TLS trust and oversized requests are refused before dispatch",
+      async () => {
+        await assert.rejects(call({ method: "oversized", input: { id: 1 } }).result, {
+          code: "RESPONSE_LIMIT",
+        });
+        const untrusted = makeFacade(
+          new GrpcSource({ ...config, ca: rootCertificates[0] }, [method]),
+        );
+        const operation = call({ method: "get", input: { id: 1 } }, 2500, untrusted);
+        await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+        assert.deepEqual(await operation.settlement(), {
+          state: "settled",
+          unknownRemoteOutcomes: 0,
+        });
+        assert.equal(requests, 1);
+      },
+    );
+    await t.test("abort closes the stream and records an unknown remote outcome", async () => {
+      const operation = get(2);
+      assert.ok(Number.isFinite(await entered[0].promise), "gRPC timeout reached the server");
+      operation.controller.abort(new TaskFailure("CANCELLED"));
+      await assert.rejects(operation.result, { code: "CANCELLED" });
+      assert.deepEqual(await operation.settlement(), {
+        state: "settled",
+        unknownRemoteOutcomes: 1,
+      });
+      await cancelled[0].promise;
+      assert.equal(facades.snapshot()[0].active, 0);
+    });
+    await t.test("deadline closes a running RPC", async () => {
+      const operation = get(3, 500);
+      assert.ok(Number.isFinite(await entered[1].promise));
+      await assert.rejects(operation.result, { code: "UPSTREAM_TIMEOUT" });
+      assert.deepEqual(await operation.settlement(), {
+        state: "settled",
+        unknownRemoteOutcomes: 1,
+      });
+      await cancelled[1].promise;
+    });
+    await t.test(
+      "bounded receive, decoder failure and upstream errors preserve the next call",
+      async () => {
+        for (const [id, code] of [
+          [4, "RESPONSE_LIMIT"],
+          [5, "INVALID_RESULT"],
+          [6, "UPSTREAM_ERROR"],
+        ]) {
+          const operation = get(id);
+          await assert.rejects(operation.result, { code, message: code });
+          assert.equal((await operation.settlement()).state, "settled");
+        }
+        assert.deepEqual(await get(7).result, { id: 7 });
+        assert.equal(requests, 7);
+      },
+    );
+  } finally {
+    server.forceShutdown();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
