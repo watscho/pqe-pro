@@ -15,7 +15,9 @@ Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and c
 3. On each package's npm page, open **Settings → Trusted publishing** and add **GitHub Actions**. Set **Organization or user** to `watscho`, **Repository** to `pqe-pro`, **Workflow filename** to `release.yml` and **Environment** to `npm-release`. Allow `npm publish` for the manual release workflow. The packages use the publish command's `--tag` option and do not need separate `npm dist-tag` permission.
 4. Set up the npm entries when an approved release is ready. npm expires each new entry if its first successful publication does not occur within two days. The first publish also binds the entry to the immutable GitHub repository identity. See [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry).
 
-The workflow uses the npm CLI bundled with the pinned Node toolchain, which meets npm's Trusted Publishing minimum of npm 11.5.1 and Node 22.14. The workflow obtains short-lived credentials through GitHub Actions OIDC. There is no `NPM_TOKEN` setup step. npm requires a package to exist before a maintainer can add a Trusted Publisher. Arrange and approve the first publication of each new package separately, then configure its Trusted Publisher for subsequent releases.
+The workflow uses the npm CLI bundled with the pinned Node toolchain, which meets npm's Trusted Publishing minimum of npm 11.5.1 and Node 22.14. The workflow obtains short-lived credentials through GitHub Actions OIDC. There is no `NPM_TOKEN` setup step.
+
+For a new package, npm requires a registry entry before a maintainer can configure its Trusted Publisher. With the owner's approval, use [npm staged publishing](https://docs.npmjs.com/staged-publishing/) to submit a metadata-only draft at a registration version such as `0.0.0-registration.0`. npm creates a public `0.0.0-stage` placeholder. Leave the registration draft unapproved. npm reserves staged version numbers, so the draft must use a different version from the first release. Verify ownership and configure Trusted Publishing before the first real publication through Release.
 
 ## A release
 
