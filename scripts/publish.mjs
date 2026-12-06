@@ -1,9 +1,8 @@
 // Publishes the tarballs written by the last `npm run pack:private` to the public npm registry,
 // in dependency order. Without --execute it only verifies the tarballs and runs `npm publish
 // --dry-run`. A package whose version is already on the registry is skipped, so a release that
-// failed half-way can be resumed with the same tarballs. The registry token comes from the npm
-// configuration of the caller (NODE_AUTH_TOKEN in the release workflow); this script never reads,
-// prints or stores it.
+// failed half-way can be resumed with the same tarballs. npm handles authentication through
+// Trusted Publishing in GitHub Actions or the caller's npm login on a workstation.
 //
 //   node scripts/publish.mjs [--execute] [--provenance] [--tag <dist-tag>]
 import { readFile } from "node:fs/promises";

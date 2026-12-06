@@ -1,8 +1,7 @@
 # Publishes the @pqe-pro packages to the public npm registry. Manual only: it never runs on push or
 # tag. Leave "execute" off for a dry run, which builds, packs and runs `npm publish --dry-run`.
-# A real publication needs the repository secret NPM_TOKEN (an npm automation or granular token
-# with publish rights on the @pqe-pro scope) and runs in the npm-release environment, where the owner
-# can require an approval. scripts/publish.mjs publishes in dependency order and skips versions
+# A real publication uses npm Trusted Publishing (OIDC) and runs in the npm-release environment
+# restricted to main. scripts/publish.mjs publishes in dependency order and skips versions
 # that are already on the registry. docs/engineering/releasing.md describes the procedure.
 name: Release
 
@@ -11,10 +10,6 @@ on:
     inputs:
       execute:
         description: Publish for real (off = dry run)
-        type: boolean
-        default: false
-      provenance:
-        description: Attach npm provenance (needs a public repository)
         type: boolean
         default: false
       tag:
@@ -31,6 +26,7 @@ concurrency:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: npm-release
@@ -44,7 +40,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-          cache: npm
+          package-manager-cache: false
           registry-url: https://registry.npmjs.org/
       - run: npm ci
       - name: Static checks
@@ -55,15 +51,12 @@ jobs:
         run: npm run pack:private
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           EXECUTE: ${{ inputs.execute }}
-          PROVENANCE: ${{ inputs.provenance }}
           DIST_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           args=(--tag "$DIST_TAG")
           if [ "$EXECUTE" = "true" ]; then args+=(--execute); fi
-          if [ "$PROVENANCE" = "true" ]; then args+=(--provenance); fi
           node scripts/publish.mjs "${args[@]}"
       - name: Keep the published tarballs
         if: always()

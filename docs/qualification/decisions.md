@@ -245,3 +245,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: "Да, мержить `codex/postgres-test-cleanup` в `main` и проверить CI после мержа."
 - Effect: fast-forward `main` to include `948c9f4`, push it to `origin`, and verify CI for the pushed commit.
+
+### 6 December 2026 — link GitHub and npm
+
+- Answer: "Ссылки, документация и Trusted Publishing."
+- Effect: add reciprocal public links, use GitHub Actions OIDC in the manual Release workflow and bind the npm trust to the `npm-release` environment restricted to `main`. A real publication still requires the owner's instruction naming the release.
