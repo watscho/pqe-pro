@@ -71,7 +71,7 @@ export class MysqlConnection {
   #rejectPending: ((error: Error) => void) | undefined;
   readonly ready: Promise<void>;
 
-  constructor(options: ConnectionOptions) {
+  constructor({ ca, ...options }: ConnectionOptions) {
     if (isIP(options.host)) {
       throw new Error("MYSQL_TLS_DNS_NAME_REQUIRED");
     }
@@ -79,7 +79,7 @@ export class MysqlConnection {
       ...options,
       stream: this.#socket,
       ssl: {
-        ca: options.ca,
+        ca,
         rejectUnauthorized: true,
         verifyIdentity: true,
         minVersion: "TLSv1.2",
