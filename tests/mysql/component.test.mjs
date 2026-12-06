@@ -226,9 +226,21 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       }),
       variant("foreign", "SELECT id FROM pqe_b.items", item),
       variant("hold", "SELECT SLEEP(30) AS id", item),
-      variant("rows", "SELECT 1 AS id UNION ALL SELECT 2 UNION ALL SELECT 3", item),
-      variant("bytes", "SELECT REPEAT('a', 2048) AS payload", payload),
-      variant("packet", "SELECT REPEAT('a', 1048576) AS payload", payload),
+      variant(
+        "rows",
+        "SELECT id FROM items UNION ALL SELECT id FROM items UNION ALL SELECT id FROM items",
+        item,
+      ),
+      variant(
+        "bytes",
+        "SELECT CAST(REPEAT('a', 2048) AS CHAR CHARACTER SET utf8mb4) AS payload",
+        payload,
+      ),
+      variant(
+        "packet",
+        "SELECT CAST(REPEAT('a', 1048576) AS CHAR CHARACTER SET utf8mb4) AS payload",
+        payload,
+      ),
       variant("write", "SELECT 1 AS id INTO @pqe_test", item),
       variant("invalid", "SELECT 'not-a-number' AS id", item),
     ];
@@ -328,7 +340,7 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
           ["write", "INVALID_RESULT"],
         ]) {
           const call = sourceCall(source, variantId);
-          await assert.rejects(call.result, { code });
+          await assert.rejects(call.result, { code }, variantId);
           const report = await call.observations[0];
           assert.equal(report.state, "settled");
           assert.equal(await matchingProcesses(observer, report.resourceIdentity.connectionId), 0);
@@ -369,6 +381,31 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
         }
       },
     );
+    await t.test("source deadline cancels a query already running on MySQL", async () => {
+      const call = sourceCall(source, "hold");
+      const { connectionId: held } = await observeUntil(
+        () => call.acquired[0],
+        "The source did not register its worker session",
+        1_000,
+      );
+      try {
+        await observeUntil(
+          () => matchingProcesses(observer, held, true),
+          "The worker did not enter the held query before the deadline",
+          1_000,
+        );
+        await assert.rejects(call.result, { code: "UPSTREAM_TIMEOUT" });
+        assert.equal((await call.observations[0]).state, "settled");
+        assert.equal(await matchingProcesses(observer, held), 0);
+        assert.deepEqual(source.snapshot(), { active: 0, debt: 0 });
+      } finally {
+        call.controller.abort(new TaskFailure("CANCELLED"));
+        if (await matchingProcesses(observer, held)) {
+          assert.match(held, /^[1-9][0-9]{0,19}$/u);
+          await admin.query(`KILL CONNECTION ${held}`);
+        }
+      }
+    });
     await t.test(
       "loss of the verified control session keeps the source and authority lease in debt",
       async () => {
