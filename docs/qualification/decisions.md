@@ -285,3 +285,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner explicitly approved rewriting and force-pushing `main` while preserving existing release tags and npm provenance.
 - Effect: remove the Claude co-author trailers from the ancestry of `main`. Preserve every source tree, other author metadata, all release tags and the other published branches. Continue Vue work on a branch based on the rewritten history.
+
+### 6 December 2026 — merge Vue 3 and take up MySQL 8.4
+
+- Request: merge `codex/vue-adapter-clean` into `main`, verify CI after the merge, then start the MySQL 8.4 source adapter.
+- Effect: advance `main` to include the clean Vue branch and check the pushed commit. Start by investigating the MySQL source contract, physical settlement and tenant isolation.

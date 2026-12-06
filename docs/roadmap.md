@@ -18,7 +18,7 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 2. Package features
 
-Adapter expansion is the next priority. Vue 3 is implemented on a working branch. The next source candidate is MySQL 8.4, starting with proof of settlement after cancellation and tenant isolation on a project-owned database.
+Adapter expansion is the next priority. Vue 3 is merged into `main`. The next source candidate is MySQL 8.4, starting with proof of settlement after cancellation and tenant isolation on a project-owned database.
 
 | Feature                          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
