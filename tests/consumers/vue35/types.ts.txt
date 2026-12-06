@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineContract, type Interruption } from "@pqe-pro/core/protocol";
-import { createQueryStore, fetchTransport, TransportInterruption, type ClientError } from "@pqe-pro/browser";
-import { useOwnedQuery, useQueryStore } from "@pqe-pro/vue";
+import { createPqeClient, createQueryStore, fetchTransport, TransportInterruption, type ClientError } from "@pqe-pro/browser";
+import { PqeProvider, useOwnedQuery, usePqeClient, useQueryStore } from "@pqe-pro/vue";
 export const contract = defineContract({ id: "notes.list.v1", input: z.strictObject({ size: z.number() }), base: z.strictObject({ id: z.string(), text: z.string() }), groups: { owner: z.strictObject({ name: z.string() }) } });
 export const store = createQueryStore({ contract, groups: ["owner"], transport: fetchTransport(contract, { endpoint: "https://pqe.example/v1/query/ndjson", format: "ndjson" }), clientBudgetMs: 3000 });
 export function Subscription() { return useQueryStore(store); }
@@ -16,3 +16,11 @@ export function interruptedGroups(): readonly string[] | undefined {
 }
 
 export const reactiveState = () => useQueryStore(store).value.status;
+
+
+export const provider = PqeProvider;
+export const client = createPqeClient({ endpoint: "/v1/query/ndjson", format: "ndjson" });
+export function OwnedFromProvider() {
+  const scoped = usePqeClient();
+  return useOwnedQuery(() => scoped.createStore({ contract, groups: ["owner"], clientBudgetMs: 3000 }));
+}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createQueryStore } from "@pqe-pro/browser";
+import { createPqeClient } from "@pqe-pro/browser";
 import { defineContract, ProgressiveReducer } from "@pqe-pro/core/protocol";
 export const contract = defineContract({
   id: "notes.list.v1",
@@ -47,43 +47,49 @@ export function initialSnapshot() {
   return reducer.snapshot;
 }
 
-export function createConsumerStore(initial, observed) {
-  return createQueryStore({
-    contract,
-    groups: ["owner"],
-    clientBudgetMs: 3000,
-    initialSnapshot: initial,
-    transport: {
-      async open(_request, signal) {
-        const requestId = `consumer-${++observed.opens}`;
-        return {
-          requestId,
-          chunks: (async function* () {
-            const rows = events(requestId);
-            yield new TextEncoder().encode(JSON.stringify(rows[0]) + "\n");
+export function createConsumerClient(observed, scope) {
+  const endpoint = `/pqe/${scope}`;
+  return createPqeClient({
+    endpoint,
+    format: "ndjson",
+    headers: () => ({ "x-pqe-test-scope": scope }),
+    async fetch(url, init) {
+      if (url !== endpoint || new Headers(init.headers).get("x-pqe-test-scope") !== scope) {
+        throw new Error("WRONG_CLIENT_CONFIGURATION");
+      }
+      const requestId = `consumer-${++observed.opens}`;
+      const [initial, ...rest] = events(requestId);
+      const encode = (value) => new TextEncoder().encode(JSON.stringify(value) + "\n");
+      const abort = () => {
+        observed.aborts++;
+      };
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encode(initial));
             if (observed.hold) {
-              await new Promise((_resolve, reject) => {
-                const abort = () => {
-                  signal.removeEventListener("abort", abort);
-                  observed.aborts++;
-                  reject(new Error("CANCELLED"));
-                };
-                if (signal.aborted) {
-                  abort();
-                } else {
-                  signal.addEventListener("abort", abort, { once: true });
-                }
-              });
+              init.signal.addEventListener("abort", abort, { once: true });
+              return;
             }
-            for (const row of rows.slice(1)) {
-              yield new TextEncoder().encode(JSON.stringify(row) + "\n");
+            for (const row of rest) {
+              controller.enqueue(encode(row));
             }
-          })(),
-          async close() {
+            controller.close();
             observed.closes++;
           },
-        };
-      },
+          cancel() {
+            init.signal.removeEventListener("abort", abort);
+            observed.closes++;
+          },
+        }),
+        {
+          headers: {
+            "content-type": "application/x-ndjson",
+            "x-pqe-protocol-version": "1",
+            "x-pqe-request-id": requestId,
+          },
+        },
+      );
     },
   });
 }

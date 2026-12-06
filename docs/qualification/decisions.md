@@ -315,3 +315,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: merge `codex/grpc-source` into `main` and verify main-branch CI, including the live gRPC component job.
 - Effect: fast-forward `main` to include the gRPC source and its TLS component suite.
+
+### 6 December 2026 — add a client provider before release
+
+- Request: add a shared client provider for the supported React and Vue integrations.
+- Effect: share browser transport configuration through framework context and keep stores scoped to their query owners.
