@@ -6,7 +6,7 @@
     "component": {
       "type": "library",
       "name": "progressive-query-engine",
-      "version": "0.3.2",
+      "version": "0.4.0",
       "properties": [
         {
           "name": "pqe:distribution",
@@ -18,10 +18,108 @@
   "components": [
     {
       "type": "library",
+      "name": "aws-ssl-profiles",
+      "version": "1.1.2",
+      "bom-ref": "pkg:npm/aws-ssl-profiles@1.1.2",
+      "purl": "pkg:npm/aws-ssl-profiles@1.1.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "generate-function",
+      "version": "2.3.1",
+      "bom-ref": "pkg:npm/generate-function@2.3.1",
+      "purl": "pkg:npm/generate-function@2.3.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "iconv-lite",
+      "version": "0.7.3",
+      "bom-ref": "pkg:npm/iconv-lite@0.7.3",
+      "purl": "pkg:npm/iconv-lite@0.7.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "is-property",
+      "version": "1.0.2",
+      "bom-ref": "pkg:npm/is-property@1.0.2",
+      "purl": "pkg:npm/is-property@1.0.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "jose",
       "version": "6.2.13",
       "bom-ref": "pkg:npm/jose@6.2.13",
       "purl": "pkg:npm/jose@6.2.13",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "long",
+      "version": "5.3.2",
+      "bom-ref": "pkg:npm/long@5.3.2",
+      "purl": "pkg:npm/long@5.3.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lru.min",
+      "version": "1.1.5",
+      "bom-ref": "pkg:npm/lru.min@1.1.5",
+      "purl": "pkg:npm/lru.min@1.1.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mysql2",
+      "version": "3.26.1",
+      "bom-ref": "pkg:npm/mysql2@3.26.1",
+      "purl": "pkg:npm/mysql2@3.26.1",
       "licenses": [
         {
           "license": {
@@ -200,6 +298,20 @@
     },
     {
       "type": "library",
+      "name": "safer-buffer",
+      "version": "2.1.2",
+      "bom-ref": "pkg:npm/safer-buffer@2.1.2",
+      "purl": "pkg:npm/safer-buffer@2.1.2",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "split2",
       "version": "4.2.0",
       "bom-ref": "pkg:npm/split2@4.2.0",
@@ -208,6 +320,20 @@
         {
           "license": {
             "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sql-escaper",
+      "version": "1.10.3",
+      "bom-ref": "pkg:npm/sql-escaper@1.10.3",
+      "purl": "pkg:npm/sql-escaper@1.10.3",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
           }
         }
       ]
