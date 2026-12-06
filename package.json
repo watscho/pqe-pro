@@ -62,6 +62,7 @@
     "eslint": "10.13.0",
     "eslint-config-prettier": "10.1.8",
     "globals": "17.13.0",
+    "mysql2": "3.26.1",
     "prettier": "3.9.10",
     "react": "19.3.1",
     "react-dom": "19.3.1",

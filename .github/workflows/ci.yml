@@ -322,5 +322,23 @@ jobs:
           path: ${{ env.PQE_EVIDENCE_DIR }}
           if-no-files-found: ignore
 
+  mysql-component:
+    name: MySQL 8.4 source feasibility (TLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Test cancellation and tenant isolation on a disposable MySQL server
+        run: node --test tests/mysql/component.test.mjs
+        env:
+          PQE_MYSQL_COMPONENT_TEST: "1"
+
   # TODO(pro-database-suites): the provider suite and the other PRO suites still have no CI run;
   # they build on the same CI component mode. See docs/engineering/testing.md#continuous-integration.
