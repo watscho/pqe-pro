@@ -219,3 +219,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: "Так же добавь док все будущих фич чтобы мы знали что делать" (also add a document of all future features, so that we know what to do).
 - Effect: `docs/roadmap.md` collects the remaining work from the domain and engineering pages, the divergence review, the v9 plan, the CI TODO and the state, and is linked from the documentation index. It decides nothing; each **Ask first** item still needs its own answer.
+
+### 6 December 2026 — fix the intermittent source adapter CI job
+
+- Request: "Давай делать ближайший" (take the next roadmap item), the intermittent `source adapter` CI job.
+- Effect: on branch `ci-adapter-diagnostics`, the race suite and the CI annotations name each failure, the CI step has per-test and step timeouts, `PostgresSource` repeats its absence query every 25 ms within its unchanged 500 ms deadline, and the native suite observes backends after `close()` within 750 ms. No threshold, deadline or outcome classification changed: a backend still present at the deadline stays debt. Temporary stress branches were pushed to reproduce and verify; force-pushing one was refused, so each attempt got a new branch.
+- Does not permit by itself: merging into `main`, publishing, or deleting the stress branches; each is asked by name.
