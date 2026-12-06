@@ -14,7 +14,7 @@ How a change to the PQE package is agreed, made, checked and finished. Read it b
 
 - Start from the smallest owning code, its contract and its consumers; [the context map](domains/README.md) says where they are. Read the domain page, the use case, the schema and the existing tests before changing them.
 - Name the acceptance cases: the behaviour that must hold after the change, including the failure paths that matter (deadlines, cancellation, invalid input, overload, cleanup).
-- Settle public schemas, the protocol and package exports before the browser and React code that depends on them. A breaking change to the public API or the protocol needs the owner's word.
+- Settle public schemas, the protocol and package exports before the browser client and framework bindings that depend on them. A breaking change to the public API or the protocol needs the owner's word.
 - Keep the change to what was agreed. Note other problems you find and raise them; do not fix unrelated code on the way.
 
 ## Static checks

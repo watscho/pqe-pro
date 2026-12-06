@@ -1,12 +1,12 @@
 # Protocol and clients
 
-This page describes wire protocol v1 as the code implements it, the runtime schemas that define every public DTO, the browser store with its React binding, and the package entries. Read it before changing anything under `src/protocol`, `src/browser`, `src/react` or `src/exports`, and before writing a client of the engine. The fixed short form of the protocol rule is in [AGENTS.md](../../AGENTS.md) under "Invariants"; this page is the detail.
+This page describes wire protocol v1 as the code implements it, the runtime schemas that define every public DTO, the browser store with its React, Vue and Angular bindings, and the package entries. Read it before changing anything under `src/protocol`, `src/browser`, `src/react`, `src/vue`, `src/angular` or `src/exports`, and before writing a client of the engine. The fixed short form of the protocol rule is in [AGENTS.md](../../AGENTS.md) under "Invariants"; this page is the detail.
 
 ## Purpose and scope
 
 - `src/protocol` is the published language between Query Execution and its clients. It decides whether a sequence of events is valid, complete or broken. It performs no I/O and decides no deadline, admission, HTTP status or rendering.
 - `src/browser` is the client SDK. It owns one run of one registered query at a time: the run generation, the client time budget, cancellation, the local reader, and the mapping of failures to client error codes.
-- `src/react` binds a store to React component lifetime.
+- `src/react`, `src/vue` and `src/angular` bind stores and scoped clients to each framework.
 - `src/exports` is the package surface: one barrel file per package entry, with no logic.
 
 Not covered here: how the server produces events (the `QueryPublication` aggregate and the event channel are in [query execution](query-execution.md)); HTTP routes, headers and status mapping ([execution adapters](execution-adapters.md)); the reference browser workspace ([reference runtime](reference-runtime.md)); and the three historical files `src/protocol/catalog.ts`, `reducer.ts` and `lab.ts` ([legacy lab](legacy-lab.md)).
@@ -15,20 +15,23 @@ Not covered here: how the server produces events (the `QueryPublication` aggrega
 
 None of these directories has layer subfolders, and none is a composition root.
 
-| Path                                     | Contents                                                                          |
-| ---------------------------------------- | --------------------------------------------------------------------------------- |
-| `src/protocol/contract.ts`               | `defineContract`: builds and freezes a public contract                            |
-| `src/protocol/progressive.ts`            | Event schemas and types, `summarize`, and the state machine `ProgressiveReducer`  |
-| `src/protocol/snapshot.ts`               | `validatePublicSnapshot`, `serializePublicSnapshot`                               |
-| `src/protocol/enrichment.ts`             | `validateEnrichment` for the second response of the two-request control           |
-| `src/protocol/byte-parser.ts`            | `parseNdjson` (bytes to unknown values) and `PqeFramingError`                     |
-| `src/browser/store.ts`                   | `QueryStore`, `createQueryStore`, the `BrowserTransport` port, `ClientError`      |
-| `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                           |
-| `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events  |
-| `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                  |
-| `src/exports/*.ts`                       | The ten package entries listed under [Package entries](#package-entries)          |
-| `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes` |
-| `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`         |
+| Path                                     | Contents                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `src/protocol/contract.ts`               | `defineContract`: builds and freezes a public contract                               |
+| `src/protocol/progressive.ts`            | Event schemas and types, `summarize`, and the state machine `ProgressiveReducer`     |
+| `src/protocol/snapshot.ts`               | `validatePublicSnapshot`, `serializePublicSnapshot`                                  |
+| `src/protocol/enrichment.ts`             | `validateEnrichment` for the second response of the two-request control              |
+| `src/protocol/byte-parser.ts`            | `parseNdjson` (bytes to unknown values) and `PqeFramingError`                        |
+| `src/browser/client.ts`                  | `createPqeClient` shares fetch configuration while creating independent query stores |
+| `src/browser/store.ts`                   | `QueryStore`, `createQueryStore`, the `BrowserTransport` port, `ClientError`         |
+| `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                              |
+| `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events     |
+| `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                     |
+| `src/vue/`                               | Vue composables and the component-scoped client provider                             |
+| `src/angular/`                           | Angular signals and injector-scoped client providers                                 |
+| `src/exports/*.ts`                       | The public entry points listed under [Package entries](#package-entries)             |
+| `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes`    |
+| `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`            |
 
 The server uses the same validators on its own output: `ExecutionOwner` feeds every event it publishes through a `ProgressiveReducer`, `executeSsr` (`src/execution/application/ssr.ts`) returns only a reducer snapshot, and the aggregate route of `QueryServer` calls `validatePublicSnapshot` before writing.
 
@@ -187,17 +190,18 @@ Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer 
 
 The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the client entries and the entry mechanism.
 
-| Entry                                                                                | Contents described in                           |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`, `@pqe-pro/vue`       | This page                                       |
-| `@pqe-pro/core`                                                                      | [Query execution](query-execution.md)           |
-| `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http` | [Execution adapters](execution-adapters.md)     |
-| `@pqe-pro/coordination`                                                              | [Coordination](coordination.md)                 |
-| `@pqe-pro/core/telemetry`                                                            | [Shared and telemetry](shared-and-telemetry.md) |
+| Entry                                                                                                                                 | Contents described in                           |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`, `@pqe-pro/vue`, `@pqe-pro/angular`                                    | This page                                       |
+| `@pqe-pro/core`                                                                                                                       | [Query execution](query-execution.md)           |
+| `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/source-grpc`, `@pqe-pro/source-mysql` | [Execution adapters](execution-adapters.md)     |
+| `@pqe-pro/coordination`                                                                                                               | [Coordination](coordination.md)                 |
+| `@pqe-pro/core/telemetry`                                                                                                             | [Shared and telemetry](shared-and-telemetry.md) |
 
 - `@pqe-pro/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
-- `@pqe-pro/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
-- `@pqe-pro/react` and `@pqe-pro/vue` publish `useQueryStore` and `useOwnedQuery` for their respective frameworks.
+- `@pqe-pro/browser` publishes `createPqeClient`, `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
+- `@pqe-pro/react` and `@pqe-pro/vue` publish `useQueryStore`, `useOwnedQuery`, `PqeProvider` and `usePqeClient` for their respective frameworks.
+- `@pqe-pro/angular` publishes `providePqeClient`, `injectPqeClient`, `injectQuerySignal` and `injectOwnedQuery`.
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are in no package: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
