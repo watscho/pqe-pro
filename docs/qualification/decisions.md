@@ -250,3 +250,18 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: diagnose the intermittent `consumers` failure after hydration and fix its cause.
 - Scope: keep the assertions on the completed SSR snapshot, zero transport opens and the exact ownership and subscription counts. Verify with real browsers against the packed React 18 and React 19 consumers.
+
+### 6 December 2026 — link GitHub and npm
+
+- Answer: "Ссылки, документация и Trusted Publishing."
+- Effect: add reciprocal public links, use GitHub Actions OIDC in the manual Release workflow and bind the npm trust to the `npm-release` environment restricted to `main`. A real publication still requires the owner's instruction naming the release.
+
+### 6 December 2026 — save the eight npm Trusted Publishers
+
+- Answer: "Да, сохраняй Trusted Publishing для всех восьми пакетов `@pqe-pro`."
+- Effect: all eight package settings now show a GitHub Actions connection for `watscho/pqe-pro`, workflow `release.yml` and environment `npm-release`, with `npm publish` allowed. Validation awaits the first successful publication. This approval covers saving the connections.
+
+### 6 December 2026 — merge the hydration and publishing branches and release 0.3.2
+
+- Request: merge both working branches into `main`, verify CI, release 0.3.2 through GitHub Actions and verify Trusted Publishing and provenance for all eight packages.
+- Effect: merge `codex/consumer-hydration` and `codex/npm-trusted-publishing`, run the Release workflow and verify the npm registry attestations against the release commit.
