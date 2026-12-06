@@ -225,3 +225,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Request: "Давай делать ближайший" (take the next roadmap item), the intermittent `source adapter` CI job.
 - Effect: on branch `ci-adapter-diagnostics`, the race suite and the CI annotations name each failure, the CI step has per-test and step timeouts, `PostgresSource` repeats its absence query every 25 ms within its unchanged 500 ms deadline, and the native suite observes backends after `close()` within 750 ms. No threshold, deadline or outcome classification changed: a backend still present at the deadline stays debt. Temporary stress branches were pushed to reproduce and verify; force-pushing one was refused, so each attempt got a new branch.
 - Does not permit by itself: merging into `main`, publishing, or deleting the stress branches; each is asked by name.
+
+### 6 December 2026 — merge `ci-adapter-diagnostics` and prepare 0.3.1
+
+- Question: merge `ci-adapter-diagnostics` into `main`? Answer: "Да, мержить". Effect: `main` is fast-forwarded to `6858872` and pushed; CI run `47619913551` passed all nine jobs. Used up with this merge.
+- Question: release the adapter fix as 0.3.1? Answer: "Да, готовить 0.3.1". Effect: branch `v0.3.1` raises the version and names the changelog section. Does not permit by itself: merging into `main` or publishing; each is asked by name.
