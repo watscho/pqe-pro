@@ -63,6 +63,23 @@ async function observeUntil<T>(read: () => Promise<T>, accepts: (value: T) => bo
   throw new Error("POSTGRES_RACE_OBSERVATION_MISSING");
 }
 
+/**
+ * A collected failure on one bounded line for the test message and the evidence file: its name,
+ * its message with whitespace collapsed, and the lines of this file that raised it.
+ */
+function describeFailure(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return `non-error: ${String(error)}`.slice(0, 300);
+  }
+  // Up to three frames of this file, innermost first, so a shared helper also shows its caller.
+  const lines = [...(error.stack ?? "").matchAll(/postgres-races\.test\.ts:(\d+):\d+/gu)]
+    .map((match) => match[1])
+    .slice(0, 3);
+  const message = error.message.replaceAll(/\s+/gu, " ").trim();
+  const where = lines.length ? ` at line ${lines.join(" < ")}` : "";
+  return `${error.name}${where}: ${message}`.slice(0, 600);
+}
+
 function queryFunction(
   value: unknown,
 ): value is (this: unknown, ...arguments_: unknown[]) => unknown {
@@ -469,6 +486,7 @@ async function fixture(profile: Profile, scenario: string) {
             verified,
             passed: failures.length === 0,
             failureCount: failures.length,
+            failures: failures.map(describeFailure),
             controls,
             identities: [...identities],
             snapshot: beforeClose,
@@ -485,7 +503,12 @@ async function fixture(profile: Profile, scenario: string) {
       failures.push(error);
     }
     if (failures.length) {
-      throw new AggregateError(failures, "POSTGRES_RACE_QUALIFICATION_FAILED");
+      // The test reporter prints only the message, so it names every collected failure.
+      throw new AggregateError(
+        failures,
+        `POSTGRES_RACE_QUALIFICATION_FAILED: ${failures.map(describeFailure).join(" | ")}`,
+        { cause: failures[0] },
+      );
     }
   }
 
