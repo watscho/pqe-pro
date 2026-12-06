@@ -61,7 +61,7 @@ const variants: readonly SqlVariant[] = [
 ];
 const evidence: unknown[] = [];
 for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
-  void test(`${profile}: verified TLS, bounded reads, tenant scope, cancellation and independent settlement`, async () => {
+  void test(`${profile}: verified TLS, bounded reads, tenant scope, cancellation and independent settlement`, async (t) => {
     const manifest = await guardProfile(profile);
     const generation = randomUUID();
     const config: PostgresSourceConfig = {
@@ -134,6 +134,8 @@ for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
       "An unstarted source closes without acquiring authority or a database session",
     );
     const source = new PostgresSource(config, variants, physical);
+    // The explicit close below is checked by the observer. Also close on early failures.
+    t.after(() => source.close());
     const observer = new Client(await connectionConfig(profile, "pqe_pro_owner"));
     const identities: Readonly<Record<string, string | number>>[] = [];
     let next = 0;

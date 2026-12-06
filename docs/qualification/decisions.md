@@ -235,3 +235,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `v0.3.1` into `main` and publish 0.3.1? Answer: "Мержить и публиковать".
 - Effect: `main` is fast-forwarded to `bc95220` (CI run `47622238111` passed all nine jobs) and pushed; the owner publishes 0.3.1 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.1` is pushed. Used up with this release.
+
+### 6 December 2026 — investigate native PostgreSQL test teardown
+
+- Request: "Давай делать ближайший пункт: выясни, почему тест PostgreSQL зависает после падения, и исправь очистку ресурсов."
+- Scope: diagnose the native test's failure path and fix its resource cleanup. Verify against the disposable PostgreSQL 17 and 18 component profiles in CI.
