@@ -320,3 +320,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: add a shared client provider for the supported React and Vue integrations.
 - Effect: share browser transport configuration through framework context and keep stores scoped to their query owners.
+
+### 6 December 2026 — merge the client providers and take up Angular
+
+- Request: merge `codex/pqe-client-provider` into `main` and verify the React and Vue browser suites in the post-merge run.
+- Next: take up the Angular client adapter after main-branch CI passes.
