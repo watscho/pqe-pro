@@ -280,3 +280,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: build the Vue adapter on the browser store and verify subscriptions, cancellation on unmount and SSR hydration. Take up MySQL 8.4 afterwards.
 - Dependency approval: "Да, добавить Vue 3.5." Vue is a peer of the adapter and Vue 3.5.47 is pinned for the workspace and packed consumer. The SSR fixture uses the renderer already shipped with Vue.
+
+### 6 December 2026 — remove Claude co-author attribution from main
+
+- The owner explicitly approved rewriting and force-pushing `main` while preserving existing release tags and npm provenance.
+- Effect: remove the Claude co-author trailers from the ancestry of `main`. Preserve every source tree, other author metadata, all release tags and the other published branches. Continue Vue work on a branch based on the rewritten history.
