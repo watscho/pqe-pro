@@ -322,6 +322,23 @@ jobs:
           path: ${{ env.PQE_EVIDENCE_DIR }}
           if-no-files-found: ignore
 
+  grpc-component:
+    name: source adapter (gRPC, TLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:library
+      - name: Test the gRPC package against a TLS server on loopback
+        run: node --test tests/grpc/component.test.mjs
+
   mysql-component:
     name: source adapter (MySQL 8.4, TLS)
     runs-on: ubuntu-latest

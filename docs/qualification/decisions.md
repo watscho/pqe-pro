@@ -305,3 +305,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: merge `codex/mysql-source-probe` into `main` and verify the main-branch CI run, including the disposable MySQL 8.4 job.
 - Effect: fast-forward `main` to include the adapter and its CI job.
+
+### 6 December 2026 — add a gRPC source before the next release
+
+- Request: add another provider before the release.
+- The owner approved adding `@grpc/grpc-js@1.14.7` and extending the public `SourceAdapter.kind` union with `"grpc"`. The pinned library provides the server for component verification. The adapter uses the local I/O capacity scope for unary gRPC calls.

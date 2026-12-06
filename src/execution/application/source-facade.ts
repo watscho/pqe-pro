@@ -104,6 +104,7 @@ export class SourceFacades {
         !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
         ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
           adapter.capacityScope !== "local_and_remote") ||
+        (adapter.kind === "grpc" && adapter.capacityScope !== "local_io") ||
         (adapter.kind === "http" &&
           adapter.capacityScope === "local_and_remote" &&
           (!adapter.remoteSettlement ||
@@ -621,7 +622,11 @@ export class SourceFacades {
                 unknownRemoteOutcomes: parsed.data.unknownRemoteOutcomes,
                 ...(resourceIdentity ? { resourceIdentity } : {}),
               }
-            : { state: "debt", unknownRemoteOutcomes: entry.adapter.kind === "http" ? 1 : 0 };
+            : {
+                state: "debt",
+                unknownRemoteOutcomes:
+                  entry.adapter.kind === "http" || entry.adapter.kind === "grpc" ? 1 : 0,
+              };
         if (report.unknownRemoteOutcomes) {
           entry.unknownRemoteOutcomes = Math.min(
             Number.MAX_SAFE_INTEGER,
