@@ -358,3 +358,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — tag 0.4.0 and publish the GitHub Release
 
 - The owner approved pushing the `v0.4.0` tag on npm release commit `c20b1a3` and publishing a GitHub Release with the 0.4.0 changelog notes. Verify CI on `main` after the documentation update.
+
+### 6 December 2026 — merge the 0.4.0 release record and clean up merged branches
+
+- The owner approved moving the release record from `codex/release-0.4.0` to `main`, checking CI there and removing the merged 0.4.0 branches.
