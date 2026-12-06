@@ -350,3 +350,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner approved publishing all twelve `@pqe-pro` packages at 0.4.0 through the existing Release workflow.
 - After publication, verify that npm activated Trusted Publishing for the four new packages and that every 0.4.0 package has provenance from the release workflow.
+
+### 6 December 2026 — update the 0.4.0 documentation in `main`
+
+- The owner requested a review of the release documentation beyond the root README and approved pushing the checked documentation changes to `main`.
