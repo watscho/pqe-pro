@@ -14,6 +14,8 @@
     "src/react/**/*.ts",
     "src/vue/**/*.ts",
     "src/exports/vue.ts",
+    "src/angular/**/*.ts",
+    "src/exports/angular.ts",
     "src/work-items/domain/**/*.ts",
     "src/reference/browser.tsx",
     "src/catalog/application/public-contract.ts",

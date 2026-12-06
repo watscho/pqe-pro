@@ -27,6 +27,7 @@
   ],
   "exclude": [
     "src/exports/vue.ts",
+    "src/exports/angular.ts",
     "src/reference/browser.tsx",
     "src/reference/presentation/**",
     "tests/pro/browser.test.ts",

@@ -9,6 +9,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 - `@pqe-pro/core`: `SourceAdapter.kind` also accepts `"mysql"`. Update exhaustive switches that inspect source kinds.
 - Add `@pqe-pro/source-grpc` for bounded unary gRPC calls over TLS and HTTP/2. Extend `SourceAdapter.kind` with `"grpc"` for consumers that switch on source kind.
 - Add `createPqeClient`, `PqeProvider` and `usePqeClient` to share transport configuration in React and Vue. Each query keeps a separately owned store.
+- Add `@pqe-pro/angular` with scoped client injection, read-only signals and component-owned queries for Angular 22.
 
 ## 0.3.2
 

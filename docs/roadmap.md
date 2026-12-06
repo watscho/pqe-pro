@@ -18,7 +18,7 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 2. Package features
 
-Vue 3, MySQL 8.4, unary gRPC and the React and Vue client providers are merged into `main`. Angular is the next client adapter. See the [source adapter documentation](domains/execution-adapters.md) for configuration and CI coverage.
+Vue 3, MySQL 8.4, unary gRPC and the React and Vue client providers are merged into `main`. The Angular 22 client adapter is on its working branch. See the [source adapter documentation](domains/execution-adapters.md) for configuration and CI coverage.
 
 | Feature                          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

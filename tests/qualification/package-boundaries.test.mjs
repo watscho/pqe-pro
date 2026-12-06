@@ -45,7 +45,13 @@ test("every reachable module belongs to exactly one package", () => {
 });
 
 test("browser packages reach no Node built-in and no server-only dependency", () => {
-  for (const name of ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react", "@pqe-pro/vue"]) {
+  for (const name of [
+    "@pqe-pro/core",
+    "@pqe-pro/browser",
+    "@pqe-pro/react",
+    "@pqe-pro/vue",
+    "@pqe-pro/angular",
+  ]) {
     const entry = analysis.byName.get(name);
     assert.equal(entry.platform, "neutral");
     for (const path of entry.reachable) {
@@ -114,6 +120,7 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
     const clientPeers = {
       "@pqe-pro/react": { react: ">=18.3.1 <20" },
       "@pqe-pro/vue": { vue: ">=3.5.47 <4" },
+      "@pqe-pro/angular": { "@angular/core": ">=22.3.2 <23" },
     };
     assert.deepEqual(manifest.peerDependencies, clientPeers[entry.name]);
     // sideEffects: false is declared exactly where no owned module runs top-level statements.

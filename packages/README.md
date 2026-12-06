@@ -23,6 +23,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
 | `@pqe-pro/vue`                                                                       | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
+| `@pqe-pro/angular`                                                                   | Angular 22 signals and dependency injection over the browser query store.                                                     |
 
 ```sh
 # A Node query server
@@ -258,6 +259,32 @@ export function createBoardApp(client: PqeClient) {
 ```
 
 For SSR, seed `client.createStore` with the same `initialSnapshot` in both renders and hydrate with Vue's `createSSRApp`. A request starts when the caller invokes `run`. Mount a fresh provider subtree when changing account or endpoint scope to dispose the previous stores.
+
+## An Angular client
+
+Use Angular 22.3.2 or later in the Angular 22 line and its supported Node and TypeScript versions. Call `providePqeClient` at app or component scope. In a component field initializer, use `injectOwnedQuery` to create a store or `injectQuerySignal` to subscribe to an existing one.
+
+```ts
+// board-angular.ts
+import type { ApplicationConfig } from "@angular/core";
+import { createPqeClient } from "@pqe-pro/browser";
+import { injectOwnedQuery, injectPqeClient, providePqeClient } from "@pqe-pro/angular";
+import { boardContract } from "./contract.ts";
+
+export function createBoardConfig(): ApplicationConfig {
+  const client = createPqeClient({ endpoint: "/v1/query/ndjson", format: "ndjson" });
+  return { providers: [providePqeClient(client)] };
+}
+
+export function injectBoard(initialSnapshot?: unknown) {
+  const client = injectPqeClient();
+  return injectOwnedQuery(() =>
+    client.createStore({ contract: boardContract, groups: ["activity"], clientBudgetMs: 3000, initialSnapshot }),
+  );
+}
+```
+
+Read `snapshot()` from the component template. Pass the same `initialSnapshot` when rendering and hydrating. The first browser render reads it immediately. Subscriptions and store ownership begin after the first browser render, and destruction releases both.
 
 ## Stability
 

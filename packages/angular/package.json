@@ -1,0 +1,56 @@
+{
+  "name": "@pqe-pro/angular",
+  "version": "0.3.2",
+  "description": "Angular signals, providers and query ownership for the Progressive Query Engine.",
+  "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "angular",
+    "composables"
+  ],
+  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/angular"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/exports/angular.d.ts",
+      "import": "./dist/exports/angular.js",
+      "default": "./dist/exports/angular.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "dependencies": {
+    "@pqe-pro/browser": "0.3.2",
+    "@pqe-pro/core": "0.3.2"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=22.3.2 <23"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

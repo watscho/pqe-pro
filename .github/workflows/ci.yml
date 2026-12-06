@@ -322,6 +322,27 @@ jobs:
           path: ${{ env.PQE_EVIDENCE_DIR }}
           if-no-files-found: ignore
 
+  angular-consumer:
+    name: Angular 22 browser and SSR
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: .cache/playwright
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24.16.0"
+          cache: npm
+      - run: npm ci
+      - run: npm run build:library
+      - name: Install stock Chromium and WebKit
+        run: npx --no-install playwright install --with-deps chromium webkit
+      - name: Verify Angular SSR, hydration and ownership
+        run: node --test tests/consumers/angular22/component.test.mjs
+
   grpc-component:
     name: source adapter (gRPC, TLS)
     runs-on: ubuntu-latest
