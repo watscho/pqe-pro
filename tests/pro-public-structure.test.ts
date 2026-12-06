@@ -148,11 +148,13 @@ void test("public values at depth, key and array boundaries have identical C/B/D
               status: "full",
               groups: snapshot.patches.map(({ group, items }) => ({ group, items })),
               summary: snapshot.completion.summary,
-              elapsedMs: 1,
+              elapsedMs: 7,
             });
           },
         });
         const actual = await consume(separate, groups);
+        // Control D reports the server time of its two answers (root 1 ms, enrichment 7 ms).
+        assert.equal(actual.completion?.elapsedMs, groupCount ? 8 : 1);
         assert.deepEqual(actual.initial, expected.initial);
         assert.deepEqual(actual.patches, expected.patches);
         assert.deepEqual(actual.completion?.summary, expected.completion?.summary);

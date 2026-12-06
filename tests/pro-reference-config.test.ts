@@ -43,6 +43,19 @@ void test("worker configuration strings are bounded and never empty", () => {
   );
 });
 
+void test("the reference cursor policy allows two keys and a 15-minute lifetime at most", () => {
+  const shape = referenceRuntimeConfigSchema.shape.cursor;
+  const secret = "s".repeat(43);
+  const key = (kid: string) => ({ kid, secret });
+  const cursor = { active: "k1", keys: [key("k1"), key("k0")], ttlMs: 900000 };
+  assert.equal(shape.safeParse(cursor).success, true);
+  assert.equal(shape.safeParse({ ...cursor, ttlMs: 900001 }).success, false);
+  assert.equal(
+    shape.safeParse({ ...cursor, keys: [key("k1"), key("k0"), key("k2")] }).success,
+    false,
+  );
+});
+
 void test("the reference worker accepts only a remotely settled delivery source", () => {
   const common = {
     id: "delivery",

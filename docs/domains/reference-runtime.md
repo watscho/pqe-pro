@@ -166,18 +166,18 @@ Composition roots may import any layer of any context; that is their job, and no
 
 ## Bounds
 
-| Bound                         | Value                                                       | Set by                                                                                                                          |
-| ----------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Source capacity               | 6 for PostgreSQL and 6 for delivery                         | `createReferenceRuntime`                                                                                                        |
-| Grant                         | 13 units on the source server, 6 on the provider allocation | `createReferenceRuntime`; 13 is the per-generation worker allocation of `referenceSourceBudget` (6 business, 6 cancel, 1 probe) |
-| Delivery startup verification | 1500 ms                                                     | `createReferenceRuntime`                                                                                                        |
-| Token age, clock tolerance    | 300 s, 0 s                                                  | `createReferenceRuntime`                                                                                                        |
-| Identity keys, cursor keys    | 1 to 4 each; cursor lifetime at most 86,400,000 ms          | `referenceRuntimeConfigSchema`                                                                                                  |
-| Engine limits                 | `referenceEngineLimits` unless configured                   | `referenceEngineLimits` in `src/execution/application/generic-engine.ts`                                                        |
-| Metrics summary               | 65,536 bytes; depth 12, 4,096 keys, 200 array items         | `referenceMetricsSummaryMaxBytes`, `referenceMetricsSummary`                                                                    |
-| Authority renewal             | 1000 ms                                                     | `createControlRuntime`                                                                                                          |
-| Receipt artifacts             | 1 to 16; metrics `servers` 1 to 8                           | `controlRuntimeConfigSchema`                                                                                                    |
-| Browser workspace             | Client budget 2500 ms, page size 18                         | `QueryPanel`, `ReferenceApp`                                                                                                    |
+| Bound                         | Value                                                                                               | Set by                                                                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Source capacity               | 6 for PostgreSQL and 6 for delivery                                                                 | `createReferenceRuntime`                                                                                                        |
+| Grant                         | 13 units on the source server, 6 on the provider allocation                                         | `createReferenceRuntime`; 13 is the per-generation worker allocation of `referenceSourceBudget` (6 business, 6 cancel, 1 probe) |
+| Delivery startup verification | 1500 ms                                                                                             | `createReferenceRuntime`                                                                                                        |
+| Token age, clock tolerance    | 300 s, 0 s                                                                                          | `createReferenceRuntime`                                                                                                        |
+| Identity keys, cursor keys    | 1 to 4 identity keys; 1 or 2 cursor keys (current and previous), cursor lifetime at most 900,000 ms | `referenceRuntimeConfigSchema`                                                                                                  |
+| Engine limits                 | `referenceEngineLimits` unless configured                                                           | `referenceEngineLimits` in `src/execution/application/generic-engine.ts`                                                        |
+| Metrics summary               | 65,536 bytes; depth 12, 4,096 keys, 200 array items                                                 | `referenceMetricsSummaryMaxBytes`, `referenceMetricsSummary`                                                                    |
+| Authority renewal             | 1000 ms                                                                                             | `createControlRuntime`                                                                                                          |
+| Receipt artifacts             | 1 to 16; metrics `servers` 1 to 8                                                                   | `controlRuntimeConfigSchema`                                                                                                    |
+| Browser workspace             | Client budget 2500 ms, page size 18                                                                 | `QueryPanel`, `ReferenceApp`                                                                                                    |
 
 `shutdown.drainMs` and `shutdown.hardCutoffMs` have no default; the deployment must state them.
 

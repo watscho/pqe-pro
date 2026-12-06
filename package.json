@@ -38,6 +38,7 @@
     "build:library": "node scripts/build-library.mjs",
     "test:pro": "node tests/pro/run.mjs",
     "pack:private": "npm run build && node scripts/package.mjs",
+    "test:accessibility": "node --test --test-concurrency=1 tests/accessibility/*.test.ts",
     "test:consumers": "npm run pack:private && node scripts/test-consumers.mjs",
     "test:qualification": "node --test --test-concurrency=1 tests/qualification/*.test.mjs tests/pro/performance/pure.test.ts",
     "verify:pro": "node scripts/verify-pro.mjs",
