@@ -240,3 +240,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: "Давай делать ближайший пункт: выясни, почему тест PostgreSQL зависает после падения, и исправь очистку ресурсов."
 - Scope: diagnose the native test's failure path and fix its resource cleanup. Verify against the disposable PostgreSQL 17 and 18 component profiles in CI.
+
+### 6 December 2026 — merge the native PostgreSQL test cleanup
+
+- Request: "Да, мержить `codex/postgres-test-cleanup` в `main` и проверить CI после мержа."
+- Effect: fast-forward `main` to include `948c9f4`, push it to `origin`, and verify CI for the pushed commit.
