@@ -105,16 +105,17 @@ The delivery lab is a quiet workspace: warm neutral surfaces, dark ink typograph
 
 Format, lint and type-check the changed files as for any other change ([development-workflow.md](../development-workflow.md)). The browser type-check uses `tsconfig.browser.json`, which `npm run typecheck` includes.
 
-| What                                                    | Test                                                          |
-| ------------------------------------------------------- | ------------------------------------------------------------- |
-| Store generations, cancellation, cleanup, hydration     | `tests/pro-browser-store.test.ts` (fast)                      |
-| Delivery lab in real browsers, including a mobile width | `tests/e2e/lab.spec.ts` (`npm run test:e2e`)                  |
-| Reference workspace in a real browser                   | `tests/pro/browser.test.ts`, part of the qualification suites |
+| What                                                    | Test                                                                                             |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Store generations, cancellation, cleanup, hydration     | `tests/pro-browser-store.test.ts` (fast)                                                         |
+| Delivery lab in real browsers, including a mobile width | `tests/e2e/lab.spec.ts` (`npm run test:e2e`)                                                     |
+| Reference workspace in a real browser                   | `tests/pro/browser.test.ts`, part of the qualification suites                                    |
+| Reference query panel roles, live status and alerts     | `tests/accessibility/reference-panel.test.ts` (`npm run test:accessibility`, CI `consumers` job) |
 
 The browser suites start services. Run them only inside an agreed testing stage, after reading [testing.md](testing.md).
 
 ## Known divergences
 
-- **Accessibility is not tested automatically.** Labels, focus order and contrast are conventions; no accessibility audit runs in any suite Whether to add Playwright role and `aria-live` assertions is an open owner decision (item 20 of [the divergence review](../qualification/divergences-v8.md)).
+- **Accessibility is tested only for roles.** `npm run test:accessibility` checks the reference query panel's buttons, `status` live region and `alert` in Chromium and WebKit. Labels, focus order and contrast remain conventions; no accessibility audit such as axe runs in any suite, and the delivery lab has no role assertions.
 - **The delivery lab builds one selector from an entity ID.** `renderDelivery` and the interruption handler in `src/web/main.ts` interpolate an ID into a `querySelector` string. The ID has passed schema validation by then and nothing is rendered as HTML, but a change to the ID format would have to revisit it.
 - **The archived plan described one UI.** `docs/archive/plans/lab-ui.md` described only the delivery lab. The reference workspace was added later and follows the same rules with a simpler layout.

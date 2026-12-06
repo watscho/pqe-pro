@@ -192,7 +192,7 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 
 ## Known divergences
 
-1. **Cursor lifetime.** Section 18.1 names a 15-minute reference lifetime with current and previous keys. `signedCursor` accepts any lifetime up to 24 hours and up to four keys; the actual value comes from the worker's private configuration. Which bound to pin is an open owner decision (item 15 of [the divergence review](../qualification/divergences-v8.md)).
+1. **Cursor lifetime.** Section 18.1 names a 15-minute reference lifetime with current and previous keys. The reference worker enforces it (`referenceRuntimeConfigSchema`: at most 2 keys and 900,000 ms); `signedCursor` itself, as a package API, accepts up to 24 hours and four keys so that a host can choose its own policy.
 2. **The `terminal` observation is outside the port.** `Telemetry` has no `terminal` method; the reference composition wires `QueryServerOptions.onTerminal` to `BoundedTelemetry.terminal` directly.
 3. **"Shared" holds single-user code.** `database-timing.ts` and `database-query-observation.ts` name control statements of the coordination adapter, and `signed-cursor.ts` has one caller.
 4. **Layer checks.** `scripts/check-architecture.mjs` has rules for `src/telemetry` and `src/shared/application` but none for `src/shared/infrastructure`, and `src/shared` is not a leaf module (see the known tensions in [the domain map](README.md)).

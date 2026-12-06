@@ -402,8 +402,8 @@ export class QueryServer {
         request.method !== "POST" ||
         !["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"].includes(request.url ?? "")
       ) {
-        // §13 names no code for an unknown route; QUERY_NOT_FOUND is the closest fixed 404 code.
-        await json(problemDocument("QUERY_NOT_FOUND", requestId), 404, problemMediaType);
+        // §13: an unknown route is NOT_FOUND; QUERY_NOT_FOUND names an unregistered query.
+        await json(problemDocument("NOT_FOUND", requestId), 404, problemMediaType);
         return;
       }
       route =

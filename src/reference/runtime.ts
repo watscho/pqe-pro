@@ -85,9 +85,10 @@ export const referenceRuntimeConfigSchema = z.strictObject({
           secret: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
         }),
       )
+      // §18.1 reference policy: the current and the previous key, at most 15 minutes of life.
       .min(1)
-      .max(4),
-    ttlMs: z.number().int().positive().max(86400000),
+      .max(2),
+    ttlMs: z.number().int().positive().max(900000),
   }),
   tls: z.strictObject({ cert: z.string().min(64).max(32768), key: z.string().min(64).max(32768) }),
   listen: z.strictObject({

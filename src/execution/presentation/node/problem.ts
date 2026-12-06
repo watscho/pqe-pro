@@ -10,6 +10,7 @@ const statuses: Readonly<Record<PublicProblemCode, number>> = Object.freeze({
   INVALID_CURSOR: 400,
   UNSUPPORTED_PROTOCOL: 400,
   QUERY_NOT_FOUND: 404,
+  NOT_FOUND: 404,
   UNAUTHENTICATED: 401,
   FORBIDDEN: 403,
   NOT_ACCEPTABLE: 406,
