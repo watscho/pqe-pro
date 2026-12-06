@@ -10,16 +10,16 @@ Requirements: Node 22.12 or later, ESM only. Every package ships TypeScript decl
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.
 
-| Package                    | Use it for                                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `@pqe-pro/core`            | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`. |
-| `@pqe-pro/node`            | The Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                 |
-| `@pqe-pro/oidc`            | OIDC/JWT identity verification behind the engine's identity port.                                                             |
-| `@pqe-pro/source-postgres` | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
-| `@pqe-pro/source-http`     | The bounded HTTP source adapter.                                                                                              |
-| `@pqe-pro/coordination`    | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
-| `@pqe-pro/browser`         | The browser query store and its fetch transport. No Node or server code.                                                      |
-| `@pqe-pro/react`           | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
+| Package                                                                              | Use it for                                                                                                                    |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`@pqe-pro/core`](https://www.npmjs.com/package/@pqe-pro/core)                       | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`. |
+| [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | The Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                 |
+| [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                             |
+| [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
+| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                              |
+| [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
+| [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
+| [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
 
 ```sh
 # A Node query server

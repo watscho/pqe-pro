@@ -4,13 +4,18 @@ How the `@pqe-pro` packages reach the public npm registry. Publishing needs the 
 
 ## What is published
 
-The eight packages listed in the [README](../../README.md#using-the-packages), all at one version, under the [MIT License](../../LICENSE). Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and contains `dist/`, `README.md` (copied from `packages/README.md`, the page users see on npm; `tests/qualification/package-readme.test.mjs` type-checks its examples), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. The workspace root is never published, and its `package.json` may not contain a script whose name mentions publishing or deploying.
+The eight packages listed in the [README](../../README.md#using-the-packages), all at one version, under the [MIT License](../../LICENSE). Each package's npm page links to the [GitHub repository](https://github.com/watscho/pqe-pro), and its registry metadata identifies its source directory and issue tracker.
+
+Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and contains `dist/`, `README.md` (copied from `packages/README.md`, the page users see on npm; `tests/qualification/package-readme.test.mjs` type-checks its examples), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`. The workspace root is never published, and its `package.json` may not contain a script whose name mentions publishing or deploying.
 
 ## One-time setup
 
-1. An npm account with two-factor authentication, and the `pqe-pro` organization on npmjs.com, so that the `@pqe-pro` scope belongs to it. If the scope is taken, the package names change everywhere (manifests, imports, tests, documentation): an owner decision.
-2. A granular access token with read and write rights on the `@pqe-pro` packages, stored as the repository secret `NPM_TOKEN`. The token never goes into a file, a log or a commit.
-3. Optionally, required reviewers on the `npm-release` environment in the repository settings, so every real publication waits for an approval.
+1. Sign in to npm with an account that can manage the [eight `pqe-pro` packages](https://www.npmjs.com/settings/pqe-pro/packages) and complete npm's two-factor authentication.
+2. In GitHub, restrict the [`npm-release` environment](https://github.com/watscho/pqe-pro/settings/environments) to the `main` branch. The environment name is part of the publishing identity.
+3. On each package's npm page, open **Settings → Trusted publishing** and add **GitHub Actions**. Set **Organization or user** to `watscho`, **Repository** to `pqe-pro`, **Workflow filename** to `release.yml` and **Environment** to `npm-release`. Allow `npm publish` for the manual release workflow. The packages use the publish command's `--tag` option and do not need separate `npm dist-tag` permission.
+4. Set up the npm entries when an approved release is ready. npm expires each new entry if its first successful publication does not occur within two days. The first publish also binds the entry to the immutable GitHub repository identity. See [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/#trusted-publisher-configuration-expiry).
+
+The workflow uses the npm CLI bundled with the pinned Node toolchain, which meets npm's Trusted Publishing minimum of npm 11.5.1 and Node 22.14. The workflow obtains short-lived credentials through GitHub Actions OIDC. There is no `NPM_TOKEN` setup step.
 
 ## A release
 
@@ -19,7 +24,7 @@ The eight packages listed in the [README](../../README.md#using-the-packages), a
 3. With the owner's word, run it again with `execute` on. `scripts/publish.mjs` verifies the SHA-256 of every tarball against the pack manifest before publishing any, then publishes in dependency order (`@pqe-pro/core` first, `@pqe-pro/react` last) and skips a version that is already on the registry, so a run that failed half-way can be repeated.
 4. Tag the released commit (`v<version>`) and push the tag with the owner's word.
 
-`provenance` attaches an npm provenance statement and works only from a public repository. `tag` sets the npm dist-tag; use something other than `latest` (for example `next`) for a pre-release.
+Trusted Publishing automatically attaches provenance when GitHub Actions publishes these public packages from the public repository. After an approved first publish, check the new version's provenance on each npm page and confirm it names the repository, workflow and release commit. The dry run checks the pack and publish command but cannot activate npm's trust relationship. `tag` sets the npm dist-tag; use `next` for a pre-release.
 
 ## Locally
 
