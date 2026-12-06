@@ -214,3 +214,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `small-decisions` (the OpenTelemetry exporter, the 0.3.0 version change and the four small decisions) into `main` and publish 0.3.0? Answer: "Мержить и публиковать".
 - Effect: the changelog's Unreleased entry moves into 0.3.0; `main` is fast-forwarded to `small-decisions` (CI run `47611395777` passed all nine jobs on `444c37c`; later commits change only the changelog and status documents) and pushed; the owner publishes 0.3.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.0` is pushed. Used up with this release.
+
+### 6 December 2026 — a document of future work
+
+- Request: "Так же добавь док все будущих фич чтобы мы знали что делать" (also add a document of all future features, so that we know what to do).
+- Effect: `docs/roadmap.md` collects the remaining work from the domain and engineering pages, the divergence review, the v9 plan, the CI TODO and the state, and is linked from the documentation index. It decides nothing; each **Ask first** item still needs its own answer.
