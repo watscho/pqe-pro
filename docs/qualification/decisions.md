@@ -300,3 +300,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: integrate cancellation with `SourceAdapter`, bound result buffering and verify the adapter against real MySQL in CI.
 - The owner explicitly approved adding `"mysql"` to the public `SourceAdapter.kind` union. Consumers with exhaustive TypeScript switches can add a branch for the new kind.
+
+### 6 December 2026 — merge the MySQL 8.4 source adapter
+
+- Request: merge `codex/mysql-source-probe` into `main` and verify the main-branch CI run, including the disposable MySQL 8.4 job.
+- Effect: fast-forward `main` to include the adapter and its CI job.
