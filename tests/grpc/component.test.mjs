@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { rootCertificates } from "node:tls";
+import { createServer as createTlsServer, rootCertificates } from "node:tls";
 import { Server, ServerCredentials, status } from "@grpc/grpc-js";
 import { z } from "zod";
 import { GrpcSource } from "@pqe-pro/source-grpc";
@@ -183,6 +183,35 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         assert.equal(requests, 1);
       },
     );
+    await t.test("TLS must negotiate HTTP/2 before an RPC is dispatched", async () => {
+      const tlsOnly = createTlsServer({ key: readFileSync(key), cert: certificate }, (socket) => {
+        socket.resume();
+      });
+      const sockets = new Set();
+      tlsOnly.on("connection", (socket) => {
+        sockets.add(socket);
+        socket.once("close", () => sockets.delete(socket));
+      });
+      try {
+        await new Promise((resolve, reject) => {
+          tlsOnly.once("error", reject);
+          tlsOnly.listen(0, "127.0.0.1", resolve);
+        });
+        const endpoint = `https://127.0.0.1:${tlsOnly.address().port}`;
+        const noH2 = makeFacade(new GrpcSource({ ...config, endpoint }, [method]));
+        const operation = call({ method: "get", input: { id: 1 } }, 2500, noH2);
+        await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+        assert.deepEqual(await operation.settlement(), {
+          state: "settled",
+          unknownRemoteOutcomes: 0,
+        });
+      } finally {
+        for (const socket of sockets) {
+          socket.destroy();
+        }
+        await new Promise((resolve) => tlsOnly.close(resolve));
+      }
+    });
     await t.test("abort closes the stream and records an unknown remote outcome", async () => {
       const operation = get(2);
       assert.ok(Number.isFinite(await entered[0].promise), "gRPC timeout reached the server");

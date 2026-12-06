@@ -127,6 +127,10 @@ export function unary(
       if (stopped) {
         return;
       }
+      if (session.alpnProtocol !== "h2") {
+        cancel(unavailable());
+        return;
+      }
       const remaining = Math.floor(timeoutMs());
       if (remaining <= 0) {
         cancel(new SourceFailure("transport", "UPSTREAM_TIMEOUT"));
