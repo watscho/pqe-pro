@@ -250,3 +250,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Answer: "Ссылки, документация и Trusted Publishing."
 - Effect: add reciprocal public links, use GitHub Actions OIDC in the manual Release workflow and bind the npm trust to the `npm-release` environment restricted to `main`. A real publication still requires the owner's instruction naming the release.
+
+### 6 December 2026 — save the eight npm Trusted Publishers
+
+- Answer: "Да, сохраняй Trusted Publishing для всех восьми пакетов `@pqe-pro`."
+- Effect: all eight package settings now show a GitHub Actions connection for `watscho/pqe-pro`, workflow `release.yml` and environment `npm-release`, with `npm publish` allowed. Validation awaits the first successful publication. This approval covers saving the connections.
