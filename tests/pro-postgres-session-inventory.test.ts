@@ -907,6 +907,16 @@ void test("close observes an uncertain acquired original, closes retained ticket
   assert.equal(closed, false);
   assert.equal(value.poolEnds(), 0);
   ack.resolve(undefined);
+  // The absence proof rechecks on the manual clock until its deadline, and the original result
+  // rejects only after settlement; drive the clock there first.
+  let finished = false;
+  void operation.settled.then(() => {
+    finished = true;
+  });
+  for (let step = 0; step < 40 && !finished; step++) {
+    await flush();
+    value.clock.advance(25);
+  }
   await rejected;
   assert.equal((await operation.settled).state, "debt");
   await closing;

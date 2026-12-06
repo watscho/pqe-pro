@@ -533,12 +533,22 @@ for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
       assert.ok(after.cancelRequests >= 2);
       assert.equal(after.businessStatements, 13);
       await source.close();
-      const remaining = (
-        await observer.query<Record<string, unknown>>({
-          text: "SELECT count(*)::integer AS count FROM pg_stat_activity WHERE application_name=ANY($1::text[])",
-          values: [[`pqe.pro.${generation}`, `pqe.probe.${generation}`]],
-        })
-      ).rows[0];
+      // close() ends the pools on the client side; PostgreSQL removes a backend from
+      // pg_stat_activity only after its process has exited, so observe within a bounded window.
+      const remainingDeadline = performance.now() + 750;
+      let remaining: Record<string, unknown> | undefined;
+      do {
+        remaining = (
+          await observer.query<Record<string, unknown>>({
+            text: "SELECT count(*)::integer AS count FROM pg_stat_activity WHERE application_name=ANY($1::text[])",
+            values: [[`pqe.pro.${generation}`, `pqe.probe.${generation}`]],
+          })
+        ).rows[0];
+        if (remaining?.count === 0) {
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      } while (performance.now() < remainingDeadline);
       assert.equal(remaining?.count, 0);
       evidence.push({
         profile,

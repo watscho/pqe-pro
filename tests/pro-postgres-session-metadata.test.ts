@@ -68,6 +68,9 @@ async function fixture(t: TestContext) {
   const originals: Promise<unknown>[] = [];
   const cleanupActions: (() => void)[] = [];
   let acquiredEffect: (() => void | Promise<void>) | undefined;
+  // Replies of the absence proof, in order; once empty, the backend is absent.
+  const absenceReplies: boolean[] = [];
+  let absenceQueries = 0;
   const authority: OperationAuthority = {
     healthy: () => true,
     async begin(context, sourceId) {
@@ -201,7 +204,10 @@ async function fixture(t: TestContext) {
         return Promise.resolve(response([{ qualified: facts.qualified }]));
       }
       if (query.text.includes("NOT EXISTS(SELECT 1 FROM pg_stat_activity")) {
-        return Promise.resolve(response([{ marker: serverId, absent: true }]));
+        absenceQueries++;
+        return Promise.resolve(
+          response([{ marker: serverId, absent: absenceReplies.shift() ?? true }]),
+        );
       }
       assert.ok(query.text.includes("set_config('pqe.tenant_id'"));
       const values = z.tuple([z.string(), z.string(), z.string()]).parse(query.values);
@@ -340,6 +346,8 @@ async function fixture(t: TestContext) {
   return {
     source,
     clock,
+    absenceReplies,
+    absenceQueries: () => absenceQueries,
     releaseOnCleanup(action: () => void) {
       cleanupActions.push(action);
     },
@@ -922,4 +930,65 @@ void test("a successful slow PostgreSQL authorization retains its original rollb
     JSON.stringify(records),
     /private-tenant|owned_reader|backendStart|secretKey/u,
   );
+});
+
+/** Starts an authorization that is cancelled at acquisition, so its client is destroyed and probed. */
+function cancelledAtAcquisition(value: Awaited<ReturnType<typeof fixture>>, name: string) {
+  const operation = value.source.start(
+    { variant: "work.authorize", parameters: [] },
+    {
+      ...callContext({
+        requestId: name,
+        operationId: `${name}:root`,
+        tenantId: "control",
+        kind: "root",
+        deadlineAtMs: value.clock.now() + 200,
+        signal: new AbortController().signal,
+        clock: value.clock,
+      }),
+      async acquired() {
+        throw new TaskFailure("CANCELLED");
+      },
+    },
+  );
+  const rejected = assert.rejects(operation.result, /CANCELLED/u);
+  let finished = false;
+  void operation.settled.then(() => {
+    finished = true;
+  });
+  return {
+    async settle() {
+      // Recheck timers run on the manual clock; advance it one interval at a time.
+      for (let step = 0; step < 40 && !finished; step++) {
+        await new Promise<void>((resolve) => setImmediate(resolve));
+        value.clock.advance(25);
+      }
+      const settlement = await operation.settled;
+      await rejected;
+      return settlement;
+    },
+  };
+}
+
+void test("the absence proof rechecks inside its deadline until the destroyed backend is gone", async (t) => {
+  const value = await fixture(t);
+  value.absenceReplies.push(false, false);
+  const before = value.absenceQueries();
+  const settlement = await cancelledAtAcquisition(value, "late-exit").settle();
+  assert.equal(settlement.state, "settled");
+  assert.equal(value.absenceQueries() - before, 3);
+  assert.equal(value.source.snapshot().debt, 0);
+  assert.equal(value.source.healthy(), true);
+});
+
+void test("a backend still present when the absence deadline passes stays debt", async (t) => {
+  const value = await fixture(t);
+  value.absenceReplies.push(...Array.from({ length: 64 }, () => false));
+  const before = value.absenceQueries();
+  const settlement = await cancelledAtAcquisition(value, "no-exit").settle();
+  assert.equal(settlement.state, "debt");
+  // One query at the start, then one per 25 ms while another interval fits in the 500 ms deadline.
+  assert.equal(value.absenceQueries() - before, 20);
+  assert.equal(value.source.snapshot().debt, 1);
+  assert.equal(value.source.healthy(), false);
 });
