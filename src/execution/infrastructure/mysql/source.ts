@@ -1,5 +1,6 @@
 import { isIP } from "node:net";
 import { z } from "zod";
+import { AdmissionError } from "../../application/admission.ts";
 import type {
   SourceAdapter,
   SourceContext,
@@ -144,7 +145,7 @@ export class MysqlSource implements SourceAdapter {
       throw new TaskFailure("SOURCE_DEBT");
     }
     if (this.#active >= this.capacity) {
-      throw new TaskFailure("QUEUE_FULL");
+      throw new AdmissionError("OVERLOADED");
     }
 
     const tenant = this.#tenants.get(context.tenantId);
@@ -169,7 +170,9 @@ export class MysqlSource implements SourceAdapter {
     const settlement = deferred<SourceSettlement>();
     this.#active++;
     const result = Promise.resolve()
-      .then(() => this.#run(tenant, variant, parameters, context, task.signal, settlement.resolve))
+      .then(() =>
+        this.#run(tenant, variant, parameters, context, task.signal, deadline, settlement.resolve),
+      )
       .finally(() => task.dispose());
     return {
       result: untilAborted(result, task.signal),
@@ -184,16 +187,24 @@ export class MysqlSource implements SourceAdapter {
     parameters: z.infer<typeof parametersSchema>,
     context: SourceContext,
     signal: AbortSignal,
+    deadline: number,
     settle: (report: SourceSettlement) => void,
   ): Promise<readonly unknown[]> {
+    const checkDeadline = () => {
+      signal.throwIfAborted();
+      if (context.clock.now() >= deadline) {
+        throw new TaskFailure("UPSTREAM_TIMEOUT");
+      }
+    };
     let control: MysqlConnection | undefined;
+    let observerId: string | undefined;
     let worker: MysqlConnection | undefined;
     let pair: VerifiedPair | undefined;
     let rolledBack = false;
     let proven: boolean;
     const rows: unknown[] = [];
     try {
-      signal.throwIfAborted();
+      checkDeadline();
       const { host, port, ca, serverId } = this.#config;
       const options = {
         host,
@@ -206,8 +217,8 @@ export class MysqlSource implements SourceAdapter {
       };
       control = new MysqlConnection(options);
       await untilAborted(control.ready, signal);
-      const observerId = await this.#session(control, tenant, signal);
-      signal.throwIfAborted();
+      observerId = await this.#session(control, tenant, signal);
+      checkDeadline();
       worker = new MysqlConnection(options);
       await untilAborted(worker.ready, signal);
       const connectionId = await this.#session(worker, tenant, signal);
@@ -220,14 +231,14 @@ export class MysqlSource implements SourceAdapter {
 
       pair = { serverId, connectionId, observerId };
       await untilAborted(context.acquired({ serverId, connectionId }), signal);
-      signal.throwIfAborted();
+      checkDeadline();
       await untilAborted(
         worker.query(`SET SESSION max_execution_time = ${this.maxDurationMs}`),
         signal,
       );
-      signal.throwIfAborted();
+      checkDeadline();
       await untilAborted(worker.query("START TRANSACTION READ ONLY"), signal);
-      signal.throwIfAborted();
+      checkDeadline();
       let bytes = 2;
       await untilAborted(
         worker.select(variant.text, parameters, (raw) => {
@@ -248,7 +259,7 @@ export class MysqlSource implements SourceAdapter {
         }),
         signal,
       );
-      signal.throwIfAborted();
+      checkDeadline();
       await untilAborted(worker.query("ROLLBACK"), signal);
       rolledBack = true;
     } catch (error) {
@@ -260,7 +271,7 @@ export class MysqlSource implements SourceAdapter {
       }
       throw new SourceFailure("transport", "UPSTREAM_ERROR");
     } finally {
-      proven = await this.#cleanup(context, worker, control, pair, rolledBack);
+      proven = await this.#cleanup(context, worker, control, pair, rolledBack, observerId);
       const report = proven ? confirmed : unconfirmed;
       if (proven) {
         this.#active--;
@@ -279,6 +290,7 @@ export class MysqlSource implements SourceAdapter {
     if (!proven) {
       throw new TaskFailure("SOURCE_DEBT");
     }
+    checkDeadline();
     return Object.freeze(rows);
   }
 
@@ -327,6 +339,7 @@ export class MysqlSource implements SourceAdapter {
     control: MysqlConnection | undefined,
     pair: VerifiedPair | undefined,
     rolledBack: boolean,
+    observerId: string | undefined,
   ): Promise<boolean> {
     const cleanup = boundary(
       context.clock,
@@ -335,7 +348,9 @@ export class MysqlSource implements SourceAdapter {
       "UPSTREAM_TIMEOUT",
     );
     const { signal } = cleanup;
-    let proven = !worker && !control?.busy;
+    // Before a worker is opened, the control session can only be released after its startup
+    // exchange has completed. A lost control connection does not acknowledge that exchange.
+    let proven = !worker && (!control || observerId !== undefined);
     try {
       if (worker && control && pair) {
         if (!rolledBack) {

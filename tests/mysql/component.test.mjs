@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { chmod, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -304,6 +304,35 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       void result.catch(() => {});
       return { result, controller, receipts, acquired, observations, facades };
     }
+
+    await t.test(
+      "an unverified startup session never dispatches business SQL or releases capacity",
+      async () => {
+        const unexpected = new MysqlSource({ ...sourceConfig, serverId: randomUUID() }, variants);
+        const acquired = [];
+        const operation = unexpected.start(
+          { variant: "items", parameters: [1] },
+          {
+            ...callContext({
+              clock: systemClock,
+              signal: new AbortController().signal,
+              tenantId: "tenant-a",
+              kind: "root",
+              requestId: "mysql-wrong-server",
+              operationId: "mysql-wrong-server",
+              deadlineAtMs: systemClock.now() + 5000,
+            }),
+            async acquired(identity) {
+              acquired.push(identity);
+            },
+          },
+        );
+        await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+        assert.deepEqual(await operation.settled, { state: "debt", unknownRemoteOutcomes: 0 });
+        assert.deepEqual(acquired, []);
+        assert.deepEqual(unexpected.snapshot(), { active: 1, debt: 1 });
+      },
+    );
 
     const source = new MysqlSource(sourceConfig, variants);
     await t.test(

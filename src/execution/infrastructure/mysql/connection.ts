@@ -128,10 +128,6 @@ export class MysqlConnection {
     return this.#connection.threadId;
   }
 
-  get busy(): boolean {
-    return this.#rejectPending !== undefined;
-  }
-
   close(): Promise<void> {
     if (!this.#closing) {
       this.#closing = true;
