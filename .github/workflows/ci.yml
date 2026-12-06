@@ -202,17 +202,20 @@ jobs:
           node tests/pro/profiles.mjs up pg17
           node tests/pro/profiles.mjs up pg18
       - name: Source adapter suites (native, source-clock, postgres-races)
+        # The suites normally take under a minute. A per-test timeout reports a hung test by name,
+        # and the step timeout leaves the annotation, evidence and profile steps time to run.
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           evidence="docs/evidence/pro/$(date -u +%Y-%m-%dT%H-%M-%SZ)-ci-adapters"
           mkdir -p "$evidence"
           echo "PQE_EVIDENCE_DIR=$evidence" >> "$GITHUB_ENV"
-          PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 \
+          PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 --test-timeout=120000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
             tests/pro/postgres.test.ts tests/pro/source-clock.test.ts tests/pro/postgres-races.test.ts
       - name: Annotate failed adapter tests
-        if: failure()
+        if: failure() || cancelled()
         run: node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
       - name: Summarize adapter tests
         if: always() && env.PQE_EVIDENCE_DIR != ''
