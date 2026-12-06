@@ -59,7 +59,7 @@ jobs:
       - run: npm ci
       - name: Install stock Chromium and WebKit for the locked Playwright version
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
-      - name: Packed React 18 and 19 consumers
+      - name: Packed React 18, React 19 and Vue 3.5 consumers
         run: npm run test:consumers
       - name: Reference panel accessibility in stock Chromium and WebKit
         run: npm run test:accessibility

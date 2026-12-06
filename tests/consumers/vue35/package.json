@@ -1,0 +1,9 @@
+{
+  "name": "pqe-vue35-consumer",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "vue": "3.5.47",
+    "zod": "4.6.7"
+  }
+}

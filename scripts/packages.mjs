@@ -18,6 +18,7 @@ export const workspacePackages = Object.freeze([
   Object.freeze({ directory: "coordination", platform: "node" }),
   Object.freeze({ directory: "browser", platform: "neutral" }),
   Object.freeze({ directory: "react", platform: "neutral" }),
+  Object.freeze({ directory: "vue", platform: "neutral" }),
 ]);
 
 /** Subpath through which sibling packages import modules owned by this package. */

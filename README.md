@@ -12,7 +12,7 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- All eight `@pqe-pro` packages are public on npm and use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
+- The released `@pqe-pro` packages are public on npm and use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
 - The [changelog](CHANGELOG.md) tracks package releases. The public API may change between minor versions until 1.0.
 - Continuous integration runs the static checks, the fast tests, the packed-consumer test and the PostgreSQL 17 suite on every push. An earlier formal qualification programme (PRO) is parked; its records are in [docs/qualification/](docs/qualification/README.md). A consumer's own infrastructure needs its own validation.
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
@@ -31,11 +31,13 @@ The library is split into several packages under the `@pqe-pro` scope, all built
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | The coordination service between processes, with its control client and server, PostgreSQL store, fencing journal and settlement probes.                                                                            | `@pqe-pro/core`, `@pqe-pro/node`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `pg` |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. It contains no Node or server code.                                                                                                                                | `@pqe-pro/core` (protocol only)                                                            |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                                                                          | `@pqe-pro/browser`, `@pqe-pro/core`                                                        |
+| `@pqe-pro/vue` (unreleased)                                                          | Vue 3 composables for subscriptions and query ownership. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                                                                                                | `@pqe-pro/browser`, `@pqe-pro/core`                                                        |
 
 Typical installations:
 
 - A Node query server: `@pqe-pro/core`, `@pqe-pro/node`, one or more sources, and `@pqe-pro/oidc` when identities come from an OIDC provider.
 - A React client: `@pqe-pro/core`, `@pqe-pro/browser` and `@pqe-pro/react`.
+- A Vue 3 client: `@pqe-pro/core`, `@pqe-pro/browser` and `@pqe-pro/vue` from the workspace build.
 
 Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
 
