@@ -299,7 +299,12 @@ try {
               errors.push(message.text());
             }
           });
-          await page.goto(`http://127.0.0.1:${address.port}`, { waitUntil: "networkidle" });
+          await page.goto(`http://127.0.0.1:${address.port}`, { waitUntil: "domcontentloaded" });
+          // React retains the store in an effect after hydration commits.
+          const mounted = await page.waitForFunction(
+            () => (window.pqeQualification?.snapshot().diagnostics?.owners ?? 0) > 0,
+          );
+          await mounted.dispose();
           const before = await page.evaluate(() => window.pqeQualification.snapshot());
           assert.equal(before.opens, 0);
           assert.equal(before.state, "complete");

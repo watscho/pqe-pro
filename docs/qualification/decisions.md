@@ -245,3 +245,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: "Да, мержить `codex/postgres-test-cleanup` в `main` и проверить CI после мержа."
 - Effect: fast-forward `main` to include `948c9f4`, push it to `origin`, and verify CI for the pushed commit.
+
+### 6 December 2026 — investigate the packed React hydration check
+
+- Request: diagnose the intermittent `consumers` failure after hydration and fix its cause.
+- Scope: keep the assertions on the completed SSR snapshot, zero transport opens and the exact ownership and subscription counts. Verify with real browsers against the packed React 18 and React 19 consumers.
