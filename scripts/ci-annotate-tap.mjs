@@ -27,18 +27,36 @@ for (let index = 0; index < lines.length && emitted < 10; index++) {
   if (!match) {
     continue;
   }
-  // The YAML block after a failure carries the error; keep its message-like lines.
+  // The YAML block after a failure carries the error; keep its message-like lines, then the first
+  // stack frames in repository code, which the line cap would otherwise cut off.
   const detail = [];
-  for (let next = index + 1; next < lines.length && detail.length < 12; next++) {
+  const frames = [];
+  for (let next = index + 1; next < lines.length; next++) {
     if (/^\s*(not )?ok \d+ /u.test(lines[next])) {
       break;
     }
     if (
-      /^\s*(error|code|failureType|expected|actual|operator|location|stack):?/u.test(lines[next]) ||
-      detail.length
+      detail.length < 12 &&
+      (/^\s*(error|code|failureType|expected|actual|operator|location|stack):?/u.test(
+        lines[next],
+      ) ||
+        detail.length)
     ) {
       detail.push(lines[next].trim());
     }
+    const frame = /(?:^|[\s(/])((?:tests|src|scripts)\/[^\s():]+:\d+:\d+)/u.exec(lines[next]);
+    // The location line names the test's declaration, which the detail already shows.
+    if (
+      frame &&
+      !/^\s*location:/u.test(lines[next]) &&
+      frames.length < 4 &&
+      !frames.includes(frame[1])
+    ) {
+      frames.push(frame[1]);
+    }
+  }
+  if (frames.length) {
+    detail.push(`frames: ${frames.join(" < ")}`);
   }
   // A parent test fails because a child failed; report only the leaves.
   if (detail.some((line) => /subtestsFailed|test(s)? failed/u.test(line))) {
