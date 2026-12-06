@@ -310,3 +310,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: add another provider before the release.
 - The owner approved adding `@grpc/grpc-js@1.14.7` and extending the public `SourceAdapter.kind` union with `"grpc"`. The pinned library provides the server for component verification. The adapter uses the local I/O capacity scope for unary gRPC calls.
+
+### 6 December 2026 — merge the gRPC source adapter
+
+- Request: merge `codex/grpc-source` into `main` and verify main-branch CI, including the live gRPC component job.
+- Effect: fast-forward `main` to include the gRPC source and its TLS component suite.
