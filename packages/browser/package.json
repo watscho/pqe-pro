@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/browser",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Browser query store and fetch transport for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -48,7 +48,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.3.0"
+    "@pqe-pro/core": "0.3.1"
   },
   "publishConfig": {
     "access": "public",
