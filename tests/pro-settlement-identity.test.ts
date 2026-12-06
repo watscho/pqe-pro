@@ -98,12 +98,29 @@ class TestRequest extends EventEmitter {
 
 async function authorityFixture(t: TestContext, rejectAcquired = false) {
   const timers = new Set<() => void>();
+  // Time stands still unless a test advances it; due timers then run in order.
+  let now = 0;
+  const due = new Map<() => void, number>();
   const clock: Clock = {
-    now: () => 0,
-    schedule(callback) {
+    now: () => now,
+    schedule(callback, delayMs) {
       timers.add(callback);
-      return () => timers.delete(callback);
+      due.set(callback, now + Math.max(0, delayMs));
+      return () => {
+        timers.delete(callback);
+        due.delete(callback);
+      };
     },
+  };
+  const advance = (ms: number) => {
+    now += ms;
+    for (const [callback, at] of [...due].sort((a, b) => a[1] - b[1])) {
+      if (at <= now) {
+        timers.delete(callback);
+        due.delete(callback);
+        callback();
+      }
+    }
   };
   const commands: ControlCommand[] = [];
   const paths: string[] = [];
@@ -185,7 +202,7 @@ async function authorityFixture(t: TestContext, rejectAcquired = false) {
     signal: new AbortController().signal,
     clock,
   });
-  return { authority, context, commands, paths, timers, clock };
+  return { authority, context, commands, paths, timers, clock, advance };
 }
 
 for (const state of ["settled", "debt"] as const) {
@@ -428,10 +445,20 @@ async function postgresFixture(t: TestContext, absent: boolean) {
     },
   };
   const operation = source.start({ variant: "work.labels", parameters: [] }, context);
-  await assert.rejects(
+  const rejected = assert.rejects(
     operation.result,
     (error: unknown) => error instanceof TaskFailure && error.code === "UPSTREAM_ERROR",
   );
+  // The absence proof rechecks every 25 ms until its 500 ms deadline; advance time to let it.
+  let finished = false;
+  void operation.settled.then(() => {
+    finished = true;
+  });
+  for (let step = 0; step < 40 && !finished; step++) {
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    value.advance(25);
+  }
+  await rejected;
   const report = await operation.settled;
   await value.authority.settle(receipt, report);
   return {
@@ -464,7 +491,12 @@ for (const absent of [true, false]) {
     assert.equal(JSON.stringify(final.body).includes("test-only-business-password"), false);
     assert.equal(value.source.snapshot().businessStatements, 0);
     assert.equal(value.source.snapshot().debt, absent ? 0 : 1);
-    assert.deepEqual(value.probed, [{ pid: identity.pid, backendStart }]);
+    // An absent backend is proven by the first query; a present one is asked again every 25 ms
+    // while another interval fits in the 500 ms deadline.
+    assert.deepEqual(
+      value.probed,
+      Array.from({ length: absent ? 1 : 20 }, () => ({ pid: identity.pid, backendStart })),
+    );
     assert.equal(
       value.businessCheckouts,
       6,
