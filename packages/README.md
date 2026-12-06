@@ -20,6 +20,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
+| `@pqe-pro/vue`                                                                       | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
 
 ```sh
 # A Node query server
@@ -208,6 +209,39 @@ export function Board() {
 ```
 
 The store owns its network reads: `useOwnedQuery` releases them when the component unmounts. A server-rendered snapshot (`executeSsr` in `@pqe-pro/core`) can be passed as `initialSnapshot` and is never refetched automatically.
+
+## A Vue client
+
+Call `useOwnedQuery` in `setup()` to tie the store to the component. Its `snapshot` is a read-only shallow ref. For a store owned elsewhere, call `useQueryStore(store)` to subscribe without taking ownership.
+
+```ts
+// board-vue.ts
+import { createQueryStore, fetchTransport } from "@pqe-pro/browser";
+import { useOwnedQuery } from "@pqe-pro/vue";
+import { defineComponent, h } from "vue";
+import { boardContract } from "./contract.ts";
+
+export const Board = defineComponent({
+  setup() {
+    const { store, snapshot } = useOwnedQuery(() =>
+      createQueryStore({
+        contract: boardContract,
+        groups: ["activity"],
+        clientBudgetMs: 3000,
+        transport: fetchTransport(boardContract, { endpoint: "/v1/query/ndjson", format: "ndjson" }),
+      }),
+    );
+    return () =>
+      h("button", {
+        onClick: () => {
+          void store.run({ board: "main", size: 20 }).settled;
+        },
+      }, snapshot.value.status);
+  },
+});
+```
+
+For SSR, seed `createQueryStore` with the same `initialSnapshot` in both renders and hydrate with Vue's `createSSRApp`. Mounting subscribes and takes ownership. A request starts only when the caller invokes `run`.
 
 ## Stability
 

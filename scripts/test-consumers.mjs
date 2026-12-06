@@ -32,6 +32,7 @@ const consumerPackages = {
   node: ["@pqe-pro/core", "@pqe-pro/node", "@pqe-pro/source-postgres"],
   react18: ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"],
   react19: ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"],
+  vue35: ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/vue"],
 };
 const evidence = resolve("artifacts/consumers", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(evidence, { recursive: true });
@@ -202,21 +203,23 @@ try {
         "Packed server-side consumer: type contracts, explicit exports, runtime shrinkwraps and the PostgreSQL driver guard; no database or server started",
     });
   }
-  for (const branch of ["react18", "react19"]) {
+  const browserConsumers = nativeDirectory
+    ? ["react18", "react19"]
+    : ["react18", "react19", "vue35"];
+  for (const branch of browserConsumers) {
+    const vue = branch === "vue35";
+    const fixtureDirectory = vue ? "tests/consumers/vue35" : "tests/consumers";
     const { temporary } = await installConsumer(branch);
-    for (const name of [
-      "fixture.mjs",
-      "component.mjs",
-      "browser.mjs",
-      "render.mjs",
-      "imports.mjs",
-    ]) {
+    for (const name of ["fixture.mjs", "imports.mjs"]) {
       await cp(`tests/consumers/${name}`, join(temporary, name));
     }
+    for (const name of ["component.mjs", "browser.mjs", "render.mjs"]) {
+      await cp(join(fixtureDirectory, name), join(temporary, name));
+    }
     const sourcePath = join(temporary, "consumer.ts");
-    const positive = await readFile("tests/consumers/types.ts.txt", "utf8");
+    const positive = await readFile(join(fixtureDirectory, "types.ts.txt"), "utf8");
     await writeFile(sourcePath, positive);
-    const options = typeOptions(temporary, ["react"]);
+    const options = typeOptions(temporary, vue ? [] : ["react"]);
     const program = ts.createProgram([sourcePath], options);
     const diagnostics = ts.getPreEmitDiagnostics(program);
     assert.deepEqual(
@@ -236,11 +239,16 @@ try {
     await writeFile(
       sourcePath,
       positive +
-        '\nstore.run({ size: "invalid" });\ncontract.authorize;\ncreateQueryStore({ contract, groups: ["absent"], transport: fetchTransport(contract, { endpoint: "https://pqe.example", format: "ndjson" }), clientBudgetMs: 3000 });\n',
+        '\nstore.run({ size: "invalid" });\ncontract.authorize;\ncreateQueryStore({ contract, groups: ["absent"], transport: fetchTransport(contract, { endpoint: "https://pqe.example", format: "ndjson" }), clientBudgetMs: 3000 });\n' +
+        (vue ? "useQueryStore(store).value = store.getSnapshot();\n" : ""),
     );
     const negative = ts.getPreEmitDiagnostics(ts.createProgram([sourcePath], options));
-    assert.equal(negative.length, 3);
-    assert.deepEqual(negative.map((item) => item.code).sort(), [2322, 2322, 2339]);
+    assert.deepEqual(negative.map((item) => item.code).sort(), [
+      2322,
+      2322,
+      2339,
+      ...(vue ? [2540] : []),
+    ]);
     const require = createRequire(join(temporary, "package.json"));
     const bundled = await build({
       entryPoints: [join(temporary, "browser.mjs")],
@@ -250,7 +258,14 @@ try {
       platform: "browser",
       target: "es2022",
       metafile: true,
-      define: { "process.env.NODE_ENV": '"development"' },
+      define: {
+        "process.env.NODE_ENV": '"development"',
+        ...(vue && {
+          __VUE_OPTIONS_API__: "false",
+          __VUE_PROD_DEVTOOLS__: "false",
+          __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+        }),
+      },
     });
     const js = bundled.outputFiles[0]?.text;
     assert.ok(js);
@@ -267,11 +282,9 @@ try {
       /providerDestinationToken|pqe_pro_reader|PRIVATE_RUNTIME_CONFIGURATION_REQUIRED/u.test(js),
       false,
     );
-    assert.equal(
-      inputs.some(
-        (path) => path.includes(temporary) && path.endsWith("node_modules/react/index.js"),
-      ),
-      true,
+    const runtime = vue ? "vue/dist/vue.runtime.esm-bundler.js" : "react/index.js";
+    assert.ok(
+      inputs.some((path) => path.includes(temporary) && path.endsWith(`node_modules/${runtime}`)),
     );
     const rendered = await execute(process.execPath, ["render.mjs"], { cwd: temporary });
     const markup = JSON.parse(rendered.stdout);
@@ -300,7 +313,7 @@ try {
             }
           });
           await page.goto(`http://127.0.0.1:${address.port}`, { waitUntil: "domcontentloaded" });
-          // React retains the store in an effect after hydration commits.
+          // The client retains the store after hydration commits.
           const mounted = await page.waitForFunction(
             () => (window.pqeQualification?.snapshot().diagnostics?.owners ?? 0) > 0,
           );
@@ -310,15 +323,20 @@ try {
           assert.equal(before.state, "complete");
           assert.equal(before.diagnostics.subscribers, 2);
           assert.equal(before.diagnostics.owners, 1);
-          await page.locator("#toggle").click();
-          await page.waitForFunction(
-            () => window.pqeQualification.snapshot().diagnostics.subscribers === 1,
-          );
           await page.locator("#refresh").click();
           await page.waitForFunction(
             () =>
               window.pqeQualification.snapshot().opens === 1 &&
               window.pqeQualification.snapshot().state === "complete",
+          );
+          // Both the owner and the passive subscriber must render the new snapshot.
+          for (const id of ["status", "subscription"]) {
+            const generation = await page.waitForSelector(`#${id}[data-generation="1"]`);
+            await generation.dispose();
+          }
+          await page.locator("#toggle").click();
+          await page.waitForFunction(
+            () => window.pqeQualification.snapshot().diagnostics.subscribers === 1,
           );
           await page.evaluate(() => window.pqeQualification.hold());
           await page.locator("#refresh").click();
@@ -347,8 +365,7 @@ try {
             artifact: portable ? null : browserArtifactFor(name, browser.version()),
             packages: consumerPackages[branch],
             passed: true,
-            scope:
-              "Packed consumer and real React/browser; transport is a controlled local fixture, not production proxy evidence",
+            scope: `Packed consumer and real ${vue ? "Vue" : "React"}/browser with a controlled local transport`,
           });
         } finally {
           await closeConsumerBrowser(browser);
@@ -406,5 +423,5 @@ await writeFile(
   ) + "\n",
 );
 process.stdout.write(
-  `[pqe] packed Node and React 18/19 + ${portable ? "stock Playwright " : ""}Chromium/WebKit consumers passed: ${evidence}\n`,
+  `[pqe] packed Node and ${nativeDirectory ? "React 18/19" : "React 18/19 and Vue 3.5"} + ${portable ? "stock Playwright " : ""}Chromium/WebKit consumers passed: ${evidence}\n`,
 );

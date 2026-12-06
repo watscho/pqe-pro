@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- Add `@pqe-pro/vue` with Vue 3 composables for browser-store subscriptions and component-owned queries. The packed consumer verifies SSR hydration and cancellation on unmount in Chromium and WebKit.
+
 ## 0.3.2
 
 - CI: the native PostgreSQL adapter test closes the source after early assertion failures so the test process can exit and report the failure.

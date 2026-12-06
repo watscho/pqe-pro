@@ -275,3 +275,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: "Давай сначала адаптеры сделаем, у нас только react что еще добавить? и только postgress щас?"
 - Effect: put adapter expansion ahead of the proposed CI work. The next framework, source and dependencies still need a choice.
+
+### 6 December 2026 — add the Vue 3 client adapter
+
+- Request: build the Vue adapter on the browser store and verify subscriptions, cancellation on unmount and SSR hydration. Take up MySQL 8.4 afterwards.
+- Dependency approval: "Да, добавить Vue 3.5." Vue is a peer of the adapter and Vue 3.5.47 is pinned for the workspace and packed consumer. The SSR fixture uses the renderer already shipped with Vue.

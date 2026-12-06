@@ -45,14 +45,16 @@ test("every reachable module belongs to exactly one package", () => {
 });
 
 test("browser packages reach no Node built-in and no server-only dependency", () => {
-  for (const name of ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react"]) {
+  for (const name of ["@pqe-pro/core", "@pqe-pro/browser", "@pqe-pro/react", "@pqe-pro/vue"]) {
     const entry = analysis.byName.get(name);
     assert.equal(entry.platform, "neutral");
     for (const path of entry.reachable) {
       const module = analysis.modules.get(path);
       assert.deepEqual(module.builtins, [], `${name} reaches a Node built-in through ${path}`);
       assert.deepEqual(
-        module.thirdParty.filter((dependency) => !["zod", "react"].includes(dependency)),
+        module.thirdParty.filter(
+          (dependency) => !["zod", ...entry.peerDependencies].includes(dependency),
+        ),
         [],
         `${name} reaches a server dependency through ${path}`,
       );
@@ -109,8 +111,11 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
     for (const [name, version] of Object.entries(manifest.dependencies)) {
       assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
     }
-    const expectedPeers = entry.name === "@pqe-pro/react" ? { react: ">=18.3.1 <20" } : undefined;
-    assert.deepEqual(manifest.peerDependencies, expectedPeers);
+    const clientPeers = {
+      "@pqe-pro/react": { react: ">=18.3.1 <20" },
+      "@pqe-pro/vue": { vue: ">=3.5.47 <4" },
+    };
+    assert.deepEqual(manifest.peerDependencies, clientPeers[entry.name]);
     // sideEffects: false is declared exactly where no owned module runs top-level statements.
     const effectful = [];
     for (const path of entry.owned) {

@@ -1,0 +1,59 @@
+import { defineComponent, h, ref } from "vue";
+import { useOwnedQuery, useQueryStore } from "@pqe-pro/vue";
+import { createConsumerStore, initialSnapshot } from "./fixture.mjs";
+
+export const observed = { opens: 0, closes: 0, aborts: 0, hold: false, store: null };
+
+const Subscription = defineComponent({
+  props: ["store"],
+  setup({ store }) {
+    const snapshot = useQueryStore(store);
+    return () =>
+      h(
+        "small",
+        { id: "subscription", "data-generation": snapshot.value.generation },
+        snapshot.value.status,
+      );
+  },
+});
+
+export const Panel = defineComponent({
+  props: ["initial"],
+  setup({ initial }) {
+    const child = ref(true);
+    const { store, snapshot } = useOwnedQuery(() =>
+      createConsumerStore(initial ?? initialSnapshot(), observed),
+    );
+    observed.store = store;
+    return () =>
+      h("main", [
+        h(
+          "p",
+          { id: "status", "data-generation": snapshot.value.generation },
+          snapshot.value.status,
+        ),
+        h("p", { id: "text" }, snapshot.value.execution.initial?.page.items[0]?.text ?? ""),
+        h(
+          "button",
+          {
+            id: "refresh",
+            onClick: () => {
+              void store.run({ size: 1 }).settled;
+            },
+          },
+          "Refresh",
+        ),
+        h(
+          "button",
+          {
+            id: "toggle",
+            onClick: () => {
+              child.value = false;
+            },
+          },
+          "Remove subscriber",
+        ),
+        child.value ? h(Subscription, { store }) : null,
+      ]);
+  },
+});
