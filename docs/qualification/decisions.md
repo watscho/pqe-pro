@@ -345,3 +345,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner approved registering `@pqe-pro/vue`, `@pqe-pro/angular`, `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc` in npm and granting the existing GitHub Release workflow permission to publish them.
 - Use staged publishing to create the initial package entries with a registration-only version. A real 0.4.0 publication remains a separate owner decision.
+
+### 6 December 2026 — publish 0.4.0 through GitHub Actions
+
+- The owner approved publishing all twelve `@pqe-pro` packages at 0.4.0 through the existing Release workflow.
+- After publication, verify that npm activated Trusted Publishing for the four new packages and that every 0.4.0 package has provenance from the release workflow.

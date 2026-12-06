@@ -24,7 +24,8 @@ For a new package, npm requires a registry entry before a maintainer can configu
 1. Raise `version` in all `packages/*/package.json` and in the root `package.json` to the same value, together with every exact `@pqe-pro/*` dependency between the packages; refresh the lockfile with `npm install --package-lock-only --ignore-scripts`; add the release to [CHANGELOG.md](../../CHANGELOG.md). Commit on the working branch, let CI pass, and merge to `main` with the owner's word.
 2. Run the **Release** workflow (`.github/workflows/release.yml`) from the Actions tab on `main` with `execute` off. It runs the static checks and the fast tests, packs every package and runs `npm publish --dry-run` for each.
 3. With the owner's word, run it again with `execute` on. `scripts/publish.mjs` verifies the SHA-256 of every tarball against the pack manifest before publishing any, then publishes in dependency order (`@pqe-pro/core` first) and skips a version that is already on the registry, so a run that failed half-way can be repeated.
-4. Tag the released commit (`v<version>`) and push the tag with the owner's word.
+4. Update the root README and package guides for any newly published packages. Verify the npm links and installation examples, and record the completed workflow in [the current state](../qualification/state.md).
+5. Tag the released commit (`v<version>`) and push the tag with the owner's word.
 
 Trusted Publishing automatically attaches provenance when GitHub Actions publishes these public packages from the public repository. After an approved first publish, check the new version's provenance on each npm page and confirm it names the repository, workflow and release commit. The dry run checks the pack and publish command but cannot activate npm's trust relationship. `tag` sets the npm dist-tag; use `next` for a pre-release.
 
