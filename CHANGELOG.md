@@ -2,6 +2,12 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+Fixed:
+
+- `@pqe-pro/source-postgres`: the absence proof after a destroyed session repeats its query every 25 ms within its existing 500 ms deadline instead of asking once. A backend that was still exiting when the client closed no longer leaves the operation as debt; a backend still present at the deadline is debt as before.
+
 ## 0.3.0
 
 Added, without breaking changes:
