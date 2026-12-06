@@ -5,6 +5,13 @@ import { phaseRecordSchema, timedPhases, type PhaseRecord } from "./phase.ts";
 import { plainFields, plainTelemetryTree } from "./validation.ts";
 import { PreparationDiagnostics } from "./preparation-diagnostic.ts";
 import { preDispatchDebtSchema, type PreDispatchDebt } from "./pre-dispatch-debt.ts";
+import type {
+  TelemetryAttributes,
+  TelemetryCounterName,
+  TelemetryGaugeName,
+  TelemetryHistogramName,
+  TelemetryMetricsExporter,
+} from "./export.ts";
 
 const identifier = z.string().regex(/^[a-zA-Z0-9._:-]{1,64}$/u);
 const elapsed = z.number().min(0).max(86400000);
@@ -87,8 +94,14 @@ export class BoundedTelemetry implements Telemetry {
   #writerHighWater: number | undefined;
   #remoteUnknown = 0;
   #preparation = new PreparationDiagnostics();
+  #exporter: TelemetryMetricsExporter | undefined;
+  #exportFailures = 0;
 
-  constructor(queries: readonly string[]) {
+  /** `options.exporter` mirrors every accepted aggregate into a host metrics system. */
+  constructor(
+    queries: readonly string[],
+    options: { readonly exporter?: TelemetryMetricsExporter } = {},
+  ) {
     if (!plainTelemetryTree(queries)) {
       throw new Error("INVALID_TELEMETRY_REGISTRY");
     }
@@ -101,6 +114,7 @@ export class BoundedTelemetry implements Telemetry {
       throw new Error("INVALID_TELEMETRY_REGISTRY");
     }
     this.#queries = new Set([...parsed.data, "unregistered"]);
+    this.#exporter = options.exporter;
   }
 
   emit(raw: unknown): void {
@@ -115,6 +129,11 @@ export class BoundedTelemetry implements Telemetry {
         return;
       }
       increment(this.#counts, `${parsed.data.labels.query}:${parsed.data.labels.status}`);
+      this.#count(
+        "pqe_requests_total",
+        { query: parsed.data.labels.query, outcome: parsed.data.labels.status },
+        1,
+      );
     } catch {
       this.#reject();
     }
@@ -141,6 +160,19 @@ export class BoundedTelemetry implements Telemetry {
       if (record.rootElapsedMs !== null) {
         this.#histogram(this.#rootDurations, record.route).observe(record.rootElapsedMs / 1000);
       }
+      this.#count(
+        "pqe_transport_terminals_total",
+        { operation: record.route, transport: record.transport, cleanup: record.cleanup },
+        1,
+      );
+      this.#observe("pqe_http_terminal_seconds", { operation: record.route }, record.elapsedMs);
+      if (record.rootElapsedMs !== null) {
+        this.#observe(
+          "pqe_execution_initial_seconds",
+          { operation: record.route },
+          record.rootElapsedMs,
+        );
+      }
       this.#preparation.terminal(record);
     } catch {
       this.#reject();
@@ -164,6 +196,11 @@ export class BoundedTelemetry implements Telemetry {
       }
       this.#spans.push(record);
       increment(this.#sourceCounts, `${record.kind}:${record.phase}:${record.outcome}`);
+      this.#count(
+        "pqe_source_phase_outcomes_total",
+        { task: record.kind, phase: record.phase, outcome: record.outcome },
+        1,
+      );
       this.#preparation.span(record);
     } catch {
       this.#reject();
@@ -202,29 +239,49 @@ export class BoundedTelemetry implements Telemetry {
       }
       this.#phases.push(record);
       increment(this.#phaseCounts, `${record.phase}:${record.outcome}`);
+      this.#count(
+        "pqe_phase_observations_total",
+        { stage: record.phase, outcome: record.outcome },
+        1,
+      );
       if (timedPhases.includes(record.phase)) {
         this.#histogram(this.#phaseDurations, record.phase).observe(record.elapsedMs / 1000);
+        this.#observe("pqe_phase_seconds", { stage: record.phase }, record.elapsedMs);
       }
       if (record.reason !== "none") {
         increment(this.#reasons, record.reason);
+        this.#count("pqe_phase_reasons_total", { reason: record.reason }, 1);
       }
       if (record.phase === "cell_outcome") {
         this.#add(this.#cells, `${record.outcome}:${record.reason}`, record.amount);
+        this.#count(
+          "pqe_cell_results_total",
+          { outcome: record.outcome, reason: record.reason },
+          record.amount,
+        );
       }
       if (record.phase === "source_dispatch") {
         increment(this.#dispatch, record.kind);
+        this.#count("pqe_source_dispatch_attempts_total", { task: record.kind }, 1);
       }
       if (record.phase === "publication" || record.phase === "writer_accepted") {
         this.#add(this.#byteCounts, record.phase, record.amount);
+        this.#count(
+          record.phase === "publication" ? "pqe_publication_bytes_total" : "pqe_output_bytes_total",
+          {},
+          record.amount,
+        );
       }
       if (record.phase === "writer_buffer") {
         this.#writerHighWater = Math.max(this.#writerHighWater ?? 0, record.amount);
+        this.#gauge("pqe_writer_buffer_high_water_bytes", {}, this.#writerHighWater);
       }
       if (record.phase === "remote_unknown") {
         this.#remoteUnknown = Math.min(
           Number.MAX_SAFE_INTEGER,
           this.#remoteUnknown + record.amount,
         );
+        this.#count("pqe_http_remote_outcomes_unknown_total", {}, record.amount);
       }
       this.#preparation.phase(record);
     } catch {
@@ -372,5 +429,37 @@ export class BoundedTelemetry implements Telemetry {
 
   #reject(): void {
     this.#dropped = Math.min(Number.MAX_SAFE_INTEGER, this.#dropped + 1);
+    this.#count("pqe_telemetry_rejected_total", {}, 1);
+  }
+
+  /** Exporter calls that threw; the aggregates above are unaffected by them. */
+  exportFailures(): number {
+    return this.#exportFailures;
+  }
+
+  #count(name: TelemetryCounterName, attributes: TelemetryAttributes, amount: number): void {
+    if (amount > 0) {
+      this.#export((exporter) => exporter.count(name, Object.freeze(attributes), amount));
+    }
+  }
+
+  #observe(name: TelemetryHistogramName, attributes: TelemetryAttributes, elapsedMs: number): void {
+    this.#export((exporter) => exporter.observe(name, Object.freeze(attributes), elapsedMs / 1000));
+  }
+
+  #gauge(name: TelemetryGaugeName, attributes: TelemetryAttributes, value: number): void {
+    this.#export((exporter) => exporter.gauge(name, Object.freeze(attributes), value));
+  }
+
+  #export(call: (exporter: TelemetryMetricsExporter) => void): void {
+    if (!this.#exporter) {
+      return;
+    }
+    try {
+      call(this.#exporter);
+    } catch {
+      // A failing host exporter never changes execution, validation or the local aggregates.
+      this.#exportFailures = Math.min(Number.MAX_SAFE_INTEGER, this.#exportFailures + 1);
+    }
   }
 }
