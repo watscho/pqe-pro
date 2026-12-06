@@ -354,3 +354,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — update the 0.4.0 documentation in `main`
 
 - The owner requested a review of the release documentation beyond the root README and approved pushing the checked documentation changes to `main`.
+
+### 6 December 2026 — tag 0.4.0 and publish the GitHub Release
+
+- The owner approved pushing the `v0.4.0` tag on npm release commit `c20b1a3` and publishing a GitHub Release with the 0.4.0 changelog notes. Verify CI on `main` after the documentation update.
