@@ -183,17 +183,25 @@ Instruments are named like the Prometheus families without the suffix (`pqe_requ
 
 ```tsx
 // board.tsx
-import { createQueryStore, fetchTransport } from "@pqe-pro/browser";
-import { useOwnedQuery } from "@pqe-pro/react";
+import { createPqeClient, type PqeClient } from "@pqe-pro/browser";
+import { PqeProvider, useOwnedQuery, usePqeClient } from "@pqe-pro/react";
 import { boardContract } from "./contract.ts";
 
+export function createBoardClient() {
+  return createPqeClient({ endpoint: "/v1/query/ndjson", format: "ndjson" });
+}
+
+export function BoardApp({ client }: { client: PqeClient }) {
+  return <PqeProvider client={client}><Board /></PqeProvider>;
+}
+
 export function Board() {
+  const client = usePqeClient();
   const { store, snapshot } = useOwnedQuery(() =>
-    createQueryStore({
+    client.createStore({
       contract: boardContract,
       groups: ["activity"],
       clientBudgetMs: 3000,
-      transport: fetchTransport(boardContract, { endpoint: "/v1/query/ndjson", format: "ndjson" }),
     }),
   );
   return (
@@ -210,7 +218,7 @@ export function Board() {
 }
 ```
 
-The store owns its network reads: `useOwnedQuery` releases them when the component unmounts. A server-rendered snapshot (`executeSsr` in `@pqe-pro/core`) can be passed as `initialSnapshot` and is never refetched automatically.
+Create one client for each mounted application or SSR request. The nearest `PqeProvider` supplies its transport configuration, and `client.createStore` creates a separate store for each query owner. `useOwnedQuery` releases the store's reads on unmount. Pass a server-rendered snapshot from `executeSsr` as `initialSnapshot` when creating the store in both renders to hydrate without a repeat request.
 
 ## A Vue client
 
@@ -218,19 +226,19 @@ Call `useOwnedQuery` in `setup()` to tie the store to the component. Its `snapsh
 
 ```ts
 // board-vue.ts
-import { createQueryStore, fetchTransport } from "@pqe-pro/browser";
-import { useOwnedQuery } from "@pqe-pro/vue";
-import { defineComponent, h } from "vue";
+import type { PqeClient } from "@pqe-pro/browser";
+import { PqeProvider, useOwnedQuery, usePqeClient } from "@pqe-pro/vue";
+import { createSSRApp, defineComponent, h } from "vue";
 import { boardContract } from "./contract.ts";
 
 export const Board = defineComponent({
   setup() {
+    const client = usePqeClient();
     const { store, snapshot } = useOwnedQuery(() =>
-      createQueryStore({
+      client.createStore({
         contract: boardContract,
         groups: ["activity"],
         clientBudgetMs: 3000,
-        transport: fetchTransport(boardContract, { endpoint: "/v1/query/ndjson", format: "ndjson" }),
       }),
     );
     return () =>
@@ -241,9 +249,15 @@ export const Board = defineComponent({
       }, snapshot.value.status);
   },
 });
+
+export function createBoardApp(client: PqeClient) {
+  return createSSRApp({
+    render: () => h(PqeProvider, { client }, { default: () => h(Board) }),
+  });
+}
 ```
 
-For SSR, seed `createQueryStore` with the same `initialSnapshot` in both renders and hydrate with Vue's `createSSRApp`. Mounting subscribes and takes ownership. A request starts only when the caller invokes `run`.
+For SSR, seed `client.createStore` with the same `initialSnapshot` in both renders and hydrate with Vue's `createSSRApp`. A request starts when the caller invokes `run`. Mount a fresh provider subtree when changing account or endpoint scope to dispose the previous stores.
 
 ## Stability
 

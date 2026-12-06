@@ -1,8 +1,8 @@
 import { defineComponent, h, ref } from "vue";
-import { useOwnedQuery, useQueryStore } from "@pqe-pro/vue";
-import { createConsumerStore, initialSnapshot } from "./fixture.mjs";
+import { useOwnedQuery, useQueryStore, usePqeClient } from "@pqe-pro/vue";
+import { contract, initialSnapshot } from "./fixture.mjs";
 
-export const observed = { opens: 0, closes: 0, aborts: 0, hold: false, store: null };
+export const observed = { opens: 0, closes: 0, aborts: 0, hold: false, store: null, client: null };
 
 const Subscription = defineComponent({
   props: ["store"],
@@ -21,9 +21,16 @@ export const Panel = defineComponent({
   props: ["initial"],
   setup({ initial }) {
     const child = ref(true);
+    const client = usePqeClient();
     const { store, snapshot } = useOwnedQuery(() =>
-      createConsumerStore(initial ?? initialSnapshot(), observed),
+      client.createStore({
+        contract,
+        groups: ["owner"],
+        clientBudgetMs: 3000,
+        initialSnapshot: initial ?? initialSnapshot(),
+      }),
     );
+    observed.client = client;
     observed.store = store;
     return () =>
       h("main", [

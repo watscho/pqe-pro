@@ -8,6 +8,7 @@ import {
   type BrowserTransport,
 } from "../src/browser/store.ts";
 import { fetchTransport } from "../src/browser/fetch-transport.ts";
+import { createPqeClient } from "../src/browser/client.ts";
 import { twoRequestTransport } from "../src/browser/comparison-transport.ts";
 import { ProgressiveReducer } from "../src/protocol/progressive.ts";
 import { serializePublicSnapshot, validatePublicSnapshot } from "../src/protocol/snapshot.ts";
@@ -61,6 +62,58 @@ function events(requestId: string) {
   ];
 }
 const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value) + "\n");
+void test("a PQE client shares configuration across independent stores and reads headers per run", async () => {
+  let scope = "first";
+  const requests: { url: string; scope: string | null }[] = [];
+  const transportFetch: typeof fetch = async (url, init) => {
+    if (typeof url !== "string") {
+      throw new Error("EXPECTED_STRING_QUERY_ENDPOINT");
+    }
+    requests.push({ url, scope: new Headers(init?.headers).get("x-test-scope") });
+    const requestId = `client-test-${requests.length}`;
+    return new Response(
+      events(requestId)
+        .map((event) => JSON.stringify(event))
+        .join("\n") + "\n",
+      {
+        headers: {
+          "content-type": "application/x-ndjson",
+          "x-pqe-protocol-version": "1",
+          "x-pqe-request-id": requestId,
+        },
+      },
+    );
+  };
+  const configuration = {
+    endpoint: "/queries",
+    format: "ndjson" as const,
+    headers: () => ({ "x-test-scope": scope }),
+    fetch: transportFetch,
+  };
+  const client = createPqeClient(configuration);
+  configuration.endpoint = "/unexpected";
+  const options = { contract, groups: ["owner"] as const, clientBudgetMs: 3000 };
+  const first = client.createStore(options);
+  const second = client.createStore(options);
+  assert.notEqual(first, second);
+  assert.deepEqual(requests, []);
+
+  await first.run({ size: 1 }).settled;
+  assert.equal(first.getSnapshot().status, "complete");
+  assert.equal(second.getSnapshot().status, "idle");
+
+  scope = "second";
+  await second.run({ size: 1 }).settled;
+  assert.equal(second.getSnapshot().status, "complete");
+  assert.deepEqual(requests, [
+    { url: "/queries", scope: "first" },
+    { url: "/queries", scope: "second" },
+  ]);
+  first.dispose();
+  assert.equal(second.getSnapshot().status, "complete");
+  second.dispose();
+});
+
 void test("browser store rejects stale generations and bounds unsettled replacement ownership", async () => {
   const gates = [deferred<undefined>(), deferred<undefined>()];
   let opens = 0;
