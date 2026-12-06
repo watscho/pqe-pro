@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/source-grpc",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Bounded unary gRPC source for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,7 +43,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.3.2",
+    "@pqe-pro/core": "0.4.0",
     "zod": "4.6.7"
   },
   "publishConfig": {

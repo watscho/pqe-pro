@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+## 0.4.0
+
 - Add `@pqe-pro/vue` with Vue 3 composables for browser-store subscriptions and component-owned queries. The packed consumer verifies SSR hydration and cancellation on unmount in Chromium and WebKit.
 - Add `@pqe-pro/source-mysql` for MySQL 8.4 with tenant-specific TLS credentials, bounded result streaming and cancellation verified by an independent session.
 - `@pqe-pro/core`: `SourceAdapter.kind` also accepts `"mysql"`. Update exhaustive switches that inspect source kinds.

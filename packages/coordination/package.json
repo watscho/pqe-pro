@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/coordination",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Fleet coordination, runtime fencing and settlement probes for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,10 +43,10 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.3.2",
-    "@pqe-pro/node": "0.3.2",
-    "@pqe-pro/source-http": "0.3.2",
-    "@pqe-pro/source-postgres": "0.3.2",
+    "@pqe-pro/core": "0.4.0",
+    "@pqe-pro/node": "0.4.0",
+    "@pqe-pro/source-http": "0.4.0",
+    "@pqe-pro/source-postgres": "0.4.0",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },

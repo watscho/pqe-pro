@@ -335,3 +335,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: merge `codex/angular-adapter` into `main` and verify post-merge CI, including the Angular SSR and browser suite in Chromium and WebKit.
 - Effect: fast-forward `main` to include the Angular package and its dedicated CI job.
+
+### 6 December 2026 — prepare 0.4.0 and run the release dry run
+
+- Request: prepare 0.4.0, verify Trusted Publishing for the four new packages and run the Release workflow in dry-run mode.
+- The owner approved pushing the release commit to `main` after green branch CI and dispatching Release with `execute=false`.

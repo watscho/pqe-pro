@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/vue",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Vue composables for the Progressive Query Engine browser store.",
   "license": "MIT",
   "keywords": [
@@ -43,8 +43,8 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/browser": "0.3.2",
-    "@pqe-pro/core": "0.3.2"
+    "@pqe-pro/browser": "0.4.0",
+    "@pqe-pro/core": "0.4.0"
   },
   "peerDependencies": {
     "vue": ">=3.5.47 <4"
