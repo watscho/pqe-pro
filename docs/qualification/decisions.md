@@ -340,3 +340,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: prepare 0.4.0, verify Trusted Publishing for the four new packages and run the Release workflow in dry-run mode.
 - The owner approved pushing the release commit to `main` after green branch CI and dispatching Release with `execute=false`.
+
+### 6 December 2026 — register four new packages and configure Trusted Publishing
+
+- The owner approved registering `@pqe-pro/vue`, `@pqe-pro/angular`, `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc` in npm and granting the existing GitHub Release workflow permission to publish them.
+- Use staged publishing to create the initial package entries with a registration-only version. A real 0.4.0 publication remains a separate owner decision.
