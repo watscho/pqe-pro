@@ -126,6 +126,12 @@ function samePhysicalSession(left: PhysicalSessionBinding, right: PhysicalSessio
   );
 }
 const proofSchema = z.strictObject({ absent: z.boolean() });
+/**
+ * A backend leaves `pg_stat_activity` only when its process has finished exiting, which can lag the
+ * client-side close. The absence proof repeats its query at this interval inside its own deadline;
+ * only an observed absence settles.
+ */
+const absenceRecheckMs = 25;
 const acquisitionSqlStateSchema = z.enum([
   "08000",
   "08001",
@@ -1487,17 +1493,31 @@ export class PostgresSource implements SourceAdapter {
               );
             }
             await context.acquired(this.#resourceIdentity(metadata));
-            this.#controls++;
-            const row = (
-              await client.query<Record<string, unknown>>({
-                text: "SELECT (SELECT server_id::text FROM pqe_meta.identity WHERE singleton) AS marker,NOT EXISTS(SELECT 1 FROM pg_stat_activity WHERE pid=$1 AND backend_start=$2::timestamptz) AS absent",
-                values: [identity.pid, identity.start],
-              })
-            ).rows[0];
-            if (row?.marker !== this.#config.serverId) {
-              throw new Error("PROBE_SERVER_IDENTITY_MISMATCH");
+            let absent = false;
+            for (;;) {
+              this.#controls++;
+              const row = (
+                await client.query<Record<string, unknown>>({
+                  text: "SELECT (SELECT server_id::text FROM pqe_meta.identity WHERE singleton) AS marker,NOT EXISTS(SELECT 1 FROM pg_stat_activity WHERE pid=$1 AND backend_start=$2::timestamptz) AS absent",
+                  values: [identity.pid, identity.start],
+                })
+              ).rows[0];
+              if (row?.marker !== this.#config.serverId) {
+                throw new Error("PROBE_SERVER_IDENTITY_MISMATCH");
+              }
+              absent = proofSchema.parse({ absent: row.absent }).absent;
+              if (absent || clock.now() + absenceRecheckMs >= deadline) {
+                break;
+              }
+              let cancelRecheck: (() => void) | undefined;
+              try {
+                await new Promise<void>((resolve) => {
+                  cancelRecheck = clock.schedule(resolve, absenceRecheckMs);
+                });
+              } finally {
+                cancelRecheck?.();
+              }
             }
-            const absent = proofSchema.parse({ absent: row.absent }).absent;
             healthy = true;
             return { state: "settled", value: absent };
           } catch {
