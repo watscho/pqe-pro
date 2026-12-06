@@ -175,6 +175,14 @@ These are enforced at run time by the named functions; no static tool checks the
 
 Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer test renders twice on the server and hydrates in both Chromium and WebKit.
 
+## Angular binding
+
+- `providePqeClient(client)` exposes the browser client in an Angular injector. `injectPqeClient()` reads the nearest provision.
+- `injectQuerySignal(store)` gives a read-only snapshot signal and leaves store ownership with the caller. `injectOwnedQuery(create)` creates a store in the current injection context and releases its owner through `DestroyRef`.
+- Both functions read the seed during SSR and the first browser render. They subscribe in `afterNextRender`. The owned helper also retains ownership at that point. Starting a query requires an explicit call to `run`.
+
+`@pqe-pro/angular` declares Angular Core 22.3.2 or later within major 22 as a peer. Its CI job uses Node 24.16.0 and boots a real zoneless Angular app with SSR and hydration in Chromium and WebKit.
+
 ## Package entries
 
 The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the client entries and the entry mechanism.
