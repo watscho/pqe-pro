@@ -13,11 +13,11 @@
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
-    "@pqe-pro/browser": "0.3.1",
-    "@pqe-pro/core": "0.3.1",
-    "@pqe-pro/node": "0.3.1",
-    "@pqe-pro/react": "0.3.1",
-    "@pqe-pro/source-http": "0.3.1",
+    "@pqe-pro/browser": "0.3.2",
+    "@pqe-pro/core": "0.3.2",
+    "@pqe-pro/node": "0.3.2",
+    "@pqe-pro/react": "0.3.2",
+    "@pqe-pro/source-http": "0.3.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
