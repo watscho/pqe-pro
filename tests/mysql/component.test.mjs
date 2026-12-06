@@ -137,7 +137,8 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       120_000,
     );
     const [[server]] = await admin.query("SELECT VERSION() AS version");
-    assert.equal(server.version, "8.4.13.1");
+    // The 8.4.13.1 container update retains the server's 8.4.13 SQL version string.
+    assert.equal(server.version, "8.4.13");
     await admin.query("CREATE DATABASE pqe_a");
     await admin.query("CREATE DATABASE pqe_b");
     await admin.query("CREATE TABLE pqe_a.items (id INT PRIMARY KEY)");
