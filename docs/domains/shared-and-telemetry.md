@@ -32,6 +32,8 @@ Neither directory is a composition root. `src/telemetry` has no layer subfolders
 | `src/telemetry/phase.ts`                                  | `phaseRecordSchema`, `timedPhases`                                                        |
 | `src/telemetry/resources.ts`                              | `ResourceMetrics`, `workerMetricsSchema`                                                  |
 | `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                          |
+| `src/telemetry/export.ts`                                 | `TelemetryMetricsExporter` and the exported metric names                                  |
+| `src/telemetry/opentelemetry.ts`                          | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`   |
 | `src/telemetry/validation.ts`                             | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                           |
 | `src/telemetry/pre-dispatch-debt.ts`                      | `preDispatchDebtSchema`                                                                   |
 | `src/telemetry/preparation-diagnostic.ts`                 | `PreparationDiagnostics`: per-operation identity and authorization diagnostics            |

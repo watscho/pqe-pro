@@ -197,3 +197,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `coordination-ledger-and-docs` into `main`? Answer: "Да, мержить".
 - Effect: `main` is fast-forwarded to `coordination-ledger-and-docs` (CI run `47565925512` passed all nine jobs on `2260d8d`; the later commit changes only the state) and pushed. Used up with this merge; publishing is not included.
+
+### 6 December 2026 — OpenTelemetry metrics export and its development dependencies
+
+- Question: start with OpenTelemetry among the proposed provider additions? Answer: "давай начни с OpenTelemetry". Follow-up question: add `@opentelemetry/api` 1.10.0 and `@opentelemetry/sdk-metrics` 3.1.2 (Apache-2.0) as development dependencies, not shipped in the packages, to test the exporter against the real SDK? Answer: "Yes, both dev deps (Recommended)".
+- Effect: on branch `opentelemetry`, `BoundedTelemetry` gains an optional exporter and `@pqe-pro/core/telemetry` exports `openTelemetryMetrics`; the two packages are installed from the public registry as development dependencies only. The packages' runtime dependencies are unchanged.
+- Does not permit by itself: merging into `main`, publishing, or any further dependency; each is asked by name.

@@ -23,6 +23,19 @@ Histograms use fixed seconds buckets `.005,.01,.025,.05,.1,.2,.4,.8,1.5,3,5,+Inf
 
 `ResourceMetrics` takes a startup-owned source registry (1–16 distinct IDs). Each scrape must supply exactly that set with declared `local_io`/`local_and_remote` scopes, finite nonnegative safe integer gauges, readiness/drain state, process memory and current engine ownership. Missing/duplicate/foreign sources or unknown fields fail the scrape instead of producing zero. The host supplies this sample directly from trusted runtime snapshots; this is not a public payload parser. It must not pass external objects, accessors or network bodies to the renderer.
 
+## OpenTelemetry export
+
+`new BoundedTelemetry(queries, { exporter })` passes every accepted aggregate to a `TelemetryMetricsExporter` once, after validation and after the local count, with the same label keys and values as the Prometheus text. `openTelemetryMetrics(meter)` (`src/telemetry/opentelemetry.ts`) is the exporter for a host's OpenTelemetry `Meter`; the packages do not depend on OpenTelemetry, and the meter's type is declared structurally (`OpenTelemetryMeter`). It creates the instruments once:
+
+| Prometheus family                                                                 | OpenTelemetry instrument                                                             | Kind                                       |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `pqe_*_total` counts                                                              | the same name without `_total`, no unit                                              | counter                                    |
+| `pqe_publication_bytes_total`, `pqe_output_bytes_total`                           | `pqe_publication`, `pqe_output`, unit `By`                                           | counter                                    |
+| `pqe_http_terminal_seconds`, `pqe_execution_initial_seconds`, `pqe_phase_seconds` | the same name without `_seconds`, unit `s`, the buckets above as explicit boundaries | histogram                                  |
+| `pqe_writer_buffer_high_water_bytes`                                              | `pqe_writer_buffer_high_water`, unit `By`                                            | observable gauge, the last high-water mark |
+
+`openTelemetryInstruments` lists the exact names. A throwing exporter changes neither execution nor the local aggregates; `exportFailures()` counts its failures. `tests/pro-opentelemetry.test.ts` checks the exporter against the real `@opentelemetry/sdk-metrics` (a development dependency only). Spans are not exported: source spans are recorded after the fact without a parent context, so they stay in the bounded diagnostic ring.
+
 ## Scrape boundary
 
 The reference worker protects JSON `/metrics` and text `/metrics/prometheus` with the same hashed bearer credential and verified TLS. The public Nginx path denies the `/metrics` prefix. The phase additions require a fresh compiled/native regression before acceptance; no production deployment is claimed here.

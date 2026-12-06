@@ -157,6 +157,25 @@ await server.listen("127.0.0.1", 8443);
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
 
+## Metrics with OpenTelemetry
+
+`BoundedTelemetry` from `@pqe-pro/core/telemetry` validates the engine's observations and keeps bounded aggregates for a Prometheus text endpoint. With an exporter it mirrors the same aggregates into your OpenTelemetry meter. The packages do not depend on OpenTelemetry: pass your own meter from `@opentelemetry/api` 1.7 or later.
+
+```ts
+// telemetry.ts
+import { metrics } from "@opentelemetry/api";
+import { BoundedTelemetry, openTelemetryMetrics } from "@pqe-pro/core/telemetry";
+
+// Your OpenTelemetry SDK setup registers the global meter provider and its exporter.
+export const telemetry = new BoundedTelemetry(["boards.items.v1"], {
+  exporter: openTelemetryMetrics(metrics.getMeter("pqe")),
+});
+// Pass `telemetry` as the engine's `telemetry` option, and
+// `onTerminal: (record) => telemetry.terminal(record)` in the QueryServer options.
+```
+
+Instruments are named like the Prometheus families without the suffix (`pqe_requests`, `pqe_phase` in seconds, `pqe_output` in bytes), and carry the same bounded attributes. Request, operation, tenant and principal identifiers never become attributes. An exporter that throws is counted by `telemetry.exportFailures()` and never affects a query.
+
 ## A React client
 
 ```tsx
