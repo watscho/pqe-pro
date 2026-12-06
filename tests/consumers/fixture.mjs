@@ -60,15 +60,22 @@ export function createConsumerClient(observed, scope) {
       const requestId = `consumer-${++observed.opens}`;
       const [initial, ...rest] = events(requestId);
       const encode = (value) => new TextEncoder().encode(JSON.stringify(value) + "\n");
-      const abort = () => {
-        observed.aborts++;
-      };
+      let abort;
       return new Response(
         new ReadableStream({
           start(controller) {
             controller.enqueue(encode(initial));
             if (observed.hold) {
-              init.signal.addEventListener("abort", abort, { once: true });
+              abort = () => {
+                observed.aborts++;
+                observed.closes++;
+                controller.error(init.signal.reason);
+              };
+              if (init.signal.aborted) {
+                abort();
+              } else {
+                init.signal.addEventListener("abort", abort, { once: true });
+              }
               return;
             }
             for (const row of rest) {
@@ -78,7 +85,9 @@ export function createConsumerClient(observed, scope) {
             observed.closes++;
           },
           cancel() {
-            init.signal.removeEventListener("abort", abort);
+            if (abort) {
+              init.signal.removeEventListener("abort", abort);
+            }
             observed.closes++;
           },
         }),
