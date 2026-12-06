@@ -330,3 +330,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner approved Angular 22.3.2 and RxJS 7.8.2, including Angular Core as the adapter's peer dependency.
 - Run the Angular SSR and browser job on Node 24.16.0 to match Angular 22's supported runtime. Use zoneless change detection in the fixture.
+
+### 6 December 2026 — merge the Angular client adapter
+
+- Request: merge `codex/angular-adapter` into `main` and verify post-merge CI, including the Angular SSR and browser suite in Chromium and WebKit.
+- Effect: fast-forward `main` to include the Angular package and its dedicated CI job.
