@@ -15,6 +15,7 @@ export const workspacePackages = Object.freeze([
   Object.freeze({ directory: "oidc", platform: "node" }),
   Object.freeze({ directory: "source-postgres", platform: "node" }),
   Object.freeze({ directory: "source-http", platform: "node" }),
+  Object.freeze({ directory: "source-mysql", platform: "node" }),
   Object.freeze({ directory: "coordination", platform: "node" }),
   Object.freeze({ directory: "browser", platform: "neutral" }),
   Object.freeze({ directory: "react", platform: "neutral" }),

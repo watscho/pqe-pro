@@ -1,0 +1,372 @@
+import { isIP } from "node:net";
+import { z } from "zod";
+import type {
+  SourceAdapter,
+  SourceContext,
+  SourceOperation,
+  SourceSettlement,
+} from "../../application/generic-contracts.ts";
+import { delay } from "../../application/ports.ts";
+import { SourceFailure } from "../../application/source-failure.ts";
+import { boundary, deferred, TaskFailure, untilAborted } from "../../application/task-boundary.ts";
+import { identifier, plainBytes, snapshot, type Schema } from "../../domain/query-model.ts";
+import { MysqlConnection, MysqlServerFailure } from "./connection.ts";
+
+const maximumResultBytes = 65536;
+const tenantSchema = z.strictObject({
+  tenantId: identifier,
+  user: z.string().regex(/^[a-zA-Z0-9_]{1,32}$/u),
+  database: z.string().regex(/^[a-zA-Z0-9_]{1,64}$/u),
+  password: z.string().min(1).max(512),
+});
+export const mysqlSourceConfigSchema = z
+  .strictObject({
+    id: identifier,
+    serverId: z.uuid(),
+    host: z.hostname().refine((host) => !isIP(host)),
+    port: z.number().int().min(1).max(65535),
+    ca: z.string().min(64).max(32768),
+    capacity: z.number().int().min(1).max(6),
+    rootReserve: z.number().int().min(0).max(5),
+    maxQueuedTasks: z.number().int().nonnegative().max(128),
+    maxDurationMs: z.number().int().min(1).max(1500),
+    cleanupMs: z.number().int().min(1).max(1000),
+    tenants: z.array(tenantSchema).min(1).max(128),
+  })
+  .refine(
+    ({ tenants, capacity, rootReserve }) =>
+      rootReserve < capacity &&
+      new Set(tenants.map(({ tenantId }) => tenantId)).size === tenants.length &&
+      new Set(tenants.map(({ user }) => user)).size === tenants.length &&
+      new Set(tenants.map(({ database }) => database.toLowerCase())).size === tenants.length,
+    "Expected distinct tenant IDs, readers and schemas, with a root reserve below capacity",
+  );
+export type MysqlSourceConfig = z.infer<typeof mysqlSourceConfigSchema>;
+type MysqlTenant = z.infer<typeof tenantSchema>;
+
+export interface MysqlVariant {
+  readonly id: string;
+  readonly text: string;
+  readonly parameters: Schema<readonly unknown[]>;
+  readonly row: Schema<unknown>;
+  readonly maxRows: number;
+  readonly maxBytes: number;
+}
+
+const requestSchema = z.strictObject({
+  variant: identifier,
+  parameters: z.array(z.unknown()).max(64),
+});
+const parametersSchema = z
+  .array(z.union([z.string().max(16384), z.number(), z.boolean(), z.null()]))
+  .max(64);
+const connectionIdSchema = z.string().regex(/^[1-9][0-9]{0,19}$/u);
+const sessionSchema = z.tuple([
+  z.strictObject({
+    id: connectionIdSchema,
+    serverId: z.uuid(),
+    account: z.string(),
+    databaseName: z.string(),
+    version: z.string().regex(/^8\.4\.\d+(?:[-+].*)?$/u),
+  }),
+]);
+const processListSchema = z.array(z.strictObject({ id: connectionIdSchema })).max(2);
+const sessionSql =
+  "SELECT CAST(CONNECTION_ID() AS CHAR) AS id, @@server_uuid AS serverId, CURRENT_USER() AS account, DATABASE() AS databaseName, VERSION() AS version";
+const plainValue: Schema<unknown> = { parse: (value) => value };
+const confirmed: SourceSettlement = Object.freeze({ state: "settled", unknownRemoteOutcomes: 0 });
+const unconfirmed: SourceSettlement = Object.freeze({ state: "debt", unknownRemoteOutcomes: 0 });
+
+interface VerifiedPair {
+  readonly serverId: string;
+  readonly connectionId: string;
+  readonly observerId: string;
+}
+
+export class MysqlSource implements SourceAdapter {
+  readonly kind = "mysql";
+  readonly capacityScope = "local_and_remote";
+  readonly cancellation = "active_cancel";
+  readonly maxBatchSize = 50;
+  readonly id: string;
+  readonly capacity: number;
+  readonly rootReserve: number;
+  readonly maxQueuedTasks: number;
+  readonly maxDurationMs: number;
+  readonly #config: MysqlSourceConfig;
+  readonly #variants = new Map<string, MysqlVariant>();
+  readonly #tenants: ReadonlyMap<string, MysqlTenant>;
+  #active = 0;
+  #debt = 0;
+
+  constructor(config: MysqlSourceConfig, variants: readonly MysqlVariant[]) {
+    this.#config = mysqlSourceConfigSchema.parse(config);
+    this.#tenants = new Map(this.#config.tenants.map((tenant) => [tenant.tenantId, tenant]));
+    this.id = this.#config.id;
+    this.capacity = this.#config.capacity;
+    this.rootReserve = this.#config.rootReserve;
+    this.maxQueuedTasks = this.#config.maxQueuedTasks;
+    this.maxDurationMs = this.#config.maxDurationMs;
+    for (const variant of variants) {
+      identifier.parse(variant.id);
+      if (
+        this.#variants.has(variant.id) ||
+        !/^\s*SELECT\b/iu.test(variant.text) ||
+        Buffer.byteLength(variant.text) > 16384 ||
+        !Number.isSafeInteger(variant.maxRows) ||
+        variant.maxRows < 1 ||
+        variant.maxRows > this.maxBatchSize ||
+        !Number.isSafeInteger(variant.maxBytes) ||
+        variant.maxBytes < 2 ||
+        variant.maxBytes > maximumResultBytes
+      ) {
+        throw new Error("INVALID_MYSQL_VARIANT");
+      }
+      this.#variants.set(variant.id, Object.freeze({ ...variant }));
+    }
+  }
+
+  healthy(): boolean {
+    return this.#debt === 0;
+  }
+
+  snapshot(): Readonly<{ active: number; debt: number }> {
+    return Object.freeze({ active: this.#active, debt: this.#debt });
+  }
+
+  intentIdentity(): Readonly<{ serverId: string }> {
+    return { serverId: this.#config.serverId };
+  }
+
+  start(input: unknown, context: SourceContext): SourceOperation {
+    context.throwIfExpired();
+    if (!this.healthy()) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    if (this.#active >= this.capacity) {
+      throw new TaskFailure("QUEUE_FULL");
+    }
+
+    const tenant = this.#tenants.get(context.tenantId);
+    const parsed = requestSchema.safeParse(input);
+    const variant = parsed.success ? this.#variants.get(parsed.data.variant) : undefined;
+    let parameters: z.infer<typeof parametersSchema>;
+    try {
+      if (!tenant || !parsed.success || !variant) {
+        throw new Error("UNREGISTERED_MYSQL_TENANT_OR_VARIANT");
+      }
+      parameters = snapshot(
+        parametersSchema,
+        variant.parameters.parse(parsed.data.parameters),
+        16384,
+      );
+    } catch {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    }
+
+    const deadline = Math.min(context.deadlineAtMs, context.clock.now() + this.maxDurationMs);
+    const task = boundary(context.clock, deadline, context.signal, "UPSTREAM_TIMEOUT");
+    const settlement = deferred<SourceSettlement>();
+    this.#active++;
+    const result = Promise.resolve()
+      .then(() => this.#run(tenant, variant, parameters, context, task.signal, settlement.resolve))
+      .finally(() => task.dispose());
+    return {
+      result: untilAborted(result, task.signal),
+      settled: settlement.promise,
+      cancel: (reason) => task.cancel(reason),
+    };
+  }
+
+  async #run(
+    tenant: MysqlTenant,
+    variant: MysqlVariant,
+    parameters: z.infer<typeof parametersSchema>,
+    context: SourceContext,
+    signal: AbortSignal,
+    settle: (report: SourceSettlement) => void,
+  ): Promise<readonly unknown[]> {
+    let control: MysqlConnection | undefined;
+    let worker: MysqlConnection | undefined;
+    let pair: VerifiedPair | undefined;
+    let rolledBack = false;
+    let proven: boolean;
+    const rows: unknown[] = [];
+    try {
+      signal.throwIfAborted();
+      const { host, port, ca, serverId } = this.#config;
+      const options = {
+        host,
+        port,
+        ca,
+        user: tenant.user,
+        password: tenant.password,
+        database: tenant.database,
+        connectTimeout: this.maxDurationMs,
+      };
+      control = new MysqlConnection(options);
+      await untilAborted(control.ready, signal);
+      const observerId = await this.#session(control, tenant, signal);
+      signal.throwIfAborted();
+      worker = new MysqlConnection(options);
+      await untilAborted(worker.ready, signal);
+      const connectionId = await this.#session(worker, tenant, signal);
+      if (
+        connectionId === observerId ||
+        !(await this.#visible(control, observerId, connectionId, signal))
+      ) {
+        throw new SourceFailure("transport", "UPSTREAM_ERROR");
+      }
+
+      pair = { serverId, connectionId, observerId };
+      await untilAborted(context.acquired({ serverId, connectionId }), signal);
+      signal.throwIfAborted();
+      await untilAborted(
+        worker.query(`SET SESSION max_execution_time = ${this.maxDurationMs}`),
+        signal,
+      );
+      signal.throwIfAborted();
+      await untilAborted(worker.query("START TRANSACTION READ ONLY"), signal);
+      signal.throwIfAborted();
+      let bytes = 2;
+      await untilAborted(
+        worker.select(variant.text, parameters, (raw) => {
+          if (rows.length >= variant.maxRows) {
+            throw new SourceFailure("invalid_response", "RESPONSE_LIMIT");
+          }
+          let row: unknown;
+          try {
+            row = variant.row.parse(raw);
+            bytes += plainBytes(row) + (rows.length === 0 ? 0 : 1);
+          } catch {
+            throw new SourceFailure("invalid_response", "INVALID_RESULT");
+          }
+          if (bytes > variant.maxBytes) {
+            throw new SourceFailure("invalid_response", "RESPONSE_LIMIT");
+          }
+          rows.push(snapshot(plainValue, row, variant.maxBytes));
+        }),
+        signal,
+      );
+      signal.throwIfAborted();
+      await untilAborted(worker.query("ROLLBACK"), signal);
+      rolledBack = true;
+    } catch (error) {
+      if (error instanceof MysqlServerFailure && error.serverCode === "ER_QUERY_TIMEOUT") {
+        throw new SourceFailure("server", "UPSTREAM_TIMEOUT");
+      }
+      if (signal.aborted || error instanceof TaskFailure) {
+        throw error;
+      }
+      throw new SourceFailure("transport", "UPSTREAM_ERROR");
+    } finally {
+      proven = await this.#cleanup(context, worker, control, pair, rolledBack);
+      const report = proven ? confirmed : unconfirmed;
+      if (proven) {
+        this.#active--;
+      } else {
+        this.#debt++;
+      }
+      settle(
+        pair
+          ? {
+              ...report,
+              resourceIdentity: { serverId: pair.serverId, connectionId: pair.connectionId },
+            }
+          : report,
+      );
+    }
+    if (!proven) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    return Object.freeze(rows);
+  }
+
+  async #session(
+    connection: MysqlConnection,
+    tenant: MysqlTenant,
+    signal: AbortSignal,
+  ): Promise<string> {
+    signal.throwIfAborted();
+    const [session] = sessionSchema.parse(await untilAborted(connection.query(sessionSql), signal));
+    if (
+      session.serverId !== this.#config.serverId ||
+      session.id !== String(connection.threadId) ||
+      !session.account.startsWith(`${tenant.user}@`) ||
+      session.databaseName !== tenant.database
+    ) {
+      throw new SourceFailure("transport", "UPSTREAM_ERROR");
+    }
+    return session.id;
+  }
+
+  async #visible(
+    control: MysqlConnection,
+    observerId: string,
+    connectionId: string,
+    signal: AbortSignal,
+  ): Promise<boolean> {
+    signal.throwIfAborted();
+    const rows = processListSchema.parse(
+      await untilAborted(
+        control.query(
+          `SELECT CAST(ID AS CHAR) AS id FROM performance_schema.processlist WHERE ID IN (${observerId}, ${connectionId})`,
+        ),
+        signal,
+      ),
+    );
+    if (!rows.some(({ id }) => id === observerId)) {
+      throw new SourceFailure("transport", "UPSTREAM_ERROR");
+    }
+    return rows.some(({ id }) => id === connectionId);
+  }
+
+  async #cleanup(
+    context: SourceContext,
+    worker: MysqlConnection | undefined,
+    control: MysqlConnection | undefined,
+    pair: VerifiedPair | undefined,
+    rolledBack: boolean,
+  ): Promise<boolean> {
+    const cleanup = boundary(
+      context.clock,
+      context.clock.now() + this.#config.cleanupMs,
+      new AbortController().signal,
+      "UPSTREAM_TIMEOUT",
+    );
+    const { signal } = cleanup;
+    let proven = !worker && !control?.busy;
+    try {
+      if (worker && control && pair) {
+        if (!rolledBack) {
+          // A KILL reply (including "no such thread") still requires independent evidence.
+          try {
+            await untilAborted(control.query(`KILL CONNECTION ${pair.connectionId}`), signal);
+          } catch (error) {
+            if (!(
+              error instanceof MysqlServerFailure && error.serverCode === "ER_NO_SUCH_THREAD"
+            )) {
+              throw error;
+            }
+          }
+        }
+        await untilAborted(worker.close(), signal);
+        while (await this.#visible(control, pair.observerId, pair.connectionId, signal)) {
+          await delay(context.clock, 25, signal);
+        }
+        proven = true;
+      }
+    } catch {
+      proven = false;
+    } finally {
+      try {
+        await untilAborted(Promise.all([worker?.close(), control?.close()]), signal);
+      } catch {
+        proven = false;
+      } finally {
+        cleanup.dispose();
+      }
+    }
+    return proven;
+  }
+}

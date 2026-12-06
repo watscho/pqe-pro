@@ -102,7 +102,8 @@ export class SourceFacades {
         adapter.maxQueuedTasks > 128 ||
         !validOptionalAdmission(adapter.optionalAdmission) ||
         !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
-        (adapter.kind === "postgres" && adapter.capacityScope !== "local_and_remote") ||
+        ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
+          adapter.capacityScope !== "local_and_remote") ||
         (adapter.kind === "http" &&
           adapter.capacityScope === "local_and_remote" &&
           (!adapter.remoteSettlement ||
