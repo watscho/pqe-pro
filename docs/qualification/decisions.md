@@ -270,3 +270,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: delete merged branches, including `codex/consumer-hydration` and `codex/npm-trusted-publishing`, and resolve the `v0.3.0` name collision while preserving the tag.
 - Effect: delete merged working branches on the workstation and on `origin`. This includes both release-named branches, `v0.3.0` and `v0.3.1`. Keep unmerged branches, the two historical rc12 branches and all tags.
+
+### 6 December 2026 — prioritise adapters
+
+- Request: "Давай сначала адаптеры сделаем, у нас только react что еще добавить? и только postgress щас?"
+- Effect: put adapter expansion ahead of the proposed CI work. The next framework, source and dependencies still need a choice.
