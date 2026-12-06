@@ -8,6 +8,14 @@ import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { createConnection } from "mysql2/promise";
+import { z } from "zod";
+import { MysqlSource } from "@pqe-pro/source-mysql";
+import { SourceFacades } from "@pqe-pro/core/internal/execution/application/source-facade";
+import {
+  callContext,
+  TaskFailure,
+} from "@pqe-pro/core/internal/execution/application/task-boundary";
+import { systemClock } from "@pqe-pro/node";
 
 const execute = promisify(execFile);
 const image =
@@ -42,7 +50,7 @@ async function matchingProcesses(observer, id, running = false) {
   return rows.length;
 }
 
-test("MySQL observes cancellation and isolates two tenant readers without administrative privileges", async () => {
+test("MySQL observes cancellation and isolates two tenant readers without administrative privileges", async (t) => {
   assert.equal(process.env.GITHUB_ACTIONS, "true", "Use the disposable hosted CI runner");
   assert.equal(process.env.PQE_MYSQL_COMPONENT_TEST, "1", "Explicit MySQL test opt-in required");
   const directory = await mkdtemp(join(tmpdir(), "pqe-mysql-component-"));
@@ -136,7 +144,7 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       "Disposable MySQL did not start",
       120_000,
     );
-    const [[server]] = await admin.query("SELECT VERSION() AS version");
+    const [[server]] = await admin.query("SELECT VERSION() AS version, @@server_uuid AS uuid");
     // The 8.4.13.1 container update retains the server's 8.4.13 SQL version string.
     assert.equal(server.version, "8.4.13");
     await admin.query("CREATE DATABASE pqe_a");
@@ -150,6 +158,8 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
     await admin.query("GRANT SELECT ON pqe_a.* TO 'pqe_reader_a'@'%'");
     await admin.query("GRANT SELECT ON pqe_b.* TO 'pqe_reader_b'@'%'");
     await admin.query("GRANT SELECT ON performance_schema.processlist TO 'pqe_reader_a'@'%'");
+
+    await admin.query("GRANT SELECT ON performance_schema.processlist TO 'pqe_reader_b'@'%'");
 
     const worker = await connect("pqe_reader_a", readerA);
     const canceller = await connect("pqe_reader_a", readerA);
@@ -198,6 +208,216 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
     assert.equal(await query, "interrupted", "Cancellation stopped the held query");
     const [[unaffected]] = await other.execute("SELECT id FROM pqe_b.items");
     assert.equal(unaffected.id, 2, "The other tenant's session remains usable");
+
+    const item = z.strictObject({ id: z.number().int() });
+    const payload = z.strictObject({ payload: z.string() });
+    const variant = (id, text, row, options = {}) => ({
+      id,
+      text,
+      row,
+      parameters: z.tuple([]),
+      maxRows: 2,
+      maxBytes: 1024,
+      ...options,
+    });
+    const variants = [
+      variant("items", "SELECT id FROM items WHERE id >= ?", item, {
+        parameters: z.tuple([z.number().int()]),
+      }),
+      variant("foreign", "SELECT id FROM pqe_b.items", item),
+      variant("hold", "SELECT SLEEP(30) AS id", item),
+      variant("rows", "SELECT 1 AS id UNION ALL SELECT 2 UNION ALL SELECT 3", item),
+      variant("bytes", "SELECT REPEAT('a', 2048) AS payload", payload),
+      variant("packet", "SELECT REPEAT('a', 1048576) AS payload", payload),
+      variant("write", "SELECT 1 AS id INTO @pqe_test", item),
+      variant("invalid", "SELECT 'not-a-number' AS id", item),
+    ];
+    const sourceConfig = {
+      id: "mysql",
+      serverId: server.uuid,
+      host: serverName,
+      port,
+      ca,
+      capacity: 1,
+      rootReserve: 0,
+      maxQueuedTasks: 0,
+      maxDurationMs: 1500,
+      cleanupMs: 1000,
+      tenants: [
+        { tenantId: "tenant-a", user: "pqe_reader_a", password: readerA, database: "pqe_a" },
+        { tenantId: "tenant-b", user: "pqe_reader_b", password: readerB, database: "pqe_b" },
+      ],
+    };
+    let sequence = 0;
+    function sourceCall(source, variantId, tenantId = "tenant-a", parameters = []) {
+      const requestId = `native-mysql-${++sequence}`;
+      const controller = new AbortController();
+      const receipts = [];
+      const acquired = [];
+      const observations = [];
+      const facades = new SourceFacades([source], systemClock, {
+        healthy: () => true,
+        async begin(context, sourceId, intent) {
+          assert.deepEqual(intent, { serverId: server.uuid });
+          return { operationId: context.operationId, sourceId, generation: "native-mysql" };
+        },
+        async acquired(_receipt, identity) {
+          acquired.push(identity);
+        },
+        async settle(_receipt, report) {
+          receipts.push(report);
+        },
+      });
+      const context = facades.context(
+        callContext({
+          clock: systemClock,
+          signal: controller.signal,
+          tenantId,
+          kind: "root",
+          requestId,
+          operationId: requestId,
+          deadlineAtMs: systemClock.now() + 5000,
+        }),
+        { tenantId, principalId: "reader", authScopeVersion: "v1", context: null },
+        null,
+        [source.id],
+        1,
+        ({ settlement }) => observations.push(settlement),
+      );
+      const result = context.call(
+        source.id,
+        { variant: variantId, parameters },
+        z.array(z.unknown()),
+      );
+      void result.catch(() => {});
+      return { result, controller, receipts, acquired, observations, facades };
+    }
+
+    const source = new MysqlSource(sourceConfig, variants);
+    await t.test(
+      "registered source binds parameters and selects the authenticated tenant database",
+      async () => {
+        for (const [tenant, expected] of [
+          ["tenant-a", 1],
+          ["tenant-b", 2],
+        ]) {
+          const call = sourceCall(source, "items", tenant, [1]);
+          assert.deepEqual(await call.result, [{ id: expected }]);
+          assert.equal(call.receipts[0]?.state, "settled");
+          assert.deepEqual(call.receipts[0]?.resourceIdentity, call.acquired[0]);
+          assert.deepEqual(source.snapshot(), { active: 0, debt: 0 });
+        }
+        const unknown = sourceCall(source, "items", "unknown-tenant", [1]);
+        await assert.rejects(unknown.result, { code: "INVALID_RESULT" });
+        assert.equal((await unknown.observations[0]).state, "settled");
+        assert.deepEqual(unknown.acquired, []);
+
+        const foreign = sourceCall(source, "foreign");
+        await assert.rejects(foreign.result, { code: "UPSTREAM_ERROR" });
+        assert.equal((await foreign.observations[0]).state, "settled");
+      },
+    );
+    await t.test(
+      "row count, decoded bytes and incoming wire bytes fail without partial publication",
+      async () => {
+        for (const [variantId, code] of [
+          ["rows", "RESPONSE_LIMIT"],
+          ["bytes", "RESPONSE_LIMIT"],
+          ["packet", "RESPONSE_LIMIT"],
+          ["invalid", "INVALID_RESULT"],
+          ["write", "INVALID_RESULT"],
+        ]) {
+          const call = sourceCall(source, variantId);
+          await assert.rejects(call.result, { code });
+          const report = await call.observations[0];
+          assert.equal(report.state, "settled");
+          assert.equal(await matchingProcesses(observer, report.resourceIdentity.connectionId), 0);
+          assert.deepEqual(source.snapshot(), { active: 0, debt: 0 });
+        }
+        assert.deepEqual(await sourceCall(source, "items", "tenant-a", [1]).result, [{ id: 1 }]);
+      },
+    );
+    await t.test(
+      "SourceFacades holds capacity until an independently observed running session is gone",
+      async () => {
+        const call = sourceCall(source, "hold");
+        const { connectionId: held } = await observeUntil(
+          () => call.acquired[0],
+          "The source did not register its worker session",
+          1_000,
+        );
+        try {
+          await observeUntil(
+            () => matchingProcesses(observer, held, true),
+            "The worker did not enter the held query",
+            1_000,
+          );
+          call.controller.abort(new TaskFailure("CANCELLED"));
+          await assert.rejects(call.result, { code: "CANCELLED" });
+          assert.notEqual(call.facades.snapshot()[0].active, 0);
+          assert.equal((await call.observations[0]).state, "settled");
+          assert.equal(await matchingProcesses(observer, held), 0);
+          assert.equal(call.facades.snapshot()[0].active, 0);
+          assert.deepEqual(source.snapshot(), { active: 0, debt: 0 });
+          assert.deepEqual(await sourceCall(source, "items", "tenant-b", [1]).result, [{ id: 2 }]);
+        } finally {
+          call.controller.abort(new TaskFailure("CANCELLED"));
+          if (await matchingProcesses(observer, held)) {
+            assert.match(held, /^[1-9][0-9]{0,19}$/u);
+            await admin.query(`KILL CONNECTION ${held}`);
+          }
+        }
+      },
+    );
+    await t.test(
+      "loss of the verified control session keeps the source and authority lease in debt",
+      async () => {
+        const readerIds = async () =>
+          (
+            await admin.query(
+              "SELECT CAST(ID AS CHAR) AS id FROM performance_schema.processlist WHERE USER = 'pqe_reader_a'",
+            )
+          )[0].map((row) => row.id);
+        const existing = new Set(await readerIds());
+        const call = sourceCall(source, "hold");
+        const { connectionId: held } = await observeUntil(
+          () => call.acquired[0],
+          "The source did not register its worker session",
+          1_000,
+        );
+        try {
+          await observeUntil(
+            () => matchingProcesses(observer, held, true),
+            "The worker did not enter the held query",
+            1_000,
+          );
+          const [control, ...unexpected] = (await readerIds()).filter(
+            (candidate) => candidate !== held && !existing.has(candidate),
+          );
+          assert.match(control, /^[1-9][0-9]{0,19}$/u);
+          assert.deepEqual(unexpected, []);
+          await admin.query(`KILL CONNECTION ${control}`);
+          await observeUntil(
+            async () => (await matchingProcesses(observer, control)) === 0,
+            "The test did not remove the independent control session",
+            1_000,
+          );
+          call.controller.abort(new TaskFailure("CANCELLED"));
+          await assert.rejects(call.result, { code: "CANCELLED" });
+          assert.equal((await call.observations[0]).state, "debt");
+          assert.equal(call.receipts[0]?.state, "debt");
+          assert.equal(call.facades.snapshot()[0].active, 1);
+          assert.equal(call.facades.healthy, false);
+          assert.deepEqual(source.snapshot(), { active: 1, debt: 1 });
+        } finally {
+          call.controller.abort(new TaskFailure("CANCELLED"));
+          if (await matchingProcesses(observer, held)) {
+            assert.match(held, /^[1-9][0-9]{0,19}$/u);
+            await admin.query(`KILL CONNECTION ${held}`);
+          }
+        }
+      },
+    );
   } catch (error) {
     if (error instanceof assert.AssertionError) {
       throw error;

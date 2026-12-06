@@ -29,6 +29,16 @@ A second, older PostgreSQL adapter with its own cancellation and a `reconcile()`
 
 Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`.
 
+## MySQL 8.4
+
+`@pqe-pro/source-mysql` exports `MysqlSource`, `mysqlSourceConfigSchema` and the `MysqlVariant` type. Add a source instance to the engine's `sources` and pass `{ variant, parameters }` to `context.call`. Define each variant in server code as a single `SELECT` with MySQL prepared-statement placeholders, a parameter schema, a row schema, `maxRows` and `maxBytes`. The adapter selects the account and default database by the verified `context.tenantId`. A caller cannot choose tenant credentials or submit SQL.
+
+Configure a direct MySQL 8.4 DNS endpoint matching the TLS certificate, its CA and the expected server UUID. Each tenant needs a distinct account and schema. Grant the reader only the necessary `SELECT` privileges on its own schema and `SELECT` on `performance_schema.processlist`. Keep the Performance Schema enabled and sized for all server connections. Do not grant `PROCESS`, `CONNECTION_ADMIN`, write access or access to other tenant schemas. MySQL grants are the isolation boundary. Keep credentials in the server configuration.
+
+Each active slot can open two connections, one worker and one control, with no connection reuse. Size the database connection budget for two connections per configured source slot. Before dispatch the adapter checks the server, account, database and connection identity, and the control connection must see both sessions. The worker executes the statement in a read-only transaction and rolls it back. On failure or cancellation, the control connection sends `KILL CONNECTION` for the validated worker ID. The slot is released only after the same control connection observes its own session present and the worker absent. If the cleanup deadline expires or the evidence is unavailable, the source remains unhealthy and retains the slot as debt. The built-in PostgreSQL recovery probe does not reconcile MySQL debt.
+
+The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet data per exchange, including headers and metadata. The adapter uses prepared-statement row events, validates rows as they arrive and enforces both variant limits before retaining them. An over-limit or invalid response fails the whole operation. Use smaller SQL projections or bounded pagination where a result would exceed the limit.
+
 ## Language
 
 | Term                     | Meaning                                                                                                               | Defined in                                            |

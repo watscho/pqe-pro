@@ -295,3 +295,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner approved `mysql2@3.26.1` and the official `mysql:8.4.13.1` image for a loopback-only disposable CI test.
 - Scope: verify TLS, read-only tenant credentials, visibility of the original session from a separate connection, and positive absence after cancellation. Keep the database outside the parked stands and the source contract unchanged during this experiment.
+
+### 6 December 2026 — implement the MySQL 8.4 source adapter
+
+- Request: integrate cancellation with `SourceAdapter`, bound result buffering and verify the adapter against real MySQL in CI.
+- The owner explicitly approved adding `"mysql"` to the public `SourceAdapter.kind` union. Consumers with exhaustive TypeScript switches can add a branch for the new kind.

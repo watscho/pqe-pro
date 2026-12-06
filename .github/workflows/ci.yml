@@ -323,7 +323,7 @@ jobs:
           if-no-files-found: ignore
 
   mysql-component:
-    name: MySQL 8.4 source feasibility (TLS)
+    name: source adapter (MySQL 8.4, TLS)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -335,7 +335,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Test cancellation and tenant isolation on a disposable MySQL server
+      - run: npm run build:library
+      - name: Test the MySQL package on a disposable MySQL server
         run: node --test tests/mysql/component.test.mjs
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
