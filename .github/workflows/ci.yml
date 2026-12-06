@@ -191,6 +191,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
@@ -201,6 +202,42 @@ jobs:
         run: |
           node tests/pro/profiles.mjs up pg17
           node tests/pro/profiles.mjs up pg18
+      - name: Compare assertion failure before and after source teardown
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+
+          test_path = "tests/pro/postgres.test.ts"
+          replica = Path("tests/pro/postgres-cleanup-diagnostic.test.ts")
+          anchor = "      assert.ok(\n        parallelSession,"
+          marker = "intentional failure after cancellation settlement"
+          command = [
+              "node", "--test", "--test-isolation=none", "--test-reporter=tap",
+              "--test-name-pattern=verified TLS", str(replica),
+          ]
+          for revision, should_hang in [("005ec2f", True), ("HEAD", False)]:
+              source = subprocess.check_output(["git", "show", f"{revision}:{test_path}"], text=True)
+              assert source.count(anchor) == 1
+              replica.write_text(source.replace(anchor, f'      assert.fail("{marker}");\n' + anchor))
+              try:
+                  result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+              except subprocess.TimeoutExpired as error:
+                  output = (error.stdout or b"").decode()
+                  print(output)
+                  assert should_hang, "The fixed test process hung"
+                  assert output.count(marker) >= 2, "Both native tests must reach the injected failure"
+                  print("Baseline: both assertions reported; process still alive after 15 seconds")
+              else:
+                  print(result.stdout)
+                  print(result.stderr)
+                  assert not should_hang, "The baseline process did not hang"
+                  assert result.returncode == 1 and result.stdout.count(marker) >= 2
+                  print("Fixed: both assertions reported and process exited with status 1")
+              finally:
+                  replica.unlink()
+          PY
       - name: Source adapter suites (native, source-clock, postgres-races)
         # The suites normally take under a minute. A per-test timeout reports a hung test by name,
         # and the step timeout leaves the annotation, evidence and profile steps time to run.
