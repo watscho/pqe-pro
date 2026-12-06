@@ -10,6 +10,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [PQE-PRO-Implementation-Plan.md](PQE-PRO-Implementation-Plan.md)                               | Approved scope of the PRO programme.                                             |
 | [PRO-Acceptance-Matrix.md](PRO-Acceptance-Matrix.md)                                           | The 25 release gates, then a dated checkpoint journal.                           |
 | [PRO-Quality-Target.md](PRO-Quality-Target.md)                                                 | What "10/10" means for this programme.                                           |
+| [roadmap.md](roadmap.md)                                                                       | Everything still to do, in order, with what needs an owner decision.             |
 | [implementation-status.md](implementation-status.md)                                           | Journal of dated implementation checkpoints. Search it; do not read it whole.    |
 | [adr/](adr/)                                                                                   | Architecture decision records.                                                   |
 
