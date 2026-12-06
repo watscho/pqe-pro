@@ -230,3 +230,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: merge `ci-adapter-diagnostics` into `main`? Answer: "Да, мержить". Effect: `main` is fast-forwarded to `6858872` and pushed; CI run `47619913551` passed all nine jobs. Used up with this merge.
 - Question: release the adapter fix as 0.3.1? Answer: "Да, готовить 0.3.1". Effect: branch `v0.3.1` raises the version and names the changelog section. Does not permit by itself: merging into `main` or publishing; each is asked by name.
+
+### 6 December 2026 — merge `v0.3.1` and publish 0.3.1
+
+- Question: merge `v0.3.1` into `main` and publish 0.3.1? Answer: "Мержить и публиковать".
+- Effect: `main` is fast-forwarded to `bc95220` (CI run `47622238111` passed all nine jobs) and pushed; the owner publishes 0.3.1 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.1` is pushed. Used up with this release.
