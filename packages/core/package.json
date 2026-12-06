@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/core",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Query engine, protocol v1 contracts, query definitions and bounded telemetry for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
