@@ -2,7 +2,9 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
-## Unreleased
+## 0.3.0
+
+Added, without breaking changes:
 
 - `@pqe-pro/coordination` exports the control ledger DDL: `controlLedgerInstallSql` (`pro-control-ledger-v1`) and `controlLedgerDigest` create the `pqe_control` tables, indexes and grants that the store and its functions use, and `controlInstallationSteps` lists the ledger and the seven function installations in their order. Before, the tables existed only in the repository's test fixtures. CI checks on PostgreSQL 17 and 18 that the exported steps build the same schema as the qualified fixture chain.
 - `@pqe-pro/core/telemetry`: `BoundedTelemetry` takes an optional `{ exporter }` and mirrors every accepted aggregate into it; `openTelemetryMetrics(meter)` is the exporter for an OpenTelemetry `Meter` from `@opentelemetry/api` 1.7 or later. Instruments follow OpenTelemetry naming (`pqe_requests`, `pqe_phase` in seconds) with the same bounded attributes as the Prometheus text; a failing exporter is counted by `exportFailures()` and never reaches execution. The packages gain no dependency.
