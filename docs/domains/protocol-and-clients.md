@@ -167,13 +167,21 @@ These are enforced at run time by the named functions; no static tool checks the
 
 `react` is a peer dependency of `@pqe-pro/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
 
+## Vue binding
+
+- `useQueryStore(store)` returns a read-only shallow ref. It reads the current snapshot in setup, subscribes on mount, and unsubscribes before unmount. It leaves store ownership with the caller.
+- `useOwnedQuery(create)` creates one store in component setup and returns `{ store, snapshot }`. Mounting retains ownership. Unmounting releases it so the browser store can dispose and abort its runs after the last owner leaves.
+- SSR and the first client render read the same seeded snapshot. Subscribing and retaining ownership happen only on the client. An explicit `run` is required to fetch again.
+
+Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer test renders twice on the server and hydrates in both Chromium and WebKit.
+
 ## Package entries
 
-The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the three client entries and the entry mechanism.
+The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the client entries and the entry mechanism.
 
 | Entry                                                                                | Contents described in                           |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`                       | This page                                       |
+| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`, `@pqe-pro/vue`       | This page                                       |
 | `@pqe-pro/core`                                                                      | [Query execution](query-execution.md)           |
 | `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http` | [Execution adapters](execution-adapters.md)     |
 | `@pqe-pro/coordination`                                                              | [Coordination](coordination.md)                 |
@@ -181,7 +189,7 @@ The library is split into public, ESM-only `@pqe-pro` packages on npm. Each pack
 
 - `@pqe-pro/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
 - `@pqe-pro/browser` publishes `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
-- `@pqe-pro/react` publishes `useQueryStore` and `useOwnedQuery`.
+- `@pqe-pro/react` and `@pqe-pro/vue` publish `useQueryStore` and `useOwnedQuery` for their respective frameworks.
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are in no package: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
@@ -192,12 +200,12 @@ The build guards that keep lab code out of the package and server code out of br
 | Every explicit subpath of each installed `@pqe-pro` package imports in an isolated consumer and exports at least one name (`EMPTY_PACKAGE_FACET`)                           | `tests/consumers/imports.mjs`                   |
 | The browser declarations type-check with DOM libraries only and pull in no `@types/node` and no `infrastructure` module                                                     | `scripts/test-consumers.mjs`                    |
 | A consumer browser bundle contains no `node:` module, no `infrastructure` or `reference-provider` file, and none of `generic-engine`, `query-definition` or `source-facade` | `scripts/test-consumers.mjs`                    |
-| The hooks work in packed consumers under React 18 and React 19                                                                                                              | `scripts/test-consumers.mjs`, `tests/consumers` |
+| The hooks work in packed consumers under React 18, React 19 and Vue 3.5                                                                                                     | `scripts/test-consumers.mjs`, `tests/consumers` |
 
 ## Dependencies
 
 - `src/protocol` imports `zod`, `src/execution/domain` (values), `PublicContract` from `src/execution/application` (types only) and `parseBoundedJson` from `src/shared/application`.
-- `src/browser` imports `src/protocol`, the same execution modules and `parseBoundedJson`, and uses the platform Fetch, stream, abort and timer APIs. `src/react` imports `react` and types.
+- `src/browser` imports `src/protocol`, the same execution modules and `parseBoundedJson`, and uses the platform Fetch, stream, abort and timer APIs. `src/react` imports `react` and types. `src/vue` imports `vue` and types.
 - Enforced by `scripts/check-architecture.mjs` and `eslint.config.mjs`: a `domain` file may not import `src/protocol`. Application code may, and `ExecutionOwner` does.
 - Convention, not checked by a tool: protocol and browser code import no Node API, database driver or source adapter. The architecture script classifies files by a `domain` or `application` path segment, so it applies no rule to these four directories.
 - `src/execution` and `src/protocol` import each other at directory level. The context map in [README.md](README.md) records this as a known tension.

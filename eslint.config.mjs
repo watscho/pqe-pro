@@ -45,6 +45,7 @@ export default defineConfig(
     files: [
       "scripts/benchmark.mjs",
       "tests/consumers/browser.mjs",
+      "tests/consumers/vue35/browser.mjs",
       "scripts/test-consumers.mjs",
       "tests/consumers/native-hydration.mjs",
     ],

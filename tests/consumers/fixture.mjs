@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createQueryStore } from "@pqe-pro/browser";
 import { defineContract, ProgressiveReducer } from "@pqe-pro/core/protocol";
 export const contract = defineContract({
   id: "notes.list.v1",
@@ -44,4 +45,45 @@ export function initialSnapshot() {
   events("consumer-ssr").forEach((event) => reducer.accept(event));
   reducer.end();
   return reducer.snapshot;
+}
+
+export function createConsumerStore(initial, observed) {
+  return createQueryStore({
+    contract,
+    groups: ["owner"],
+    clientBudgetMs: 3000,
+    initialSnapshot: initial,
+    transport: {
+      async open(_request, signal) {
+        const requestId = `consumer-${++observed.opens}`;
+        return {
+          requestId,
+          chunks: (async function* () {
+            const rows = events(requestId);
+            yield new TextEncoder().encode(JSON.stringify(rows[0]) + "\n");
+            if (observed.hold) {
+              await new Promise((_resolve, reject) => {
+                const abort = () => {
+                  signal.removeEventListener("abort", abort);
+                  observed.aborts++;
+                  reject(new Error("CANCELLED"));
+                };
+                if (signal.aborted) {
+                  abort();
+                } else {
+                  signal.addEventListener("abort", abort, { once: true });
+                }
+              });
+            }
+            for (const row of rows.slice(1)) {
+              yield new TextEncoder().encode(JSON.stringify(row) + "\n");
+            }
+          })(),
+          async close() {
+            observed.closes++;
+          },
+        };
+      },
+    },
+  });
 }
