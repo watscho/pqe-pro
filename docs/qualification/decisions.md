@@ -290,3 +290,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Request: merge `codex/vue-adapter-clean` into `main`, verify CI after the merge, then start the MySQL 8.4 source adapter.
 - Effect: advance `main` to include the clean Vue branch and check the pushed commit. Start by investigating the MySQL source contract, physical settlement and tenant isolation.
+
+### 6 December 2026 — verify the MySQL 8.4 source boundary
+
+- The owner approved `mysql2@3.26.1` and the official `mysql:8.4.13.1` image for a loopback-only disposable CI test.
+- Scope: verify TLS, read-only tenant credentials, visibility of the original session from a separate connection, and positive absence after cancellation. Keep the database outside the parked stands and the source contract unchanged during this experiment.
