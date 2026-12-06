@@ -209,3 +209,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - Question: continue on a separate branch, and which task next? Answer: "ок на отдельной ветке давай продолжим работу в чем проблема", then "Small decisions (Recommended)": section 4 of [divergences-v8.md](divergences-v8.md) items 22 (unknown route answers 404 with a new `NOT_FOUND` code), 17 (control D `elapsedMs` derived from server time), 20 (Playwright role and `aria-live` assertions, no new dependency) and 15 (reference cursor lifetime at most 15 minutes and at most two keys), each with its recommended option.
 - Effect: on branch `small-decisions`, the fixed public problem codes gain `NOT_FOUND`, which widens the exported `PublicProblemCode` type; the reference configuration's cursor bounds become tighter; control D reports server time; a browser test of the reference query panel joins the CI `consumers` job. No dependency is added; axe is not used.
 - Does not permit by itself: merging into `main` or publishing; each is asked by name.
+
+### 6 December 2026 — merge `small-decisions` and publish 0.3.0
+
+- Question: merge `small-decisions` (the OpenTelemetry exporter, the 0.3.0 version change and the four small decisions) into `main` and publish 0.3.0? Answer: "Мержить и публиковать".
+- Effect: the changelog's Unreleased entry moves into 0.3.0; `main` is fast-forwarded to `small-decisions` (CI run `47611395777` passed all nine jobs on `444c37c`; later commits change only the changelog and status documents) and pushed; the owner publishes 0.3.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.0` is pushed. Used up with this release.
