@@ -829,6 +829,7 @@ Before initial, return bounded application/problem+json with RFC 9457 fields and
 | Invalid JSON/schema/cursor/group             |  400 | INVALID_REQUEST / INVALID_CURSOR                                    |
 | Unsupported protocol                         |  400 | UNSUPPORTED_PROTOCOL                                                |
 | Unknown operation                            |  404 | QUERY_NOT_FOUND                                                     |
+| Unknown route                                |  404 | NOT_FOUND                                                           |
 | Missing/invalid identity                     |  401 | UNAUTHENTICATED                                                     |
 | Unauthorized operation/group/context         |  403 | FORBIDDEN                                                           |
 | Unsupported Accept                           |  406 | NOT_ACCEPTABLE                                                      |

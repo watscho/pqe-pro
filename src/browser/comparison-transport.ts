@@ -101,7 +101,6 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
   }
   return Object.freeze({
     async open(request: BrowserRequest<I>, signal: AbortSignal): Promise<BrowserResponse> {
-      const started = performance.now();
       const response = await root.open({ ...request, defer: [] }, signal);
       const chunks = (async function* () {
         const reducer = new ProgressiveReducer(contract, [], response.requestId);
@@ -118,7 +117,8 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
             throw new TransportInterruption(new Error("MISSING_COMPLETE"));
           }
           const initial = reducer.snapshot.initial;
-          if (!initial || reducer.snapshot.completion?.status !== "full") {
+          const rootCompletion = reducer.snapshot.completion;
+          if (!initial || rootCompletion?.status !== "full") {
             throw new Error("D_ROOT_REJECTED");
           }
           const ids = initial.page.items.map((item) => item.id);
@@ -126,7 +126,7 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
           const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value) + "\n");
           yield encode({ ...initial, pendingGroups: groups });
           if (!groups.length) {
-            yield encode(reducer.snapshot.completion);
+            yield encode(rootCompletion);
             return;
           }
           const second = await send(endpoint, {
@@ -175,7 +175,9 @@ export function twoRequestTransport<I, B extends Entity, S extends Schemas>(
             reason: "finished",
             pendingResolution: [],
             summary: result.summary,
-            elapsedMs: performance.now() - started,
+            // Server time of both answers, never client time: the two request boundaries are the
+            // cost this control measures, and the client clock is not the server's.
+            elapsedMs: rootCompletion.elapsedMs + result.elapsedMs,
           });
         } finally {
           await response.close();
