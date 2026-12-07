@@ -287,8 +287,8 @@ jobs:
           step node tests/pro/bootstrap-provider-v4.mjs
           step node tests/pro/bootstrap-control-v5.mjs
           step node tests/pro/bootstrap-control-ci.mjs
-      # Coordination runs first: it creates the fencer key that the provider fixture reads.
-      - name: Coordination and domains suites
+      # Coordination runs first: it creates the fencer key that the domain and provider fixtures read.
+      - name: Coordination, domains and delivery provider suites
         run: |
           set -euo pipefail
           evidence="docs/evidence/pro/$(date -u +%Y-%m-%dT%H-%M-%SZ)-ci-coordination"
@@ -298,16 +298,18 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
             tests/pro/coordination.test.ts tests/pro/domains.test.ts \
-            tests/pro/control-ledger.test.ts
-      - name: Annotate failed coordination and domains tests
+            tests/pro/control-ledger.test.ts \
+            tests/pro/provider.test.ts tests/pro/provider-completion.test.ts \
+            tests/pro/provider-cancellation.test.ts
+      - name: Annotate failed coordination, domains and provider tests
         if: failure()
         run: |
           if [ -n "${PQE_EVIDENCE_DIR:-}" ] && [ -f "$PQE_EVIDENCE_DIR/tests.tap" ]; then
             node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
           fi
-      - name: Summarize coordination and domains tests
+      - name: Summarize coordination, domains and provider tests
         if: always() && env.PQE_EVIDENCE_DIR != ''
-        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "coordination and domains suites"
+        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "coordination, domains and delivery provider suites"
       - name: Stop the profiles
         if: always()
         run: |
@@ -379,5 +381,5 @@ jobs:
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
 
-  # TODO(pro-database-suites): the provider suite and the other PRO suites still have no CI run;
-  # they build on the same CI component mode. See docs/engineering/testing.md#continuous-integration.
+  # TODO(pro-database-suites): extend CI coverage to the remaining PRO suites through the same
+  # component mode. See docs/engineering/testing.md#continuous-integration.
