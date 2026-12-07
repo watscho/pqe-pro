@@ -287,7 +287,7 @@ jobs:
           step node tests/pro/bootstrap-provider-v4.mjs
           step node tests/pro/bootstrap-control-v5.mjs
           step node tests/pro/bootstrap-control-ci.mjs
-      # Coordination runs first: it creates the fencer key that the domain and provider fixtures read.
+      # Coordination creates the fencer key before domains and provider use it.
       - name: Coordination, domains and delivery provider suites
         run: |
           set -euo pipefail
