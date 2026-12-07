@@ -23,3 +23,15 @@ export type {
 } from "../telemetry/export.ts";
 export { openTelemetryMetrics, openTelemetryInstruments } from "../telemetry/opentelemetry.ts";
 export type { OpenTelemetryMeter } from "../telemetry/opentelemetry.ts";
+export { openTelemetryTracing } from "../telemetry/opentelemetry-tracing.ts";
+export type {
+  OpenTelemetrySpan,
+  OpenTelemetryTracingOptions,
+} from "../telemetry/opentelemetry-tracing.ts";
+export type {
+  ExecutionTracing,
+  ExecutionTrace,
+  ExecutionTraceMode,
+  SourceCallTrace,
+  SourceCallTraceResult,
+} from "../execution/application/execution-tracing.ts";

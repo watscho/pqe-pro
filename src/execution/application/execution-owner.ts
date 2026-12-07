@@ -45,6 +45,7 @@ import {
 } from "./task-boundary.ts";
 import { QueryRejection } from "./query-rejection.ts";
 import type { SourceObservation } from "./source-facade.ts";
+import { observeTrace, type ExecutionTrace } from "./execution-tracing.ts";
 
 const envelopeSchema = z.strictObject({
   protocolVersion: z.literal(1),
@@ -89,6 +90,7 @@ export class ExecutionOwner {
   #encodedBytes = 0;
   #rootRows = 0;
   #preparationObserved = false;
+  #trace: ExecutionTrace | undefined;
   readonly handle: ExecutionHandle;
   readonly enrichmentHandle: EnrichmentHandle;
   readonly enrichment: boolean;
@@ -380,6 +382,8 @@ export class ExecutionOwner {
       identity.sources,
       identity.maxBusinessCalls,
       this.#observe,
+      undefined,
+      this.#trace,
     );
     let verified: z.infer<typeof identitySchema>;
 
@@ -423,6 +427,8 @@ export class ExecutionOwner {
       query.authorizationSources,
       query.authorizationMaxBusinessCalls,
       this.#observe,
+      undefined,
+      this.#trace,
     );
     try {
       const prepared = await untilAborted(
@@ -509,6 +515,15 @@ export class ExecutionOwner {
     const preparation = boundary(clock, preparationDeadline, signal, "PREPARATION_TIMEOUT");
     let logical: LogicalOutcome["status"] = "preinitial_failed";
     try {
+      const tracing = this.engine.options.tracing;
+      if (tracing) {
+        const mode = this.enrichment
+          ? "enrichment"
+          : this.input.deliveryMode === "aggregate"
+            ? "aggregate"
+            : "stream";
+        this.#trace = observeTrace(() => tracing.start(mode));
+      }
       if (!this.engine.ready) {
         throw new AdmissionError("DRAINING");
       }
@@ -584,6 +599,7 @@ export class ExecutionOwner {
           1,
           this.#observe,
           prepared.pageSize,
+          this.#trace,
         );
         let page;
         try {
@@ -707,6 +723,7 @@ export class ExecutionOwner {
             1,
             this.#observe,
             prepared.pageSize,
+            this.#trace,
           );
           let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[] =
             [];
@@ -874,7 +891,7 @@ export class ExecutionOwner {
       } catch {
         /* Telemetry cannot abandon owned resources. */
       }
-      await this.#clean();
+      await this.#clean(logical);
     }
   }
   async #runEnrichment(
@@ -917,6 +934,7 @@ export class ExecutionOwner {
           1,
           this.#observe,
           prepared.pageSize,
+          this.#trace,
         );
         try {
           context.throwIfExpired();
@@ -978,7 +996,7 @@ export class ExecutionOwner {
     }
     return response;
   }
-  async #clean(): Promise<void> {
+  async #clean(logical: LogicalOutcome["status"]): Promise<void> {
     const clock = this.engine.options.clock;
     this.#cleanupAt = clock.now();
     const allWork = Promise.allSettled(this.#work).then(
@@ -1016,6 +1034,13 @@ export class ExecutionOwner {
     this.#phase("cleanup", "cleanup", this.#cleanupAt, cleanupOutcome);
     if (this.#cancelledAt !== null) {
       this.#phase("cancellation_cleanup", "cleanup", this.#cancelledAt, cleanupOutcome);
+    }
+    const trace = this.#trace;
+    this.#trace = undefined;
+    if (trace) {
+      observeTrace(() =>
+        trace.end(this.#query?.id ?? "unregistered", logical, cleanupOutcome.outcome),
+      );
     }
     this.#cleanup.resolve(
       Object.freeze({

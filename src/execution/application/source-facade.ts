@@ -1,5 +1,10 @@
 import type { Clock, Lease } from "./ports.ts";
 import { emitTelemetryPhase, telemetryFailure, type TelemetryPhase } from "./generic-contracts.ts";
+import {
+  observeTrace,
+  type ExecutionTrace,
+  type SourceCallTraceResult,
+} from "./execution-tracing.ts";
 import type {
   CallContext,
   OperationAuthority,
@@ -76,7 +81,7 @@ interface RegisteredSource {
 export class SourceFacades {
   #sources = new Map<string, RegisteredSource>();
   #sequence = 0;
-  #scopes = new WeakMap<object, { closed: boolean }>();
+  #scopes = new WeakMap<object, { closed: boolean; endTraces: (() => void) | undefined }>();
   private readonly authority: OperationAuthority;
   private readonly clock: Clock;
   private readonly telemetry: Telemetry | undefined;
@@ -204,9 +209,17 @@ export class SourceFacades {
     maxCalls: number,
     observe: (observation: SourceObservation) => void,
     maxEntities = 50,
+    executionTrace?: ExecutionTrace,
   ): TaskContext<A> {
     let calls = 0;
-    const scope = { closed: false };
+    const scope: { closed: boolean; endTraces: (() => void) | undefined } = {
+      closed: false,
+      endTraces: undefined,
+    };
+    let tracing = executionTrace;
+    const pendingTraces = executionTrace
+      ? new Set<(result: SourceCallTraceResult) => void>()
+      : undefined;
     const resultBudget: ResultBudget = preparing(context.kind)
       ? { bytes: 16384, structure: preparationStructure }
       : { bytes: 65536, structure: publicEnvelopeStructure(maxEntities, 0, "event") };
@@ -223,6 +236,8 @@ export class SourceFacades {
           return Promise.reject(new TaskFailure("BUSINESS_CALL_BUDGET"));
         }
         const operation = `${context.operationId}:${++this.#sequence}`;
+        const ownerTrace = tracing;
+        let trace = ownerTrace && observeTrace(() => ownerTrace.startSource(source, context.kind));
         const completed = this.#run(
           source,
           input,
@@ -231,16 +246,45 @@ export class SourceFacades {
           observe,
           resultBudget,
         );
+        if (trace && pendingTraces) {
+          const end = (result: SourceCallTraceResult) => {
+            const span = trace;
+            if (span) {
+              trace = undefined;
+              pendingTraces.delete(end);
+              observeTrace(() => span.end(result));
+            }
+          };
+          pendingTraces.add(end);
+          void completed.then(
+            () => end({ outcome: "success", reason: "none" }),
+            (error: unknown) => end(telemetryFailure(error)),
+          );
+        }
         return completed;
       },
     });
+    if (pendingTraces) {
+      scope.endTraces = () => {
+        tracing = undefined;
+        if (pendingTraces.size) {
+          const result = telemetryFailure(context.signal.reason);
+          for (const end of pendingTraces) {
+            end(result);
+          }
+        }
+      };
+    }
     this.#scopes.set(task, scope);
     return task;
   }
   close(context: object): void {
     const scope = this.#scopes.get(context);
-    if (scope) {
+    if (scope && !scope.closed) {
       scope.closed = true;
+      const endTraces = scope.endTraces;
+      scope.endTraces = undefined;
+      endTraces?.();
     }
   }
   #phase(

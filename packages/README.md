@@ -180,6 +180,20 @@ export const telemetry = new BoundedTelemetry(["boards.items.v1"], {
 
 Instruments are named like the Prometheus families without the suffix (`pqe_requests`, `pqe_phase` in seconds, `pqe_output` in bytes), and carry the same bounded attributes. Request, operation, tenant and principal identifiers never become attributes. An exporter that throws is counted by `telemetry.exportFailures()` and never affects a query.
 
+## Traces with OpenTelemetry
+
+Pass the tracing adapter as the engine's `tracing` option. Your OpenTelemetry SDK setup owns sampling, export and shutdown.
+
+```ts
+// tracing.ts
+import { context, trace } from "@opentelemetry/api";
+import { openTelemetryTracing } from "@pqe-pro/core/telemetry";
+
+export const tracing = openTelemetryTracing({ tracer: trace.getTracer("pqe"), context, trace });
+```
+
+`pqe.execution` joins the active host trace, if present, and covers the engine owner through its first cleanup report. Its child `pqe.source.call` spans cover the logical source calls, including any wait for source admission. On cancellation a child can end while the source still owns capacity. Read `pqe.execution.outcome` and `pqe.cleanup.disposition` together to distinguish query outcome from quarantine. PQE exports registered query and source names and fixed outcome categories. OpenTelemetry assigns the trace and span identifiers. The adapter covers in-process engine work and uses the host's active parent at engine entry.
+
 ## A React client
 
 ```tsx

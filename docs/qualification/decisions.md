@@ -362,3 +362,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — merge the 0.4.0 release record and clean up merged branches
 
 - The owner approved moving the release record from `codex/release-0.4.0` to `main`, checking CI there and removing the merged 0.4.0 branches.
+
+### 8 December 2026 — take up OpenTelemetry tracing
+
+- The owner asked to start with OpenTelemetry traces, taking up the tracing item from the package roadmap.
