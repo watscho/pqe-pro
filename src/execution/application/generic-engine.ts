@@ -15,6 +15,7 @@ import { AdmissionError, FairAdmission, MemoryBudget } from "./admission.ts";
 import type { Encoded, EventEncoder } from "./bounded-event-channel.ts";
 import { SourceFacades } from "./source-facade.ts";
 import { ExecutionOwner } from "./execution-owner.ts";
+import type { ExecutionTracing } from "./execution-tracing.ts";
 
 export const engineLimitsSchema = z
   .strictObject({
@@ -111,6 +112,7 @@ export interface EngineOptions {
   readonly authority: OperationAuthority;
   readonly clock: Clock;
   readonly telemetry: Telemetry;
+  readonly tracing?: ExecutionTracing;
   readonly encoder: EventEncoder<ProgressiveEvent>;
   readonly limits?: EngineLimits;
 }

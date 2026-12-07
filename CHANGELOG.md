@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- `@pqe-pro/core/telemetry` adds `openTelemetryTracing` for the optional engine `tracing` port. It links execution and logical source call spans with bounded attributes and separate query and cleanup outcomes. The host SDK owns sampling and export.
+
 ## 0.4.0
 
 - Add `@pqe-pro/vue` with Vue 3 composables for browser-store subscriptions and component-owned queries. The packed consumer verifies SSR hydration and cancellation on unmount in Chromium and WebKit.

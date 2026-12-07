@@ -34,6 +34,7 @@ Neither directory is a composition root. `src/telemetry` has no layer subfolders
 | `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                          |
 | `src/telemetry/export.ts`                                 | `TelemetryMetricsExporter` and the exported metric names                                  |
 | `src/telemetry/opentelemetry.ts`                          | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`   |
+| `src/telemetry/opentelemetry-tracing.ts`                  | `openTelemetryTracing`, the structural adapter over the host's tracer and context         |
 | `src/telemetry/validation.ts`                             | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                           |
 | `src/telemetry/pre-dispatch-debt.ts`                      | `preDispatchDebtSchema`                                                                   |
 | `src/telemetry/preparation-diagnostic.ts`                 | `PreparationDiagnostics`: per-operation identity and authorization diagnostics            |
@@ -82,6 +83,8 @@ Other exports and their users: `CursorCodec` (Catalog and Work Items application
 | `preDispatchDebt` | A pre-dispatch debt record                            | Keeps the first valid record only                                                                                                             |
 | `snapshot()`      | -                                                     | Frozen copies of counters, the three rings, the rejection count, both first records and the preparation diagnostics                           |
 | `prometheus()`    | -                                                     | Prometheus text of the aggregates only; rings and correlation ids never appear                                                                |
+
+`EngineOptions.tracing` accepts the independent `ExecutionTracing` port. `openTelemetryTracing({ tracer, context, trace })` uses the caller's active OpenTelemetry context as the parent of `pqe.execution`. Each budgeted source call has a `pqe.source.call` child linked by explicit context. A child ends on logical completion or when the task closes. The parent ends with both the logical outcome and the first cleanup disposition, which can record quarantine while capacity is still owned. Attributes contain only registered query and source names and closed vocabularies. The host SDK owns sampling, export, buffering and shutdown.
 
 Families rendered by `BoundedTelemetry.prometheus()`, with the upper bound of their label sets:
 
