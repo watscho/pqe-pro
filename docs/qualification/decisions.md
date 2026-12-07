@@ -378,3 +378,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge delivery provider CI
 
 - The owner approved merging `codex/delivery-provider-ci` into `main` and asked for verification that all three provider tests pass in post-merge CI.
+
+### 8 December 2026 — run the HTTPS suite in the source adapter CI job
+
+- The owner asked to run `http.test.ts` and `control-budget-http.test.ts` in a separate source adapter job step and verify both files in CI.
