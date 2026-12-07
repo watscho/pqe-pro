@@ -370,3 +370,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge OpenTelemetry tracing
 
 - The owner approved merging `codex/opentelemetry-tracing` into `main` and asked for verification of CI after the merge.
+
+### 8 December 2026 — run the delivery provider suite in CI
+
+- The owner asked to add the native delivery provider suite to CI.
