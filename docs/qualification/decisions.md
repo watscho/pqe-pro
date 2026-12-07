@@ -374,3 +374,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — run the delivery provider suite in CI
 
 - The owner asked to add the native delivery provider suite to CI.
+
+### 8 December 2026 — merge delivery provider CI
+
+- The owner approved merging `codex/delivery-provider-ci` into `main` and asked for verification that all three provider tests pass in post-merge CI.
