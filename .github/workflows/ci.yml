@@ -221,10 +221,17 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/https.tap" \
             tests/pro/http.test.ts tests/pro/control-budget-http.test.ts
+      - name: Metrics summary over HTTPS
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/metrics-summary.tap" \
+            tests/pro/metrics-summary-native.test.ts
       - name: Annotate failed adapter tests
         if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
         run: |
-          for report in "$PQE_EVIDENCE_DIR"/{tests,https}.tap; do
+          for report in "$PQE_EVIDENCE_DIR"/{tests,https,metrics-summary}.tap; do
             if [ -f "$report" ]; then
               node scripts/ci-annotate-tap.mjs "$report"
             fi
@@ -237,6 +244,9 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/https.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/https.tap" "HTTPS source and control budget suites"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/metrics-summary.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/metrics-summary.tap" "metrics summary over HTTPS"
           fi
       - name: Stop the profiles
         if: always()

@@ -402,3 +402,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge application core CI
 
 - The owner approved merging `codex/application-core-ci` into `main` and asked for post-merge CI verification.
+
+### 8 December 2026 — run metrics summary in CI
+
+- The owner gave the go-ahead for the proposed next work, which includes adding the native `metrics-summary` test to the source adapter CI job.
