@@ -12,7 +12,7 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- [Version 0.4.0](CHANGELOG.md#040) is available on npm for all twelve `@pqe-pro` packages. Each package has signed provenance from the [GitHub Actions release](https://github.com/watscho/pqe-pro/actions/runs/47657643321). The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
+- [Version 0.5.0](https://github.com/watscho/pqe-pro/releases/tag/v0.5.0) is available on npm for all twelve `@pqe-pro` packages. It adds [OpenTelemetry tracing](#opentelemetry) to the engine. Each package has signed provenance from the [GitHub Actions release](https://github.com/watscho/pqe-pro/actions/runs/48032415912). The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
 - The [changelog](CHANGELOG.md) tracks package releases. The public API may change between minor versions until 1.0.
 - [Continuous integration](docs/engineering/testing.md#continuous-integration) runs static checks, fast tests, browser and SSR checks, and integration tests against PostgreSQL, MySQL and gRPC. The earlier formal PRO qualification programme is parked. Its records are in [docs/qualification/](docs/qualification/README.md).
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
