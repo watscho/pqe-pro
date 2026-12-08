@@ -19,13 +19,13 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                             |
 | [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
 | [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                              |
-| `@pqe-pro/source-grpc`                                                               | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
-| `@pqe-pro/source-mysql`                                                              | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
+| [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
+| [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
-| `@pqe-pro/vue`                                                                       | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
-| `@pqe-pro/angular`                                                                   | Angular 22 signals and dependency injection over the browser query store.                                                     |
+| [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
+| [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                     |
 
 ```sh
 # A Node query server
