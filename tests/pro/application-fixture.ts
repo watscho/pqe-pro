@@ -1,5 +1,6 @@
 import {
   executeQualificationFile as execute,
+  isCiComponentMode,
   qualificationFencerTarget,
 } from "../../scripts/qualification/docker-host.mjs";
 import assert from "node:assert/strict";
@@ -44,6 +45,15 @@ import {
   type ApplicationCleanupCompletion,
   type ApplicationCleanupFailure,
 } from "./application-cleanup.ts";
+
+export const applicationCoreOptions = isCiComponentMode()
+  ? ({
+      compiledControl: true,
+      controllerTransport: "owned_bridge",
+      providerTransport: "owned_bridge",
+    } as const)
+  : {};
+
 const inspectSchema = z
   .array(
     z.object({
@@ -235,7 +245,7 @@ export async function applicationFixture(
       workerProviderEndpoint = ownedProviderWorkerEndpoint(
         await inspect(provider.binding.containerId),
         provider.binding,
-        artifacts.provider,
+        providerOwner.artifact,
         runtimeId,
       );
     }

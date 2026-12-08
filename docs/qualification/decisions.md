@@ -394,3 +394,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge control pool CI
 
 - The owner approved merging `codex/control-pool-ci` into `main` and asked for verification that all three pool tests pass in post-merge CI.
+
+### 8 December 2026 — run application core in CI
+
+- The owner asked to add a separate `application-core` step to the coordination and domains job and verify both tests with no skips.

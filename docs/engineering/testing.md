@@ -208,6 +208,8 @@ The coordination job runs all three native delivery provider files from the `pro
 
 A separate step in the same job runs `tests/pro/control-pool.test.ts` against the disposable PostgreSQL 17 control and PostgreSQL 18 profiles. It verifies TLS session reuse after a local checkout refusal and permanent pool fencing for the control and provider stores after a loopback transport cut. An independent database connection verifies that the original sessions are gone. The `coordination` artifact retains `control-pool.tap` and the backend observations.
 
+The `application-core` step runs `tests/pro/application.test.ts` and `tests/pro/optional-admission-native.test.ts` serially against disposable PostgreSQL 17 and the control profile. On GitHub-hosted Linux the workers reach their verified coordinator and provider containers over the owned Docker bridge with TLS. The tests cover admission and retirement of three workers and refusal before dispatch while six delivery operations remain held. The `coordination` artifact retains `application-core.tap` and the fixture cleanup reports.
+
 Differences from the reference host, each selected explicitly and never a fallback:
 
 - **Reference-host evidence.** Eight contracts bind git-ignored evidence: the rc5 to rc11 target tests in `tests/qualification/profile-sets.test.mjs` and the witness-manifest part of RSC1 in `tests/qualification/registered-session.test.mjs` (its V7 hash checks still run). Without the files they are reported as skipped with the missing path (`tests/qualification/reference-evidence.mjs`). On the reference checkout, recognised by qualification sets under `.runtime`, a missing file still fails.

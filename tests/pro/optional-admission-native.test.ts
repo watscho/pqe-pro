@@ -6,7 +6,7 @@ import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
 import { catalogContract } from "../../src/catalog/application/public-contract.ts";
 import { validatePublicSnapshot } from "../../src/protocol/snapshot.ts";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 
 const count = z.number().int().nonnegative();
 const metricsSchema = z.object({
@@ -33,7 +33,10 @@ void test(
   "compiled reference refuses a seventh optional delivery before dispatch while six physical operations remain held",
   { timeout: 30000 },
   async () => {
-    const fixture = await applicationFixture("pg17", { deliveryBarrier: true });
+    const fixture = await applicationFixture("pg17", {
+      ...applicationCoreOptions,
+      deliveryBarrier: true,
+    });
     let accepted: Promise<PromiseSettledResult<unknown>[]> = Promise.resolve([]);
     let released = false;
 
