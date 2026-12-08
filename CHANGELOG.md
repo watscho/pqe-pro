@@ -4,6 +4,10 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+## 0.5.1
+
+- Link all twelve packages in the shared npm README.
+
 ## 0.5.0
 
 - `@pqe-pro/core/telemetry` adds `openTelemetryTracing` for the optional engine `tracing` port. It links execution and logical source call spans with bounded attributes and separate query and cleanup outcomes. The host SDK owns sampling and export.
