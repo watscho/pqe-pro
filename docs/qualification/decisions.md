@@ -414,3 +414,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — prepare the next package release
 
 - The owner agreed to start the proposed package work. The first step is to prepare the OpenTelemetry release. Merging, publishing and pushing a release tag remain separate decisions.
+
+### 8 December 2026 — release 0.5.0
+
+- The owner requested the merge and release of 0.5.0, including updated npm and repository documentation.

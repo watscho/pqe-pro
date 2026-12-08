@@ -1,10 +1,12 @@
 # Progressive Query Engine
 
-Progressive Query Engine (PQE) runs registered queries under strict deadlines and streams their results progressively as newline-delimited JSON (NDJSON) to a browser or React client. It never loses track of the physical work it starts: a timeout or a cancellation does not count as proof that a database statement or an HTTP call stopped.
+Progressive Query Engine (PQE) runs registered queries under strict deadlines and streams their results progressively as newline-delimited JSON (NDJSON) to browsers, including React, Vue and Angular clients. It never loses track of the physical work it starts: a timeout or a cancellation does not count as proof that a database statement or an HTTP call stopped.
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
 
 Requirements: Node 22.12 or later, ESM only. Every package ships TypeScript declarations.
+
+Version 0.5.0 adds optional [OpenTelemetry tracing](#traces-with-opentelemetry) to the engine. Existing applications can keep their current engine configuration. When upgrading, update all installed `@pqe-pro/*` packages together.
 
 ## Packages
 
@@ -182,7 +184,7 @@ Instruments are named like the Prometheus families without the suffix (`pqe_requ
 
 ## Traces with OpenTelemetry
 
-Pass the tracing adapter as the engine's `tracing` option. Your OpenTelemetry SDK setup owns sampling, export and shutdown.
+To enable tracing, register a tracer provider in your application before creating the engine. Save the adapter below as `tracing.ts`, import `{ tracing }` from `"./tracing.js"` in the server example and add `tracing,` alongside `clock` in the `GenericQueryEngine` options. Your OpenTelemetry SDK owns sampling, export and shutdown. Metrics and traces can be enabled independently.
 
 ```ts
 // tracing.ts

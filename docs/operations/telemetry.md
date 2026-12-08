@@ -34,7 +34,13 @@ Histograms use fixed seconds buckets `.005,.01,.025,.05,.1,.2,.4,.8,1.5,3,5,+Inf
 | `pqe_http_terminal_seconds`, `pqe_execution_initial_seconds`, `pqe_phase_seconds` | the same name without `_seconds`, unit `s`, the buckets above as explicit boundaries | histogram                                  |
 | `pqe_writer_buffer_high_water_bytes`                                              | `pqe_writer_buffer_high_water`, unit `By`                                            | observable gauge, the last high-water mark |
 
-`openTelemetryInstruments` lists the exact names. A throwing exporter changes neither execution nor the local aggregates; `exportFailures()` counts its failures. `tests/pro-opentelemetry.test.ts` checks the exporter against the real `@opentelemetry/sdk-metrics` (a development dependency only). Spans are not exported: source spans are recorded after the fact without a parent context, so they stay in the bounded diagnostic ring.
+`openTelemetryInstruments` lists the exact names. A throwing exporter changes neither execution nor the local aggregates; `exportFailures()` counts its failures. `tests/pro-opentelemetry.test.ts` checks the exporter against the real `@opentelemetry/sdk-metrics` (a development dependency only). The metrics exporter keeps retrospective source records in the bounded diagnostic ring.
+
+## Execution traces
+
+Since 0.5.0, the optional [tracing adapter](../../packages/README.md#traces-with-opentelemetry) starts a `pqe.execution` span under the active host context. Each `pqe.source.call` child includes admission time. The host SDK controls sampling and export. Enabling the metrics exporter alone does not start spans.
+
+Read `pqe.execution.outcome` alongside `pqe.cleanup.disposition`. A query can finish while cleanup has quarantined capacity. A cancelled source span marks the end of the logical call. Use settlement records to establish when the physical work stopped. The execution span ends at the first cleanup report, so later recovery falls outside that span.
 
 ## Scrape boundary
 

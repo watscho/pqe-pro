@@ -18,6 +18,8 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 2. Package features
 
+[Version 0.5.0](../CHANGELOG.md#050) adds optional [execution and source tracing](operations/telemetry.md#execution-traces) through the host OpenTelemetry SDK.
+
 [Version 0.4.0](../CHANGELOG.md#040) ships Vue 3 and Angular 22 bindings, MySQL 8.4 and unary gRPC sources, and scoped client providers for React and Vue. Configuration and verification are described in [execution adapters](domains/execution-adapters.md) and [protocol and clients](domains/protocol-and-clients.md).
 
 | Feature                          | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
