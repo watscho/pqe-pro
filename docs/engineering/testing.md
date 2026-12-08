@@ -206,6 +206,8 @@ The source adapter job also runs `tests/pro/http.test.ts` and `tests/pro/control
 
 The coordination job runs all three native delivery provider files from the `provider` suite (`provider.test.ts`, `provider-completion.test.ts` and `provider-cancellation.test.ts`). The provider container uses the disposable TLS control database, with its HTTPS port published only on the runner's loopback interface. The tests cover durable cancellation tombstones, replay and recovery after a trusted Docker fence, admission and completion under real PostgreSQL locks, and independent settlement after the HTTP cancellation cutoff. The job summary and `coordination` artifact include the test outcomes.
 
+A separate step in the same job runs `tests/pro/control-pool.test.ts` against the disposable PostgreSQL 17 control and PostgreSQL 18 profiles. It verifies TLS session reuse after a local checkout refusal and permanent pool fencing for the control and provider stores after a loopback transport cut. An independent database connection verifies that the original sessions are gone. The `coordination` artifact retains `control-pool.tap` and the backend observations.
+
 Differences from the reference host, each selected explicitly and never a fallback:
 
 - **Reference-host evidence.** Eight contracts bind git-ignored evidence: the rc5 to rc11 target tests in `tests/qualification/profile-sets.test.mjs` and the witness-manifest part of RSC1 in `tests/qualification/registered-session.test.mjs` (its V7 hash checks still run). Without the files they are reported as skipped with the missing path (`tests/qualification/reference-evidence.mjs`). On the reference checkout, recognised by qualification sets under `.runtime`, a missing file still fails.
