@@ -418,3 +418,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — release 0.5.0
 
 - The owner requested the merge and release of 0.5.0, including updated npm and repository documentation.
+
+### 8 December 2026 — release 0.5.1
+
+- The owner approved merging `codex/npm-readme-links` into `main` and releasing 0.5.1. Verify all twelve package links in the published npm README.
