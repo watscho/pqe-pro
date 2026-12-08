@@ -390,3 +390,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — run the control pool suite in CI
 
 - The owner asked to add `control-pool` to CI and verify all tests in the suite.
+
+### 8 December 2026 — merge control pool CI
+
+- The owner approved merging `codex/control-pool-ci` into `main` and asked for verification that all three pool tests pass in post-merge CI.
