@@ -410,3 +410,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge metrics summary CI
 
 - The owner approved merging `codex/metrics-summary-ci` into `main` and asked for verification that the metrics summary test passes without skips in post-merge CI.
+
+### 8 December 2026 — prepare the next package release
+
+- The owner agreed to start the proposed package work. The first step is to prepare the OpenTelemetry release. Merging, publishing and pushing a release tag remain separate decisions.
