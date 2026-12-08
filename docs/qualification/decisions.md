@@ -398,3 +398,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — run application core in CI
 
 - The owner asked to add a separate `application-core` step to the coordination and domains job and verify both tests with no skips.
+
+### 8 December 2026 — merge application core CI
+
+- The owner approved merging `codex/application-core-ci` into `main` and asked for post-merge CI verification.
