@@ -392,6 +392,7 @@ export async function providerFixture(options: {
       return { binding, origin, call, signals, metrics };
     }
     return {
+      artifact: { ...artifact, artifactHash },
       providerId,
       ca,
       credential,

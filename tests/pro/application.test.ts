@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { catalogContract } from "../../src/catalog/application/registered-query.ts";
 import { workItemsContract } from "../../src/work-items/application/registered-query.ts";
 import { validatePublicSnapshot } from "../../src/protocol/snapshot.ts";
 import { phaseRecordSchema } from "../../src/telemetry/phase.ts";
 import { sourceTraceSchema, terminalRecordSchema } from "../../src/telemetry/bounded.ts";
 void test("three admitted compiled workers share durable authority and source budgets, then drain and retire", async () => {
-  const fixture = await applicationFixture("pg17");
+  const fixture = await applicationFixture("pg17", applicationCoreOptions);
   try {
     const workers = [await fixture.launch(), await fixture.launch(), await fixture.launch()];
     for (const [ordinal, worker] of workers.entries()) {
