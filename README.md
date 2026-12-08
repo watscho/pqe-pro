@@ -49,6 +49,10 @@ Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/
 
 [examples/board](examples/board/README.md) is a complete small application on the packages: an HTTPS query server over an upstream HTTP service, a Node client and a React component. CI installs it from the packed tarballs and runs it on every supported Node line.
 
+## OpenTelemetry
+
+Use the [tracing adapter](packages/README.md#traces-with-opentelemetry) to follow a query from the active host span through source calls and the first cleanup report. The [metrics adapter](packages/README.md#metrics-with-opentelemetry) works independently. Both use the host SDK. See [how to interpret cancellation and cleanup](docs/operations/telemetry.md#execution-traces).
+
 ## Requirements
 
 - **Node 24.13.0** for working on this repository, pinned in `.nvmrc`. Scripts and tests execute the TypeScript sources directly through Node's built-in type stripping, which needs Node 22.18 or later; the scripts are maintained on the `.nvmrc` Node. The published packages need Node 22.12.0 or later (`engines` is `>=22.12.0`, in `package.json` and every package), and CI runs the packed packages on 22.12.0 and on the latest 22, 24 and 26. npm does not enforce `engines` here, so check `node --version` yourself.
