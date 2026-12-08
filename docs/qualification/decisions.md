@@ -382,3 +382,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — run the HTTPS suite in the source adapter CI job
 
 - The owner asked to run `http.test.ts` and `control-budget-http.test.ts` in a separate source adapter job step and verify both files in CI.
+
+### 8 December 2026 — merge HTTPS component CI
+
+- The owner approved merging `codex/https-component-ci` into `main` and asked for verification that both HTTPS test files pass in post-merge CI.
