@@ -319,15 +319,30 @@ jobs:
             tests/pro/control-ledger.test.ts \
             tests/pro/provider.test.ts tests/pro/provider-completion.test.ts \
             tests/pro/provider-cancellation.test.ts
-      - name: Annotate failed coordination, domains and provider tests
-        if: failure()
+      - name: Control and provider PostgreSQL pool suites
         run: |
-          if [ -n "${PQE_EVIDENCE_DIR:-}" ] && [ -f "$PQE_EVIDENCE_DIR/tests.tap" ]; then
-            node scripts/ci-annotate-tap.mjs "$PQE_EVIDENCE_DIR/tests.tap"
-          fi
-      - name: Summarize coordination, domains and provider tests
+          set -euo pipefail
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-pool.tap" \
+            tests/pro/control-pool.test.ts
+      - name: Annotate failed coordination job tests
+        if: failure() && env.PQE_EVIDENCE_DIR != ''
+        run: |
+          for report in "$PQE_EVIDENCE_DIR"/{tests,control-pool}.tap; do
+            if [ -f "$report" ]; then
+              node scripts/ci-annotate-tap.mjs "$report"
+            fi
+          done
+      - name: Summarize coordination job tests
         if: always() && env.PQE_EVIDENCE_DIR != ''
-        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "coordination, domains and delivery provider suites"
+        run: |
+          if [ -f "$PQE_EVIDENCE_DIR/tests.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/tests.tap" "coordination, domains and delivery provider suites"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/control-pool.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/control-pool.tap" "control and provider PostgreSQL pool suites"
+          fi
       - name: Stop the profiles
         if: always()
         run: |

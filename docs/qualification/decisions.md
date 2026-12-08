@@ -386,3 +386,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — merge HTTPS component CI
 
 - The owner approved merging `codex/https-component-ci` into `main` and asked for verification that both HTTPS test files pass in post-merge CI.
+
+### 8 December 2026 — run the control pool suite in CI
+
+- The owner asked to add `control-pool` to CI and verify all tests in the suite.
