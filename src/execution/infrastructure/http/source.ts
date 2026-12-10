@@ -9,7 +9,7 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { boundary, deferred, TaskFailure } from "../../application/task-boundary.ts";
 import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
-import { boundedHttps } from "./bounded-https.ts";
+import { boundedHttps, isHttpsNotDispatchedFailure } from "./bounded-https.ts";
 import { providerOperationId } from "./operation-identity.ts";
 import type { Clock } from "../../application/ports.ts";
 import { plainBytes } from "../../domain/query-model.ts";
@@ -204,11 +204,18 @@ export class HttpSource implements SourceAdapter {
     const config = this.#config;
     const started = this.#clock.now();
     const operationId = providerOperationId(config.generation, context.operationId);
-    let dispatched = false;
+    let businessCall: Promise<unknown> | undefined;
+    let counted = false;
     let remoteProven = false;
     let result: unknown;
     let failure: unknown;
     let report: SourceSettlement = { state: "settled", unknownRemoteOutcomes: 0 };
+    const markDispatched = () => {
+      if (!counted) {
+        counted = true;
+        this.#businessRequests++;
+      }
+    };
     const url = (path: string) =>
       new URL(
         config.capacityScope === "local_io"
@@ -222,6 +229,7 @@ export class HttpSource implements SourceAdapter {
       agent: Agent,
       callSignal: AbortSignal,
       deadline: number,
+      onDispatchAttempt?: () => void,
     ) =>
       boundedHttps({
         url: target,
@@ -230,6 +238,7 @@ export class HttpSource implements SourceAdapter {
         token: config.token,
         method,
         ...(input === undefined ? {} : { input }),
+        ...(onDispatchAttempt ? { onDispatchAttempt } : {}),
         maxBytes: config.maxBodyBytes,
         signal: callSignal,
         deadline,
@@ -239,9 +248,7 @@ export class HttpSource implements SourceAdapter {
     try {
       await context.acquired(this.intentIdentity(context));
       context.throwIfExpired();
-      dispatched = true;
-      this.#businessRequests++;
-      result = await call(
+      businessCall = call(
         url(""),
         "POST",
         config.capacityScope === "local_io"
@@ -255,7 +262,9 @@ export class HttpSource implements SourceAdapter {
         this.#business,
         signal,
         context.deadlineAtMs,
+        markDispatched,
       );
+      result = await businessCall;
       if (config.capacityScope === "local_and_remote") {
         const status = statusSchema.parse(result);
         if (
@@ -273,6 +282,11 @@ export class HttpSource implements SourceAdapter {
       }
     } catch (error) {
       failure = error;
+      // An unclassified transport failure is still charged unless we can prove no emission.
+      const dispatched = businessCall !== undefined && !isHttpsNotDispatchedFailure(error);
+      if (dispatched) {
+        markDispatched();
+      }
       if (dispatched && config.capacityScope === "local_io") {
         report = { state: "settled", unknownRemoteOutcomes: 1 };
       }

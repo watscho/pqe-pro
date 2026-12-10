@@ -27,7 +27,7 @@ import {
 } from "../../src/execution/infrastructure/http/bounded-https.ts";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
 import { systemClock } from "../../src/execution/infrastructure/resources.ts";
-import { callContext } from "../../src/execution/application/task-boundary.ts";
+import { callContext, TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import { SourceFailure } from "../../src/execution/application/source-failure.ts";
 import { deferred, ManualClock } from "../helpers.ts";
 import { guardProfile } from "./profiles.mjs";
@@ -1055,35 +1055,51 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
     );
     const before = requests;
     const foreign = await guardProfile("pg18");
+    const foreignCa = await readFile(join(foreign.directory, "ca.crt"), "utf8");
     await assert.rejects(
-      call("/", { ca: await readFile(join(foreign.directory, "ca.crt"), "utf8") }),
-      /UPSTREAM_ERROR/u,
+      call("/", { ca: foreignCa }),
+      (error: unknown) =>
+        isHttpsNotDispatchedFailure(error) && error.message.includes("UPSTREAM_ERROR"),
     );
     assert.equal(requests, before);
-    const local = new HttpSource(
-      {
-        id: "local",
-        generation: randomUUID(),
-        endpoint: `${origin}/local`,
-        ca,
-        token: "a".repeat(32),
-        capacity: 2,
-        rootReserve: 0,
-        maxQueuedTasks: 2,
-        maxDurationMs: 1000,
-        maxBodyBytes: 65536,
-        capacityScope: "local_io",
-      },
-      systemClock,
-    );
+    const localConfig = {
+      id: "local",
+      generation: randomUUID(),
+      endpoint: `${origin}/local`,
+      ca,
+      token: "a".repeat(32),
+      capacity: 2,
+      rootReserve: 0,
+      maxQueuedTasks: 2,
+      maxDurationMs: 1000,
+      maxBodyBytes: 65536,
+      capacityScope: "local_io" as const,
+    };
+    const untrusted = new HttpSource({ ...localConfig, ca: foreignCa }, systemClock);
+    try {
+      await untrusted.verify();
+      const unsent = untrusted.start(
+        { value: 1 },
+        context("bad-tls", new AbortController().signal),
+      );
+      await assert.rejects(unsent.result, /UPSTREAM_ERROR/u);
+      assert.deepEqual(await unsent.settled, { state: "settled", unknownRemoteOutcomes: 0 });
+      assert.equal(untrusted.snapshot().businessRequests, 0);
+      assert.equal(requests, before);
+    } finally {
+      untrusted.close();
+    }
+    const local = new HttpSource(localConfig, systemClock);
     await local.verify();
     const controller = new AbortController();
     const operation = local.start({ value: 1 }, context("local", controller.signal));
     const rejected = assert.rejects(operation.result, /CANCELLED/u);
     await localArrival.promise;
+    assert.equal(local.snapshot().businessRequests, 1);
     controller.abort();
     await rejected;
     assert.deepEqual(await operation.settled, { state: "settled", unknownRemoteOutcomes: 1 });
+    assert.equal(local.snapshot().businessRequests, 1);
     assert.equal(localActive, 1);
     localRelease.resolve(undefined);
     await localFinished.promise;
@@ -1108,6 +1124,14 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
     };
     const strict = new HttpSource(config, systemClock);
     await strict.verify();
+    const beforeCancelled = requests;
+    const cancelled = strict.start({ value: 1 }, context("pre-send", new AbortController().signal));
+    cancelled.cancel(new TaskFailure("CANCELLED"));
+    await assert.rejects(cancelled.result, /CANCELLED/u);
+    assert.deepEqual(await cancelled.settled, { state: "settled", unknownRemoteOutcomes: 0 });
+    assert.equal(strict.snapshot().businessRequests, 0);
+    assert.equal(requests, beforeCancelled);
+    assert.equal(strict.healthy(), true);
     const cancel = new AbortController();
     const owned = strict.start({ value: 1 }, context("strict", cancel.signal));
     const failed = assert.rejects(owned.result, /CANCELLED/u);
@@ -1116,6 +1140,7 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
       settled = true;
     });
     await strictArrival.promise;
+    assert.equal(strict.snapshot().businessRequests, 1);
     cancel.abort();
     await firstStatus.promise;
     assert.equal(remoteActive, 1);
@@ -1125,6 +1150,7 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
     remoteSettled = true;
     await failed;
     assert.equal((await owned.settled).state, "settled");
+    assert.equal(strict.snapshot().businessRequests, 1);
     assert.equal(business, 1);
     assert.ok(probes >= 2);
     strict.close();
