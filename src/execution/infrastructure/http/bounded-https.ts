@@ -18,6 +18,8 @@ export interface HttpsCall {
   readonly headers?: Readonly<Record<string, string>>;
   /** Trusted headers computed after TLS authorization, immediately before HTTP emission. */
   readonly headersAtDispatch?: () => Readonly<Record<string, string>>;
+  /** Called just before the transport attempts to emit the request on the authorized socket. */
+  readonly onDispatchAttempt?: () => void;
   readonly maxBytes: number;
   readonly signal: AbortSignal;
   readonly deadline: number;
@@ -303,6 +305,7 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
       options.milestones?.mark("dispatchAttemptedMs");
 
       try {
+        options.onDispatchAttempt?.();
         req.end(body);
       } catch {
         failure = new SourceFailure("transport", "UPSTREAM_ERROR");

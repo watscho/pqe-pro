@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Count HTTPS business requests from the emission attempt. Proven pre-emission failures settle locally with zero unknown remote outcomes.
+
 ## 0.5.1
 
 - Link all twelve packages in the shared npm README.

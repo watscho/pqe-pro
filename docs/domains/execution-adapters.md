@@ -99,6 +99,8 @@ The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet da
 
 **Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure, classified `server` for 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
 
+`businessRequests` counts HTTP emission attempts, including a possible partial write. A transport failure proven to precede emission reports local settlement with zero unknown remote outcomes after request and response streams close. It neither counts a business request nor starts remote cancellation or status polling. Uncertain failures retain conservative accounting.
+
 **Capacity scope.** The declaration is fixed at registration and decides what the source may claim:
 
 | Declaration        | Extra configuration                                              | On failure after dispatch                                                                                                                                        | What it may claim                                                                                              |
@@ -251,5 +253,4 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Qu
 
 ## Known divergences and open questions
 
-1. **Conservative HTTP dispatch.** `HttpSource` counts a call as dispatched as soon as the acknowledgement returns and does not use `isHttpsNotDispatchedFailure`, so a request that provably never left is still charged.
-2. **Guards without a test that names them.** No test refers to `INVALID_HTTP_ENDPOINT_OR_RESERVE`, `REMOTE_CONTRACT_MISMATCH`, `CANCEL_TRANSPORT_UNCONFIRMED`, `INVALID_PUBLIC_JWKS`, `INVALID_DRAIN_POLICY` or `INVALID_PUBLICATION` by name. Whether they are covered indirectly is not established.
+1. **Guards without a test that names them.** No test refers to `INVALID_HTTP_ENDPOINT_OR_RESERVE`, `REMOTE_CONTRACT_MISMATCH`, `CANCEL_TRANSPORT_UNCONFIRMED`, `INVALID_PUBLIC_JWKS`, `INVALID_DRAIN_POLICY` or `INVALID_PUBLICATION` by name. Whether they are covered indirectly is not established.

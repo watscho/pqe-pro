@@ -422,3 +422,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 8 December 2026 — release 0.5.1
 
 - The owner approved merging `codex/npm-readme-links` into `main` and releasing 0.5.1. Verify all twelve package links in the published npm README.
+
+### 11 December 2026 — account for HTTPS emission
+
+- The owner approved changing HTTPS dispatch accounting after the proposed scope was described. Proven pre-emission failures settle locally and do not count as an unknown remote outcome. Keep the existing handling of possibly dispatched requests.
