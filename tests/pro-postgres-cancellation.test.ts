@@ -307,6 +307,10 @@ async function fixture(t: TestContext, blocked: "connect" | "metadata" | "settin
     coldProbeMetadataQueries: () => coldProbeMetadataQueries,
     cancel: () => controller.abort(new TaskFailure("CANCELLED")),
     cancelOperation: () => operation.cancel(new TaskFailure("CANCELLED")),
+    interruptBusiness() {
+      assert.ok(pendingQuery);
+      pendingQuery.emit("error", Object.assign(new Error("query interrupted"), { code: "57014" }));
+    },
     endBusiness() {
       assert.ok(pendingQuery);
       pendingQuery.emit("end");
@@ -380,4 +384,39 @@ void test("a deferred PostgreSQL cancel intent cannot cancel ROLLBACK after busi
   assert.ok(value.events.includes("positive_backend_absence"));
   assert.equal(value.source.snapshot().debt, 0);
   assert.equal(value.timers.size, 0);
+});
+
+for (const origin of ["operation", "close"] as const) {
+  void test(`PostgreSQL ${origin} cancellation wins when SQL finishes before cancel admission`, async (t) => {
+    const value = await fixture(t, "business");
+    const closing = origin === "close" ? value.source.close() : undefined;
+    if (origin === "operation") {
+      value.cancelOperation();
+    }
+    await value.cancelEntered.promise;
+    value.endBusiness();
+    await setImmediate();
+    assert.equal(value.events.includes("ROLLBACK"), false);
+    value.cancelProceed.resolve(undefined);
+    await value.rejected;
+    assert.equal((await value.operation.settled).state, "settled");
+    await closing;
+    assert.ok(value.events.includes("positive_backend_absence"));
+    assert.equal(value.source.snapshot().cancelRequests, 0);
+    assert.equal(value.source.snapshot().debt, 0);
+    assert.equal(value.timers.size, 0);
+  });
+}
+
+void test("an interrupted PostgreSQL statement after explicit cancellation reports CANCELLED", async (t) => {
+  const value = await fixture(t, "business");
+  value.cancelOperation();
+  await value.cancelEntered.promise;
+  value.interruptBusiness();
+  await setImmediate();
+  value.cancelProceed.resolve(undefined);
+  await value.rejected;
+  assert.equal((await value.operation.settled).state, "settled");
+  assert.ok(value.events.includes("positive_backend_absence"));
+  assert.equal(value.source.snapshot().cancelRequests, 0);
 });

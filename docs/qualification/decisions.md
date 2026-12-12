@@ -430,3 +430,6 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 13 December 2026 — merge HTTPS accounting and address source ownership
 
 - The owner requested the merge of `codex/http-dispatch-accounting` into `main` and a separate working branch from the updated mainline for the five findings.
+- The owner explicitly authorized `git push origin main` for the HTTPS merge. The audit fixes stay on their own branch.
+- For `local_and_remote`, treat a settled report with an unknown remote outcome as debt. Preserve the existing `local_io` behavior.
+- Explicit PostgreSQL cancellation before result delivery must return `CANCELLED` while preserving independent physical settlement checks.
