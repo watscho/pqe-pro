@@ -426,3 +426,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 11 December 2026 — account for HTTPS emission
 
 - The owner approved changing HTTPS dispatch accounting after the proposed scope was described. Proven pre-emission failures settle locally and do not count as an unknown remote outcome. Keep the existing handling of possibly dispatched requests.
+
+### 13 December 2026 — merge HTTPS accounting and address source ownership
+
+- The owner requested the merge of `codex/http-dispatch-accounting` into `main` and a separate working branch from the updated mainline for the five findings.

@@ -4,6 +4,9 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Cancel outstanding source calls on loader exit and track the admission wait through execution cleanup.
+- Keep a free root slot usable when a full source queue contains only ineligible waiters.
+- Hold MySQL capacity through the original acquisition acknowledgement when cancellation interrupts registration.
 - Count HTTPS business requests from the emission attempt. Proven pre-emission failures settle locally with zero unknown remote outcomes.
 
 ## 0.5.1

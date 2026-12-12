@@ -350,3 +350,20 @@ void test("the reference optional policy forwards an explicit preparation bound 
     false,
   );
 });
+
+void test("a full queue of ineligible optional waiters cannot strand a reserved root slot", async () => {
+  const gate = new FairAdmission(2, 1, 1, new ManualClock());
+  const first = await gate.acquire(request("optional", 100));
+  const waiting = gate.acquire(request("optional", 100));
+  assert.equal(gate.queued, 1);
+  await assert.rejects(gate.acquire(request("optional", 100)), new AdmissionError("OVERLOADED"));
+  const root = await gate.acquire(request("root", 100));
+  assert.equal(gate.active, 2);
+  assert.equal(gate.queued, 1);
+  await assert.rejects(gate.acquire(request("root", 100)), new AdmissionError("OVERLOADED"));
+  root.release();
+  assert.equal(gate.queued, 1);
+  first.release();
+  (await waiting).release();
+  assert.equal(gate.active, 0);
+});

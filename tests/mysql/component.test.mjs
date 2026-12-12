@@ -261,7 +261,7 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       ],
     };
     let sequence = 0;
-    function sourceCall(source, variantId, tenantId = "tenant-a", parameters = []) {
+    function sourceCall(source, variantId, tenantId = "tenant-a", parameters = [], registration) {
       const requestId = `native-mysql-${++sequence}`;
       const controller = new AbortController();
       const receipts = [];
@@ -275,6 +275,7 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
         },
         async acquired(_receipt, identity) {
           acquired.push(identity);
+          await registration;
         },
         async settle(_receipt, report) {
           receipts.push(report);
@@ -378,6 +379,48 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
         assert.deepEqual(await sourceCall(source, "items", "tenant-a", [1]).result, [{ id: 1 }]);
       },
     );
+    for (const outcome of ["accepted", "refused"]) {
+      await t.test(
+        `cancelled MySQL waits for a late ${outcome} acquisition before settlement`,
+        async () => {
+          const gate = Promise.withResolvers();
+          const call = sourceCall(source, "hold", "tenant-a", [], gate.promise);
+          try {
+            const { connectionId: held } = await observeUntil(
+              () => call.acquired[0],
+              "The source did not register its worker session",
+              1_000,
+            );
+            assert.equal(await matchingProcesses(observer, held), 1);
+            call.controller.abort(new TaskFailure("CANCELLED"));
+            await assert.rejects(call.result, { code: "CANCELLED" });
+            await observeUntil(
+              async () => (await matchingProcesses(observer, held)) === 0,
+              "Cancellation waited for registration before stopping the worker",
+              1_000,
+            );
+            assert.deepEqual(source.snapshot(), { active: 1, debt: 0 });
+            assert.equal(call.facades.snapshot()[0].active, 1);
+            assert.deepEqual(call.receipts, []);
+            if (outcome === "accepted") {
+              gate.resolve();
+            } else {
+              gate.reject(new Error("REGISTRATION_REFUSED"));
+            }
+            const report = await call.observations[0];
+            assert.equal(report.state, "settled");
+            assert.deepEqual(report.resourceIdentity, call.acquired[0]);
+            assert.deepEqual(call.receipts, [report]);
+            assert.deepEqual(source.snapshot(), { active: 0, debt: 0 });
+            assert.equal(call.facades.snapshot()[0].active, 0);
+          } finally {
+            gate.resolve();
+            call.controller.abort(new TaskFailure("CANCELLED"));
+            await Promise.allSettled(call.observations);
+          }
+        },
+      );
+    }
     await t.test(
       "SourceFacades holds capacity until an independently observed running session is gone",
       async () => {
