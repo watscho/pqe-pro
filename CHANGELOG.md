@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Treat unknown remote outcomes as debt for sources that require remote settlement.
+- Discard a completed PostgreSQL result when direct cancellation or shutdown wins before delivery.
 - Cancel outstanding source calls on loader exit and track the admission wait through execution cleanup.
 - Keep a free root slot usable when a full source queue contains only ineligible waiters.
 - Hold MySQL capacity through the original acquisition acknowledgement when cancellation interrupts registration.

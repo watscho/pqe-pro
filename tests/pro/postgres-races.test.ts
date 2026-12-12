@@ -740,6 +740,30 @@ for (const profile of ["pg17", "pg18"] as const) {
     });
   });
 
+  void test(`${profile}: direct cancellation during a held rollback discards the completed result`, async () => {
+    await qualify(profile, "direct-cancel-completion", async (run) => {
+      const hook = run.hookRollback("first", "hold-success");
+      const first = run.start("first", "tenant-1");
+      await hook.reached.wait();
+      const identity = identityOf(run, "first");
+      const rows = await run.exactBackend(identity);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0]?.noTransaction, true);
+      first.operation.cancel(new TaskFailure("CANCELLED"));
+      assert.equal(run.source.snapshot().active, 1);
+      hook.resume.release();
+      await assert.rejects(first.operation.result, /CANCELLED/u);
+      assert.equal((await first.operation.settled).state, "settled");
+      assert.equal(run.source.snapshot().cancelRequests, 0);
+      assert.equal(hook.closed(), true);
+      await observeUntil(
+        () => run.exactBackend(identity),
+        (values) => values.length === 0,
+      );
+      run.controls.push({ stage: "independent-original-identity-absent", identity });
+    });
+  });
+
   void test(`${profile}: broken rollback transport retains the original rejection until exact backend settlement`, async () => {
     await qualify(profile, "broken-rollback", async (run) => {
       const hook = run.hookRollback("first", "cut-transport");

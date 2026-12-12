@@ -25,6 +25,8 @@ function fixture(
   telemetry: Telemetry,
   failure?: AuthorityError,
   options: {
+    readonly report?: SourceSettlement;
+    readonly strict?: boolean;
     readonly beginGate?: Promise<undefined>;
     readonly beginFailure?: Error;
     readonly kind?: CallContext["kind"];
@@ -34,6 +36,7 @@ function fixture(
   const clock = new ManualClock();
   const acknowledgement = deferred<undefined>();
   const observations: SourceObservation[] = [];
+  const reports: SourceSettlement[] = [];
   let settlementCalls = 0;
   let starts = 0;
   let intents = 0;
@@ -41,7 +44,10 @@ function fixture(
   const adapter: SourceAdapter = {
     id: "remote",
     kind: "http",
-    capacityScope: "local_io",
+    capacityScope: options.strict ? "local_and_remote" : "local_io",
+    ...(options.strict
+      ? { remoteSettlement: { verified: true as const, maxDurationMs: 500, guardMs: 50 } }
+      : {}),
     capacity: 1,
     rootReserve: 0,
     maxQueuedTasks: 1,
@@ -52,7 +58,7 @@ function fixture(
 
       return {
         result: Promise.resolve({ ok: true }),
-        settled: Promise.resolve(settled),
+        settled: Promise.resolve(options.report ?? settled),
         cancel() {
           cancellations++;
           // The fixture performs no external I/O; acknowledgement owns its metadata settlement.
@@ -80,7 +86,8 @@ function fixture(
       async acquired() {
         // This metadata-only fixture acquires no external source resource.
       },
-      async settle() {
+      async settle(_receipt, report) {
+        reports.push(report);
         settlementCalls++;
         await acknowledgement.promise;
         if (failure) {
@@ -114,6 +121,7 @@ function fixture(
     controller,
     acknowledgement,
     observations,
+    reports,
     settlementCalls: () => settlementCalls,
     starts: () => starts,
     intents: () => intents,
@@ -541,3 +549,31 @@ void test("a throwing settlement observer cannot repeat metadata work or retain 
   assert.equal(run.sources.snapshot()[0]?.debt, 0);
   run.sources.close(run.context);
 });
+
+for (const strict of [true, false]) {
+  void test(`an unknown remote outcome with local settlement ${strict ? "retains strict debt" : "releases local capacity"}`, async () => {
+    const report: SourceSettlement = {
+      state: "settled",
+      unknownRemoteOutcomes: 1,
+      resourceIdentity: { operationId: "held" },
+    };
+    const run = fixture(new BoundedTelemetry(["query"]), undefined, { strict, report });
+    const result = run.context.call("remote", {}, response);
+    await flush();
+    const expected = { ...report, state: strict ? "debt" : "settled" };
+    run.acknowledgement.resolve(undefined);
+    if (strict) {
+      await assert.rejects(result, /SOURCE_DEBT/u);
+    } else {
+      assert.deepEqual(await result, { ok: true });
+    }
+    assert.deepEqual(run.reports, [expected]);
+    assert.deepEqual(await run.observations[0]?.settlement, expected);
+    const snapshot = run.sources.snapshot()[0];
+    assert.equal(snapshot?.active, strict ? 1 : 0);
+    assert.equal(snapshot?.debt, strict ? 1 : 0);
+    assert.equal(snapshot?.unknownRemoteOutcomes, 1);
+    assert.equal(run.sources.healthy, !strict);
+    run.sources.close(run.context);
+  });
+}

@@ -1268,8 +1268,8 @@ export class PostgresSource implements SourceAdapter {
             value = await this.#rows(client, variant, parameters, cancel);
           } catch (error) {
             // Without our CancelRequest, 57014 is the statement_timeout derived from this deadline.
-            if (!cancelled && ownErrorString(error, "code") === "57014") {
-              throw deadlineFailure(context.kind);
+            if (ownErrorString(error, "code") === "57014") {
+              throw cancelled ? new TaskFailure("CANCELLED") : deadlineFailure(context.kind);
             }
             throw error;
           } finally {
@@ -1378,6 +1378,12 @@ export class PostgresSource implements SourceAdapter {
             if (!reservedSlot || !slotBorrowed) {
               slot.release();
             }
+          }
+          // Direct cancel and close do not abort the caller's signal. SQL may have won
+          // the race with the cancel transport, but its value is no longer eligible.
+          if (cancelled && failure === undefined) {
+            failure = new TaskFailure("CANCELLED");
+            preparation.fail();
           }
           preparation.finish(report.state);
           settlement.resolve(report);

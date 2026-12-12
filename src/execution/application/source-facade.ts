@@ -682,7 +682,12 @@ export class SourceFacades {
         const report: SourceSettlement =
           parsed?.success && validLocalDispatch && validRegisteredBinding
             ? {
-                state: parsed.data.state,
+                // An unknown remote outcome proves at most local settlement.
+                state:
+                  entry.adapter.capacityScope === "local_and_remote" &&
+                  parsed.data.unknownRemoteOutcomes !== 0
+                    ? "debt"
+                    : parsed.data.state,
                 unknownRemoteOutcomes: parsed.data.unknownRemoteOutcomes,
                 ...(resourceIdentity ? { resourceIdentity } : {}),
               }
