@@ -55,7 +55,7 @@ const batchSchema = z.array(
     result: z.strictObject({ status: z.literal("ready"), value: valueSchema }),
   }),
 );
-function query() {
+function query(earlyExit?: "all" | "race") {
   const group = (name: "activity" | "labels" | "owners" | "audit") => ({
     source: "data",
     timeoutMs: 900,
@@ -87,8 +87,25 @@ function query() {
       source: "data",
       timeoutMs: 700,
       maxBusinessCalls: 1,
-      async load(_input, context) {
-        return await context.call("data", { kind: "root" }, resultSchema);
+      async load(input, context) {
+        const result = context.call("data", { kind: "root" }, resultSchema);
+        if (earlyExit && input.size === 2) {
+          if (earlyExit === "race") {
+            return await Promise.race([
+              result,
+              Promise.resolve({
+                items: [],
+                pageInfo: { endCursor: null, hasNextPage: false as const },
+              }),
+            ]);
+          }
+          const [page] = await Promise.all([
+            result,
+            Promise.reject(new Error("VALIDATION_FAILED")),
+          ]);
+          return page;
+        }
+        return await result;
       },
     },
     groups: {
@@ -102,6 +119,7 @@ function query() {
 const settled: SourceSettlement = { state: "settled", unknownRemoteOutcomes: 0 };
 function harness(
   options: {
+    readonly earlyExit?: "all" | "race";
     readonly settlement?: Promise<SourceSettlement>;
     readonly group?: Promise<unknown>;
     readonly root?: Promise<unknown>;
@@ -118,8 +136,8 @@ function harness(
     id: "data",
     kind: "postgres",
     capacityScope: "local_and_remote",
-    capacity: 6,
-    rootReserve: 2,
+    capacity: options.earlyExit ? 1 : 6,
+    rootReserve: options.earlyExit ? 0 : 2,
     maxQueuedTasks: 16,
     maxBatchSize: 50,
     maxDurationMs: 1500,
@@ -169,7 +187,7 @@ function harness(
   };
   const engine = new GenericQueryEngine({
     encoder: ndjsonEncoder(),
-    registry: new QueryRegistry([query()]),
+    registry: new QueryRegistry([query(options.earlyExit)]),
     clock,
     sources: [source],
     authority,
@@ -733,3 +751,44 @@ void test("a preparation queue requires an admission timeout and a queued wait p
   await Promise.all([first.cleanupDone, queued.cleanupDone]);
   assert.equal(run.engine.memory.used, 0);
 });
+
+for (const earlyExit of ["all", "race"] as const) {
+  void test(`closing a root during Promise.${earlyExit} removes its queued source call before cleanup`, async () => {
+    const held = deferred<unknown>();
+    const run = harness({ root: held.promise, earlyExit });
+    const first = run.execute();
+    const firstEvents = collect(first);
+    await flush();
+    assert.deepEqual(run.calls, ["root"]);
+    const second = run.engine.execute({
+      requestId: "early",
+      async readRequest() {
+        return { protocolVersion: 1, query: contract.id, input: { size: 2 }, defer: [] };
+      },
+    });
+    try {
+      if (earlyExit === "all") {
+        await assert.rejects(collect(second), /VALIDATION_FAILED/u);
+        second.transportClosed();
+      } else {
+        await collect(second);
+      }
+      assert.equal(
+        (await second.finished).status,
+        earlyExit === "all" ? "preinitial_failed" : "full",
+      );
+      assert.equal((await second.cleanupDone).disposition, "released");
+      assert.equal(run.engine.sources.snapshot()[0]?.queued, 0);
+      assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+    } finally {
+      held.resolve({ items: [], pageInfo: { endCursor: null, hasNextPage: false } });
+      await firstEvents;
+      await first.cleanupDone;
+    }
+    await flush();
+    assert.deepEqual(run.calls, ["root"]);
+    assert.equal(run.intents.length, 1);
+    assert.equal(run.engine.owned, 0);
+    assert.equal(run.engine.memory.used, 0);
+  });
+}

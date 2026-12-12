@@ -308,3 +308,30 @@ void test("a late failure from the previous breaker epoch cannot poison the reco
   assert.equal(run.sources.snapshot()[0]?.breaker.state, "open");
   assert.deepEqual(run.counts(), { starts: 6, intents: 6 });
 });
+
+void test("a closed scope cannot use an already granted source lease", async () => {
+  const run = fixture();
+  const context = run.task();
+  const rejected = assert.rejects(context.call("remote", {}, response), /CANCELLED/u);
+  assert.equal(run.sources.snapshot()[0]?.active, 1);
+  run.sources.close(context);
+  await rejected;
+  assert.deepEqual(run.counts(), { intents: 0, starts: 0 });
+  assert.equal(run.sources.snapshot()[0]?.active, 0);
+});
+
+void test("closing during begin settles the acknowledged intent without starting the adapter", async () => {
+  const intent = deferred<undefined>();
+  const run = fixture(() => intent.promise);
+  const context = run.task();
+  const rejected = assert.rejects(context.call("remote", {}, response), /CANCELLED/u);
+  await flush();
+  run.sources.close(context);
+  assert.equal(run.sources.snapshot()[0]?.active, 1);
+  intent.resolve(undefined);
+  await rejected;
+  await run.physical();
+  assert.deepEqual(run.counts(), { intents: 1, starts: 0 });
+  assert.equal(run.settlements(), 1);
+  assert.equal(run.sources.snapshot()[0]?.active, 0);
+});

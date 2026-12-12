@@ -270,6 +270,9 @@ export class ExecutionOwner {
       this.#settlements.set(observation.operation, report);
     });
   };
+  #trackCall = (promise: Promise<unknown>): void => {
+    void this.#track(promise);
+  };
   #track<T>(promise: Promise<T>): Promise<T> {
     this.#work.push(
       promise.then(
@@ -384,6 +387,7 @@ export class ExecutionOwner {
       this.#observe,
       undefined,
       this.#trace,
+      this.#trackCall,
     );
     let verified: z.infer<typeof identitySchema>;
 
@@ -429,6 +433,7 @@ export class ExecutionOwner {
       this.#observe,
       undefined,
       this.#trace,
+      this.#trackCall,
     );
     try {
       const prepared = await untilAborted(
@@ -600,6 +605,7 @@ export class ExecutionOwner {
           this.#observe,
           prepared.pageSize,
           this.#trace,
+          this.#trackCall,
         );
         let page;
         try {
@@ -724,6 +730,7 @@ export class ExecutionOwner {
             this.#observe,
             prepared.pageSize,
             this.#trace,
+            this.#trackCall,
           );
           let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[] =
             [];
@@ -935,6 +942,7 @@ export class ExecutionOwner {
           this.#observe,
           prepared.pageSize,
           this.#trace,
+          this.#trackCall,
         );
         try {
           context.throwIfExpired();

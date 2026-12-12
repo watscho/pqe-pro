@@ -81,7 +81,7 @@ interface RegisteredSource {
 export class SourceFacades {
   #sources = new Map<string, RegisteredSource>();
   #sequence = 0;
-  #scopes = new WeakMap<object, { closed: boolean; endTraces: (() => void) | undefined }>();
+  #scopes = new WeakMap<object, () => void>();
   private readonly authority: OperationAuthority;
   private readonly clock: Clock;
   private readonly telemetry: Telemetry | undefined;
@@ -210,12 +210,12 @@ export class SourceFacades {
     observe: (observation: SourceObservation) => void,
     maxEntities = 50,
     executionTrace?: ExecutionTrace,
+    trackCall?: (promise: Promise<unknown>) => void,
   ): TaskContext<A> {
     let calls = 0;
-    const scope: { closed: boolean; endTraces: (() => void) | undefined } = {
-      closed: false,
-      endTraces: undefined,
-    };
+    let closed = false;
+    let pendingCalls = 0;
+    const scope = new AbortController();
     let tracing = executionTrace;
     const pendingTraces = executionTrace
       ? new Set<(result: SourceCallTraceResult) => void>()
@@ -229,7 +229,7 @@ export class SourceFacades {
       authorized,
       call: <T>(source: string, input: unknown, schema: Schema<T>): Promise<T> => {
         context.throwIfExpired();
-        if (scope.closed) {
+        if (closed) {
           throw new TaskFailure("TASK_CLOSED");
         }
         if (!allowed.includes(source) || ++calls > maxCalls) {
@@ -238,14 +238,35 @@ export class SourceFacades {
         const operation = `${context.operationId}:${++this.#sequence}`;
         const ownerTrace = tracing;
         let trace = ownerTrace && observeTrace(() => ownerTrace.startSource(source, context.kind));
+        // A loader may return while its call is still queued or waiting for an intent.
+        pendingCalls++;
+        const abort = () => scope.abort(context.signal.reason);
+        context.signal.addEventListener("abort", abort, { once: true });
+        if (context.signal.aborted) {
+          abort();
+        }
         const completed = this.#run(
           source,
           input,
           schema,
-          { ...context, operationId: operation },
+          {
+            ...context,
+            operationId: operation,
+            signal: scope.signal,
+            throwIfExpired() {
+              context.throwIfExpired();
+              scope.signal.throwIfAborted();
+            },
+          },
           observe,
           resultBudget,
         );
+        const detach = () => {
+          pendingCalls--;
+          context.signal.removeEventListener("abort", abort);
+        };
+        void completed.then(detach, detach);
+        trackCall?.(completed);
         if (trace && pendingTraces) {
           const end = (result: SourceCallTraceResult) => {
             const span = trace;
@@ -264,27 +285,26 @@ export class SourceFacades {
         return completed;
       },
     });
-    if (pendingTraces) {
-      scope.endTraces = () => {
-        tracing = undefined;
-        if (pendingTraces.size) {
-          const result = telemetryFailure(context.signal.reason);
-          for (const end of pendingTraces) {
-            end(result);
-          }
+    this.#scopes.set(task, () => {
+      tracing = undefined;
+      closed = true;
+      if (pendingCalls > 0) {
+        scope.abort(new TaskFailure("CANCELLED"));
+      }
+      if (pendingTraces?.size) {
+        const result = telemetryFailure(context.signal.reason);
+        for (const end of pendingTraces) {
+          end(result);
         }
-      };
-    }
-    this.#scopes.set(task, scope);
+      }
+    });
     return task;
   }
   close(context: object): void {
-    const scope = this.#scopes.get(context);
-    if (scope && !scope.closed) {
-      scope.closed = true;
-      const endTraces = scope.endTraces;
-      scope.endTraces = undefined;
-      endTraces?.();
+    const close = this.#scopes.get(context);
+    if (close) {
+      this.#scopes.delete(context);
+      close();
     }
   }
   #phase(

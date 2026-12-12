@@ -136,7 +136,15 @@ export class FairAdmission {
       return Promise.reject(new AdmissionError("DEADLINE_EXCEEDED"));
     }
     const taskClass = admissionClass(request);
-    if (!this.#queue.length && this.#canGrant(taskClass)) {
+    // A queued optional task cannot use the root reserve. A queueing root can take
+    // that free slot without joining a full queue or bypassing any eligible waiter.
+    const reservedRoot =
+      taskClass === "root" &&
+      request.waitForCapacity !== false &&
+      this.#priority === "root_priority" &&
+      this.#queue.length === this.maxQueued &&
+      !this.#queue.some((entry) => this.#canGrant(entry.taskClass));
+    if ((!this.#queue.length || reservedRoot) && this.#canGrant(taskClass)) {
       return Promise.resolve(this.#lease(taskClass));
     }
     if (request.waitForCapacity === false || this.#queue.length >= this.maxQueued) {

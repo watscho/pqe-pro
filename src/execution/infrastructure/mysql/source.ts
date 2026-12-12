@@ -200,6 +200,7 @@ export class MysqlSource implements SourceAdapter {
     let observerId: string | undefined;
     let worker: MysqlConnection | undefined;
     let pair: VerifiedPair | undefined;
+    let registration: Promise<void> | undefined;
     let rolledBack = false;
     let proven: boolean;
     const rows: unknown[] = [];
@@ -230,7 +231,9 @@ export class MysqlSource implements SourceAdapter {
       }
 
       pair = { serverId, connectionId, observerId };
-      await untilAborted(context.acquired({ serverId, connectionId }), signal);
+      registration = context.acquired({ serverId, connectionId });
+      await untilAborted(registration, signal);
+      registration = undefined;
       checkDeadline();
       await untilAborted(
         worker.query(`SET SESSION max_execution_time = ${this.maxDurationMs}`),
@@ -272,6 +275,11 @@ export class MysqlSource implements SourceAdapter {
       throw new SourceFailure("transport", "UPSTREAM_ERROR");
     } finally {
       proven = await this.#cleanup(context, worker, control, pair, rolledBack, observerId);
+      // Cancellation can interrupt the logical wait above. Stop the worker promptly,
+      // then join the original registration before returning the slot or sending settle.
+      if (registration) {
+        await Promise.allSettled([registration]);
+      }
       const report = proven ? confirmed : unconfirmed;
       if (proven) {
         this.#active--;
