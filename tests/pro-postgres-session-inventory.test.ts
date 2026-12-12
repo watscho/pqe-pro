@@ -968,3 +968,63 @@ for (const started of [false, true]) {
     assert.equal(value.clock.pending, 0);
   });
 }
+
+for (const when of ["before checkout", "while queued", "at grant"] as const) {
+  void test(`direct PostgreSQL cancellation ${when} does not retain a local inventory waiter`, async (t) => {
+    const run = await sourceFixture(t);
+    const held = await run.source.reserve(context(run.clock, "held"));
+    try {
+      const operation = run.own(
+        run.source.start(run.input, {
+          ...context(run.clock, "waiting"),
+          async acquired() {
+            assert.fail("unexpected acquisition");
+          },
+        }),
+      );
+      const rejected = assert.rejects(operation.result, /CANCELLED/u);
+      if (when !== "before checkout") {
+        await flush();
+        assert.equal(run.source.snapshot().pool.queued, 1);
+      }
+      if (when === "at grant") {
+        held.release();
+      }
+      operation.cancel(new TaskFailure("CANCELLED"));
+      await flush();
+      assert.equal(run.source.snapshot().pool.queued, 0);
+      assert.equal(run.source.snapshot().active, 0);
+      await rejected;
+      assert.equal((await operation.settled).state, "settled");
+      assert.equal(run.source.snapshot().businessStatements, 0);
+      assert.equal(run.clock.now(), 0);
+    } finally {
+      held.release();
+    }
+    assert.deepEqual(run.source.snapshot().pool, { total: 1, idle: 1, queued: 0 });
+  });
+}
+
+void test("closing a PostgreSQL source cancels a queued direct start before draining", async (t) => {
+  const run = await sourceFixture(t);
+  const held = await run.source.reserve(context(run.clock, "held"));
+  try {
+    const op = run.own(
+      run.source.start(run.input, {
+        ...context(run.clock, "waiting"),
+        async acquired() {
+          assert.fail("unexpected acquisition");
+        },
+      }),
+    );
+    await flush();
+    assert.equal(run.source.snapshot().pool.queued, 1);
+    const closing = run.source.close();
+    await assert.rejects(op.result, /CANCELLED/u);
+    assert.equal((await op.settled).state, "settled");
+    await closing;
+    assert.equal(run.source.snapshot().businessStatements, 0);
+  } finally {
+    held.release();
+  }
+});

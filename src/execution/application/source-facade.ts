@@ -30,6 +30,57 @@ import {
   type JsonStructureLimits,
 } from "../domain/json-structure.ts";
 
+// Read the port explicitly: class accessors are absent from an object spread.
+// Validate and dispatch against the same immutable values.
+function snapshotAdapter(source: SourceAdapter): SourceAdapter {
+  const {
+    preparationCapacity,
+    optionalAdmission,
+    cancellation,
+    remoteSettlement,
+    breaker,
+    intentIdentity,
+    healthy,
+    featureEnabled,
+  } = source;
+  return Object.freeze({
+    id: source.id,
+    kind: source.kind,
+    capacity: source.capacity,
+    rootReserve: source.rootReserve,
+    maxQueuedTasks: source.maxQueuedTasks,
+    maxBatchSize: source.maxBatchSize,
+    maxDurationMs: source.maxDurationMs,
+    capacityScope: source.capacityScope,
+    ...(preparationCapacity === undefined ? {} : { preparationCapacity }),
+    ...(optionalAdmission === undefined ? {} : { optionalAdmission }),
+    ...(cancellation === undefined ? {} : { cancellation }),
+    ...(remoteSettlement
+      ? {
+          remoteSettlement: Object.freeze({
+            verified: remoteSettlement.verified,
+            maxDurationMs: remoteSettlement.maxDurationMs,
+            guardMs: remoteSettlement.guardMs,
+          }),
+        }
+      : {}),
+    ...(breaker
+      ? {
+          breaker: Object.freeze({
+            samples: breaker.samples,
+            failureRatio: breaker.failureRatio,
+            cooldownMs: breaker.cooldownMs,
+          }),
+        }
+      : {}),
+    start: source.start.bind(source),
+    ...(source.reserve ? { reserve: source.reserve.bind(source) } : {}),
+    ...(intentIdentity ? { intentIdentity: intentIdentity.bind(source) } : {}),
+    ...(healthy ? { healthy: healthy.bind(source) } : {}),
+    ...(featureEnabled ? { featureEnabled: featureEnabled.bind(source) } : {}),
+  });
+}
+
 interface ResultBudget {
   readonly bytes: number;
   readonly structure: Readonly<JsonStructureLimits>;
@@ -94,7 +145,8 @@ export class SourceFacades {
     this.clock = clock;
     this.telemetry = telemetry;
     this.authority = authority;
-    for (const adapter of adapters) {
+    for (const source of adapters) {
+      const adapter = snapshotAdapter(source);
       identifier.parse(adapter.id);
       if (
         this.#sources.has(adapter.id) ||
@@ -132,22 +184,7 @@ export class SourceFacades {
         throw new Error("INVALID_CIRCUIT_BREAKER");
       }
       this.#sources.set(adapter.id, {
-        adapter: Object.freeze({
-          ...adapter,
-          start: adapter.start.bind(adapter),
-          ...(adapter.reserve ? { reserve: adapter.reserve.bind(adapter) } : {}),
-          ...(adapter.intentIdentity
-            ? { intentIdentity: adapter.intentIdentity.bind(adapter) }
-            : {}),
-          ...(adapter.breaker ? { breaker: Object.freeze({ ...adapter.breaker }) } : {}),
-          ...(adapter.remoteSettlement
-            ? { remoteSettlement: Object.freeze({ ...adapter.remoteSettlement }) }
-            : {}),
-          ...(adapter.healthy ? { healthy: adapter.healthy.bind(adapter) } : {}),
-          ...(adapter.featureEnabled
-            ? { featureEnabled: adapter.featureEnabled.bind(adapter) }
-            : {}),
-        }),
+        adapter,
         admission: new FairAdmission(
           adapter.capacity,
           adapter.maxQueuedTasks,
@@ -560,14 +597,16 @@ export class SourceFacades {
       throw error;
     }
     const receiptForOperation = receipt;
-    const sourceDeadlineAtMs = Math.min(
-      context.deadlineAtMs,
-      this.clock.now() + entry.adapter.maxDurationMs,
-    );
-    const task = boundary(this.clock, sourceDeadlineAtMs, context.signal, "UPSTREAM_TIMEOUT");
+    let sourceDeadlineAtMs: number;
+    let task;
     let operation;
     let acquiredIdentity: SourceSettlement["resourceIdentity"];
     try {
+      sourceDeadlineAtMs = Math.min(
+        context.deadlineAtMs,
+        this.clock.now() + entry.adapter.maxDurationMs,
+      );
+      task = boundary(this.clock, sourceDeadlineAtMs, context.signal, "UPSTREAM_TIMEOUT");
       this.#phase(
         context,
         "source_dispatch",
@@ -601,7 +640,7 @@ export class SourceFacades {
         : entry.adapter.start(input, sourceContext);
     } catch (error) {
       // An adapter must return an owned operation before dispatching external I/O.
-      task.dispose();
+      task?.dispose();
       try {
         await this.#timed(context, "source_settle_ack", () =>
           this.authority.settle(receiptForOperation, {
@@ -660,6 +699,15 @@ export class SourceFacades {
         const resourceIdentity = parsed?.success
           ? (parsed.data.resourceIdentity ?? acquiredIdentity)
           : undefined;
+        const boundIdentity = registeredIdentity ?? acquiredIdentity;
+        // Existing debt carries the adapter's own evidence to the authority for
+        // conflict validation. Only a claim of settlement could release this binding.
+        const conflictingIdentity =
+          boundIdentity &&
+          parsed?.success &&
+          parsed.data.state === "settled" &&
+          parsed.data.resourceIdentity &&
+          !samePhysicalIdentity(boundIdentity, parsed.data.resourceIdentity);
         const confirmedUnstartedReservation =
           parsed?.success === true &&
           parsed.data.localDispatch !== undefined &&
@@ -680,7 +728,7 @@ export class SourceFacades {
           !registeredBindingMismatch &&
           (!registeredBegin || registeredBindingConfirmed || confirmedUnstartedReservation);
         const report: SourceSettlement =
-          parsed?.success && validLocalDispatch && validRegisteredBinding
+          parsed?.success && validLocalDispatch && validRegisteredBinding && !conflictingIdentity
             ? {
                 // An unknown remote outcome proves at most local settlement.
                 state:
@@ -693,6 +741,7 @@ export class SourceFacades {
               }
             : {
                 state: "debt",
+                ...(conflictingIdentity ? { resourceIdentity: boundIdentity } : {}),
                 unknownRemoteOutcomes:
                   entry.adapter.kind === "http" || entry.adapter.kind === "grpc" ? 1 : 0,
               };

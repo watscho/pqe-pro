@@ -52,7 +52,10 @@ const sourceInput = z.strictObject({
 const batchSchema = z.array(
   z.strictObject({
     id: z.string(),
-    result: z.strictObject({ status: z.literal("ready"), value: valueSchema }),
+    result: z.union([
+      z.strictObject({ status: z.literal("ready"), value: valueSchema }),
+      z.strictObject({ status: z.literal("unavailable"), reason: z.literal("not_found") }),
+    ]),
   }),
 );
 function query(earlyExit?: "all" | "race") {
@@ -122,6 +125,7 @@ function harness(
     readonly earlyExit?: "all" | "race";
     readonly settlement?: Promise<SourceSettlement>;
     readonly group?: Promise<unknown>;
+    readonly encodePatchAt?: number;
     readonly root?: Promise<unknown>;
     readonly memoryBytes?: number;
     readonly limits?: Partial<EngineLimits>;
@@ -186,7 +190,15 @@ function harness(
     },
   };
   const engine = new GenericQueryEngine({
-    encoder: ndjsonEncoder(),
+    encoder: {
+      encode(event) {
+        const bytes = ndjsonEncoder().encode(event);
+        if (event.type === "patch" && options.encodePatchAt !== undefined) {
+          clock.value = options.encodePatchAt;
+        }
+        return bytes;
+      },
+    },
     registry: new QueryRegistry([query(options.earlyExit)]),
     clock,
     sources: [source],
@@ -791,4 +803,33 @@ for (const earlyExit of ["all", "race"] as const) {
     assert.equal(run.engine.owned, 0);
     assert.equal(run.engine.memory.used, 0);
   });
+}
+
+for (const cell of [
+  { status: "ready", value: { count: 2 } },
+  { status: "unavailable", reason: "not_found" },
+] as const) {
+  for (const [encodePatchAt, code] of [
+    [899, null],
+    [900, "GROUP_TIMEOUT"],
+    [1500, "DEADLINE_EXCEEDED"],
+  ] as const) {
+    void test(`the ${cell.status} patch checks both deadlines after encoding at ${encodePatchAt} ms`, async () => {
+      const run = harness({
+        encodePatchAt,
+        group: Promise.resolve([{ id: "work:A-01", result: cell }]),
+      });
+      const handle = run.execute(["activity"]);
+      const events = await collect(handle);
+      assert.deepEqual(
+        events.map((event) => event.type),
+        ["initial", "patch", "complete"],
+      );
+      const patch = events[1];
+      assert.ok(patch?.type === "patch");
+      assert.deepEqual(patch.items[0]?.result, code ? { status: "error", code } : cell);
+      assert.equal((await handle.finished).status, code ? "partial" : "full");
+      assert.equal((await handle.cleanupDone).disposition, "released");
+    });
+  }
 }

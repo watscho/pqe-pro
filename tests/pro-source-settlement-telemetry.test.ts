@@ -27,6 +27,7 @@ function fixture(
   options: {
     readonly report?: SourceSettlement;
     readonly strict?: boolean;
+    readonly accessors?: boolean;
     readonly beginGate?: Promise<undefined>;
     readonly beginFailure?: Error;
     readonly kind?: CallContext["kind"];
@@ -66,8 +67,24 @@ function fixture(
       };
     },
   };
+  class AccessorAdapter implements SourceAdapter {
+    readonly id = adapter.id;
+    readonly kind = adapter.kind;
+    readonly capacity = adapter.capacity;
+    readonly rootReserve = adapter.rootReserve;
+    readonly maxQueuedTasks = adapter.maxQueuedTasks;
+    readonly maxBatchSize = adapter.maxBatchSize;
+    readonly remoteSettlement = { verified: true as const, maxDurationMs: 500, guardMs: 50 };
+    get capacityScope() {
+      return adapter.capacityScope;
+    }
+    get maxDurationMs() {
+      return adapter.maxDurationMs;
+    }
+    start = adapter.start.bind(adapter);
+  }
   const sources = new SourceFacades(
-    [adapter],
+    [options.accessors ? new AccessorAdapter() : adapter],
     clock,
     {
       healthy: () => true,
@@ -577,3 +594,32 @@ for (const strict of [true, false]) {
     run.sources.close(run.context);
   });
 }
+
+void test("class accessors preserve strict capacity scope and the duration cap", async () => {
+  const run = fixture(new BoundedTelemetry(["query"]), undefined, {
+    strict: true,
+    accessors: true,
+    report: { state: "settled", unknownRemoteOutcomes: 1 },
+  });
+  assert.throws(() => run.sources.validate("remote", 1, 1001), /SOURCE_PLAN_EXCEEDS_CAPABILITY/u);
+  run.acknowledgement.resolve(undefined);
+  await assert.rejects(run.context.call("remote", {}, response), /SOURCE_DEBT/u);
+  assert.equal(run.reports[0]?.state, "debt");
+  assert.equal(run.sources.snapshot()[0]?.active, 1);
+  assert.equal(run.sources.snapshot()[0]?.debt, 1);
+  run.sources.close(run.context);
+});
+void test("a failed timer after intent acknowledgement settles the unstarted operation", async (t) => {
+  const run = fixture(new BoundedTelemetry(["query"]));
+  t.mock.method(run.clock, "schedule", () => {
+    throw new Error("TIMER_CREATION_FAILED");
+  });
+  run.acknowledgement.resolve(undefined);
+  await assert.rejects(run.context.call("remote", {}, response), /TIMER_CREATION_FAILED/u);
+  assert.equal(run.intents(), 1);
+  assert.equal(run.starts(), 0);
+  assert.deepEqual(run.reports, [settled]);
+  assert.equal(run.sources.snapshot()[0]?.active, 0);
+  assert.deepEqual(await run.observations[0]?.settlement, settled);
+  run.sources.close(run.context);
+});

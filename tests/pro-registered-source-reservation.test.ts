@@ -540,3 +540,24 @@ void test("a broken reservation release retains outer capacity as debt", async (
   assert.equal(run.sources.snapshot()[0]?.active, 1);
   assert.equal(run.sources.snapshot()[0]?.debt, 1);
 });
+
+for (const legacyAuthority of [true, false]) {
+  for (const changed of [{ pid: 102 }, { backendStart: "2026-10-31 00:00:00+00" }]) {
+    void test(`a conflicting final ${Object.keys(changed)[0]} cannot release the ${legacyAuthority ? "legacy" : "registered"} loan`, async () => {
+      const run = fixture({
+        legacyAuthority,
+        physicalGate: Promise.resolve({
+          ...settled,
+          resourceIdentity: { ...identity, ...changed },
+        }),
+      });
+      await assert.rejects(run.call(), /SOURCE_DEBT/u);
+      assert.deepEqual(run.reports, [
+        { state: "debt", unknownRemoteOutcomes: 0, resourceIdentity: identity },
+      ]);
+      assert.equal(run.releases(), 0);
+      assert.equal(run.sources.snapshot()[0]?.active, 1);
+      assert.equal(run.sources.healthy, false);
+    });
+  }
+}

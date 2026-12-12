@@ -691,6 +691,32 @@ for (const profile of ["pg17", "pg18"] as const) {
     });
   });
 
+  void test(`${profile}: direct cancellation removes an inventory waiter before the held session returns`, async () => {
+    await qualify(profile, "direct-local-cancel", async (run) => {
+      const held = run.ownGate();
+      const acquired = run.ownGate();
+      const first = run.start("first", "tenant-1", async () => {
+        acquired.release();
+        await held.wait();
+      });
+      await acquired.wait();
+      const second = run.start("second", "tenant-2", undefined, "authorization");
+      await observeUntil(
+        async () => run.source.snapshot().pool.queued,
+        (queued) => queued === 1,
+      );
+      second.operation.cancel(new TaskFailure("CANCELLED"));
+      await assert.rejects(second.operation.result, /CANCELLED/u);
+      assert.equal((await second.operation.settled).state, "settled");
+      assert.equal(run.source.snapshot().pool.queued, 0);
+      assert.equal(run.identities.has("second"), false);
+      assert.equal(run.source.snapshot().businessStatements, 0);
+      held.release();
+      await first.operation.result;
+      assert.equal((await first.operation.settled).state, "settled");
+      assert.deepEqual(run.source.snapshot().pool, { total: 1, idle: 1, queued: 0 });
+    });
+  });
   void test(`${profile}: cancellation after remote rollback never reaches the following tenant connection`, async () => {
     await qualify(profile, "cancel-completion", async (run) => {
       const hook = run.hookRollback("first", "hold-success");

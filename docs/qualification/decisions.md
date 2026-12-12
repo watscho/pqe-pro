@@ -433,3 +433,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - The owner explicitly authorized `git push origin main` for the HTTPS merge. The audit fixes stay on their own branch.
 - For `local_and_remote`, treat a settled report with an unknown remote outcome as debt. Preserve the existing `local_io` behavior.
 - Explicit PostgreSQL cancellation before result delivery must return `CANCELLED` while preserving independent physical settlement checks.
+
+### 13 December 2026 — follow-up fixes and package release
+
+- The owner requested fixes for all seven follow-up findings, a push and a release across the project's distribution channels including npm. This covers merging to main, the version tag, GitHub Release and all twelve public packages.
+- Apply the existing preparation, root and group deadline rules at admission and publication. Keep conflicting physical evidence as debt and honour direct PostgreSQL cancellation during a local wait.

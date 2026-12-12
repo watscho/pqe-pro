@@ -40,6 +40,7 @@ import {
   callContext,
   CancellationFailure,
   deferred,
+  errorOf,
   TaskFailure,
   untilAborted,
 } from "./task-boundary.ts";
@@ -313,6 +314,11 @@ export class ExecutionOwner {
       },
     });
   }
+  async #settleWork(): Promise<SourceSettlement[]> {
+    // A queued call can acquire a physical observation while we wait for its logical owner.
+    await Promise.allSettled(this.#work);
+    return await Promise.all(this.#physical.map((item) => item.settlement));
+  }
   async #prepareRequest(preparationContext: CallContext) {
     const { identity, registry } = this.engine.options;
     preparationContext.throwIfExpired();
@@ -435,15 +441,23 @@ export class ExecutionOwner {
       this.#trace,
       this.#trackCall,
     );
+    let prepared;
     try {
-      const prepared = await untilAborted(
+      prepared = await untilAborted(
         this.#track(query.prepare(request.input, names, verified, authContext, ids)),
         preparationContext.signal,
       );
-      return { query, ids, names, verified, prepared };
     } finally {
       this.engine.sources.close(authContext);
     }
+    // Both scopes are closed. A host decision can win a race with a dispatched call.
+    preparationContext.throwIfExpired();
+    const reports = await untilAborted(this.#settleWork(), preparationContext.signal);
+    preparationContext.throwIfExpired();
+    if (reports.some((report) => report.state === "debt")) {
+      throw new TaskFailure("SOURCE_DEBT");
+    }
+    return { query, ids, names, verified, prepared };
   }
   /** §10.2: a queued preparation that outlives its admission timeout is 503 OVERLOADED. */
   async #admitPreparation(preparationDeadline: number, preparationSignal: AbortSignal) {
@@ -484,7 +498,7 @@ export class ExecutionOwner {
       return await this.engine.executions.acquire({
         tenant,
         root: true,
-        deadline: admissionDeadline,
+        deadline: Math.min(admissionDeadline, preparationDeadline),
         signal: preparationSignal,
       });
     } catch (error) {
@@ -564,6 +578,8 @@ export class ExecutionOwner {
           preparation.signal,
         ),
       );
+      // Own the grant before checking for cancellation or expiry during the handoff.
+      preparationContext.throwIfExpired();
       const requiredBytes = executionMemoryAllowance(
         query.contract.limits,
         prepared.pageSize,
@@ -577,12 +593,8 @@ export class ExecutionOwner {
       this.#preparation.release();
       this.#preparation = undefined;
       preparation.dispose();
-      const execution = boundary(
-        clock,
-        this.#started + query.policy.maxDurationMs,
-        signal,
-        "DEADLINE_EXCEEDED",
-      );
+      const totalDeadline = this.#started + query.policy.maxDurationMs;
+      const execution = boundary(clock, totalDeadline, signal, "DEADLINE_EXCEEDED");
       try {
         if (this.enrichment && ids) {
           const response = await this.#runEnrichment(query, prepared, names, ids, execution.signal);
@@ -624,8 +636,8 @@ export class ExecutionOwner {
             error instanceof TaskFailure &&
             error.code === "DEADLINE_EXCEEDED" &&
             !execution.signal.aborted &&
-            rootDeadline < this.#started + query.policy.maxDurationMs &&
-            clock.now() >= rootDeadline
+            clock.now() >= rootDeadline &&
+            clock.now() < totalDeadline
           ) {
             throw new TaskFailure("ROOT_TIMEOUT");
           }
@@ -671,7 +683,23 @@ export class ExecutionOwner {
           requestId: this.input.requestId,
           seq: publication.nextSeq,
         });
-        publish({ ...meta(), type: "initial", query: query.id, page, pendingGroups: groups });
+        publish(
+          { ...meta(), type: "initial", query: query.id, page, pendingGroups: groups },
+          false,
+          undefined,
+          () => {
+            if (execution.signal.aborted) {
+              throw errorOf(execution.signal);
+            }
+            const now = clock.now();
+            if (now >= totalDeadline) {
+              throw new TaskFailure("DEADLINE_EXCEEDED");
+            }
+            if (now >= rootDeadline) {
+              throw new TaskFailure("ROOT_TIMEOUT");
+            }
+          },
+        );
         publication.initial(
           page.items.map((item) => item.id),
           groups,
@@ -708,10 +736,7 @@ export class ExecutionOwner {
         const deadlines = new Map(
           groups.map((name) => [
             name,
-            Math.min(
-              (this.#started ?? clock.now()) + query.policy.maxDurationMs,
-              clock.now() + (query.groups[name]?.timeoutMs ?? 0),
-            ),
+            Math.min(totalDeadline, clock.now() + (query.groups[name]?.timeoutMs ?? 0)),
           ]),
         );
         const runGroup = async (name: string) => {
@@ -732,8 +757,7 @@ export class ExecutionOwner {
             this.#trace,
             this.#trackCall,
           );
-          let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[] =
-            [];
+          let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[];
           let reservation: EventReservation | undefined;
           try {
             context.throwIfExpired();
@@ -769,22 +793,25 @@ export class ExecutionOwner {
           }
           try {
             if (!execution.signal.aborted && reservation) {
-              if (task.signal.aborted || clock.now() >= deadline) {
-                items = page.items.map((item) => ({
-                  id: item.id,
-                  result: failureFor(new TaskFailure("GROUP_TIMEOUT")),
-                }));
-              }
+              const checkPublication = () => {
+                if (execution.signal.aborted) {
+                  throw errorOf(execution.signal);
+                }
+                const now = clock.now();
+                if (now >= totalDeadline) {
+                  throw new TaskFailure("DEADLINE_EXCEEDED");
+                }
+                if (now >= deadline || task.signal.aborted) {
+                  throw new TaskFailure("GROUP_TIMEOUT");
+                }
+              };
               try {
+                checkPublication();
                 publish(
                   { ...meta(), type: "patch", group: name, items },
                   false,
                   reservation,
-                  () => {
-                    if (items.some((row) => row.result.status === "ready")) {
-                      context.throwIfExpired();
-                    }
-                  },
+                  checkPublication,
                 );
               } catch (error) {
                 if (
@@ -1007,10 +1034,7 @@ export class ExecutionOwner {
   async #clean(logical: LogicalOutcome["status"]): Promise<void> {
     const clock = this.engine.options.clock;
     this.#cleanupAt = clock.now();
-    const allWork = Promise.allSettled(this.#work).then(
-      async () => await Promise.all(this.#physical.map((item) => item.settlement)),
-    );
-    const allOwnership = Promise.all([allWork, this.#transport.promise]);
+    const allOwnership = Promise.all([this.#settleWork(), this.#transport.promise]);
     const timeout = boundary(
       clock,
       clock.now() + (this.#query?.policy.cleanupGraceMs ?? 1000),

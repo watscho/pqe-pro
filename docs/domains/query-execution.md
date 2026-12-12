@@ -100,7 +100,7 @@ Both gates are instances of `FairAdmission`. It grants at once when nobody is qu
 
 **Preparation admission** happens before the request body is read and before any identity or authorization I/O. The tenant is not known yet, so all requests share one tenant label. With the lease held, the owner reserves a small envelope allowance from the engine's `MemoryBudget`; after the envelope validates it grows that reservation to the authorization allowance, and only then calls the identity port and the authorizer. A failed reservation or growth is `OVERLOADED` and starts no I/O.
 
-**Execution admission** happens after preparation returned and passed a final deadline check. It queues by the verified tenant and waits at most `admissionTimeoutMs`; the preparation deadline and cancellation still apply while it waits.
+**Execution admission** waits for both preparation scopes to close and all outstanding identity and authorization calls to settle. A winning host decision may leave a source call in flight. The preparation lease remains held while the engine awaits proof. Debt prevents admission. The queue uses the verified tenant and the earlier of the preparation and admission deadlines. After a grant the owner checks preparation expiry and cancellation again before transferring memory.
 
 **The transfer** is ordered so that the request is never unaccounted for:
 
@@ -112,6 +112,8 @@ If step 1 or 2 fails, the owner keeps what it holds and goes to cleanup, which r
 
 Each source also has its own `FairAdmission`, built from the adapter's `capacity`, `rootReserve` and `maxQueuedTasks`. Under root priority a queueing root can take a free slot when a full queue contains only ineligible waiters. This leaves the queue bound intact. Immediate requests still cannot bypass a waiter. Group calls are the optional class and cannot use the root reserve; identity, authorization and root calls are the required class. An adapter registered with `optionalAdmission: "reject_if_busy"` refuses a group call at once instead of queueing it. Registration in the `SourceFacades` constructor rejects a PostgreSQL adapter whose capacity scope is not `local_and_remote`, and an HTTP adapter that claims `local_and_remote` without a positive `remoteSettlement` bound (`INVALID_SOURCE_REGISTRATION`).
 
+The event channel encodes each initial event and patch before accepting it. The owner rechecks the task and total deadlines at that point, including patches containing only unavailable cells. A late initial result fails before publication. A late business patch becomes a timeout for the whole group. The total deadline takes precedence when both deadlines have passed.
+
 ### Logical outcome and physical lease
 
 `finished` and `cleanupDone` are separate promises on purpose. `finished` says what the client was told. It says nothing about whether a SQL statement or an HTTP request is still running. Only `cleanupDone` speaks about physical work, and an execution's leases are released only through it.
@@ -119,6 +121,8 @@ Each source also has its own `FairAdmission`, built from the adapter's `capacity
 The execution tracks each accepted `context.call` from entry, including the admission wait. A loader can exit early when a separate promise fails or wins a race. Closing the loader scope cancels outstanding calls, removes their waiters and prevents dispatch after a late admission or intent grant. If the authority already committed the intent, cleanup still waits for the settlement acknowledgement or records debt.
 
 Inside one source call (`SourceFacades`, private method `#dispatch`) the same split exists. The logical wait ends when the result arrives, the boundary times out or the task is cancelled. The physical observation continues regardless: it waits for both the adapter's result and its settlement. The source lease is released only when all three hold: the adapter's settlement parses and says `settled`; the operation authority acknowledged `settle`; and releasing a local reservation did not throw. A successful call returns its value only after that settlement, otherwise it fails with `SOURCE_DEBT`.
+
+Registration snapshots the adapter's declared properties, including class getters, and binds methods to the original instance. A claim of settlement must match the registered or acquired binding. A conflict retains debt against the original identity. An explicit debt report still carries its own evidence to the authority for conflict validation. If timer setup fails after intent acknowledgement, the owner settles the unstarted operation before returning capacity.
 
 The order of a source call is fixed: source admission, an optional local reservation (`SourceAdapter.reserve`), a durable intent (`OperationAuthority.begin` or `beginRegistered`), a fresh deadline check, one `start`, `acquired` when the adapter reports the resource identity, then settlement and `settle`. The intent is recorded before the adapter starts any I/O, so the authority knows of every piece of work that may exist.
 
