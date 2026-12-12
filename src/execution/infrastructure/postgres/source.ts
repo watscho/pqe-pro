@@ -983,6 +983,9 @@ export class PostgresSource implements SourceAdapter {
       void result.promise.then(resolve);
     });
     let client: PoolClient | undefined;
+    // Direct starts own their inventory wait. Cancellation of this local wait
+    // must not imply that any subsequently acquired backend has stopped.
+    const checkout = reservedSlot ? undefined : new AbortController();
     let slot = reservedSlot;
     let slotBorrowed = reservedSlot !== undefined;
     let acquisitionAttempted = false;
@@ -1016,6 +1019,9 @@ export class PostgresSource implements SourceAdapter {
     const cancel = () => {
       preparation.stop();
       cancelled = true;
+      checkout?.abort(
+        context.signal.aborted ? context.signal.reason : new TaskFailure("CANCELLED"),
+      );
       if (businessActive && client && key && !cancelPromise) {
         this.#cancelActive++;
         const cancelKey = key;
@@ -1104,7 +1110,10 @@ export class PostgresSource implements SourceAdapter {
           preparation.mark("poolCheckoutStartMs");
           try {
             if (!slot) {
-              slot = await this.#inventory.reserve(context);
+              slot = await this.#inventory.reserve({
+                ...context,
+                signal: checkout?.signal ?? context.signal,
+              });
               slot.borrow();
               slotBorrowed = true;
             }
@@ -1549,11 +1558,11 @@ export class PostgresSource implements SourceAdapter {
     }
     this.#closing = true;
     this.#verified = false;
-    this.#inventory.drain();
     const operations = [...this.#operations];
     for (const operation of operations) {
       operation.cancel();
     }
+    this.#inventory.drain();
 
     const verification = this.#verificationPromise;
     this.#closePromise = (async () => {

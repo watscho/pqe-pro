@@ -4,6 +4,13 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+## 0.5.2
+
+- Keep the preparation deadline in force through execution admission. Wait for outstanding identity and authorization calls to settle before starting execution.
+- Recheck root, group and total deadlines after event encoding, including patches containing only unavailable results.
+- Preserve adapter settings supplied by class getters. Settle unstarted intents if timer setup fails and hold capacity when the final resource identity conflicts with the original binding.
+- Remove directly cancelled PostgreSQL waiters from the local session queue immediately.
+
 - Treat unknown remote outcomes as debt for sources that require remote settlement.
 - Discard a completed PostgreSQL result when direct cancellation or shutdown wins before delivery.
 - Cancel outstanding source calls on loader exit and track the admission wait through execution cleanup.

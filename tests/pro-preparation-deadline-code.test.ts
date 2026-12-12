@@ -37,7 +37,7 @@ const page = z.strictObject({
   items: z.array(base),
   pageInfo: z.strictObject({ endCursor: z.null(), hasNextPage: z.literal(false) }),
 });
-const sourceInput = z.strictObject({ kind: z.enum(["authorization", "root"]) });
+const sourceInput = z.strictObject({ kind: z.enum(["identity", "authorization", "root"]) });
 const settled: SourceSettlement = Object.freeze({ state: "settled", unknownRemoteOutcomes: 0 });
 const envelope = { protocolVersion: 1, query: contract.id, input: null, defer: [] };
 type PreparationStage = "request" | "identity" | "authorization" | "handoff";
@@ -46,6 +46,9 @@ function harness(
   options: {
     readonly expireAt?: PreparationStage;
     readonly authorizationSource?: boolean;
+    readonly earlyReturn?: "identity" | "authorization";
+    readonly physical?: Promise<SourceSettlement>;
+    readonly encodeInitialAt?: number;
     readonly begin?: Promise<undefined>;
     readonly settle?: Promise<undefined>;
     readonly root?: Promise<unknown>;
@@ -56,6 +59,7 @@ function harness(
 ) {
   const clock = new ManualClock();
   const starts: string[] = [];
+  const dispatched = deferred<null>();
   const intents: string[] = [];
   const settlements: string[] = [];
   const phases: TelemetryPhase[] = [];
@@ -81,8 +85,11 @@ function harness(
     start(raw) {
       const input = sourceInput.parse(raw);
       starts.push(input.kind);
+      if (input.kind === options.earlyReturn) {
+        dispatched.resolve(null);
+      }
       const result =
-        input.kind === "authorization"
+        input.kind !== "root"
           ? Promise.resolve(null)
           : (options.root ??
             Promise.resolve({
@@ -91,10 +98,13 @@ function harness(
             }));
       return {
         result,
-        settled: result.then(
-          () => settled,
-          () => settled,
-        ),
+        settled:
+          input.kind === options.earlyReturn && options.physical
+            ? options.physical
+            : result.then(
+                () => settled,
+                () => settled,
+              ),
         cancel() {
           // The independently owned result and settlement remain observable.
         },
@@ -125,9 +135,17 @@ function harness(
     policy: referencePolicy,
     identityContext: z.null(),
     authorizationOutput: z.null(),
-    authorizationSources: options.authorizationSource ? [source.id] : [],
-    authorizationMaxBusinessCalls: options.authorizationSource ? 1 : 0,
+    authorizationSources:
+      options.authorizationSource || options.earlyReturn === "authorization" ? [source.id] : [],
+    authorizationMaxBusinessCalls:
+      options.authorizationSource || options.earlyReturn === "authorization" ? 1 : 0,
     async authorize(_request, context) {
+      if (options.earlyReturn === "authorization") {
+        return await Promise.race([
+          context.call(source.id, { kind: "authorization" }, z.null()),
+          dispatched.promise,
+        ]);
+      }
       if (options.authorizationSource) {
         await context.call(source.id, { kind: "authorization" }, z.null());
       }
@@ -147,16 +165,30 @@ function harness(
     groups: {},
   });
   const engine = new GenericQueryEngine({
-    encoder: ndjsonEncoder(),
+    encoder: {
+      encode(event) {
+        const bytes = ndjsonEncoder().encode(event);
+        if (event.type === "initial" && options.encodeInitialAt !== undefined) {
+          clock.value = options.encodeInitialAt;
+        }
+        return bytes;
+      },
+    },
     registry: new QueryRegistry([query]),
     clock,
     sources: [source],
     authority,
     identity: {
-      sources: [],
-      maxBusinessCalls: 0,
+      sources: options.earlyReturn === "identity" ? [source.id] : [],
+      maxBusinessCalls: options.earlyReturn === "identity" ? 1 : 0,
       async resolve(context) {
         identityCalls++;
+        if (options.earlyReturn === "identity") {
+          await Promise.race([
+            context.call(source.id, { kind: "identity" }, z.null()),
+            dispatched.promise,
+          ]);
+        }
         clock.value += options.identityElapsedMs ?? 0;
         expire("identity", context);
         return {
@@ -500,3 +532,80 @@ void test("a request deeper than eight levels or above the node limit is INVALID
     await assertReleased(run, handle);
   }
 });
+
+for (const timing of ["expired in queue", "expired after grant"] as const) {
+  void test(`preparation cannot cross its cutoff during execution admission when ${timing}`, async () => {
+    const run = harness({ executionQueue: 1, identityElapsedMs: 190 });
+    const holder = await run.engine.executions.acquire({
+      tenant: "holder",
+      root: true,
+      deadline: 500,
+      signal: new AbortController().signal,
+    });
+    const handle = run.execute();
+    const failure = expectFailure(handle, "PREPARATION_TIMEOUT", "PREPARATION_TIMEOUT");
+    await flush();
+    assert.equal(run.engine.executions.queued, 1);
+    if (timing === "expired in queue") {
+      run.clock.value = 200;
+    }
+    holder.release();
+    if (timing === "expired after grant") {
+      run.clock.advance(10);
+    }
+    await failure;
+    assert.deepEqual(run.starts, []);
+    assert.equal((await handle.finished).initialAccepted, false);
+    await assertReleased(run, handle);
+  });
+}
+for (const earlyReturn of ["identity", "authorization"] as const) {
+  for (const outcome of ["on time", "late", "debt"] as const) {
+    void test(`a winning ${earlyReturn} decision waits for outstanding source proof (${outcome})`, async () => {
+      const physical = deferred<SourceSettlement>();
+      const run = harness({ earlyReturn, physical: physical.promise });
+      const handle = run.execute();
+      const done =
+        outcome === "on time"
+          ? consume(handle)
+          : expectFailure(handle, outcome === "late" ? "PREPARATION_TIMEOUT" : "SOURCE_DEBT");
+      await flush();
+      assert.deepEqual(run.starts, [earlyReturn]);
+      assert.equal(run.engine.preparations.active, 1);
+      assert.equal(run.engine.executions.active, 0);
+      if (outcome === "late") {
+        run.clock.advance(200);
+        await done;
+        assert.equal(run.engine.preparations.active, 1);
+        assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+      }
+      physical.resolve(outcome === "debt" ? { state: "debt", unknownRemoteOutcomes: 0 } : settled);
+      await done;
+      assert.deepEqual(run.starts, outcome === "on time" ? [earlyReturn, "root"] : [earlyReturn]);
+      if (outcome === "debt") {
+        handle.transportClosed();
+        assert.equal((await handle.cleanupDone).disposition, "quarantined");
+        assert.equal(run.engine.sources.snapshot()[0]?.debt, 1);
+      } else {
+        await assertReleased(run, handle);
+      }
+    });
+  }
+}
+for (const [at, code] of [
+  [699, null],
+  [700, "ROOT_TIMEOUT"],
+  [1500, "DEADLINE_EXCEEDED"],
+] as const) {
+  void test(`initial event acceptance checks the clock after encoding at ${at} ms`, async () => {
+    const run = harness({ encodeInitialAt: at });
+    const handle = run.execute();
+    if (code) {
+      await expectFailure(handle, code);
+    } else {
+      await consume(handle);
+    }
+    assert.equal((await handle.finished).initialAccepted, code === null);
+    await assertReleased(run, handle);
+  });
+}
