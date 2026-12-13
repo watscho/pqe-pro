@@ -447,3 +447,4 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 13 December 2026 — patch release preparation
 
 - The owner requested preparation of patch release 0.5.3 on `codex/security-hardening` after P0, P1 and P2 verification.
+- After successful branch CI, the owner authorized merging and pushing `main`, running the Release dry run, publishing all twelve 0.5.3 packages to npm and pushing the `v0.5.3` tag.

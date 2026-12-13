@@ -4,13 +4,15 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
-**Current work.** Patch release 0.5.3 is ready for review on `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
+**Current work.** Patch release 0.5.3 is published on npm. The changes reached `main` from `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
 
 **Verification.** Local checks passed for static analysis, 1,326 fast tests, 20 specification tests and 1,076 tooling tests. CI skipped eight tooling tests that require historical reference files. The local pack and npm dry run passed for all 12 packages. SHA-256 checks covered every archive and 234 compiled files. The board example passed on Node 22.12.0, 22.23.5, 24.13.0, 24.22.3 and 26.13.1.
 
 After a [race in the original deadline test](https://github.com/watscho/pqe-pro/actions/runs/49074212786/job/150954414553), separate [gRPC tests over TLS](https://github.com/watscho/pqe-pro/actions/runs/49074449939/job/150955126782) now verify each order of client and server expiry with the same 500 ms budget. Ten consecutive local runs passed all eight tests.
 
-**Release status.** The branch has not been merged. The Release workflow and publication remain pending. Version 0.5.2 remains the published release. The qualification stands remain parked.
+**Release status.** After [branch CI](https://github.com/watscho/pqe-pro/actions/runs/49074744126) passed, `main` fast-forwarded to `19468e4`. [Main CI](https://github.com/watscho/pqe-pro/actions/runs/49075058179) passed all 12 jobs. The [Release dry run](https://github.com/watscho/pqe-pro/actions/runs/49075065096) passed 1,326 tests and simulated all 12 publications. The [publish workflow](https://github.com/watscho/pqe-pro/actions/runs/49075386118) released all 12 packages. Both builds matched every local SHA-256 checksum. The [annotated tag `v0.5.3`](https://github.com/watscho/pqe-pro/tree/v0.5.3) points to `19468e4` on `origin`. [Tag CI](https://github.com/watscho/pqe-pro/actions/runs/49076276109) checks that same commit.
+
+**Registry checks.** All 12 packages report 0.5.3 in `dist-tags.latest` and at the `/latest` endpoint. Each downloaded tarball matched its local archive byte for byte, its npm SHA-512 integrity value, package name, version, dependency pins and shared README. Each provenance signature verified with its included certificate. The signed statements match the tarballs and identify `watscho/pqe-pro`, `.github/workflows/release.yml`, `main`, commit `19468e4` and run `49075386118`. The board example installed from the public registry, built and passed its HTTPS smoke test on Node 24.13.0. The qualification stands remain parked.
 
 ## Position
 
