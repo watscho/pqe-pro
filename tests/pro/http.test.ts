@@ -1094,11 +1094,13 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
     const controller = new AbortController();
     const operation = local.start({ value: 1 }, context("local", controller.signal));
     const rejected = assert.rejects(operation.result, /CANCELLED/u);
+    const activeAtSettlement = operation.settled.then(() => local.snapshot().active);
     await localArrival.promise;
     assert.equal(local.snapshot().businessRequests, 1);
     controller.abort();
     await rejected;
     assert.deepEqual(await operation.settled, { state: "settled", unknownRemoteOutcomes: 1 });
+    assert.equal(await activeAtSettlement, 0);
     assert.equal(local.snapshot().businessRequests, 1);
     assert.equal(localActive, 1);
     localRelease.resolve(undefined);

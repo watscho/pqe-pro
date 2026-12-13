@@ -99,6 +99,8 @@ The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet da
 
 **Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure, classified `server` for 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
 
+A rejected acquisition skips dispatch and decoding even if the rejection carries no reason. The source detaches the abort listener, releases the active slot and accounts for any debt before resolving `settled`.
+
 `businessRequests` counts HTTP emission attempts, including a possible partial write. A transport failure proven to precede emission reports local settlement with zero unknown remote outcomes after request and response streams close. It neither counts a business request nor starts remote cancellation or status polling. Uncertain failures retain conservative accounting.
 
 **Capacity scope.** The declaration is fixed at registration and decides what the source may claim:

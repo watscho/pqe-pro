@@ -4,7 +4,7 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
-**Current work.** `codex/security-hardening` from `1d88c34` corrects the dependency, tenant isolation, cursor and browser interruption guidance. All 12 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49067899373) passed on `7de21de`. The 1,320 fast tests include late settlement confirmation and uncertainty after quarantine. All 20 specification tests passed. Tooling passed 1,067 checks and skipped eight that require historical evidence absent on hosted runners. The [domain suite](https://github.com/watscho/pqe-pro/actions/runs/49067899373/job/150934431611) on disposable PostgreSQL 17 and 18 profiles confirmed cursor rejection after a tenant or scope change, denial of a foreign delivery context and fresh viewer permissions on enrichment. No runtime defect was confirmed in these checks. The package version remains 0.5.2.
+**Current work.** P1 and P2 on `codex/security-hardening` fix HTTP settlement ordering, rejection without a reason and browser cancellation, disposal and notification ordering. The new lockfile check covers all 12 packages. The SBOM and notices match the 25 runtime dependencies. Local verification passed static checks, 1,326 fast tests and 20 specification tests. Of 1,076 tooling tests, 1,073 passed in the sandbox and the three loopback WebSocket tests passed separately after the sandbox refused `listen`. Branch CI is pending. [P0](https://github.com/watscho/pqe-pro/actions/runs/49068188911) passed all 12 jobs. The qualification stands remain parked. Package versions remain at 0.5.2.
 
 ## Position
 
