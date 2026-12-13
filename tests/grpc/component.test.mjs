@@ -15,6 +15,7 @@ import {
   TaskFailure,
 } from "@pqe-pro/core/internal/execution/application/task-boundary";
 import { systemClock } from "@pqe-pro/node";
+import { ManualClock } from "../helpers.ts";
 
 function latch() {
   let resolve;
@@ -73,16 +74,16 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
       { stdio: "ignore" },
     );
     const certificate = readFileSync(cert);
-    const entered = [latch(), latch()];
-    const cancelled = [latch(), latch()];
+    const pending = new Map([2, 3, 8].map((id) => [id, { entered: latch(), cancelled: latch() }]));
     let requests = 0;
     server.addService(definition, {
       get(call, respond) {
         requests++;
         const { id } = call.request;
-        if (id === 2 || id === 3) {
-          call.once("cancelled", () => cancelled[id - 2].resolve());
-          entered[id - 2].resolve(call.getDeadline());
+        const waiting = pending.get(id);
+        if (waiting) {
+          call.once("cancelled", () => waiting.cancelled.resolve());
+          waiting.entered.resolve(call.getDeadline());
         } else if (id === 4) {
           respond(null, Buffer.alloc(65537));
         } else if (id === 5) {
@@ -119,8 +120,8 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
     ]);
     let sequence = 0;
     const observed = new Map();
-    const makeFacade = (source) =>
-      new SourceFacades([source], systemClock, {
+    const makeFacade = (source, clock = systemClock) =>
+      new SourceFacades([source], clock, {
         healthy: () => true,
         async begin(context, sourceId) {
           return { operationId: context.operationId, sourceId, generation: "test" };
@@ -129,13 +130,13 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         async settle() {},
       });
     const facades = makeFacade(adapter);
-    function call(input, deadlineMs = 2500, facade = facades) {
+    function call(input, deadlineMs = 2500, facade = facades, clock = systemClock) {
       const controller = new AbortController();
       const requestId = `grpc-component-${++sequence}`;
       const context = facade.context(
         callContext({
-          clock: systemClock,
-          deadlineAtMs: systemClock.now() + deadlineMs,
+          clock,
+          deadlineAtMs: clock.now() + deadlineMs,
           operationId: requestId,
           requestId,
           tenantId: "tenant-a",
@@ -152,7 +153,13 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
       void result.catch(() => {});
       return { result, controller, settlement: () => observed.get(requestId) };
     }
-    const get = (id, deadlineMs) => call({ method: "get", input: { id } }, deadlineMs);
+    const get = (id) => call({ method: "get", input: { id } });
+    // Control only the client clock. The TLS server enforces the real grpc-timeout header.
+    const deadlineMs = 500;
+    const deadlineClock = new ManualClock();
+    const timedFacade = makeFacade(adapter, deadlineClock);
+    const timedGet = (id) =>
+      call({ method: "get", input: { id } }, deadlineMs, timedFacade, deadlineClock);
 
     await t.test(
       "success waits for settlement and unregistered methods never reach the server",
@@ -214,25 +221,30 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
     });
     await t.test("abort closes the stream and records an unknown remote outcome", async () => {
       const operation = get(2);
-      assert.ok(Number.isFinite(await entered[0].promise), "gRPC timeout reached the server");
+      assert.ok(
+        Number.isFinite(await pending.get(2).entered.promise),
+        "gRPC timeout reached the server",
+      );
       operation.controller.abort(new TaskFailure("CANCELLED"));
       await assert.rejects(operation.result, { code: "CANCELLED" });
       assert.deepEqual(await operation.settlement(), {
         state: "settled",
         unknownRemoteOutcomes: 1,
       });
-      await cancelled[0].promise;
+      await pending.get(2).cancelled.promise;
       assert.equal(facades.snapshot()[0].active, 0);
     });
-    await t.test("deadline closes a running RPC", async () => {
-      const operation = get(3, 500);
-      assert.ok(Number.isFinite(await entered[1].promise));
+    await t.test("the local deadline closes a running RPC before a terminal status", async () => {
+      const operation = timedGet(3);
+      assert.ok(Number.isFinite(await pending.get(3).entered.promise));
+      deadlineClock.advance(deadlineMs);
       await assert.rejects(operation.result, { code: "UPSTREAM_TIMEOUT" });
       assert.deepEqual(await operation.settlement(), {
         state: "settled",
         unknownRemoteOutcomes: 1,
       });
-      await cancelled[1].promise;
+      await pending.get(3).cancelled.promise;
+      assert.equal(timedFacade.snapshot()[0].active, 0);
     });
     await t.test(
       "bounded receive, decoder failure and upstream errors preserve the next call",
@@ -248,6 +260,21 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         }
         assert.deepEqual(await get(7).result, { id: 7 });
         assert.equal(requests, 7);
+      },
+    );
+    await t.test(
+      "the server deadline returns a terminal status before local cancellation",
+      async () => {
+        const operation = timedGet(8);
+        assert.ok(Number.isFinite(await pending.get(8).entered.promise));
+        await assert.rejects(operation.result, { code: "UPSTREAM_TIMEOUT" });
+        assert.deepEqual(await operation.settlement(), {
+          state: "settled",
+          unknownRemoteOutcomes: 0,
+        });
+        await pending.get(8).cancelled.promise;
+        assert.equal(timedFacade.snapshot()[0].active, 0);
+        assert.equal(requests, 8);
       },
     );
   } finally {
