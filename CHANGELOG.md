@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+## 0.5.3
+
 - Release the HTTP source slot and detach the abort listener before reporting settlement. A rejected acquisition always skips decoding, including when it has no rejection reason.
 - Keep browser requests cancellable from the moment the transport opens through response cleanup. Preserve disposal during validation and replacement, and deliver each notification only to subscriptions present when it began.
 
