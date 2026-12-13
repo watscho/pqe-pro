@@ -234,6 +234,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
       const intentCount = (kind: string) =>
         [...intents.values()].filter((intent) => intent.kind === kind).length;
       const enrich = (
+        query: string,
         input: unknown,
         ids: readonly string[],
         groups: readonly string[],
@@ -242,7 +243,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
         engine.enrich({
           requestId: randomUUID(),
           async readRequest() {
-            return { protocolVersion: 1, query: catalogContract.id, input, ids, defer: groups };
+            return { protocolVersion: 1, query, input, ids, defer: groups };
           },
           async readIdentity() {
             return authorization;
@@ -448,11 +449,12 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           }
 
           // A viewer receives audit as not_applicable; the other groups stay ready.
+          const viewer = await token(tenant, { work: { workspaceRole: "viewer" } });
           const viewerEvents = await run(
             workItemsContract.id,
             { boardId: `board-${tenant}`, pageSize: 18 },
             ["activity", "audit"],
-            await token(tenant, { work: { workspaceRole: "viewer" } }),
+            viewer,
           );
           const auditPatch = viewerEvents.find(
             (event) => event.type === "patch" && event.group === "audit",
@@ -465,6 +467,18 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
             assert.deepEqual(row.result, { status: "unavailable", reason: "not_applicable" });
           }
           if (tenant === 1) {
+            const cursor = initial.page.pageInfo.endCursor;
+            assert.ok(cursor);
+            const rootsBeforeCursor = intentCount("root");
+            await rejected(
+              catalogContract.id,
+              { ...input, deliveryContextId: "destination-2", cursor },
+              [],
+              await token(2),
+              "INVALID_CURSOR",
+            );
+            assert.equal(intentCount("root"), rootsBeforeCursor);
+
             const root = await run(catalogContract.id, input, [], authorization);
             const first = root[0];
             if (first?.type !== "initial") {
@@ -474,7 +488,13 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
             const rootsBefore = [...intents.values()].filter(
               (intent) => intent.kind === "root",
             ).length;
-            const second = enrich(input, ids, ["reviews", "delivery"], authorization);
+            const second = enrich(
+              catalogContract.id,
+              input,
+              ids,
+              ["reviews", "delivery"],
+              authorization,
+            );
             try {
               assert.equal((await second.result).summary.ready, 36);
             } finally {
@@ -486,6 +506,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               rootsBefore,
             );
             const invalid = enrich(
+              catalogContract.id,
               input,
               ["00000000-0000-4000-8000-999999999999"],
               ["delivery"],
@@ -508,24 +529,51 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               "INVALID_REQUEST",
             );
             assert.equal(intentCount("authorization"), authorizationsBefore);
+            const groupsBeforeDenial = intentCount("group");
+            await rejected(
+              catalogContract.id,
+              { ...input, deliveryContextId: "destination-2" },
+              ["delivery"],
+              authorization,
+              "FORBIDDEN",
+            );
+            assert.equal(intentCount("authorization"), authorizationsBefore + 1);
+            assert.equal(intentCount("group"), groupsBeforeDenial);
+
+            // The second request uses the viewer's current permissions for the editor's page.
+            const workInput = { boardId: "board-1", pageSize: 18 };
+            const workIds = workInitial.page.items.map((item) => item.id);
+            const workAuthorizationsBefore = intentCount("authorization");
+            const workGroupsBefore = intentCount("group");
+            const viewerAudit = enrich(workItemsContract.id, workInput, workIds, ["audit"], viewer);
+            try {
+              const response = await viewerAudit.result;
+              assert.deepEqual(response.groups, [
+                {
+                  group: "audit",
+                  items: workIds.map((id) => ({
+                    id,
+                    result: { status: "unavailable", reason: "not_applicable" },
+                  })),
+                },
+              ]);
+            } finally {
+              viewerAudit.transportClosed();
+            }
+            assert.equal((await viewerAudit.cleanupDone).disposition, "released");
+            assert.equal(intentCount("authorization"), workAuthorizationsBefore + 1);
+            assert.equal(intentCount("group"), workGroupsBefore);
 
             // Work Items D: an item outside the authorized board is FORBIDDEN before any group call.
-            const workGroupsBefore = intentCount("group");
-            const outside = engine.enrich({
-              requestId: randomUUID(),
-              async readRequest() {
-                return {
-                  protocolVersion: 1,
-                  query: workItemsContract.id,
-                  input: { boardId: "board-1", pageSize: 18 },
-                  ids: [workInitial.page.items[0]?.id, "WK-999999"],
-                  defer: ["activity"],
-                };
-              },
-              async readIdentity() {
-                return authorization;
-              },
-            });
+            const firstWorkId = workIds[0];
+            assert.ok(firstWorkId);
+            const outside = enrich(
+              workItemsContract.id,
+              workInput,
+              [firstWorkId, "WK-999999"],
+              ["activity"],
+              authorization,
+            );
             try {
               await assert.rejects(outside.result, { code: "FORBIDDEN" });
             } finally {
@@ -623,7 +671,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
             const callsBefore = [...intents.values()].filter(
               (intent) => intent.kind === "group",
             ).length;
-            const stale = enrich(input, ids, ["delivery"], authorization);
+            const stale = enrich(catalogContract.id, input, ids, ["delivery"], authorization);
             try {
               await assert.rejects(stale.result, { code: "FORBIDDEN" });
             } finally {
@@ -634,6 +682,16 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               [...intents.values()].filter((intent) => intent.kind === "group").length,
               callsBefore,
             );
+            // A fresh membership permits authorization but cannot continue the old scope's page.
+            const rootsBeforeRenewal = intentCount("root");
+            await rejected(
+              catalogContract.id,
+              { ...input, cursor },
+              [],
+              await token(1, { scope_version: revoked }),
+              "INVALID_CURSOR",
+            );
+            assert.equal(intentCount("root"), rootsBeforeRenewal);
             assert.equal(
               (
                 await admin.query({

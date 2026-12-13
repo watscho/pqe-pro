@@ -4,7 +4,7 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
-**Current work.** On `codex/security-hardening` from `1d88c34`, the dependency documentation now reflects the repository npm defaults and the published packages. Verification starts with tenant isolation, enrichment authorization, cursor binding, physical settlement and coordination. The qualification stands remain parked.
+**Current work.** `codex/security-hardening` from `1d88c34` corrects the dependency, tenant isolation, cursor and browser interruption guidance. Two new engine tests cover late settlement confirmation and uncertainty after quarantine. The PostgreSQL domain suite now checks a change of tenant or authorization version during pagination, a foreign delivery context and viewer permissions on a second request. Static checks, 14 npm and package checks and 20 specification tests passed locally. Of 1,320 fast tests, 1,318 passed in the sandbox. Both remaining tests passed separately with loopback access after the sandbox denied their listeners. The new database assertions await branch CI on disposable PostgreSQL 17 and 18 profiles. No runtime or package version changed.
 
 ## Position
 

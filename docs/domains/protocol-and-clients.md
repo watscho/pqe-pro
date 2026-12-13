@@ -44,7 +44,7 @@ The server uses the same validators on its own output: `ExecutionOwner` feeds ev
 | Requested groups | The ordered, unique subset of contract groups one execution asked for (`defer` in the request)             | `ProgressiveReducer.requested`             |
 | Cell             | The outcome of one group for one root item                                                                 | `LoaderResult` in `query-model.ts`         |
 | Pending group    | A requested group that has neither a patch nor a resolution yet                                            | `ProgressiveReducer`                       |
-| Public snapshot  | Immutable `{phase, initial, patches, completion}`; `phase` is `connecting`, `streaming` or `complete`      | `PublicSnapshot` in `progressive.ts`       |
+| Public snapshot  | Immutable state with `initial`, `patches`, `completion`, `phase` and an optional `interruption`            | `PublicSnapshot` in `progressive.ts`       |
 | Run              | One call of `QueryStore.run`: one request (two for control D) under one abort signal and one client budget | `ClientRun` in `store.ts`                  |
 | Generation       | The run number of a store, starting at 0 and incremented by each `run`                                     | `StoreSnapshot.generation`                 |
 | Owner            | A holder registered with `retainOwner`; the store disposes itself after the last one releases              | `QueryStore.retainOwner`                   |
@@ -82,7 +82,7 @@ A cell (`result`) is one of four outcomes.
 - The order is `initial`, then at most one `patch` per requested group in any order, then `complete`. `seq` starts at 0 and increases by exactly 1. A stream has at most requested groups plus 2 events, so at most 6.
 - A stream is complete only when a valid `complete` event has been accepted (`phase: "complete"`). Nothing is accepted after it.
 - `full` requires reason `finished`, no resolution and no `error` or `skipped` cell. `partial` requires at least one `error` or `skipped` cell and a reason other than `internal_error`. `failed` requires reason `internal_error`, and every resolution must be `error` with code `INTERNAL_ERROR`.
-- An interruption is the end of the byte stream without an accepted `complete`: `ProgressiveReducer.end` throws `MISSING_COMPLETE`. A partial last line fails earlier, in framing, with `TRUNCATED_EVENT`. What was accepted before stays valid; pending groups stay pending.
+- If the stream ends between events before `complete`, the store calls `ProgressiveReducer.interrupt()`. It preserves accepted data and records the unresolved groups in `interruption.pendingGroups` with `CLIENT_INTERRUPTED`. The reducer rejects subsequent events. A partial final line fails framing with `TRUNCATED_EVENT`.
 - There is no heartbeat, retry, replay or resume. A new run is a new request with a new request id.
 
 ### Framing
@@ -131,7 +131,7 @@ The contract supplies the item and group value schemas (any object with a `parse
 | 6   | `complete` resolves exactly the still-pending groups; its summary equals a recomputation; status and reason are consistent                                                       | `accept` (`INVALID_PENDING_RESOLUTION`, `INVALID_SUMMARY`, `INVALID_COMPLETION`)                                   | Accepted sequences only: `tests/pro-engine.test.ts`                                                               |
 | 7   | A rejected event changes nothing; accepted state is deeply frozen                                                                                                                | `accept` assigns state last; `freezePlain`                                                                         | `tests/pro-engine.test.ts`                                                                                        |
 | 8   | The event value, re-serialized as JSON, plus one byte for the line feed fits `maxEventBytes`, within the structure limits of an event                                            | `accept` (`EVENT_TOO_LARGE`), `plainBytes`                                                                         | Structure limits: `tests/pro-public-structure.test.ts`; the byte limit has no named test                          |
-| 9   | The end of a stream without `complete` is a failure                                                                                                                              | `ProgressiveReducer.end` (`MISSING_COMPLETE`)                                                                      | `tests/pro-engine.test.ts`, `tests/pro-browser-store.test.ts`                                                     |
+| 9   | An incomplete stream cannot produce a completed snapshot                                                                                                                         | `ProgressiveReducer.end` (`MISSING_COMPLETE`) and `interrupt` (`CLIENT_INTERRUPTED`)                               | `tests/pro-engine.test.ts`, `tests/pro-browser-store.test.ts`                                                     |
 | 10  | Framing is bounded and rejects duplicate keys, a byte-order mark and truncation                                                                                                  | `parseNdjson`                                                                                                      | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                                                        |
 | 11  | A public snapshot is accepted only when complete, within `maxResponseBytes`, and valid when replayed event by event                                                              | `validatePublicSnapshot` (`SNAPSHOT_BYTE_LIMIT`)                                                                   | Replay: `tests/pro-browser-store.test.ts`, `tests/pro-public-structure.test.ts`; the byte limit has no named test |
 | 12  | An enrichment response names the contract and the request id, carries exactly the requested groups and ids, and its summary and status equal a recomputation                     | `validateEnrichment`                                                                                               | `tests/pro-public-structure.test.ts`                                                                              |
@@ -142,20 +142,21 @@ These are enforced at run time by the named functions; no static tool checks the
 
 ## Browser store
 
-`createQueryStore({contract, groups, transport, clientBudgetMs, initialSnapshot?})` returns a `QueryStore`. Its snapshot is `{generation, status, execution, error}`, where `execution` is a `PublicSnapshot` and `status` is one of the following.
+`createQueryStore({contract, groups, transport, clientBudgetMs, initialSnapshot?})` returns a `QueryStore`. Its snapshot is `{generation, status, execution, error, rejection}`, where `execution` is a `PublicSnapshot` and `status` is one of the following.
 
-| `status`    | Meaning                                                                                                  |
-| ----------- | -------------------------------------------------------------------------------------------------------- |
-| `idle`      | Created without an initial snapshot; nothing has run                                                     |
-| `running`   | A run is open; `execution` advances with each accepted event                                             |
-| `complete`  | The reducer accepted `complete` and the stream ended, or the store was created from a completed snapshot |
-| `cancelled` | The run was aborted; `error` is `CANCELLED` or `CLIENT_DEADLINE`                                         |
-| `error`     | The run failed; `error` is `PROTOCOL_ERROR` or `TRANSPORT_ERROR`                                         |
-| `disposed`  | Terminal; `run`, `subscribe` and `retainOwner` throw                                                     |
+| `status`      | Meaning                                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `idle`        | Created without an initial snapshot; nothing has run                                                     |
+| `running`     | A run is open; `execution` advances with each accepted event                                             |
+| `complete`    | The reducer accepted `complete` and the stream ended, or the store was created from a completed snapshot |
+| `interrupted` | The stream ended before `complete`. Accepted data is preserved and `error` is `CLIENT_INTERRUPTED`       |
+| `cancelled`   | The run was aborted; `error` is `CANCELLED` or `CLIENT_DEADLINE`                                         |
+| `error`       | The run failed with `REJECTED`, `PROTOCOL_ERROR` or `TRANSPORT_ERROR`                                    |
+| `disposed`    | Terminal; `run`, `subscribe` and `retainOwner` throw                                                     |
 
 **Generations.** `run(input)` validates the input against `contract.input`, takes the next generation number, aborts every active run with `CANCELLED`, and publishes a fresh `running` snapshot. Every later step of the run checks that the store is not disposed, that the generation is still current and that its signal is not aborted before it touches state; a stale run only closes its transport. `run` returns `{generation, settled, cancel}`.
 
-**Error classification.** A failure of an aborted run is `CLIENT_DEADLINE` when the client budget fired and `CANCELLED` otherwise. A failure before the response was opened and its request id accepted is `TRANSPORT_ERROR`; the store accepts a request id only if it matches `^[a-zA-Z0-9._:-]{1,64}$` (`INVALID_RESPONSE_ID`). Any later failure is `PROTOCOL_ERROR`; this includes framing and reducer errors, a missing `complete`, and a network error while reading the body. On failure the store keeps the last valid `execution`; it does not rewrite pending cells. A `close` that rejects on a run that was not aborted sets `error` with `TRANSPORT_ERROR`, even after `complete`.
+**Error classification.** An aborted run reports `CLIENT_DEADLINE` if the client budget expired and `CANCELLED` otherwise. A `TransportRejection` sets `REJECTED` and exposes the public HTTP status and code in `rejection`. Other failures before the store accepts the response and request ID are transport errors. During parsing, EOF or a `TransportInterruption` preserves a completed execution or interrupts an incomplete one. Invalid framing and reducer errors produce `PROTOCOL_ERROR`. A rejected `close` on a run that was not aborted produces `TRANSPORT_ERROR`, even after `complete`.
 
 **Ownership.** The store is an external store for `useSyncExternalStore`: `subscribe`, `getSnapshot`, and `getServerSnapshot` (fixed at construction). Notifications are coalesced into one microtask, and a throwing subscriber is ignored. `retainOwner` returns a release function; when the last owner releases, the store disposes itself in the next microtask, so a release followed by a re-acquire in the same turn (React StrictMode) keeps it alive. `dispose` aborts runs, drops listeners and is terminal.
 
