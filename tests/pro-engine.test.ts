@@ -124,6 +124,7 @@ function harness(
   options: {
     readonly earlyExit?: "all" | "race";
     readonly settlement?: Promise<SourceSettlement>;
+    readonly acknowledgeSettlement?: () => Promise<void>;
     readonly group?: Promise<unknown>;
     readonly encodePatchAt?: number;
     readonly root?: Promise<unknown>;
@@ -186,6 +187,9 @@ function harness(
       return { operationId: context.operationId, sourceId, generation: "generation-1" };
     },
     async settle(receipt) {
+      if (options.acknowledgeSettlement) {
+        await options.acknowledgeSettlement();
+      }
       releases.push(receipt.operationId);
     },
   };
@@ -308,6 +312,53 @@ void test("settlement precedes publication and a logical timeout cannot release 
   assert.equal(run.engine.memory.used, 0);
   assert.equal(run.engine.quarantined, 0);
 });
+for (const outcome of ["confirmed", "uncertain"] as const) {
+  void test(`root timeout retains capacity pending settlement acknowledgement (${outcome})`, async () => {
+    const acknowledgement = deferred<undefined>();
+    let attempts = 0;
+    const run = harness({
+      acknowledgeSettlement() {
+        attempts++;
+        return acknowledgement.promise;
+      },
+    });
+    const handle = run.execute();
+    const rejected = assert.rejects(collect(handle), /ROOT_TIMEOUT/u);
+    await flush();
+    assert.equal(attempts, 1);
+    run.clock.advance(700);
+    await rejected;
+    handle.transportClosed();
+    assert.equal((await handle.finished).initialAccepted, false);
+    run.clock.advance(referencePolicy.cleanupGraceMs);
+    const cleanup = await handle.cleanupDone;
+    assert.equal(cleanup.disposition, "quarantined");
+    assert.equal(cleanup.cancellationDebt, 1);
+    assert.equal(run.engine.sources.snapshot()[0]?.active, 1);
+    assert.equal(run.engine.executions.active, 1);
+    const retained = run.engine.memory.used;
+    assert.ok(retained > 0);
+
+    if (outcome === "confirmed") {
+      acknowledgement.resolve(undefined);
+    } else {
+      acknowledgement.reject(new Error("SETTLEMENT_UNCONFIRMED"));
+    }
+    await flush();
+    run.clock.advance(referencePolicy.cleanupGraceMs);
+    await flush();
+    assert.equal(attempts, 1);
+    const debt = outcome === "confirmed" ? 0 : 1;
+    const source = run.engine.sources.snapshot()[0];
+    assert.equal(source?.active, debt);
+    assert.equal(source?.debt, debt);
+    assert.equal(run.engine.executions.active, debt);
+    assert.equal(run.engine.quarantined, debt);
+    assert.equal(run.engine.owned, debt);
+    assert.equal(run.engine.memory.used, debt ? retained : 0);
+    assert.equal(run.engine.ready, outcome === "confirmed");
+  });
+}
 void test("missing transport acknowledgement retains bounded ownership and acknowledgement is idempotent", async () => {
   const run = harness();
   const handle = run.execute();
