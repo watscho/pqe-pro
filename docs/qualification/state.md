@@ -4,7 +4,7 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
-**Current work.** `codex/security-hardening` from `1d88c34` corrects the dependency, tenant isolation, cursor and browser interruption guidance. Two new engine tests cover late settlement confirmation and uncertainty after quarantine. The PostgreSQL domain suite now checks a change of tenant or authorization version during pagination, a foreign delivery context and viewer permissions on a second request. Static checks, 14 npm and package checks and 20 specification tests passed locally. Of 1,320 fast tests, 1,318 passed in the sandbox. Both remaining tests passed separately with loopback access after the sandbox denied their listeners. The new database assertions await branch CI on disposable PostgreSQL 17 and 18 profiles. No runtime or package version changed.
+**Current work.** `codex/security-hardening` from `1d88c34` corrects the dependency, tenant isolation, cursor and browser interruption guidance. All 12 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49067899373) passed on `7de21de`. The 1,320 fast tests include late settlement confirmation and uncertainty after quarantine. All 20 specification tests passed. Tooling passed 1,067 checks and skipped eight that require historical evidence absent on hosted runners. The [domain suite](https://github.com/watscho/pqe-pro/actions/runs/49067899373/job/150934431611) on disposable PostgreSQL 17 and 18 profiles confirmed cursor rejection after a tenant or scope change, denial of a foreign delivery context and fresh viewer permissions on enrichment. No runtime defect was confirmed in these checks. The package version remains 0.5.2.
 
 ## Position
 
