@@ -88,8 +88,8 @@ Reason: a control that can stall or reshape responses is a denial-of-service too
 
 ## Dependencies
 
-- **Versions are exact and the lockfile is kept.** `package.json` lists exact versions, `.npmrc` sets `save-exact=true`, and `package-lock.json` is committed. The only range is the optional `react` peer dependency.
-- **Runtime dependencies are few on purpose.** There are three. Adding a package, or upgrading one, needs the human's answer ([AGENTS.md](../../AGENTS.md), "Ask first"). Read a new package's install scripts before proposing it.
+- **Pin direct dependencies and commit the lockfile.** `.npmrc` sets `save-exact=true`. The framework bindings declare compatible peer ranges for `@angular/core`, `react` and `vue` in their respective package manifests under `packages/`.
+- **Review runtime dependencies by package.** The private workspace root lists `jose`, `pg` and `zod` as runtime dependencies. The published packages also use `mysql2` in `@pqe-pro/source-mysql`. Adding or upgrading a dependency requires owner approval ([AGENTS.md](../../AGENTS.md), "Ask first"). Read a new package's install scripts before proposing it.
 - **Install scripts do not run.** The scripts that install dependencies pass `--ignore-scripts` (`scripts/qualification/plan.mjs`, `scripts/package.mjs`, `scripts/test-consumers.mjs`). `.npmrc` sets `ignore-scripts=true` as well, so a manual install in this repository runs no lifecycle scripts either.
 - **No remote runtime assets.** Pages load scripts, styles and data only from their own origin; the lab's `content-security-policy` header allows nothing beyond its own origin except inline `data:` images (`src/server/app.ts`).
 - **No automatic major upgrades, and no downloads just to run an optional tool.** If a tool is not installed, say so and ask.
