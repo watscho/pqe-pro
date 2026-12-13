@@ -152,6 +152,22 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
   }
 });
 
+test("workspace lock entries and local links match every package manifest", () => {
+  const { packages } = analysis.lock;
+  for (const { directory, name, manifest } of analysis.packages) {
+    const path = `packages/${directory}`;
+    const locked = packages[path];
+    assert.ok(locked, path);
+    assert.equal(locked.name, name, path);
+    assert.equal(locked.version, manifest.version, path);
+    assert.deepEqual(locked.dependencies ?? {}, manifest.dependencies ?? {}, path);
+    assert.deepEqual(locked.peerDependencies ?? {}, manifest.peerDependencies ?? {}, path);
+    const link = packages[`node_modules/${name}`];
+    assert.equal(link?.link, true, name);
+    assert.equal(link.resolved, path, name);
+  }
+});
+
 test("third-party dependencies are the exact root lockfile versions", () => {
   for (const entry of analysis.packages) {
     for (const name of entry.thirdPartyDependencies) {

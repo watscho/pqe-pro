@@ -172,6 +172,160 @@ void test("browser store rejects stale generations and bounds unsettled replacem
   store.dispose();
   assert.equal(store.diagnostics().subscribers, 0);
 });
+void test("cancellation and settlement during open own the response through close", async () => {
+  const release = deferred<undefined>();
+  let activeAtOpen = 0;
+  let aborted = false;
+  let joined = false;
+  let closes = 0;
+  let pending: Promise<void> | undefined;
+  const transport: BrowserTransport<{ size: number }> = {
+    async open(_request, signal) {
+      activeAtOpen = store.diagnostics().activeRuns;
+      store.cancel();
+      aborted = signal.aborted;
+      pending = store.settled().then(() => {
+        joined = true;
+      });
+      return {
+        requestId: "cancel-during-open",
+        chunks: (async function* () {
+          yield encode(events("cancel-during-open")[0]);
+        })(),
+        close() {
+          closes++;
+          return release.promise;
+        },
+      };
+    },
+  };
+  const store = createQueryStore({ contract, groups: ["owner"], transport, clientBudgetMs: 1000 });
+  const run = store.run({ size: 1 });
+  try {
+    await flush();
+    assert.equal(activeAtOpen, 1);
+    assert.equal(aborted, true);
+    assert.equal(closes, 1);
+    assert.equal(joined, false);
+    assert.equal(store.diagnostics().activeRuns, 1);
+  } finally {
+    release.resolve(undefined);
+    await Promise.all([run.settled, pending]);
+  }
+  assert.equal(joined, true);
+  assert.equal(store.getSnapshot().status, "cancelled");
+  assert.equal(store.diagnostics().activeRuns, 0);
+  store.dispose();
+});
+
+void test("disposing from the previous run's abort handler prevents the replacement from opening", async () => {
+  let opens = 0;
+  let closes = 0;
+  const transport: BrowserTransport<{ size: number }> = {
+    async open(_request, signal) {
+      opens++;
+      signal.addEventListener("abort", () => store.dispose(), { once: true });
+      return {
+        requestId: "dispose-on-abort",
+        chunks: (async function* () {
+          yield encode(events("dispose-on-abort")[0]);
+        })(),
+        async close() {
+          closes++;
+        },
+      };
+    },
+  };
+  const store = createQueryStore({ contract, groups: ["owner"], transport, clientBudgetMs: 1000 });
+  const first = store.run({ size: 1 });
+  const second = store.run({ size: 1 });
+  await Promise.all([first.settled, second.settled]);
+  assert.equal(opens, 1);
+  assert.equal(closes, 1);
+  assert.equal(store.getSnapshot().status, "disposed");
+  assert.equal(store.diagnostics().activeRuns, 0);
+});
+
+void test("dispose during input or response validation stays terminal", async () => {
+  for (const phase of ["input", "response"]) {
+    let opens = 0;
+    let closes = 0;
+    function dispose(): void {
+      store.dispose();
+    }
+    const store = createQueryStore({
+      contract: {
+        ...contract,
+        input: {
+          parse(value) {
+            if (phase === "input") {
+              dispose();
+            }
+            return contract.input.parse(value);
+          },
+        },
+        base: {
+          parse(value) {
+            if (phase === "response") {
+              dispose();
+            }
+            return contract.base.parse(value);
+          },
+        },
+      },
+      groups: ["owner"],
+      clientBudgetMs: 1000,
+      transport: {
+        async open() {
+          opens++;
+          return {
+            requestId: "dispose-on-parse",
+            chunks: (async function* () {
+              yield encode(events("dispose-on-parse")[0]);
+            })(),
+            async close() {
+              closes++;
+            },
+          };
+        },
+      },
+    });
+    if (phase === "input") {
+      assert.throws(() => store.run({ size: 1 }), /STORE_RUN_LIMIT/u);
+      assert.equal(opens, 0);
+    } else {
+      await store.run({ size: 1 }).settled;
+      assert.equal(opens, 1);
+    }
+    assert.equal(closes, opens);
+    assert.equal(store.getSnapshot().status, "disposed");
+    assert.equal(store.diagnostics().activeRuns, 0);
+  }
+});
+
+void test("notifications skip removed subscriptions and defer new ones until the next change", async () => {
+  const store = createQueryStore({
+    contract,
+    groups: ["owner"],
+    clientBudgetMs: 1000,
+    transport: {
+      async open() {
+        throw new Error("OPEN_FAILED");
+      },
+    },
+  });
+  const seen: string[] = [];
+  const unsubscribe = store.subscribe(() => {
+    unsubscribe();
+    remove();
+    store.subscribe(() => seen.push(store.getSnapshot().status));
+  });
+  const remove = store.subscribe(() => seen.push("removed"));
+  await store.run({ size: 1 }).settled;
+  assert.deepEqual(seen, ["error"]);
+  store.dispose();
+});
+
 void test("SSR snapshot hydration is request scoped, immutable, HTML safe and never automatically refetches", async () => {
   const reducer = new ProgressiveReducer(contract, ["owner"], "ssr-1");
   events("ssr-1").forEach((event) => reducer.accept(event));

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { getEventListeners } from "node:events";
 import { z } from "zod";
 import type {
   OperationAuthority,
@@ -14,7 +15,7 @@ import { HttpSource, statusSchema } from "../src/execution/infrastructure/http/s
 import { PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
 import { ownerRejectionCode } from "../src/execution/infrastructure/coordination/postgres-store.ts";
 import { providerStatusSchema } from "../src/reference-provider/domain/model.ts";
-import { ManualClock } from "./helpers.ts";
+import { deferred, ManualClock } from "./helpers.ts";
 
 const authority: OperationAuthority = {
   healthy: () => true,
@@ -61,32 +62,32 @@ function adapter(overrides: Partial<SourceAdapter> = {}): SourceAdapter {
   };
 }
 
+function localHttpConfig() {
+  return {
+    id: "delivery",
+    generation: randomUUID(),
+    endpoint: "https://127.0.0.1:1",
+    ca: "unit-certificate".repeat(8),
+    token: "t".repeat(32),
+    capacity: 2,
+    rootReserve: 1,
+    maxQueuedTasks: 2,
+    maxDurationMs: 1500,
+    maxBodyBytes: 65536,
+    capacityScope: "local_io" as const,
+  };
+}
+
 void test("HttpSource answers an oversized server-built input as INTERNAL_ERROR and sends nothing", async () => {
   const clock = new ManualClock();
   let encoded = 0;
-  const source = new HttpSource(
-    {
-      id: "delivery",
-      generation: randomUUID(),
-      endpoint: "https://127.0.0.1:1",
-      ca: "unit-certificate".repeat(8),
-      token: "t".repeat(32),
-      capacity: 2,
-      rootReserve: 1,
-      maxQueuedTasks: 2,
-      maxDurationMs: 1500,
-      maxBodyBytes: 65536,
-      capacityScope: "local_io",
+  const source = new HttpSource(localHttpConfig(), clock, {
+    encode(value) {
+      encoded++;
+      return { padded: "x".repeat(15400), value };
     },
-    clock,
-    {
-      encode(value) {
-        encoded++;
-        return { padded: "x".repeat(15400), value };
-      },
-      decode: (value) => value,
-    },
-  );
+    decode: (value) => value,
+  });
   await source.verify();
   assert.equal(source.cancellation, "local_abort");
   assert.throws(() => source.start({ value: "x".repeat(16400) }, sourceContext(clock)), {
@@ -98,6 +99,52 @@ void test("HttpSource answers an oversized server-built input as INTERNAL_ERROR 
   });
   assert.equal(encoded, 1);
   source.close();
+});
+
+void test("HTTP settlement releases the slot and abort listener before a caller observes it", async () => {
+  const clock = new ManualClock();
+  const source = new HttpSource(localHttpConfig(), clock);
+  await source.verify();
+  const acquired = deferred<undefined>();
+  const context = { ...sourceContext(clock), acquired: () => acquired.promise };
+  const operation = source.start({}, context);
+  const rejected = assert.rejects(operation.result, /ACQUISITION_REFUSED/u);
+  try {
+    acquired.reject(new Error("ACQUISITION_REFUSED"));
+    assert.equal(source.snapshot().active, 1);
+    assert.equal(getEventListeners(context.signal, "abort").length, 1);
+    assert.deepEqual(await operation.settled, { state: "settled", unknownRemoteOutcomes: 0 });
+    assert.equal(source.snapshot().active, 0);
+    assert.equal(getEventListeners(context.signal, "abort").length, 0);
+    assert.equal(source.snapshot().businessRequests, 0);
+  } finally {
+    await rejected;
+    source.close();
+  }
+});
+
+void test("HTTP acquisition rejected without a reason cannot produce a decoded result", async () => {
+  const clock = new ManualClock();
+  let decodes = 0;
+  const source = new HttpSource(localHttpConfig(), clock, {
+    encode: (value) => value,
+    decode(value) {
+      decodes++;
+      return value;
+    },
+  });
+  await source.verify();
+  const acquired = deferred<undefined>();
+  const operation = source.start({}, { ...sourceContext(clock), acquired: () => acquired.promise });
+  try {
+    acquired.reject(undefined);
+    await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+    assert.equal(decodes, 0);
+    assert.deepEqual(await operation.settled, { state: "settled", unknownRemoteOutcomes: 0 });
+    assert.equal(source.snapshot().businessRequests, 0);
+  } finally {
+    source.close();
+  }
 });
 
 void test("running and unknown provider statuses require a 64-hex operation ID in both schemas", () => {

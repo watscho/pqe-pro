@@ -442,3 +442,4 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 13 December 2026 — defensive verification
 
 - The owner requested work on `codex/security-hardening`, starting with the dependency documentation, tenant isolation, enrichment authorization, cursor binding, physical settlement and coordination. Fix confirmed defects with regression tests and verify the branch in CI.
+- The owner requested the P1 and P2 review of transports, resource ownership, telemetry, browser behavior and package integrity on the same branch, with regression tests for confirmed defects.

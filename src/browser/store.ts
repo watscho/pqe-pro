@@ -156,7 +156,11 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       if (this.#disposed) {
         return;
       }
-      for (const listener of this.#listeners) {
+      // Subscribers added by a callback belong to the next notification.
+      for (const listener of [...this.#listeners]) {
+        if (!this.#listeners.has(listener)) {
+          continue;
+        }
         try {
           listener.notify();
         } catch {
@@ -185,13 +189,18 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       });
     };
   };
-  run = (raw: I): ClientRun => {
+  #checkRunLimit(): void {
     if (this.#disposed || this.#active.size >= 2) {
       throw new Error("STORE_RUN_LIMIT");
     }
+  }
+  run = (raw: I): ClientRun => {
+    this.#checkRunLimit();
     const input = snapshot(this.#options.contract.input, raw, 16384);
+    // Host schemas can dispose the store or start another run during validation.
+    this.#checkRunLimit();
     const generation = this.#state.generation + 1;
-    this.cancel();
+    const previous = [...this.#active.values()];
     const controller = new AbortController();
     const options = this.#options;
     this.#set({
@@ -207,7 +216,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       () => controller.abort(new Error("CLIENT_DEADLINE")),
       options.clientBudgetMs,
     );
-    const settled = (async () => {
+    const execute = async () => {
       let response: BrowserResponse | undefined;
       let reducer: ProgressiveReducer<I, B, S> | undefined;
       let protocol = false;
@@ -233,6 +242,9 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
         });
       };
       try {
+        if (!isCurrent()) {
+          return;
+        }
         response = await options.transport.open(
           { query: options.contract.id, input, defer: options.groups },
           controller.signal,
@@ -259,6 +271,9 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
             break;
           }
           current.accept(raw);
+          if (!isCurrent()) {
+            break;
+          }
           if (current.snapshot.phase !== "complete") {
             this.#set({
               generation,
@@ -320,8 +335,17 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
           });
         }
       }
-    })();
+    };
+    // Both abort handlers and open() can synchronously cancel, dispose or join this run.
+    let start!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      start = () => resolve(execute());
+    });
     this.#active.set(generation, { controller, settled });
+    for (const run of previous) {
+      run.controller.abort(new Error("CANCELLED"));
+    }
+    start();
     return Object.freeze({
       generation,
       settled,
@@ -331,7 +355,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     });
   };
   cancel = (): void => {
-    for (const run of this.#active.values()) {
+    for (const run of [...this.#active.values()]) {
       run.controller.abort(new Error("CANCELLED"));
     }
   };
@@ -339,10 +363,10 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     if (this.#disposed) {
       return;
     }
-    this.cancel();
     this.#disposed = true;
     this.#state = Object.freeze({ ...this.#state, status: "disposed" });
     this.#listeners.clear();
+    this.cancel();
   };
   async settled(): Promise<void> {
     await Promise.all([...this.#active.values()].map((run) => run.settled));

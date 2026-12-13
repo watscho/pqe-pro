@@ -189,17 +189,26 @@ export class HttpSource implements SourceAdapter {
     if (context.signal.aborted) {
       cancel();
     }
-    const result = this.#run(input, context, controller.signal, settlement.resolve).finally(() => {
+    const physical: { report: SourceSettlement } = {
+      report: { state: "settled", unknownRemoteOutcomes: 0 },
+    };
+    const response = this.#run(input, context, controller.signal, physical).finally(() => {
       context.signal.removeEventListener("abort", abort);
       this.#active--;
+      // Observers can close the source or borrow its slot as soon as settlement is visible.
+      if (physical.report.state === "debt") {
+        this.#debt++;
+      }
+      settlement.resolve(physical.report);
     });
+    const result = response.then((value) => this.#codec.decode(value));
     return { result, settled: settlement.promise, cancel };
   }
   async #run(
     input: unknown,
     context: SourceContext,
     signal: AbortSignal,
-    settle: (value: SourceSettlement) => void,
+    physical: { report: SourceSettlement },
   ): Promise<unknown> {
     const config = this.#config;
     const started = this.#clock.now();
@@ -208,8 +217,6 @@ export class HttpSource implements SourceAdapter {
     let counted = false;
     let remoteProven = false;
     let result: unknown;
-    let failure: unknown;
-    let report: SourceSettlement = { state: "settled", unknownRemoteOutcomes: 0 };
     const markDispatched = () => {
       if (!counted) {
         counted = true;
@@ -281,17 +288,16 @@ export class HttpSource implements SourceAdapter {
         }
       }
     } catch (error) {
-      failure = error;
       // An unclassified transport failure is still charged unless we can prove no emission.
       const dispatched = businessCall !== undefined && !isHttpsNotDispatchedFailure(error);
       if (dispatched) {
         markDispatched();
       }
       if (dispatched && config.capacityScope === "local_io") {
-        report = { state: "settled", unknownRemoteOutcomes: 1 };
+        physical.report = { state: "settled", unknownRemoteOutcomes: 1 };
       }
       if (dispatched && !remoteProven && config.capacityScope === "local_and_remote") {
-        report = {
+        physical.report = {
           state: "debt",
           unknownRemoteOutcomes: 1,
           resourceIdentity: this.intentIdentity(context),
@@ -340,7 +346,7 @@ export class HttpSource implements SourceAdapter {
               status.receipt.providerId === config.providerId &&
               status.receipt.operationId === operationId
             ) {
-              report = {
+              physical.report = {
                 state: "settled",
                 unknownRemoteOutcomes: 0,
                 resourceIdentity: this.intentIdentity(context),
@@ -366,16 +372,9 @@ export class HttpSource implements SourceAdapter {
           cleanup.dispose();
         }
       }
-    } finally {
-      if (report.state === "debt") {
-        this.#debt++;
-      }
-      settle(report);
+      throw error instanceof Error ? error : new TaskFailure("UPSTREAM_ERROR");
     }
-    if (failure !== undefined) {
-      throw failure instanceof Error ? failure : new TaskFailure("UPSTREAM_ERROR");
-    }
-    return this.#codec.decode(result);
+    return result;
   }
   healthy(): boolean {
     return this.#verified && !this.#closing && this.#debt === 0;
