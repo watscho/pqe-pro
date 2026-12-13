@@ -438,3 +438,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner requested fixes for all seven follow-up findings, a push and a release across the project's distribution channels including npm. This covers merging to main, the version tag, GitHub Release and all twelve public packages.
 - Apply the existing preparation, root and group deadline rules at admission and publication. Keep conflicting physical evidence as debt and honour direct PostgreSQL cancellation during a local wait.
+
+### 13 December 2026 — defensive verification
+
+- The owner requested work on `codex/security-hardening`, starting with the dependency documentation, tenant isolation, enrichment authorization, cursor binding, physical settlement and coordination. Fix confirmed defects with regression tests and verify the branch in CI.

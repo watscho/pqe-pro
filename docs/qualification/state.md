@@ -4,6 +4,8 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
+**Current work.** On `codex/security-hardening` from `1d88c34`, the dependency documentation now reflects the repository npm defaults and the published packages. Verification starts with tenant isolation, enrichment authorization, cursor binding, physical settlement and coordination. The qualification stands remain parked.
+
 ## Position
 
 - **Programme parked (5 December 2026).** The owner's goal is a reusable package for large projects, not a formal release certification. The PRO qualification stops here: the v8 rehearsal and complete start will not run. Everything below is kept as history; nothing is deleted.
