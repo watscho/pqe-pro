@@ -4,7 +4,13 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 13 December 2026 (Asia/Tbilisi).
 
-**Current work.** Patch release 0.5.3 is staged on `codex/security-hardening` after [P0 to P2 verification](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The [changelog](../../CHANGELOG.md) covers HTTP settlement and browser lifecycle fixes. The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed. Static checks, 1,326 fast tests and 20 specification tests passed locally. The local pack and npm dry run passed for all 12 packages. SHA-256 checks covered all archives and 234 compiled files. The board example passed against the archives on Node 24.13.0. The [first CI run](https://github.com/watscho/pqe-pro/actions/runs/49074212786/job/150954414553) exposed a race between the gRPC client and server deadlines in a test. Separate TLS cases now check each order with the same 500 ms budget. Ten local runs passed all eight gRPC tests each time. All 234 compiled files still match the verified archives. All 1,076 local tooling tests passed, including the 19 package checks. Version 0.5.2 remains the published release. The qualification stands remain parked.
+**Current work.** Patch release 0.5.3 is ready for review on `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
+
+**Verification.** Local checks passed for static analysis, 1,326 fast tests, 20 specification tests and 1,076 tooling tests. CI skipped eight tooling tests that require historical reference files. The local pack and npm dry run passed for all 12 packages. SHA-256 checks covered every archive and 234 compiled files. The board example passed on Node 22.12.0, 22.23.5, 24.13.0, 24.22.3 and 26.13.1.
+
+After a [race in the original deadline test](https://github.com/watscho/pqe-pro/actions/runs/49074212786/job/150954414553), separate [gRPC tests over TLS](https://github.com/watscho/pqe-pro/actions/runs/49074449939/job/150955126782) now verify each order of client and server expiry with the same 500 ms budget. Ten consecutive local runs passed all eight tests.
+
+**Release status.** The branch has not been merged. The Release workflow and publication remain pending. Version 0.5.2 remains the published release. The qualification stands remain parked.
 
 ## Position
 
