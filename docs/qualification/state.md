@@ -2,7 +2,9 @@
 
 This is the only current-state document of the PRO qualification. Rewrite it in place whenever the state changes; do not append history here. Human decisions go to [decisions.md](decisions.md), run results to their own evidence directories.
 
-Last rewritten: 13 December 2026 (Asia/Tbilisi).
+Last rewritten: 14 December 2026 (Asia/Tbilisi).
+
+**Public walkthrough.** [Zero HTTP requests, one busy slot. A Node.js race in .finally()](https://dev.to/watscho/zero-http-requests-one-busy-slot-a-nodejs-race-in-finally-35o3) is live on DEV. It explains the 0.5.3 HTTP settlement fix and shows how to run the [board example](../../examples/board/README.md). An unauthenticated request returned the article with the GitHub and npm links.
 
 **Current work.** Patch release 0.5.3 is published on npm and [GitHub](https://github.com/watscho/pqe-pro/releases/tag/v0.5.3). The changes reached `main` from `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
 
