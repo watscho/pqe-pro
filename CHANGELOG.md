@@ -4,6 +4,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Return optional HTTPS `imageUrl` values for reference catalog products. The server and browser validate the same allowed host and 512-byte limit. The example pages make no image requests.
 - In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`.
 - Retire the separate local catalog engine and client. The delivery comparison and integration suites now use the registered engine, PQE v1 routes and browser transports. Standalone reports go under `artifacts/delivery/`. Package memory defaults and public routes are unchanged.
 

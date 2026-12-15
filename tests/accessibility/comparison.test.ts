@@ -37,6 +37,11 @@ for (const type of browsers) {
     try {
       const page = await browser.newPage({ reducedMotion: "reduce" });
       page.setDefaultTimeout(5000);
+      let imageRequests = 0;
+      await page.route("https://images.pqe.example/**", (route) => {
+        imageRequests++;
+        return route.abort();
+      });
       await page.route(origin + "/app.js", (route) =>
         route.fulfill({ contentType: "text/javascript", body: script }),
       );
@@ -118,6 +123,8 @@ for (const type of browsers) {
       await page.keyboard.press("Space");
       await phase.filter({ hasText: "Interrupted" }).waitFor();
       assert.equal(await progressive.getByText("CLIENT_INTERRUPTED", { exact: true }).count(), 18);
+      assert.equal(await comparison.locator("img").count(), 0);
+      assert.equal(imageRequests, 0);
       await checkContrast(page);
     } finally {
       await browser.close();

@@ -301,6 +301,9 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
         assert.notEqual(ssrCatalog[0], ssrCatalog[1]);
         for (const [index, snapshot] of ssrCatalog.entries()) {
           assert.equal(snapshot.phase, "complete");
+          const first = catalogContract.base.parse(snapshot.initial?.page.items[0]);
+          assert.equal(first.imageUrl, `https://images.pqe.example/${index + 1}/25000.webp`);
+          assert.equal(catalogContract.base.parse(snapshot.initial?.page.items[1]).imageUrl, null);
           const patch = snapshot.patches.find((entry) => entry.group === "delivery");
           const result = patch?.items[0]?.result;
           assert.equal(result?.status, "ready");
@@ -310,6 +313,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           const deliveryValue = catalogContract.groups.delivery.parse(result.value);
           assert.equal(deliveryValue.estimatedDays, index + 1);
           const serialized = serializePublicSnapshot(catalogContract, catalogGroups, snapshot);
+          assert.ok(serialized.includes(first.imageUrl));
           for (const privateField of [
             "destinationToken",
             "private-destination",
@@ -390,6 +394,18 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           }
           assert.equal(initial.page.items.length, 18);
           assert.equal(initial.page.pageInfo.hasNextPage, true);
+          const cheapest = await run(
+            catalogContract.id,
+            { ...input, sort: "priceAsc", pageSize: 2 },
+            [],
+            authorization,
+          );
+          const pricePage = cheapest[0];
+          assert.equal(pricePage?.type, "initial");
+          assert.deepEqual(
+            pricePage.page.items.map((row) => catalogContract.base.parse(row).imageUrl),
+            [`https://images.pqe.example/${tenant}/500.webp`, null],
+          );
           const reducer = new ProgressiveReducer(
             catalogContract,
             ["reviews", "delivery"],
@@ -397,6 +413,10 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
           );
           events.forEach((event) => reducer.accept(event));
           reducer.end();
+          assert.equal(
+            catalogContract.base.parse(reducer.snapshot.initial?.page.items[0]).imageUrl,
+            `https://images.pqe.example/${tenant}/25000.webp`,
+          );
           assert.equal(reducer.snapshot.completion?.summary.ready, 36);
           const json = JSON.stringify(events);
           for (const privateField of [

@@ -53,7 +53,9 @@ Catalog is a read model. The registered query holds no pool, lease or journal.
 
 - **Money.** `priceMinor` and `feeMinor` are strings that match a non-negative decimal integer without leading zeros and do not exceed 9223372036854775807. They are never JavaScript numbers. The SQL casts `price_minor` to text, and the cursor key stays a string, so values above 2^53 survive unchanged. Money always travels with its currency; `currencySchema` accepts only `GEL`, for products and for delivery fees, and the registered identity context and authorization output fix the currency to the literal `GEL` as well. The cross-field rules of Appendix C.2 (product currency matches the trusted scope, fee currency matches the product's) therefore hold by construction; no code compares two currencies.
 - **Identifiers.** A product identifier is a lowercase canonical UUID string (`entityIdSchema`).
-- **Text.** A product name is 1 to 256 UTF-8 bytes without ASCII control characters. `imageUrl` is `z.null()` in `productSchema`, so a non-null value fails validation.
+- **Text.** A product name is 1 to 256 UTF-8 bytes without ASCII control characters.
+- **Image URL.** Every product carries `imageUrl`. The value is either `null` or an absolute HTTPS URL of at most 512 UTF-8 bytes. The reference catalog allows only `images.pqe.example` with the default HTTPS port. The shared schema checks the original authority and rejects user information, whitespace, controls, backslashes and unpaired surrogates. It preserves the exact validated string. Invalid data in any row prevents publication of the entire initial page.
+- **Image delivery.** The reference UI and the delivery comparison treat the URL as data. Neither fetches an image. The example host is a placeholder for a public image origin. Keep private or signed URLs out of this field.
 - **Ratings.** `rating` is a number from 0 to 5 or `null`, and `reviewCount` is a non-negative integer. `reviewCount` is 0 exactly when `rating` is `null`. The SQL returns the rating as text and the loader converts it with `Number`.
 - **Duplicate identifiers.** Loaders call `exactIds` on the rows before they build a `Map`, so a duplicate fails the whole batch instead of being overwritten. The engine repeats the check on what a loader returns and requires a group batch to match the requested identifiers exactly.
 - **Sorting and pagination.** Order and page membership are fixed by the root SQL before anything is published: `newest` orders by `created_us` descending then `id` descending, `priceAsc` by `price_minor` ascending then `id` ascending. The statement reads one row more than the page size to compute `has_next` and returns at most the page size. A group can never add, remove or reorder products.
@@ -74,7 +76,7 @@ Catalog is a read model. The registered query holds no pool, lease or journal.
 | 8   | The delivery loader uses only the frozen delivery context, never the raw `deliveryContextId`                                             | `delivery.load` in `application/registered-query.ts`                          | `tests/pro/domains.test.ts` (accepted path only)                             |
 | 9   | Provider quotes are unique per product and are translated into catalog names before any other code sees them                             | `catalogDeliveryCodec.decode`                                                 | `tests/pro/provider.test.ts`                                                 |
 
-The [coordination and domains CI job](../engineering/testing.md#continuous-integration) runs `tests/pro/domains.test.ts` against disposable PostgreSQL 17 and 18 profiles. The fast cursor tests exercise the shared codec.
+The [coordination and domains CI job](../engineering/testing.md#continuous-integration) runs `tests/pro/domains.test.ts` against disposable PostgreSQL 17 and 18 profiles. Both sort orders return the [fixture image metadata](data-model.md#the-source-database) for the authorized tenant. The fast cursor tests exercise the shared codec.
 
 ## Ports and adapters
 
@@ -126,7 +128,7 @@ Registered query. Timing and cancellation are enforced by the engine; Catalog on
 
 Every file under `src/` is frozen source during a qualification; read [the qualification process](../qualification/process.md) before editing while a candidate is frozen. The PRO, PostgreSQL, resilience, fleet and recovery suites start services and are run only in an agreed testing stage.
 
-The [registered query test](../../tests/pro-registered-queries.test.ts) checks that a missing authorized destination fails with `MISSING_DELIVERY_AUTHORIZATION` before dispatch. The loader throws a plain error, so the engine maps it to `INVALID_RESULT` for the group.
+The [registered query tests](../../tests/pro-registered-queries.test.ts) cover the image URL byte boundary and reject unauthorized hosts in both sort orders. They also check that a missing authorized destination fails with `MISSING_DELIVERY_AUTHORIZATION` before dispatch. The loader throws a plain error, so the engine maps it to `INVALID_RESULT` for the group.
 
 ## Specification sections
 
@@ -137,4 +139,3 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: [section 4](../Progress
 Each item was checked in the code and in the specification. The code is what runs; none of these is decided here.
 
 1. **SQL shapes.** `domain/registered-model.ts` holds row shapes with SQL column names.
-2. **Output bounds.** Appendix C.2 allows an HTTPS `imageUrl`; `productSchema` allows only `null`.
