@@ -5,6 +5,7 @@ import type { RunResult, Variant } from "../delivery/browser/compare.ts";
 
 declare global {
   interface Window {
+    deliveryPolicyViolations: number;
     pqeComparison: {
       run(variant: Variant): Promise<RunResult>;
       results(): readonly (RunResult | null)[];
@@ -19,6 +20,12 @@ async function readStatus(request: APIRequestContext) {
 test.beforeEach(async ({ page, request }) => {
   await request.post("/__test/release");
   await expect.poll(async () => (await readStatus(request)).simulator.active).toBe(0);
+  await page.addInitScript(() => {
+    window.deliveryPolicyViolations = 0;
+    document.addEventListener("securitypolicyviolation", () => {
+      window.deliveryPolicyViolations++;
+    });
+  });
   const navigation = await page.goto("/");
   expect(navigation?.headers()["x-pqe-proxy"]).toBe("nginx");
   await expect(page.locator("#route-status")).toContainText("Nginx");
@@ -30,6 +37,7 @@ test.beforeEach(async ({ page, request }) => {
 test.afterEach(async ({ page, request }, info) => {
   await request.post("/__test/release");
   expect(await page.pageErrors()).toHaveLength(0);
+  expect(await page.evaluate(() => window.deliveryPolicyViolations), "CSP violations").toBe(0);
   const errors = (await page.consoleMessages()).filter((message) => message.type() === "error");
   expect(errors.length, "browser console errors").toBe(0);
   const failures = (await page.requests()).filter((entry) => entry.failure());

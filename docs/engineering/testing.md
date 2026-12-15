@@ -140,7 +140,7 @@ By default, the global setup takes the run lock through `referenceBrowserSession
 
 The PostgreSQL 17 job sets `PQE_E2E_BROWSER=playwright` for this step alone. The mode requires GitHub-hosted Linux and refuses a qualification set or inherited browser guard. The [setup](../../tests/e2e/ci-setup.ts) claims the shared lock after the server starts. The [reporter](../../tests/e2e/ci-reporter.ts) releases it only after Playwright succeeds and both stock browsers pass the same nonempty set of journeys once each. The `postgres-17` artifact includes the `stock-playwright` counts with `referenceBundleVerified: false` and the Chromium desktop and mobile screenshots. Traces stay on the disposable runner.
 
-Each journey checks the Nginx header on the document and health response, the PostgreSQL source, page and console errors and failed browser requests. Only the replacement and Stop journey expects possible aborted NDJSON streams. Inspect the rendered UI as well as the browser results.
+Each journey checks the Nginx header on the document and health response, the PostgreSQL source, page and console errors, content security policy violations and failed browser requests. Only the replacement and Stop journey expects possible aborted NDJSON streams. Inspect the rendered UI as well as the browser results.
 
 <a id="test-consumers"></a>
 

@@ -51,16 +51,18 @@
         class="toolbar"
         aria-label="Experiment controls"
       >
-        <div class="profile-control">
-          <label for="profile">Delivery source</label
-          ><select id="profile">
-            <option value="slow">Slow · 600 ms</option>
-            <option value="fast">Fast · 5 ms</option>
-            <option value="timeout">Timeout · 1200 ms</option>
-            <option value="invalid">Invalid batch</option>
-            <option value="blocked">Hold until released</option>
-          </select>
-        </div>
+        <template id="profile-template">
+          <div class="profile-control">
+            <label for="profile">Delivery source</label
+            ><select id="profile">
+              <option value="slow">Slow · 600 ms</option>
+              <option value="fast">Fast · 5 ms</option>
+              <option value="timeout">Timeout · 1200 ms</option>
+              <option value="invalid">Invalid batch</option>
+              <option value="blocked">Hold until released</option>
+            </select>
+          </div>
+        </template>
         <div class="actions">
           <button
             id="release"
