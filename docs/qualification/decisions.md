@@ -515,3 +515,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — continue after the delivery comparison
 
 - The owner asked to take the next roadmap item and keep all changes for a later joint release.
+
+### 15 December 2026 — response limits
+
+- The owner requested alignment of the specification and engine for `resource_limit` and `RESPONSE_LIMIT`. Keep the joint release for later.

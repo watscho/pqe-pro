@@ -77,6 +77,8 @@ A cell (`result`) is one of four outcomes.
 
 ### Sequence, completion and interruption
 
+The v1 reducer accepts `resource_limit` only with a valid `partial` completion. The [generic engine](query-execution.md#response-limits) uses `finished` when a group hits `RESPONSE_LIMIT` and the execution otherwise finishes normally. Read the patch and `pendingResolution` entries for individual errors. An encoded patch that exceeds its reservation triggers the engine defect path. The [reducer tests](../../tests/pro-progressive-reducer.test.ts) cover both accepted and rejected completion reasons.
+
 `ProgressiveReducer.accept` validates one event against the contract and everything accepted before it. The state is replaced only after the whole event passes, and every accepted event is deeply frozen, so a rejected event leaves the previous snapshot intact.
 
 - The order is `initial`, then at most one `patch` per requested group in any order, then `complete`. `seq` starts at 0 and increases by exactly 1. A stream has at most requested groups plus 2 events, so at most 6.

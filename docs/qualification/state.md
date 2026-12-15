@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Response limits.** On `codex/response-limit-spec`, [§11.5](../Progressive-Query-Engine-Production-Design.md#section-11) and [§12.2–12.3](../Progressive-Query-Engine-Production-Design.md#section-12) reflect the [review of G1-06 and G1-08](divergences-v8.md#6-leave-as-is). PQE v1 allows `resource_limit` on partial completions. The generic engine uses `partial / finished` for ordinary `RESPONSE_LIMIT` group errors. A patch over its reservation triggers `failed / internal_error` and preserves earlier patches. The protocol, implementation, outcome classifications and byte limits are unchanged. The joint release is deferred.
+
+**Response limit verification.** Node 24.13.0 passed formatting, lint, type checking, 20 specification tests and 1,384 fast tests, including 76 in the three affected files. Three socket tests needed a separate run with loopback access. Seven new tests cover preinitial failures, group errors, the exact patch reservation and one byte over it, and v1 completion validation. The channel test also verifies rejection of an oversized reservation.
+
 **Catalog image URLs.** On `codex/catalog-image-urls`, both [reference catalog](../domains/catalog.md#model-and-contract-rules) sort orders return the nullable image URL under Appendix C.2. The server and browser accept the reference host `images.pqe.example` over HTTPS with a 512-byte limit. Neither fetches images. Only new source fixtures add the optional column. No database was migrated. The public package API and PQE v1 are unchanged. The joint release is deferred.
 
 **Local catalog checks.** Node 24.13.0 passed formatting, lint, type checking, architecture, both browser builds, 1,377 fast tests, five HTTP tests, eight browser tests and 20 specification tests. An invalid URL in the last product prevented initial publication and all delivery calls. In each browser and transport, a host outside the allowlist and a 513-byte value prevented rendering. A 512-byte URL passed without an image request.
