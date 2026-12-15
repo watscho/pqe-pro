@@ -11,6 +11,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 - Add direct regression checks for 21 error codes across the execution adapters, coordination, HTTP provider, reference runtimes and catalog.
 - Improve contrast, focus recovery and keyboard scrolling in the reference workspace and delivery lab. CI checks both pages in Chromium and WebKit at desktop and phone widths.
 - Reject empty tenant IDs in new PostgreSQL source fixtures for Catalog and Work Items. Row-level security treats an empty or reset tenant setting as missing.
+- Allow multiple board memberships per principal in new Work Items fixtures. CI checks that cursors and enrichment requests stay within the selected board.
 
 ## 0.6.0
 

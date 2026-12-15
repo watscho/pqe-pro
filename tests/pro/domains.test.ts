@@ -44,8 +44,9 @@ import { sourceConfig } from "./config.ts";
 import { connectionConfig } from "./profiles.mjs";
 import { providerFixture } from "./provider-fixture.ts";
 import { qualifyCatalogPagination } from "./catalog-pagination.ts";
+import { qualifyWorkBoards } from "./work-boards.ts";
 
-void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D", async () => {
+void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, exact cursors and independently authorized D", async (t) => {
   const fixture = await providerFixture({
     destinations: [1, 2, 3, 4].map(
       (tenant) =>
@@ -71,7 +72,11 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
     maxTokenAgeSeconds: 300,
     now: Date.now,
   });
-  const token = async (tenant: number, overrides: Record<string, unknown> = {}) =>
+  const token = async (
+    tenant: number,
+    overrides: Record<string, unknown> = {},
+    principal = `principal-${tenant}`,
+  ) =>
     "Bearer " +
     (await new SignJWT({
       tenant_id: `tenant-${tenant}`,
@@ -81,7 +86,7 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
       ...overrides,
     })
       .setProtectedHeader({ alg: "ES256", kid: "domain-key", typ: "JWT" })
-      .setSubject(`principal-${tenant}`)
+      .setSubject(principal)
       .setIssuer("https://identity.pqe.test")
       .setAudience("pqe-reference")
       .setIssuedAt()
@@ -607,6 +612,27 @@ void test("registered Catalog and Work Items execute on PG17/18 TLS with OIDC, e
               [],
               authorization,
               "INVALID_CURSOR",
+            );
+
+            await t.test(
+              `${profile}: Work Items keeps pages, cursors and enrichment on the requested board`,
+              async () => {
+                const identities = {
+                  member: authorization,
+                  reviewer: await token(1, {}, "reviewer-1"),
+                  stale: await token(1, { scope_version: "v2" }),
+                };
+                await qualifyWorkBoards({
+                  primary: workInitial.page,
+                  intentCount,
+                  run: (board, actor) =>
+                    run(workItemsContract.id, board, workGroups, identities[actor]),
+                  reject: (board, actor, code) =>
+                    rejected(workItemsContract.id, board, workGroups, identities[actor], code),
+                  enrich: (board, ids, actor) =>
+                    enrich(workItemsContract.id, board, ids, ["activity"], identities[actor]),
+                });
+              },
             );
 
             // §14.6: an accessible product without its stats row fails the reviews group.
