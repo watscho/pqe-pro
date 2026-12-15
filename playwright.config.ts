@@ -17,7 +17,7 @@ export default defineConfig({
     ? "./tests/e2e/ci-setup.ts"
     : "./scripts/qualification/browser-global-setup.ts",
   metadata: stock
-    ? stockBrowser
+    ? { ...stockBrowser }
     : {
         referenceBrowser,
         referenceBrowserReceiptPath: join(evidenceDirectory, "reference-browser.json"),

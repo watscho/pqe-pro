@@ -56,6 +56,7 @@ Reason: the page is read by an engineer comparing behaviours, so anything that h
 ### Text rendering of external content
 
 - **Render every external string as text.** Product names, provider codes, reasons and error messages are assigned with `textContent` or rendered as React text children. Look up delivery cells with a map keyed by ID and static selectors. Never use `innerHTML`, `insertAdjacentHTML`, `dangerouslySetInnerHTML` or any other HTML sink for them.
+- **Keep the comparison compatible with its content security policy.** The [entry point](../../tests/delivery/browser/panels.ts) configures Zod before creating schemas to avoid a dynamic code probe. It adopts the native delivery selector from a template because WebKit tries an inline style when it creates a select in an active document. Both browser projects check for policy violations on every journey.
 - **Do not load remote assets.** The delivery comparison sends a content security policy that allows only its own origin, plus inline `data:` images (`tests/delivery/server.ts`).
 
 Reason: catalog and provider strings are untrusted input; rendering them as markup is cross-site scripting. No lint rule checks this. It is a convention kept by review, and a search of `src` for the HTML sinks named above must stay empty.

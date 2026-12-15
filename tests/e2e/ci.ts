@@ -1,4 +1,7 @@
-export const stockBrowser = { mode: "stock-playwright", referenceBundleVerified: false } as const;
+export const stockBrowser = Object.freeze({
+  mode: "stock-playwright",
+  referenceBundleVerified: false,
+});
 
 /** CI must opt in explicitly. Never inherit a qualification session in this mode. */
 export function useStockBrowsers(environment = process.env, platform = process.platform) {

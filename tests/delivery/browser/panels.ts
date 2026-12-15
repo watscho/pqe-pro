@@ -1,3 +1,4 @@
+import "./validation.ts";
 import { runQuery, type RunResult, type Variant } from "./compare.ts";
 import type { Product } from "../inputs.ts";
 import type { Batch } from "../protocol.ts";
@@ -200,6 +201,10 @@ element("#stop").addEventListener("click", () => {
 element("#release").addEventListener("click", () => {
   void fetch("/__test/release", { method: "POST" });
 });
+// WebKit tries an inline style when it creates a select in an active document.
+// Adopt the native control from an inert template under the existing style policy.
+const profileTemplate = typedElement("#profile-template", HTMLTemplateElement);
+profileTemplate.replaceWith(profileTemplate.content);
 const profileSelect = typedElement("#profile", HTMLSelectElement);
 profileSelect.addEventListener("change", () => {
   const select = profileSelect;
