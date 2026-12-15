@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Clock } from "../../execution/application/ports.ts";
 import { delay } from "../../execution/application/ports.ts";
-import type { CooperativeBusiness } from "./ports.ts";
+import type { CooperativeBusiness } from "../../provider/application/ports.ts";
 const request = z.strictObject({
   product_ids: z.array(z.string().min(1).max(128)).max(50),
   destination_token: z.string().min(1).max(512),

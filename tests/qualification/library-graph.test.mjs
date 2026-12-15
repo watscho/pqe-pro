@@ -57,8 +57,8 @@ const packaged = [
   "src/catalog/infrastructure/registered-sql.ts",
   "src/catalog/infrastructure/delivery-codec.ts",
   "src/protocol/progressive.ts",
-  "src/reference-provider/application/ports.ts",
-  "src/reference-provider/presentation/node/server.ts",
+  "src/provider/application/ports.ts",
+  "src/provider/presentation/node/server.ts",
   "src/telemetry/resources.ts",
 ];
 

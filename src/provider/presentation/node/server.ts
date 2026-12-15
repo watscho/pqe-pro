@@ -274,9 +274,20 @@ export class ProviderServer {
       }),
     );
     this.server.closeIdleConnections();
-    await this.#provider.drain();
-    await Promise.all([...this.#handlers]);
-    this.server.closeIdleConnections();
-    await closed;
+    const drain = async () => {
+      try {
+        await this.#provider.drain();
+      } finally {
+        await Promise.allSettled([...this.#handlers]);
+        this.server.closeIdleConnections();
+      }
+    };
+    const [jobs, listener] = await Promise.allSettled([drain(), closed]);
+    if (jobs.status === "rejected") {
+      throw jobs.reason;
+    }
+    if (listener.status === "rejected") {
+      throw listener.reason;
+    }
   }
 }

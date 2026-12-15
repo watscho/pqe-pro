@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { Client } from "pg";
 import { z } from "zod";
 import { PostgresCoordinationStore } from "../../src/execution/infrastructure/coordination/postgres-store.ts";
-import { PostgresProviderStore } from "../../src/reference-provider/infrastructure/postgres-store.ts";
+import { PostgresProviderStore } from "../../src/provider/infrastructure/postgres-store.ts";
 import {
   FencedPostgresPool,
   PostgresPoolOverloadedError,

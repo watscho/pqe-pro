@@ -1,14 +1,7 @@
 import { z } from "zod";
-import { CooperativeProvider } from "./application/provider.ts";
+import { createProviderHost, httpProviderConfigSchema } from "../provider/host.ts";
 import { deliveryBusiness, deliveryDestinationSchema } from "./application/delivery-business.ts";
-import {
-  PostgresProviderStore,
-  providerStoreConfigSchema,
-} from "./infrastructure/postgres-store.ts";
-import { ProviderServer } from "./presentation/node/server.ts";
-import { PublicRuntimeReceiptVerifier } from "../execution/infrastructure/coordination/runtime-receipt.ts";
 import { systemClock } from "../execution/infrastructure/clock.ts";
-import { commandHash } from "../execution/infrastructure/coordination/command-hash.ts";
 import {
   PrivateMetricsServer,
   privateMetricsConfigSchema,
@@ -24,56 +17,20 @@ import {
   referenceControlBudget,
 } from "../execution/domain/physical-budget.ts";
 
-const receiptSchema = z.strictObject({
-  generation: z.uuid(),
-  runtimeId: z.string().min(1).max(128),
-  containerId: z.string().regex(/^[a-f0-9]{64}$/u),
-  artifactHash: z.string().regex(/^[a-f0-9]{64}$/u),
-  action: z.literal("fenced"),
-  proof: z.string().max(4096),
-});
-
-export const providerRuntimeConfigSchema = z.strictObject({
-  store: providerStoreConfigSchema,
-  receiptVerification: z.strictObject({
-    publicKey: z.string().min(64).max(4096),
-    artifacts: z
-      .array(
-        z.strictObject({
-          hash: z.string().regex(/^[a-f0-9]{64}$/u),
-          image: z.string().regex(/^sha256:[a-f0-9]{64}$/u),
-        }),
-      )
-      .min(1)
-      .max(16),
-  }),
-  credential: z.string().min(32).max(256),
-  tls: z.strictObject({ cert: z.string().min(64).max(32768), key: z.string().min(64).max(32768) }),
-  listen: z.strictObject({
-    host: z.string().min(1).max(253),
-    port: z.number().int().min(1).max(65535),
-  }),
-  conformanceDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+export const providerRuntimeConfigSchema = httpProviderConfigSchema.extend({
   computationMs: z.number().int().min(0).max(800),
   destinations: z
     .array(z.tuple([z.string().min(1).max(512), deliveryDestinationSchema]))
     .min(1)
     .max(128),
-  recoveryProof: receiptSchema.optional(),
   metrics: privateMetricsConfigSchema,
 });
 
 /** Reference delivery provider (non-lab composition): durable operations and public receipt verification, no fault controls or signing key. */
 export async function createProviderRuntime(raw: unknown) {
   const config = providerRuntimeConfigSchema.parse(raw);
-  const artifacts = new Map(
-    config.receiptVerification.artifacts.map((entry) => [entry.hash, entry.image]),
-  );
   const destinations = new Map(config.destinations);
-  if (
-    artifacts.size !== config.receiptVerification.artifacts.length ||
-    destinations.size !== config.destinations.length
-  ) {
+  if (destinations.size !== config.destinations.length) {
     throw new Error("DUPLICATE_PROVIDER_CONFIGURATION_ID");
   }
   const business = deliveryBusiness({
@@ -81,11 +38,7 @@ export async function createProviderRuntime(raw: unknown) {
     computationMs: config.computationMs,
     destinations,
   });
-  const verifier = new PublicRuntimeReceiptVerifier(
-    config.receiptVerification.publicKey,
-    artifacts,
-  );
-  const store = new PostgresProviderStore(config.store, verifier);
+  const { store, provider, server } = createProviderHost(config, business);
   let stage: ProviderStartupStage = "store_verify";
   try {
     await store.verify();
@@ -96,17 +49,6 @@ export async function createProviderRuntime(raw: unknown) {
       await store.reconcile(config.recoveryProof);
     }
     stage = "provider_construct";
-    const provider = new CooperativeProvider({
-      store,
-      business,
-      clock: systemClock,
-      now: Date.now,
-      hash: (input) => commandHash("provider", input),
-      maxDurationMs: 1000,
-      guardMs: 100,
-      conformanceDigest: config.conformanceDigest,
-    });
-    const server = new ProviderServer(provider, systemClock, config.tls, config.credential);
     const physicalServerEnvelope = compilePhysicalBudget({
       ...referenceControlBudget,
       serverId: config.store.serverId,

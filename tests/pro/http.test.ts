@@ -17,10 +17,10 @@ import {
   PhysicalOperations,
   type PhysicalResult,
 } from "../../src/execution/application/physical-operations.ts";
-import { CooperativeProvider } from "../../src/reference-provider/application/provider.ts";
-import type { ProviderStore } from "../../src/reference-provider/application/ports.ts";
-import type { ProviderStatus } from "../../src/reference-provider/domain/model.ts";
-import { ProviderServer } from "../../src/reference-provider/presentation/node/server.ts";
+import { CooperativeProvider } from "../../src/provider/application/provider.ts";
+import type { ProviderStore } from "../../src/provider/application/ports.ts";
+import type { ProviderStatus } from "../../src/provider/domain/model.ts";
+import { ProviderServer } from "../../src/provider/presentation/node/server.ts";
 import {
   boundedHttps,
   isHttpsNotDispatchedFailure,

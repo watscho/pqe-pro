@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { z } from "zod";
 import { PostgresCoordinationStore } from "../src/execution/infrastructure/coordination/postgres-store.ts";
-import { PostgresProviderStore } from "../src/reference-provider/infrastructure/postgres-store.ts";
+import { PostgresProviderStore } from "../src/provider/infrastructure/postgres-store.ts";
 import { Pool } from "pg";
 import { BoundedPostgresClient } from "../src/execution/infrastructure/postgres/bounded-client.ts";
 import { FencedPostgresPool } from "../src/execution/infrastructure/postgres/fenced-pool.ts";

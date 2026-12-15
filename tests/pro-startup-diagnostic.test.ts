@@ -5,7 +5,7 @@ import {
   providerStartupDiagnostic,
 } from "../src/shared/infrastructure/startup-diagnostic.ts";
 import { classifyDatabaseError } from "../src/shared/infrastructure/database-diagnostic.ts";
-import { ProviderStoreError } from "../src/reference-provider/application/store-error.ts";
+import { ProviderStoreError } from "../src/provider/application/store-error.ts";
 import { providerStartupLogEvidence } from "./pro/provider-startup-evidence.ts";
 
 void test("unsafe durability is a fixed sanitized startup category and retained evidence", () => {

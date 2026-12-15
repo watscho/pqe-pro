@@ -9,11 +9,11 @@ import { z } from "zod";
 import {
   providerCompletionQuery,
   readProviderCompletion,
-} from "../../src/reference-provider/infrastructure/provider-completion.ts";
+} from "../../src/provider/infrastructure/provider-completion.ts";
 import {
   providerAdmissionQuery,
   readProviderAdmission,
-} from "../../src/reference-provider/infrastructure/provider-admission.ts";
+} from "../../src/provider/infrastructure/provider-admission.ts";
 import type {
   RuntimeBinding,
   RuntimeReceipt,

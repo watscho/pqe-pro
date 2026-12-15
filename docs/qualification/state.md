@@ -2,11 +2,13 @@
 
 This is the only current-state document of the PRO qualification. Rewrite it in place whenever the state changes; do not append history here. Human decisions go to [decisions.md](decisions.md), run results to their own evidence directories.
 
-Last rewritten: 14 December 2026 (Asia/Tbilisi).
+Last rewritten: 15 December 2026 (Asia/Tbilisi).
+
+**HTTP Provider SDK (working branch `codex/http-provider-sdk`).** The reusable provider, typed handler, signed recovery checks and PostgreSQL ledger DDL are in `@pqe-pro/provider-http`. The delivery example stays private. Local scoped formatting and lint, type checks, architecture, 79 provider and package tests, the README example check, 20 specification tests and packing 13 packages passed. Of 1,330 fast tests, 1,328 passed in the sandbox and both loopback listeners passed on a scoped rerun outside it. CI covers the new end-to-end provider test on the disposable control database. Redis and Next.js follow in that order.
 
 **Public walkthrough.** [Zero HTTP requests, one busy slot. A Node.js race in .finally()](https://dev.to/watscho/zero-http-requests-one-busy-slot-a-nodejs-race-in-finally-35o3) is live on DEV. It explains the 0.5.3 HTTP settlement fix and shows how to run the [board example](../../examples/board/README.md). An unauthenticated request returned the article with the GitHub and npm links.
 
-**Current work.** Patch release 0.5.3 is published on npm and [GitHub](https://github.com/watscho/pqe-pro/releases/tag/v0.5.3). The changes reached `main` from `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
+**Published packages.** Patch release 0.5.3 is published on npm and [GitHub](https://github.com/watscho/pqe-pro/releases/tag/v0.5.3). The changes reached `main` from `codex/security-hardening`. All 12 [CI jobs on `a651a35`](https://github.com/watscho/pqe-pro/actions/runs/49074449939) passed. The [changelog](../../CHANGELOG.md) covers the HTTP settlement and browser lifecycle fixes verified in [P0 to P2](https://github.com/watscho/pqe-pro/actions/runs/49072822660). The 12 packages, 17 internal dependencies and five board example pins use 0.5.3. No third-party dependency changed.
 
 **Verification.** Local checks passed for static analysis, 1,326 fast tests, 20 specification tests and 1,076 tooling tests. CI skipped eight tooling tests that require historical reference files. The local pack and npm dry run passed for all 12 packages. SHA-256 checks covered every archive and 234 compiled files. The board example passed on Node 22.12.0, 22.23.5, 24.13.0, 24.22.3 and 26.13.1.
 

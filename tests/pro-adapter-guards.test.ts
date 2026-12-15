@@ -14,7 +14,7 @@ import { callContext } from "../src/execution/application/task-boundary.ts";
 import { HttpSource, statusSchema } from "../src/execution/infrastructure/http/source.ts";
 import { PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
 import { ownerRejectionCode } from "../src/execution/infrastructure/coordination/postgres-store.ts";
-import { providerStatusSchema } from "../src/reference-provider/domain/model.ts";
+import { providerStatusSchema } from "../src/provider/domain/model.ts";
 import { deferred, ManualClock } from "./helpers.ts";
 
 const authority: OperationAuthority = {

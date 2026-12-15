@@ -79,7 +79,7 @@ function checkDependency(file, target) {
     (nodeDependency ||
       reactDependency ||
       /\/(?:infrastructure|presentation|server|web)\//u.test(imported) ||
-      /\/src\/(?:catalog|work-items|reference-provider|reference-control|reference)\//u.test(
+      /\/src\/(?:catalog|work-items|provider|reference-provider|reference-control|reference)\//u.test(
         imported,
       ))
   ) {
@@ -95,7 +95,9 @@ function checkDependency(file, target) {
 
   if (
     file.startsWith(join(sourceRoot, "execution") + "/") &&
-    /\/(?:catalog|work-items|reference-provider|reference-control|reference)\//u.test(imported)
+    /\/(?:catalog|work-items|provider|reference-provider|reference-control|reference)\//u.test(
+      imported,
+    )
   ) {
     throw new Error(`Execution depends on a reference domain: ${file} -> ${target}`);
   }

@@ -32,6 +32,11 @@
       "types": "./dist/exports/coordination.d.ts",
       "import": "./dist/exports/coordination.js",
       "default": "./dist/exports/coordination.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
     }
   },
   "files": [
