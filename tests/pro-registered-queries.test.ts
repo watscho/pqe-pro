@@ -81,6 +81,34 @@ const workIdentity: VerifiedIdentity = Object.freeze({
 const workAuthorized = Object.freeze({ boardId: "board-1", auditVisible: true });
 const work = defineWorkItemsQuery("data", signedCursor(workCursor, keys));
 
+void test("MISSING_DELIVERY_AUTHORIZATION stops enrichment before any delivery call", async (t) => {
+  const task = context({
+    identity: catalogIdentity,
+    authorized: catalogAuthorized,
+    calls: [],
+    answer: () => assert.fail("An input context ID cannot authorize delivery"),
+  });
+  const dispatch = t.mock.fn(task.call.bind(task));
+  await assert.rejects(
+    catalog.loadGroup(
+      "delivery",
+      {
+        mode: "enrichment",
+        input: {
+          categoryId: "chairs",
+          pageSize: 1,
+          sort: "newest",
+          deliveryContextId: "requested",
+        },
+        ids: [product(1)],
+      },
+      { ...task, call: dispatch },
+    ),
+    { message: "MISSING_DELIVERY_AUTHORIZATION" },
+  );
+  assert.equal(dispatch.mock.callCount(), 0);
+});
+
 function catalogRow(n: number, hasNext: boolean) {
   return {
     id: product(n),

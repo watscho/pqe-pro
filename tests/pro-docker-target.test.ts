@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DockerRuntimeFencer } from "../src/execution/infrastructure/coordination/docker-fencer.ts";
+import {
+  confirmedRuntimeExit,
+  DockerRuntimeFencer,
+} from "../src/execution/infrastructure/coordination/docker-fencer.ts";
 import type { FencingJournal } from "../src/execution/infrastructure/coordination/fencing-journal.ts";
 
 const target = Object.freeze({
@@ -8,6 +11,26 @@ const target = Object.freeze({
   runtimeId: "approved-runtime",
 });
 const images = new Map([["a".repeat(64), `sha256:${"b".repeat(64)}`]]);
+
+void test("RUNTIME_EXIT_UNCONFIRMED prevents recording contradictory exit evidence after wait", () => {
+  const image = `sha256:${"b".repeat(64)}`;
+  const state = { Running: false, Pid: 0, ExitCode: 137, FinishedAt: "2026-01-01T00:00:01Z" };
+  for (const change of [
+    { Running: true },
+    { Pid: 42 },
+    { FinishedAt: "" },
+    { FinishedAt: "0001-01-01T00:00:00Z" },
+  ]) {
+    assert.throws(() => confirmedRuntimeExit({ Image: image, State: { ...state, ...change } }), {
+      message: "RUNTIME_EXIT_UNCONFIRMED",
+    });
+  }
+  assert.deepEqual(confirmedRuntimeExit({ Image: image, State: state }), {
+    image,
+    exitCode: 137,
+    finishedAt: state.FinishedAt,
+  });
+});
 
 void test("an explicit fencer rejects foreign-runtime bindings before any journal or Docker access", async () => {
   const journal: FencingJournal = {

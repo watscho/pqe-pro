@@ -262,4 +262,3 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination p
 ## Known divergences and open questions
 
 - **Classification of a refused transition.** `GENERATION_TRANSITION_REJECTED` is classified as `GENERATION_FENCED` in the closed owner-command map (`ownerRejectionCodes`). Changing it is an outcome-classification decision and is not made.
-- **Uneven test coverage of refusals.** `BUDGET_PROFILE_IMMUTABLE`, `SOURCE_SETTLEMENT_UNCONFIRMED` and `RUNTIME_EXIT_UNCONFIRMED` appear in no test by name.

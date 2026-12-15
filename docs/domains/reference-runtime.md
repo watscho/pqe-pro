@@ -217,4 +217,3 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: section 7.5 (packages, 
 ## Known divergences and open questions
 
 - **Unlayered files.** `metrics-summary.ts`, `startup-diagnostic.ts` and `optional-policy.ts` sit outside any layer folder, and the first two import from `src/execution/infrastructure`. No rule forbids this; it is noted so that nobody mistakes them for domain code.
-- **Untested codes.** No test names `REFERENCE_SOURCE_PROFILE_MISMATCH`, `REFERENCE_GRANT_BUDGET_MISMATCH`, `DUPLICATE_CURSOR_KEY` or `DUPLICATE_CONTROL_ARTIFACT`.

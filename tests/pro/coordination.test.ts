@@ -104,13 +104,29 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
     const otherStore = stores[1];
     assert.ok(store);
     assert.ok(otherStore);
-    await store.configureBudget(token, randomUUID(), {
+    const sourceBudget = {
       serverId: source.serverId,
       maxUnits: 64,
       operationsReserve: 8,
       controllerUnits: 3,
       generationUnits: 13,
-    });
+    };
+    await store.configureBudget(token, randomUUID(), sourceBudget);
+    for (const change of [
+      { maxUnits: 65 },
+      { operationsReserve: 9 },
+      { controllerUnits: 4 },
+      { generationUnits: 12 },
+    ]) {
+      const revised = { ...sourceBudget, ...change };
+      const commandId = randomUUID();
+      await assert.rejects(
+        store.configureBudget(token, commandId, revised),
+        rejectedControlCommand("BUDGET_PROFILE_IMMUTABLE"),
+      );
+      assert.equal(await store.outcome(commandId, commandHash("configure_budget", revised)), null);
+    }
+    await store.configureBudget(token, randomUUID(), sourceBudget);
     assert.equal(compilePhysicalBudget(referenceSourceBudget).reserved, 63);
     const runtimeId = await fencer.runtimeId();
     async function createGeneration() {
@@ -1052,8 +1068,6 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
     });
     assert.equal((await readLedger()).resources, terminalBaseline.resources + 1);
     assert.equal(await probe.verify(terminalSource.identity), false);
-    await terminalSource.client.end();
-    sourceClients.delete(terminalSource.client);
     const compatibleIdentities: readonly Readonly<Record<string, string | number>>[] = [
       { generation: third.id, operationId: "owned-local-io-metadata", capacityScope: "local_io" },
       { opaqueOperation: "owned-metadata-only-no-source-dispatch" },
@@ -1101,6 +1115,17 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
     );
     await store.renew(token);
     await store.transition(token, randomUUID(), third.id, "draining");
+    // A verified container exit cannot retire a generation with an independently live backend.
+    const thirdReceipt = await fencer.fence(thirdBinding);
+    receipts.set(third.id, thirdReceipt);
+    assert.equal(await probe.verify(terminalSource.identity), false);
+    await assert.rejects(store.retire(token, randomUUID(), thirdReceipt), {
+      message: "SOURCE_SETTLEMENT_UNCONFIRMED",
+    });
+    assert.equal(sourceReservation(await store.snapshot(), source.serverId), 52);
+    await terminalSource.client.end();
+    sourceClients.delete(terminalSource.client);
+    await store.renew(token);
     const replayBaseline = await readLedger();
     assert.deepEqual(await store.begin(token, beginCommandA, intentA), receiptA);
     await store.acquired(token, acquiredCommandA, receiptA, sourceA.identity);

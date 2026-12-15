@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
-import { Socket } from "node:net";
+import { createServer, Socket } from "node:net";
+import { once } from "node:events";
 import { TLSSocket } from "node:tls";
 import { setImmediate } from "node:timers/promises";
 import { Pool, Query } from "pg";
@@ -19,7 +20,11 @@ const generation = "11111111-1111-4111-8111-111111111111";
 const serverId = "22222222-2222-4222-8222-222222222222";
 const backendStart = "2026-10-27 00:00:00+00";
 
-async function fixture(t: TestContext, blocked: "connect" | "metadata" | "settings" | "business") {
+async function fixture(
+  t: TestContext,
+  blocked: "connect" | "metadata" | "settings" | "business",
+  port = 1,
+) {
   const timers = new Set<() => void>();
   const clock: Clock = {
     now: () => 0,
@@ -210,7 +215,7 @@ async function fixture(t: TestContext, blocked: "connect" | "metadata" | "settin
       id: "data",
       serverId,
       host: "127.0.0.1",
-      port: 1,
+      port,
       database: "owned_test",
       user: "owned_reader",
       password: "unused",
@@ -294,6 +299,7 @@ async function fixture(t: TestContext, blocked: "connect" | "metadata" | "settin
   );
   await entered.promise;
   return {
+    physical,
     source,
     operation,
     rejected,
@@ -358,6 +364,47 @@ void test("explicit PostgreSQL cancellation during transaction setup dispatches 
   assert.equal(value.events.includes("business"), false);
   assert.equal(value.cancelIntents(), 0);
   assert.ok(value.events.includes("positive_backend_absence"));
+});
+
+void test("CANCEL_TRANSPORT_UNCONFIRMED keeps debt when the separate cancellation socket refuses TLS", async (t) => {
+  const received: Buffer[] = [];
+  const peer = createServer((socket) => {
+    socket.on("data", (bytes: Buffer) => {
+      received.push(bytes);
+      if (Buffer.concat(received).length >= 8) {
+        socket.end("N");
+      }
+    });
+  });
+  peer.listen(0, "127.0.0.1");
+  await once(peer, "listening");
+  t.after(() => new Promise<void>((resolve) => peer.close(() => resolve())));
+  const address = peer.address();
+  assert.ok(address && typeof address === "object");
+  const value = await fixture(t, "business", address.port);
+  const run = t.mock.method(value.physical, "run");
+  value.cancelOperation();
+  await value.cancelEntered.promise;
+  value.cancelProceed.resolve(undefined);
+  const cancel = run.mock.calls[0];
+  assert.ok(cancel);
+  assert.equal(cancel.arguments[1], "cancel");
+  const outcome = await cancel.result;
+  assert.ok(outcome && "error" in outcome && outcome.error instanceof TaskFailure);
+  assert.equal(outcome.error.code, "CANCEL_TRANSPORT_UNCONFIRMED");
+  assert.equal(outcome.state, "debt");
+  const sslRequest = Buffer.concat(received);
+  assert.equal(sslRequest.length, 8, "Only SSLRequest may be sent before TLS");
+  assert.equal(sslRequest.readInt32BE(0), 8);
+  assert.equal(sslRequest.readInt32BE(4), 80877103);
+  value.endBusiness();
+  await value.rejected;
+  assert.equal((await value.operation.settled).state, "debt");
+  assert.equal(value.source.snapshot().cancelRequests, 1);
+  assert.equal(value.source.snapshot().debt, 1);
+  assert.equal(value.source.healthy(), false);
+  assert.deepEqual(value.physical.snapshot(), { active: 0, debt: 1 });
+  assert.equal(value.timers.size, 0);
 });
 
 void test("a deferred PostgreSQL cancel intent cannot cancel ROLLBACK after business SQL settles", async (t) => {

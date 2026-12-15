@@ -3,7 +3,7 @@ import test from "node:test";
 import { createHash } from "node:crypto";
 import { getEventListeners } from "node:events";
 import { ProviderMetadataAdmission } from "../src/provider/application/metadata-admission.ts";
-import { CooperativeProvider } from "../src/provider/application/provider.ts";
+import { CooperativeProvider, type ProviderOptions } from "../src/provider/application/provider.ts";
 import type { ProviderStore } from "../src/provider/application/ports.ts";
 import { ProviderStoreError } from "../src/provider/application/store-error.ts";
 import type { ProviderStatus } from "../src/provider/domain/model.ts";
@@ -137,6 +137,9 @@ function controlledProvider(
     readonly finish?: Promise<void>;
     readonly observeOverrun?: (operationId: string) => void;
     readonly clock?: ManualClock;
+    readonly profile?: Partial<
+      Pick<ProviderOptions, "maxDurationMs" | "guardMs" | "conformanceDigest">
+    >;
   } = {},
 ) {
   const clock = options.clock ?? new ManualClock();
@@ -212,6 +215,7 @@ function controlledProvider(
     maxDurationMs: 1000,
     guardMs: 5,
     conformanceDigest: "c".repeat(64),
+    ...options.profile,
     business: {
       scope: "runtime_owned",
       async execute(input, context) {
@@ -234,6 +238,60 @@ function controlledProvider(
 
   return { clock, provider, firstBegin, beginnings, businessCalls, signals, dispatch };
 }
+
+void test("INVALID_PROVIDER_PROFILE rejects out-of-range durations, guards and malformed digests", () => {
+  for (const profile of [
+    { maxDurationMs: 0 },
+    { maxDurationMs: 1501 },
+    { maxDurationMs: 1.5 },
+    { guardMs: 0 },
+    { guardMs: 501 },
+    { guardMs: 1.5 },
+    { conformanceDigest: "x".repeat(64) },
+    { conformanceDigest: "a".repeat(63) },
+  ]) {
+    assert.throws(() => controlledProvider({ profile }), { message: "INVALID_PROVIDER_PROFILE" });
+  }
+  const { provider } = controlledProvider({ profile: { maxDurationMs: 1500, guardMs: 500 } });
+  assert.equal(provider.ready, true);
+});
+
+void test("PROVIDER_ADMISSION_CLOSED refuses new work after drain before ledger admission", async () => {
+  const { provider, dispatch, beginnings, businessCalls } = controlledProvider();
+  await provider.drain();
+  await assert.rejects(dispatch(secondId), { message: "PROVIDER_ADMISSION_CLOSED" });
+  assert.deepEqual(beginnings, []);
+  assert.deepEqual(businessCalls, []);
+  assert.equal(provider.snapshot().active, 0);
+});
+
+void test("PROVIDER_INPUT_LIMIT counts encoded UTF-8 bytes before admission", async () => {
+  const { provider, beginnings, businessCalls } = controlledProvider();
+  const dispatch = (input: string) =>
+    provider.dispatch({ operationId: secondId, generation, expiresAt: 1001000, input }, 0);
+  const atLimit = "é".repeat(7679);
+  assert.equal(Buffer.byteLength(JSON.stringify(atLimit)), 15360);
+  await assert.rejects(dispatch(atLimit + "x"), { message: "PROVIDER_INPUT_LIMIT" });
+  assert.deepEqual(beginnings, []);
+  assert.deepEqual(businessCalls, []);
+  assert.equal((await dispatch(atLimit)).state, "settled");
+  assert.deepEqual(businessCalls, [atLimit]);
+  await provider.drain();
+});
+
+void test("PROVIDER_VALUE_LIMIT settles oversized business output as rejected without publishing it", async () => {
+  const atLimit = "é".repeat(32767);
+  assert.equal(Buffer.byteLength(JSON.stringify(atLimit)), 65536);
+  for (const output of [atLimit, atLimit + "x"]) {
+    const { provider, dispatch } = controlledProvider({ business: Promise.resolve(output) });
+    const status = await dispatch(secondId);
+    assert.equal(status.state, "settled");
+    assert.equal(status.outcome, output === atLimit ? "ready" : "rejected");
+    assert.equal(status.value, output === atLimit ? output : null);
+    assert.equal(provider.snapshot().debt, 0);
+    await provider.drain();
+  }
+});
 
 void test("queued provider admission rechecks expiry and records rejection without late business work", async () => {
   const fixture = controlledProvider();

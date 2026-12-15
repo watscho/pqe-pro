@@ -59,6 +59,26 @@ const containerSchema = z
     }),
   )
   .length(1);
+
+/** A successful Docker wait still requires a consistent final inspection. */
+export function confirmedRuntimeExit(
+  stopped: Pick<z.infer<typeof containerSchema>[number], "Image" | "State">,
+) {
+  if (
+    stopped.State.Running ||
+    stopped.State.Pid !== 0 ||
+    !stopped.State.FinishedAt ||
+    stopped.State.FinishedAt.startsWith("0001")
+  ) {
+    throw new Error("RUNTIME_EXIT_UNCONFIRMED");
+  }
+  return {
+    image: stopped.Image,
+    exitCode: stopped.State.ExitCode,
+    finishedAt: stopped.State.FinishedAt,
+  };
+}
+
 /** Trusted owner port. Never expose Docker access or a raw receipt-signing API to workers or public HTTP. */
 export class DockerRuntimeFencer implements RuntimeFencer {
   #key: Buffer;
@@ -219,20 +239,7 @@ export class DockerRuntimeFencer implements RuntimeFencer {
         await this.#docker(["kill", "--signal", "KILL", binding.containerId]);
       }
       await this.#docker(["wait", binding.containerId]);
-      const stopped = await this.#inspect(binding);
-      if (
-        stopped.State.Running ||
-        stopped.State.Pid !== 0 ||
-        !stopped.State.FinishedAt ||
-        stopped.State.FinishedAt.startsWith("0001")
-      ) {
-        throw new Error("RUNTIME_EXIT_UNCONFIRMED");
-      }
-      exit = {
-        image: stopped.Image,
-        exitCode: stopped.State.ExitCode,
-        finishedAt: stopped.State.FinishedAt,
-      };
+      exit = confirmedRuntimeExit(await this.#inspect(binding));
       await this.#journal.write({ phase: "exited", binding, exit });
       await this.#docker(["rm", binding.containerId]);
     }
