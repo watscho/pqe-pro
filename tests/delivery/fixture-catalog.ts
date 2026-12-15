@@ -36,7 +36,7 @@ export const fixtureProducts: readonly Product[] = Object.freeze(
       name: `${name} chair`,
       priceMinor: String(12_000 + index * 850),
       currency: "GEL" as const,
-      imageUrl: index === 0 ? "https://images.pqe.example/chairs/aeris.webp" : null,
+      imageUrl: null,
     }),
   ),
 );
