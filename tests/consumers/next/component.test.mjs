@@ -70,7 +70,11 @@ test(
                   errors.push(message.text());
                 }
               });
-              page.on("requestfailed", (req) => errors.push(req.failure().errorText));
+              page.on("requestfailed", (req) => {
+                errors.push(
+                  `${req.method()} ${new URL(req.url()).pathname} ${req.failure().errorText}`,
+                );
+              });
               const reads = [];
               page.on("request", (req) => {
                 if (req.method() === "POST" && req.url() === origin + "/query") {
@@ -89,10 +93,14 @@ test(
               assert.equal(await page.locator("#group").innerText(), "4");
               assert.deepEqual(reads, []);
               const gate = Promise.withResolvers();
-              await page.route(origin + "/query", async (route) => {
-                await gate.promise;
-                await route.continue();
-              });
+              await page.route(
+                origin + "/query",
+                async (route) => {
+                  await gate.promise;
+                  await route.continue();
+                },
+                { times: 1 },
+              );
               try {
                 await page.locator("#refresh").click();
                 await page.getByRole("status").filter({ hasText: "Refreshing" }).waitFor();
@@ -120,6 +128,27 @@ test(
               await page.evaluate(() => {
                 globalThis.previous = globalThis.pqeStore;
               });
+              // Chromium can cancel the tail of a Flight response once the new tree commits.
+              // Forward one complete server render and verify its seed against the remounted UI.
+              // The PQE POST above streams directly from the route handler.
+              let navigation;
+              await page.route(
+                (url) => url.origin === origin && url.pathname === "/",
+                async (route) => {
+                  const response = await route.fetch({ maxRedirects: 0 });
+                  try {
+                    navigation = {
+                      status: response.status(),
+                      type: response.headers()["content-type"],
+                      body: await response.text(),
+                    };
+                    await route.fulfill({ response });
+                  } finally {
+                    await response.dispose();
+                  }
+                },
+                { times: 1 },
+              );
               await page.locator("#navigate").click();
               await page.waitForFunction(
                 () =>
@@ -128,6 +157,12 @@ test(
               );
               assert.equal(await page.locator("#status").innerText(), "complete");
               assert.equal(await page.getByRole("status").textContent(), "");
+              assert.equal(navigation.status, 200);
+              assert.match(navigation.type, /^text\/x-component\b/u);
+              assert.doesNotMatch(navigation.body, /private-tenant|private-viewer/u);
+              const nextId = await page.locator("#request").innerText();
+              assert.ok(nextId && navigation.body.includes(nextId) && !seen.has(nextId));
+              seen.add(nextId);
               assert.equal(reads.length, 1);
               assert.deepEqual(errors, []);
             } finally {
