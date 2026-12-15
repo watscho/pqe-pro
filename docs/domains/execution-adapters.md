@@ -1,6 +1,6 @@
 # Execution adapters and presentation
 
-This page describes the outer layers of the Query Execution context: the PostgreSQL, MySQL, HTTP and gRPC sources, the identity adapter and the HTTPS presentation that turns engine events into NDJSON. Read it before changing anything under `src/execution/infrastructure/{postgres,mysql,http,grpc,identity}` or `src/execution/presentation`. The engine these adapters serve is described in [Query execution](query-execution.md); terms not explained here are in the [glossary](glossary.md).
+This page describes the outer layers of the Query Execution context: the PostgreSQL, MySQL, Redis, HTTP and gRPC sources, the identity adapter and the HTTPS presentation that turns engine events into NDJSON. Read it before changing anything under `src/execution/infrastructure/{postgres,mysql,http,grpc,redis,identity}` or `src/execution/presentation`. The engine these adapters serve is described in [Query execution](query-execution.md); terms not explained here are in the [glossary](glossary.md).
 
 ## Purpose and scope
 
@@ -31,6 +31,14 @@ A second, older PostgreSQL adapter with its own cancellation and a `reconcile()`
 | `postgres/fenced-pool.ts`, `http/https-milestones.ts`, `http/control-budget.ts`, `http/operation-identity.ts` (same folders) | Transport support shared with the coordination adapter and the delivery provider; `PostgresSource` does not use `FencedPostgresPool` |
 
 Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`. The `src/exports/mysql.ts` and `grpc.ts` entry points serve `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc`. Applications register those sources in their own composition.
+
+## Redis
+
+The [Redis example](../../packages/README.md#redis-reads) shows the server registry. Each tenant in `redisSourceConfigSchema` needs a unique namespace and a distinct non-default ACL user. Allow only the registered reads on that namespace, for example `~blue:* +get +hmget` for blue. The trusted context selects the tenant. Authorize each ID before calling the source. Use a direct IP and a DNS name matching the server certificate.
+
+One operation authenticates over its own TLS connection and sends a single registered read. GET takes one ID. HMGET takes up to 50 unique IDs. Both preserve empty strings, missing values and order. The adapter accepts UTF-8 bulk strings and bounds the command to 16 KiB and the RESP2 response to 64 KiB including framing. It never redirects, retries or reuses a connection.
+
+The capacity scope is `local_io`. A close event proves local release. Missing close confirmation keeps the slot as debt. An interrupted read after dispatch without a terminal reply records one unknown remote outcome. An authentication failure dispatches no business read.
 
 ## gRPC
 

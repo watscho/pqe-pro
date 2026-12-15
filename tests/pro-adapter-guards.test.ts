@@ -230,3 +230,15 @@ void test("owner-command failures are classified by exact message, unknown ones 
   }
   assert.equal(ownerRejectionCode("GENERATION_FENCED"), "CONTROL_REJECTED");
 });
+
+void test("a Redis adapter cannot promise remote settlement", () => {
+  assert.throws(
+    () =>
+      new SourceFacades(
+        [adapter({ kind: "redis", capacityScope: "local_and_remote" })],
+        new ManualClock(),
+        authority,
+      ),
+    /INVALID_SOURCE_REGISTRATION/u,
+  );
+});

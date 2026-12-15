@@ -4,7 +4,9 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
-**HTTP Provider SDK (working branch `codex/http-provider-sdk`).** The reusable provider, typed handler, signed recovery checks and PostgreSQL ledger DDL are in `@pqe-pro/provider-http`. The delivery example stays private. Local scoped formatting and lint, type checks, architecture, 79 provider and package tests, the README example check, 20 specification tests and packing 13 packages passed. Of 1,330 fast tests, 1,328 passed in the sandbox and both loopback listeners passed on a scoped rerun outside it. CI covers the new end-to-end provider test on the disposable control database. Redis and Next.js follow in that order.
+**HTTP Provider SDK (working branch `codex/http-provider-sdk`).** The reusable provider, typed handler, signed recovery checks and PostgreSQL ledger DDL are in `@pqe-pro/provider-http`. The delivery example stays private. Local scoped formatting and lint, type checks, architecture, 79 provider and package tests, the README example check, 20 specification tests and packing 13 packages passed. Of 1,330 fast tests, 1,328 passed in the sandbox and both loopback listeners passed on a scoped rerun outside it. CI covers the new end-to-end provider test on the disposable control database. All 12 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49462834310) passed at `a407d66`.
+
+**Redis.** The branch adds read-only GET and HMGET over verified TLS. Type checks, scoped lint, architecture, 1,335 fast tests, the TLS interruption test, 14 package checks and the README check passed locally. The real Redis 7.4 component runs in hosted CI. Next.js follows.
 
 **Public walkthrough.** [Zero HTTP requests, one busy slot. A Node.js race in .finally()](https://dev.to/watscho/zero-http-requests-one-busy-slot-a-nodejs-race-in-finally-35o3) is live on DEV. It explains the 0.5.3 HTTP settlement fix and shows how to run the [board example](../../examples/board/README.md). An unauthenticated request returned the article with the GitHub and npm links.
 
