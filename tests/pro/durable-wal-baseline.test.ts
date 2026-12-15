@@ -6,7 +6,7 @@ import { performance } from "node:perf_hooks";
 import test from "node:test";
 import { Client, type QueryResult } from "pg";
 import { z } from "zod";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { connectionConfig, guardProfile, qualificationSet } from "./profiles.mjs";
 
 const durationMs = 120_000;

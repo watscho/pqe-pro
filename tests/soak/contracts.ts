@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { labStatusSchema } from "../../src/protocol/lab.ts";
+import { deliveryStatusSchema } from "../delivery/status.ts";
 
 const count = z.number().int().nonnegative();
 const bytes = count;
@@ -11,7 +11,7 @@ export const memorySchema = z.strictObject({
   arrayBuffers: bytes,
 });
 export const telemetrySchema = z.strictObject({
-  status: labStatusSchema,
+  status: deliveryStatusSchema,
   ownedRequests: count,
   applicationSockets: count,
   simulatorSockets: count,

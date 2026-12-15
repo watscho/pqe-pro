@@ -8,10 +8,9 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 1. Open owner decisions
 
-| Item                                                | Question                                                                                                                                                                                                                                      | Where                                                         |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Reference memory budget (divergence review item 14) | Section 24.2 now matches the admission rules. The current 128 MiB budget allows three maximum-size streams or two aggregates. Revisit only with representative workload measurements. **Ask first** before changing a limit.                  | [Memory planning](domains/query-execution.md#memory-planning) |
-| Deleting the legacy lab                             | Decided on 5 December 2026: fence now, delete later. The files still live in `src/execution`, `src/catalog`, `src/protocol`, `src/server` and `src/web`; deleting them removes duplicate vocabulary and the unbounded lab cleanup wait. When? | [legacy-lab.md](domains/legacy-lab.md)                        |
+| Item                                                | Question                                                                                                                                                                                                                     | Where                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Reference memory budget (divergence review item 14) | Section 24.2 now matches the admission rules. The current 128 MiB budget allows three maximum-size streams or two aggregates. Revisit only with representative workload measurements. **Ask first** before changing a limit. | [Memory planning](domains/query-execution.md#memory-planning) |
 
 ## 2. Package features
 
@@ -31,17 +30,16 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 3. Tests and CI
 
-| Gap                   | Notes                                                                                                                                                                                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PRO suites without CI | Fleet takeover, lost acknowledgements and destructive cutoff need a stable control endpoint on hosted Linux. Proxy tests still need Nginx. Keep reference-host checks separate from [component CI](engineering/testing.md#continuous-integration). The lab's `test:e2e`, load and fault suites and soaks remain outside CI. |
+| Gap                   | Notes                                                                                                                                                                                                                                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PRO suites without CI | Fleet takeover, lost acknowledgements and destructive cutoff need a stable control endpoint on hosted Linux. Proxy tests still need Nginx. Keep reference-host checks separate from [component CI](engineering/testing.md#continuous-integration). The local comparison's `test:e2e`, load and fault suites and soaks remain outside CI. |
 
 ## 4. Code structure
 
 - Catalog's and Work Items' SQL modules import the `SqlVariant` type from another infrastructure module, not through a port ([domain map](domains/README.md)).
-- Catalog lab layering: `CatalogQueryService` builds wire events and raises HTTP status numbers; `domain/registered-model.ts` holds SQL row shapes and `domain/lab-identities.ts` lab fixtures; `local-postgres-target.ts` hard-codes one qualification set name and cluster identifier ([catalog.md](domains/catalog.md)). Most of it goes away with the lab.
+- Catalog layering. `domain/registered-model.ts` holds SQL row shapes. The local guard in `tests/postgres/target.ts` pins a qualification set and cluster identifier. See [Catalog](domains/catalog.md).
 - `metrics-summary.ts`, `startup-diagnostic.ts` and `optional-policy.ts` in the reference runtime sit outside any layer folder ([reference-runtime.md](domains/reference-runtime.md)).
 - `src/shared` holds single-user code, and `scripts/check-architecture.mjs` has no rule for `src/shared/infrastructure` ([shared-and-telemetry.md](domains/shared-and-telemetry.md)).
-- The delivery lab builds one `querySelector` string from an entity ID ([ui.md](engineering/ui.md)).
 
 ## 5. Parked
 

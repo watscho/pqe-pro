@@ -9,7 +9,7 @@ function utf8Length(value: string): number {
   return bytes;
 }
 
-const text = (bytes: number) =>
+export const catalogText = (bytes: number) =>
   z
     .string()
     .min(1)
@@ -28,7 +28,7 @@ export const moneySchema = z
 export const currencySchema = z.literal("GEL");
 export const productSchema = z.strictObject({
   id: entityIdSchema,
-  name: text(256),
+  name: catalogText(256),
   priceMinor: moneySchema,
   currency: currencySchema,
   imageUrl: z.null(),

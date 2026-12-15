@@ -158,7 +158,7 @@ Node 24 is an LTS family. [S01] This is a compatibility choice, not a claim to u
 
 The one-CPU PRO reference containers of all three roles (worker, control and provider) use the pinned Node image with `--single-threaded` to keep V8 background scheduling within their CPU profiles. Each role's image entrypoint and qualification composition share one fixed launch policy (`scripts/qualification/runtime-node-policy.mjs`). CPU, memory, heap, queue and deadline bounds remain unchanged. This reference policy requires qualification with the exact Node binary; it does not change the host application's V8 settings through the engine API. See the [controller CPU repair evidence](evidence/pro/2026-11-01T01-53-04.055Z-performance-pg17-comparison/intent-diagnostics/control-cpu-module-closure.md) for the executed scope and remaining release gates.
 
-The current local slice uses real PostgreSQL for synthetic catalog/authorization data, with a separate project-owned cluster. The third stage adds bounded load/fault injection and explicit local debt recovery. Delivery remains an HTTP simulator, and identity comes from trusted lab composition. See [implementation status](implementation-status.md), [native evidence](evidence/postgres/qualification.md) and [load/fault report](evidence/resilience/report.md) for exact executed scope. The earlier fixture stage is historical. These stages do not qualify real authentication or a production topology.
+The [local delivery comparison](domains/delivery-comparison.md) runs registered queries through the v1 handler with a fixed identity and an HTTP simulator. The PostgreSQL suites use a separate project-owned cluster with synthetic catalog data and explicit local debt recovery. The [native evidence](evidence/postgres/qualification.md) and [load and fault report](evidence/resilience/report.md) describe earlier runs.
 
 <a id="section-4"></a>
 
@@ -273,7 +273,7 @@ Content-Type: application/json
 Accept: application/x-ndjson
 ```
 
-The shipped `QueryServer` serves three POST routes: `/v1/query/ndjson` (progressive stream), `/v1/query/json` (aggregated, §6.4) and `/v1/enrichment` (the independently authorized second request of control D, §24.3). The `/api/pqe/v1/query` paths of earlier revisions belong to the historical lab client.
+The shipped `QueryServer` serves three POST routes: `/v1/query/ndjson` (progressive stream), `/v1/query/json` (aggregated, §6.4) and `/v1/enrichment` (the independently authorized second request of control D, §24.3). The local comparison uses the same handler for all three routes.
 
 ```json
 {
@@ -399,7 +399,7 @@ The planner normalizes an allowed request, checks groups, binds sources, calcula
 
 ### 7.5. Packages and implementation contract
 
-The library builds ESM packages under the `@pqe-pro` scope, all built from one source tree at one version. Each package lists its entries in `exports`; there is no supported deep import. The `./internal/*` subpath that some packages declare exists only so that sibling packages can share modules and is not a supported interface. Declarations are generated from maintained sources; packed consumer positives/negatives and browser bundle isolation are release gates. The reference runtimes, the reference domains and the lab are in no package.
+The library builds ESM packages under the `@pqe-pro` scope, all built from one source tree at one version. Each package lists its entries in `exports`; there is no supported deep import. The `./internal/*` subpath that some packages declare exists only so that sibling packages can share modules and is not a supported interface. Declarations are generated from maintained sources; packed consumer positives/negatives and browser bundle isolation are release gates. The reference runtimes, the reference domains and test support are in no package.
 
 | Package entry                           | Supported composition boundary                                                                                                                                                                                                                            |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -583,7 +583,7 @@ Apply HTTP connection/body/rate/auth limits; preparation concurrency/queue/conte
 
 Reference: 32 active preparations, queue 0; 128 active execution slots, admission queue 64; 2 concurrent groups/execution; ≤4 groups; source task queue≤128; authorized DTO≤4 KiB inside its owner's memory reservation. Tenant/principal policies are mandatory where applicable; unknown identity uses the ingress cap, never raw tenant headers. Single-tenant deployments use an explicitly shared cap.
 
-catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: `local_and_remote` capacity 6 with root reserve 0 in the PRO reference profile (§8.2, §15.1); the earlier `local_io` capacity 16 figure belongs to the historical lab profile. These numbers are not a QPS estimate.
+catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: `local_and_remote` capacity 6 with root reserve 0 in the PRO reference profile (§8.2, §15.1); the local comparison uses `local_io` capacity 16. These numbers are not a QPS estimate.
 
 ### 10.2. Two admission gates
 
@@ -910,7 +910,7 @@ With server_timeout_only, logical waiting ends but the lease remains through set
 
 The packaged reference stack uses a narrower model than the DDL below. Its catalog tables (`tests/pro/source-schema.sql`) hold products keyed by tenant and ID with name, price in minor units, currency and a creation timestamp, plus separate memberships, reviews and delivery contexts. The registered statements (`src/catalog/infrastructure/registered-sql.ts`) carry an explicit tenant predicate, page by keyset on (creation time, ID) or (price, ID), and use one statement for every page. Price lists, categories, a `published` flag and separate first-page statements are not required of the packaged stack.
 
-The DDL below is the historical lab model. It is a test catalog model, not an authorized migration of an existing database.
+The DDL below is the local comparison model. It is a test catalog model, not an authorized migration of an existing database.
 
 ```sql
 CREATE TABLE catalog_product_cards (
@@ -1027,7 +1027,7 @@ See [ADR 001](adr/001-local-postgres-adapter.md), [native qualification](evidenc
 
 ### 14.10. Explicit debt recovery and tested outage boundary
 
-This section describes the process-local recovery of the legacy lab adapter (`src/catalog/infrastructure/postgres-executor.ts`). The packaged `PostgresSource` and `HttpSource` have no `reconcile()`: their per-process debt keeps readiness closed until the process is replaced, and durable debt in a coordinated fleet is cleared only by owner retirement with a verified runtime receipt and positive settlement proof (§10.7).
+This section describes the process-local recovery of the loopback test reader (`tests/postgres/reader.ts`). The packaged `PostgresSource` and `HttpSource` have no `reconcile()`: their per-process debt keeps readiness closed until the process is replaced, and durable debt in a coordinated fleet is cleared only by owner retirement with a verified runtime receipt and positive settlement proof (§10.7).
 
 Retained PostgreSQL debt requires an infrastructure owner to reconcile it. Recovery MUST NOT release a lease because a timer elapsed or a socket/pool is locally empty. The local adapter exposes explicit reconcile() to its source/composition owner, with no public HTTP endpoint, background retry or business-SQL retry. It accepts recovery only when no source operations remain active, joins concurrent recovery calls, holds readiness/admission closed, and revalidates the owned database/role/RLS/version before any debt release. A failed verification client is destroyed.
 
@@ -1050,7 +1050,7 @@ Declare cancellation=local_abort. Fetch/reader abort ends local waiting and init
 | local_io         | Local acquiring/running/draining HTTP operations/resources            | Release after proven local settlement/cleanup; remote outcome may remain unknown and provider concurrency/cost is not guaranteed |
 | local_and_remote | Local operations plus potentially continuing remote work reservations | Requires verified remoteSettlement:bounded; transfer uncertain operations atomically to debt until confirmed/bounded settlement  |
 
-The PRO reference delivery source uses `local_and_remote` with capacity 6 and root reserve 0 (§8.2, §10.1); `local_io` capacity 16 was the historical lab profile. Record `local_io` unknown outcomes in bounded final telemetry and pqe_http_remote_outcomes_unknown_total, not unbounded per-request records. They do not retain a local lease after proven cleanup. cleanupDone:released refers to local resources; separately report unknownRemoteOutcomes.
+The PRO reference delivery source uses `local_and_remote` with capacity 6 and root reserve 0 (§8.2, §10.1); `local_io` capacity 16 is the local comparison profile. Record `local_io` unknown outcomes in bounded final telemetry and pqe_http_remote_outcomes_unknown_total, not unbounded per-request records. They do not retain a local lease after proven cleanup. cleanupDone:released refers to local resources; separately report unknownRemoteOutcomes.
 
 Strict registration supplies positive maxDurationMs/guardMs covering first possible dispatch through remote business settlement, including service admission/queues, network uncertainty, and clock skew. Local fetch timeout or an unsupported remaining-budget header is insufficient. Require service-side deadline/admission obligations and real adapter tests. Never transmit raw process monotonic time as a shared clock. Reject strict registration when assumptions are unverified.
 
@@ -1239,7 +1239,7 @@ Use a read-only least-privilege DB role, tenant predicates in every business que
 
 Production user routes require TLS. Cookie-auth deployments define CSRF/Origin/SameSite policy even for reads because requests consume resources and contain private context. Credentialed CORS uses an explicit allowlist. Shared proxies never cache errors or private streams. Bound body/depth/key count before heavy validation. Explanations/debug tools require a separate operational authorization boundary.
 
-The first-slice loopback lab's fixed identity and scenario controls are not production authentication. Do not expose it publicly unchanged.
+The loopback comparison has a fixed identity and scenario controls. Keep it private.
 
 <a id="section-21"></a>
 
@@ -1604,7 +1604,7 @@ src/
     application/       # Engine, owners, ports, source facades, coordination service
     infrastructure/    # PostgreSQL and HTTP sources, coordination store/client, identity
     presentation/      # Node QueryServer, control server, NDJSON encoder, problem documents
-  catalog/             # Catalog context: registered query, SQL variants, delivery codec, lab slice
+  catalog/             # Catalog context: registered query, SQL variants, delivery codec
   work-items/          # Work Items context: registered query and SQL variants
   reference/           # Reference worker composition, metrics summary, reference UI
   reference-control/   # Reference control composition
@@ -1617,8 +1617,8 @@ src/
     application/       # Bounded JSON decoder and cursor port
     infrastructure/    # Signed cursors, private metrics/configuration, database and startup diagnostics
   exports/             # The package entries (§7.5)
-  server/, web/        # Historical lab server and browser client, fenced out of the library
-infra/                 # Nginx route template, lab schema and reference UI page
+tests/delivery/        # Loopback comparison using the registered query engine
+infra/                 # Nginx route template, local test schema and reference UI page
 ops/                   # Container, CI and observability definitions
 scripts/               # Build, packaging, qualification and benchmarks
 tests/                 # Fast, PostgreSQL, browser, qualification and PRO suites
@@ -1627,7 +1627,7 @@ docs/                  # English specification, status and evidence
 
 Protocol/browser code must never import Node, DB, or concrete source adapters. Framework-independent execution and Catalog communicate through application ports. Package extraction is a later refactoring, not a prerequisite.
 
-The library build refuses a graph that contains any lab-only module (`scripts/library-graph.mjs`, used by `scripts/build-library.mjs`): the lab server and browser client, the lab wire schemas, the lab engine (`session.ts`, `event-channel.ts`, `publication.ts`, `fleet.ts`, `infrastructure/resources.ts`) and the lab Catalog slice. Lab source carries no host-specific path; the local lab database target derives the checkout from its own module location, and the reference checkout is the one that holds qualification set roots under `.runtime`. Production telemetry must be real and bounded; noop sinks are acceptable in tests.
+The library build rejects test files and retired module paths through `scripts/library-graph.mjs`. The local PostgreSQL guard in `tests/postgres/target.ts` derives the checkout from its own module location. The reference checkout holds qualification set roots under `.runtime`. Production telemetry must be real and bounded. Test code may use no-op observers.
 
 Reference strict compiler flags:
 

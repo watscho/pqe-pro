@@ -12,7 +12,7 @@ import {
 } from "../../src/execution/infrastructure/postgres/source.ts";
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import type { OperationAuthority } from "../../src/execution/application/generic-contracts.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { callContext, TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import type { SourceContext } from "../../src/execution/application/generic-contracts.ts";
 import { guardProfile, connectionConfig, type ProfileName } from "./profiles.mjs";

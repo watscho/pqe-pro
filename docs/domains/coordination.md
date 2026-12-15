@@ -11,7 +11,7 @@ Coordination owns four decisions:
 3. What happened to each control command: committed, certainly not started, or uncertain.
 4. When a generation's reservation may be released (retirement).
 
-It does not own query execution or a worker's process-local leases and debt counters ([Query Execution](query-execution.md)), the PostgreSQL and HTTP source adapters ([execution adapters](execution-adapters.md)), the provider's own ledger ([delivery provider](delivery-provider.md)), or the tables and roles of the control database ([data model](data-model.md)). The local fleet profile (`src/execution/domain/fleet.ts`, `src/catalog/infrastructure/local-postgres-fleet.ts`) also speaks of generations, a journal and fencing, but it is a different, single-host mechanism and is not described here; see the [context map](README.md).
+It does not own query execution or a worker's process-local leases and debt counters ([Query Execution](query-execution.md)), the PostgreSQL and HTTP source adapters ([execution adapters](execution-adapters.md)), the provider's own ledger ([delivery provider](delivery-provider.md)), or the tables and roles of the control database ([data model](data-model.md)). The local fleet profile (`tests/fleet/budget.ts`, `tests/fleet/journal.ts`) also speaks of generations, a journal and fencing, but it is a different, single-host mechanism and is not described here; see the [context map](README.md).
 
 ## Where the code is
 
@@ -263,7 +263,7 @@ Installed function versions are immutable. A behaviour change is a new version b
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 10.7 (the owner path: budgets, admission, transitions, fencing, retirement and late settlement), 14.10 (scoped to the lab adapter; packaged debt leaves only by retirement), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
+In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 10.7 (the owner path: budgets, admission, transitions, fencing, retirement and late settlement), 14.10 (scoped to the comparison adapter; packaged debt leaves only by retirement), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
 
 ## Known divergences and open questions
 

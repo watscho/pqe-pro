@@ -25,7 +25,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [engineering/security.md](engineering/security.md)                     | Identity, SQL, database targets, upstreams, secrets.           |
 | [engineering/releasing.md](engineering/releasing.md)                   | Publishing the packages to npm.                                |
 | [engineering/testing.md](engineering/testing.md)                       | What each test suite proves, needs and locks.                  |
-| [engineering/ui.md](engineering/ui.md)                                 | Browser lab rules.                                             |
+| [engineering/ui.md](engineering/ui.md)                                 | Browser comparison rules.                                      |
 | [soak-plan.md](soak-plan.md)                                           | Predeclared gates of the local thirty-minute soak.             |
 
 ## Qualification and operations

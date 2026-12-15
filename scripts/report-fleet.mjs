@@ -4,7 +4,7 @@ import { resolve, relative } from "node:path";
 import { renderVersions } from "./observed-versions.mjs";
 
 const directory = resolve(process.argv[2] ?? "");
-if (!directory.startsWith(resolve("docs/evidence/fleet") + "/")) {
+if (!directory.startsWith(resolve("artifacts/delivery/fleet") + "/")) {
   throw new Error("FLEET_REPORT_PATH_REQUIRED");
 }
 const result = JSON.parse(await readFile(`${directory}/result.json`, "utf8"));
@@ -39,9 +39,9 @@ const peakCancel = Math.max(
   ...samples.flatMap((value) => value.workers.map((item) => item.value.cancelTransports.peak)),
 );
 const history = [];
-for (const name of (await readdir("docs/evidence/fleet")).sort()) {
+for (const name of (await readdir("artifacts/delivery/fleet")).sort()) {
   try {
-    const run = JSON.parse(await readFile(`docs/evidence/fleet/${name}/result.json`, "utf8"));
+    const run = JSON.parse(await readFile(`artifacts/delivery/fleet/${name}/result.json`, "utf8"));
     history.push({
       runId: run.runId,
       passed: run.checks.length === 6 && run.checks.every((value) => value.status === "passed"),
@@ -135,8 +135,8 @@ Unmanaged processes, altered pool maxima, production auth/providers/telemetry, r
 `;
 await writeFile(`${directory}/report.md`, render(""));
 await writeFile(
-  "docs/evidence/fleet/report.md",
-  render(relative(resolve("docs/evidence/fleet"), directory) + "/"),
+  "artifacts/delivery/fleet/report.md",
+  render(relative(resolve("artifacts/delivery/fleet"), directory) + "/"),
 );
 console.log(
   JSON.stringify({

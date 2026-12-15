@@ -1,21 +1,24 @@
 import test from "node:test";
+import { FixtureError } from "./delivery/fixtures.ts";
 import assert from "node:assert/strict";
-import { Publication } from "../src/execution/domain/publication.ts";
-import { CatalogQueryService, type QueryHandle } from "../src/catalog/application/query-service.ts";
-import type { CatalogRepository, DeliveryProvider } from "../src/catalog/application/ports.ts";
-import { fixtureProducts } from "../src/catalog/infrastructure/fixture-catalog.ts";
+import { QueryPublication, referenceLimits } from "../src/execution/domain/query-model.ts";
+import { createDeliveryEngine } from "./delivery/engine.ts";
+import type { CatalogRepository, DeliveryProvider } from "./delivery/repository.ts";
+import { fixtureProducts } from "./delivery/fixture-catalog.ts";
+import { createBudgets, LocalMetrics, systemClock } from "./delivery/resources.ts";
 import {
-  createBudgets,
-  LocalMetrics,
-  systemClock,
-} from "../src/execution/infrastructure/resources.ts";
-import { Session } from "../src/execution/application/session.ts";
-import { EventChannel } from "../src/execution/application/event-channel.ts";
+  referenceEngineLimits,
+  type ExecutionHandle,
+} from "../src/execution/application/generic-engine.ts";
+import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
+import { fixtureScopeA } from "./delivery/identities.ts";
+import { BoundedEventChannel } from "../src/execution/application/bounded-event-channel.ts";
 import { parseBoundedJson } from "../src/shared/application/bounded-json.ts";
-import { moneySchema } from "../src/catalog/domain/model.ts";
+import { moneySchema } from "./delivery/inputs.ts";
 import { parseNdjson } from "../src/protocol/byte-parser.ts";
-import { ProtocolReducer } from "../src/protocol/reducer.ts";
-import type { QueryEvent } from "../src/protocol/catalog.ts";
+import { deliveryReducer } from "./delivery/protocol.ts";
+import type { ProgressiveEvent } from "../src/protocol/progressive.ts";
+import { deliverySchema } from "./delivery/inputs.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 
 const input = {
@@ -26,12 +29,6 @@ const input = {
 };
 const identity = {
   requestId: "test-request",
-  scope: {
-    tenantId: "demo-tenant",
-    principalId: "demo-reader",
-    priceListId: "retail",
-    currency: "GEL" as const,
-  },
   signal: new AbortController().signal,
 };
 const authorization = {
@@ -47,7 +44,13 @@ const batch = fixtureProducts.map((item) => ({
 }));
 
 function harness(
-  options: { root?: unknown; delivery?: DeliveryProvider; authorization?: unknown } = {},
+  options: {
+    root?: unknown;
+    onRoot?: () => void;
+    clock?: ManualClock;
+    delivery?: DeliveryProvider;
+    authorization?: unknown;
+  } = {},
 ) {
   let calls = 0;
   const catalog: CatalogRepository = {
@@ -55,6 +58,7 @@ function harness(
       return wants ? (options.authorization ?? authorization) : { deliveryContext: null };
     },
     async list() {
+      options.onRoot?.();
       return (
         options.root ?? {
           items: fixtureProducts,
@@ -69,18 +73,40 @@ function harness(
       return batch;
     },
   };
-  const budgets = createBudgets(1, 1);
+  const budgets = createBudgets(1);
   const metrics = new LocalMetrics();
-  return {
-    service: new CatalogQueryService(catalog, provider, budgets, systemClock, metrics),
+  let initialBytes = 0;
+  const encoder = ndjsonEncoder<ProgressiveEvent>();
+  const engine = createDeliveryEngine({
+    repository: catalog,
+    delivery: provider,
+    scope: fixtureScopeA,
     budgets,
+    clock: options.clock ?? systemClock,
+    metrics,
+    preparations: 1,
+    executions: 1,
+    encoder: {
+      encode(event) {
+        const bytes = encoder.encode(event);
+        if (event.type === "initial") {
+          initialBytes = bytes.byteLength;
+        }
+        return bytes;
+      },
+    },
+  });
+  return {
+    engine,
+    initialBytes: () => initialBytes,
+    start: (readRequest: () => Promise<unknown>) => engine.execute({ ...identity, readRequest }),
     metrics,
     calls: () => calls,
   };
 }
-async function collect(handle: QueryHandle): Promise<QueryEvent[]> {
+async function collect(handle: ExecutionHandle): Promise<ProgressiveEvent[]> {
   try {
-    const events: QueryEvent[] = [];
+    const events: ProgressiveEvent[] = [];
     for await (const item of handle.events) {
       events.push(item.event);
     }
@@ -92,14 +118,14 @@ async function collect(handle: QueryHandle): Promise<QueryEvent[]> {
 }
 
 void test("publication rejects duplicate IDs, repeated groups and events after completion", () => {
-  const publication = new Publication();
-  assert.throws(() => publication.initial(["a", "a"], true));
-  publication.initial(["a", "b"], true);
-  assert.throws(() => publication.patch(["a", "a"]));
-  publication.patch(["b", "a"]);
-  assert.throws(() => publication.patch(["a", "b"]));
-  publication.finish();
-  assert.throws(() => publication.finish());
+  const publication = new QueryPublication();
+  assert.throws(() => publication.initial(["a", "a"], ["delivery"]));
+  publication.initial(["a", "b"], ["delivery"]);
+  assert.throws(() => publication.patch("delivery", ["a", "a"]));
+  publication.patch("delivery", ["b", "a"]);
+  assert.throws(() => publication.patch("delivery", ["a", "b"]));
+  publication.complete();
+  assert.throws(() => publication.complete());
   assert.equal(publication.nextSeq, 3);
 });
 
@@ -114,9 +140,9 @@ void test("initial and independent group start do not wait for the consumer or g
       },
     },
   });
-  const handle = context.service.start(async () => input, identity);
+  const handle = context.start(async () => input);
   await entered.promise;
-  assert.equal(handle.events.bufferedBytes > 0, true);
+  assert.equal(context.initialBytes() > 0, true);
   const iterator = handle.events[Symbol.asyncIterator]();
   const first = await iterator.next();
   assert.equal(first.value?.event.type, "initial");
@@ -132,10 +158,10 @@ void test("initial and independent group start do not wait for the consumer or g
   assert.equal((await iterator.next()).done, true);
   handle.transportClosed();
   assert.equal((await handle.cleanupDone).disposition, "released");
-  assert.equal(context.budgets.executions.active, 0);
+  assert.equal(context.engine.executions.active, 0);
 });
 
-void test("invalid batch produces no patch and resolves every cell as INVALID_RESULT", async () => {
+void test("invalid batch publishes one atomic error patch with no ready cells", async () => {
   const context = harness({
     delivery: {
       async batch() {
@@ -143,10 +169,10 @@ void test("invalid batch produces no patch and resolves every cell as INVALID_RE
       },
     },
   });
-  const events = await collect(context.service.start(async () => input, identity));
+  const events = await collect(context.start(async () => input));
   assert.deepEqual(
     events.map((event) => event.type),
-    ["initial", "complete"],
+    ["initial", "patch", "complete"],
   );
   const last = events.at(-1);
   assert.equal(last?.type, "complete");
@@ -155,7 +181,13 @@ void test("invalid batch produces no patch and resolves every cell as INVALID_RE
   }
   assert.equal(last.summary.error, 18);
   assert.equal(last.status, "partial");
-  assert.deepEqual(last.pendingResolution[0]?.result, { status: "error", code: "INVALID_RESULT" });
+  assert.deepEqual(last.pendingResolution, []);
+  const patch = events[1];
+  assert.ok(patch?.type === "patch");
+  assert.deepEqual(
+    patch.items,
+    fixtureProducts.map(({ id }) => ({ id, result: { status: "error", code: "INVALID_RESULT" } })),
+  );
 });
 
 void test("duplicate root IDs fail before initial or delivery I/O", async () => {
@@ -164,24 +196,21 @@ void test("duplicate root IDs fail before initial or delivery I/O", async () => 
   const context = harness({
     root: { items: [product, product], pageInfo: { endCursor: null, hasNextPage: false } },
   });
-  await assert.rejects(
-    collect(context.service.start(async () => input, identity)),
-    /INVALID_ROOT_RESULT/u,
-  );
+  await assert.rejects(collect(context.start(async () => input)), /INVALID_ROOT_RESULT/u);
   assert.equal(context.calls(), 0);
-  assert.equal(context.budgets.executions.active, 0);
+  assert.equal(context.engine.executions.active, 0);
 });
 
 void test("empty and root-only queries issue no optional calls", async () => {
   const empty = harness({ root: { items: [], pageInfo: { endCursor: null, hasNextPage: false } } });
-  const events = await collect(empty.service.start(async () => input, identity));
+  const events = await collect(empty.start(async () => input));
   assert.deepEqual(
     events.map((event) => event.type),
     ["initial", "complete"],
   );
   assert.equal(empty.calls(), 0);
   const root = harness();
-  const plain = await collect(root.service.start(async () => ({ ...input, defer: [] }), identity));
+  const plain = await collect(root.start(async () => ({ ...input, defer: [] })));
   assert.equal(plain.at(-1)?.type, "complete");
   assert.equal(root.calls(), 0);
 });
@@ -191,10 +220,7 @@ void test("root cardinality cannot exceed the requested page even inside the glo
   assert.ok(first);
   const items = [...fixtureProducts, { ...first, id: "00000000-0000-4000-8000-000000000019" }];
   const context = harness({ root: { items, pageInfo: { endCursor: null, hasNextPage: false } } });
-  await assert.rejects(
-    collect(context.service.start(async () => input, identity)),
-    /INVALID_ROOT_RESULT/u,
-  );
+  await assert.rejects(collect(context.start(async () => input)), /INVALID_ROOT_RESULT/u);
   assert.equal(context.calls(), 0);
 });
 
@@ -202,10 +228,7 @@ void test("invalid authorization output is rejected without root/group publicati
   const context = harness({
     authorization: { deliveryContext: { ...authorization.deliveryContext, contextId: "foreign" } },
   });
-  await assert.rejects(
-    collect(context.service.start(async () => input, identity)),
-    /INVALID_AUTHORIZATION_RESULT/u,
-  );
+  await assert.rejects(collect(context.start(async () => input)), /INVALID_AUTHORIZATION_RESULT/u);
   assert.equal(context.calls(), 0);
 });
 
@@ -232,30 +255,40 @@ void test("root and group share a private immutable authorization snapshot", asy
       return batch;
     },
   };
-  const service = new CatalogQueryService(
-    catalog,
-    provider,
-    createBudgets(),
-    systemClock,
-    new LocalMetrics(),
-  );
-  const events = await collect(service.start(async () => input, identity));
-  assert.strictEqual(rootAuthorization, groupAuthorization);
+  const engine = createDeliveryEngine({
+    repository: catalog,
+    delivery: provider,
+    scope: fixtureScopeA,
+    budgets: createBudgets(),
+    clock: systemClock,
+    metrics: new LocalMetrics(),
+  });
+  const events = await collect(engine.execute({ ...identity, readRequest: async () => input }));
+  assert.deepEqual(rootAuthorization, authorization);
+  assert.deepEqual(rootAuthorization, groupAuthorization);
+  assert.notStrictEqual(rootAuthorization, groupAuthorization);
+  assert.equal(Object.isFrozen(rootAuthorization), true);
+  assert.equal(events.at(-1)?.type, "complete");
   assert.equal(JSON.stringify(events).includes("private"), false);
   assert.equal(JSON.stringify(events).includes("providerDestinationToken"), false);
 });
 
 void test("preparation saturation rejects before body parsing and authorization", async () => {
   const context = harness();
-  const occupied = context.budgets.preparations.tryAcquire();
+  const occupied = await context.engine.preparations.acquire({
+    tenant: "test",
+    root: true,
+    deadline: systemClock.now() + 10000,
+    signal: identity.signal,
+  });
   assert.ok(occupied);
   let read = false;
   await assert.rejects(
     collect(
-      context.service.start(async () => {
+      context.start(async () => {
         read = true;
         return input;
-      }, identity),
+      }),
     ),
     /OVERLOADED/u,
   );
@@ -286,7 +319,7 @@ void test("early iterator return cancels the independently running group", async
       },
     },
   });
-  const handle = context.service.start(async () => input, identity);
+  const handle = context.start(async () => input);
   const iterator = handle.events[Symbol.asyncIterator]();
   await iterator.next();
   await entered.promise;
@@ -299,51 +332,59 @@ void test("early iterator return cancels the independently running group", async
 
 void test("logical timeout preserves physical ownership and bounded quarantine until settlement", async () => {
   const clock = new ManualClock();
-  const budgets = createBudgets(1, 1);
-  const metrics = new LocalMetrics();
-  const session = new Session(budgets, clock, metrics, new AbortController().signal);
-  await session.prepare(async () => null);
-  session.admit();
-  const source = budgets.delivery.tryAcquire();
-  assert.ok(source);
-  const pending = deferred<undefined>();
-  const task = session.task(10, "GROUP_TIMEOUT", async () => {
-    try {
-      await pending.promise;
-    } finally {
-      source.release();
-    }
+  const pending = deferred<unknown>();
+  const entered = deferred<undefined>();
+  const { engine, start } = harness({
+    clock,
+    delivery: {
+      async batch() {
+        entered.resolve(undefined);
+        return pending.promise;
+      },
+    },
   });
-  const rejection = assert.rejects(task, /GROUP_TIMEOUT/u);
-  await flush();
-  clock.advance(10);
-  await rejection;
-  assert.equal(budgets.delivery.active, 1);
-  session.transportClosed();
-  const cleanup = session.cleanup();
+  const handle = start(async () => input);
+  const iterator = handle.events[Symbol.asyncIterator]();
+  assert.equal((await iterator.next()).value?.event.type, "initial");
+  await entered.promise;
+  clock.advance(900);
+  const patch = (await iterator.next()).value?.event;
+  assert.ok(patch?.type === "patch");
+  assert.deepEqual(
+    patch.items,
+    fixtureProducts.map(({ id }) => ({ id, result: { status: "error", code: "GROUP_TIMEOUT" } })),
+  );
+  const terminal = (await iterator.next()).value?.event;
+  assert.ok(terminal?.type === "complete");
+  assert.equal(terminal.summary.error, 18);
+  assert.deepEqual(terminal.pendingResolution, []);
+  assert.equal((await iterator.next()).done, true);
+  const active = () => engine.sources.snapshot().find((source) => source.id === "delivery")?.active;
+  assert.equal(active(), 1);
+  handle.transportClosed();
   await flush();
   clock.advance(1000);
-  assert.equal((await cleanup).disposition, "quarantined");
-  assert.equal(budgets.quarantine.active, 1);
-  assert.equal(budgets.delivery.active, 1);
-  pending.resolve(undefined);
+  assert.equal((await handle.cleanupDone).disposition, "quarantined");
+  assert.equal(engine.quarantined, 1);
+  assert.equal(active(), 1);
+  pending.resolve(batch);
   await flush();
-  assert.equal(budgets.delivery.active, 0);
-  assert.equal(budgets.quarantine.active, 0);
+  assert.equal(active(), 0);
+  assert.equal(engine.quarantined, 0);
+  assert.equal(engine.owned, 0);
 });
 
 void test("results processed on the deadline are rejected even without a timer callback", async () => {
   const clock = new ManualClock();
-  const metrics = new LocalMetrics();
-  const session = new Session(createBudgets(), clock, metrics, new AbortController().signal);
-  const task = session.task(10, "ROOT_TIMEOUT", async () => {
-    clock.value = 10;
-    return 1;
+  const context = harness({
+    clock,
+    onRoot() {
+      clock.value = 700;
+    },
   });
-  await assert.rejects(task, /ROOT_TIMEOUT/u);
-  assert.equal(metrics.snapshot().lateResults, 1);
-  session.transportClosed();
-  await session.cleanup();
+  await assert.rejects(collect(context.start(async () => input)), /ROOT_TIMEOUT/u);
+  assert.equal(context.metrics.snapshot().lateResults, 1);
+  assert.equal(context.engine.owned, 0);
 });
 
 void test("bounded JSON rejects escaped duplicate keys, depth and dangerous silent coercion", () => {
@@ -359,9 +400,14 @@ void test("bounded JSON rejects escaped duplicate keys, depth and dangerous sile
 
 void test("event channel bounds encoded bytes and early return owns cancellation", async () => {
   let cancelled = false;
-  const channel = new EventChannel<unknown>(() => {
-    cancelled = true;
-  });
+  const channel = new BoundedEventChannel<unknown>(
+    ndjsonEncoder(),
+    systemClock,
+    referenceLimits,
+    () => {
+      cancelled = true;
+    },
+  );
   assert.throws(() => channel.publish("x".repeat(65_536), false), /RESPONSE_LIMIT/u);
   channel.publish({ ok: true }, false);
   const iterator = channel[Symbol.asyncIterator]();
@@ -398,12 +444,12 @@ void test("framing handles every byte boundary and rejects duplicate JSON keys",
 
 void test("client rejects summary/sequence corruption atomically and requires complete", async () => {
   const context = harness();
-  const events = await collect(context.service.start(async () => input, identity));
-  const reducer = new ProtocolReducer(true, identity.requestId);
+  const events = await collect(context.start(async () => input));
+  const reducer = deliveryReducer(true, identity.requestId);
   assert.ok(events[0]);
   reducer.accept(events[0]);
   assert.throws(() => reducer.accept({ ...events[1], seq: 3 }), /INVALID_SEQUENCE/u);
-  assert.equal(reducer.snapshot.cells.size, 0);
+  assert.equal(reducer.group("delivery", deliverySchema).length, 0);
   assert.throws(() => reducer.end(), /MISSING_COMPLETE/u);
   assert.ok(events[1]);
   reducer.accept(events[1]);
@@ -419,4 +465,94 @@ void test("client rejects summary/sequence corruption atomically and requires co
   reducer.accept(complete);
   reducer.end();
   assert.throws(() => reducer.accept(complete));
+});
+
+void test("the comparison reserves the full local load without changing the package budget", () => {
+  const budgets = createBudgets();
+  const engine = createDeliveryEngine({
+    scope: fixtureScopeA,
+    repository: {
+      async list() {
+        throw new Error("UNEXPECTED_ROOT");
+      },
+      async authorize() {
+        throw new Error("UNEXPECTED_AUTH");
+      },
+    },
+    delivery: {
+      async batch() {
+        throw new Error("UNEXPECTED_GROUP");
+      },
+    },
+    clock: systemClock,
+    metrics: new LocalMetrics(),
+    budgets,
+  });
+  const plan = engine.memoryPlan({
+    query: input.query,
+    pageSize: 18,
+    defer: input.defer,
+    deliveryMode: "aggregate",
+  });
+  assert.equal(engine.limits.preparations, 32);
+  assert.equal(plan.maxExecutions, 128);
+  assert.equal(engine.limits.executionQueue, 0);
+  assert.equal(budgets.delivery.capacity, 16);
+  assert.equal(
+    engine.limits.memoryBytes,
+    32 * Math.max(plan.envelopeBytes, plan.authorizationBytes) + 128 * plan.executionBytes,
+  );
+  assert.ok(engine.limits.memoryBytes <= 1.8 * 1024 ** 3);
+  assert.equal(engine.limits.materializationOverheadFactor, 4);
+  assert.equal(referenceEngineLimits.memoryBytes, 128 * 1024 ** 2);
+  assert.equal(engine.memory.used, 0);
+});
+
+void test("a failed catalog read retains its execution and source slot until reconciliation proves absence", async () => {
+  const clock = new ManualClock();
+  const proof = deferred<undefined>();
+  const engine = createDeliveryEngine({
+    scope: fixtureScopeA,
+    clock,
+    budgets: createBudgets(),
+    metrics: new LocalMetrics(),
+    repository: {
+      async authorize() {
+        return { deliveryContext: null };
+      },
+      async list(_scope, context) {
+        assert.ok(context.onDebt);
+        context.onDebt(proof.promise);
+        throw new FixtureError("UPSTREAM_ERROR", 502);
+      },
+    },
+    delivery: {
+      async batch() {
+        throw new Error("UNEXPECTED_DELIVERY");
+      },
+    },
+  });
+  const handle = engine.execute({
+    ...identity,
+    readRequest: async () => ({ ...input, defer: [] }),
+  });
+  const rejection = assert.rejects(collect(handle), /UPSTREAM_ERROR/u);
+  await handle.finished;
+  await flush();
+  clock.advance(1000);
+  await rejection;
+  assert.equal((await handle.cleanupDone).cancellationDebt, 1);
+  clock.advance(60000);
+  assert.equal(engine.quarantined, 1);
+  assert.equal(engine.executions.active, 1);
+  const catalog = () => engine.sources.snapshot().find((source) => source.id === "catalog");
+  assert.equal(catalog()?.active, 1);
+  assert.ok(engine.memory.used > 0);
+  proof.resolve(undefined);
+  await flush();
+  assert.equal(engine.quarantined, 0);
+  assert.equal(engine.executions.active, 0);
+  assert.equal(catalog()?.active, 0);
+  assert.equal(engine.memory.used, 0);
+  assert.equal(engine.owned, 0);
 });

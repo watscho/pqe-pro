@@ -6,7 +6,7 @@
     "jsx": "react-jsx"
   },
   "include": [
-    "src/web/**/*.ts",
+    "tests/delivery/browser/**/*.ts",
     "src/protocol/**/*.ts",
     "src/catalog/domain/**/*.ts",
     "src/shared/application/**/*.ts",

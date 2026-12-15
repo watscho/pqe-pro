@@ -15,7 +15,7 @@ import type {
 } from "../../src/execution/application/generic-contracts.ts";
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import {
   PostgresSource,
   type SqlVariant,

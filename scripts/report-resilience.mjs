@@ -1,7 +1,7 @@
 import { readFile, writeFile, realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
-const root = resolve("docs/evidence/resilience");
+const root = resolve("artifacts/delivery/resilience");
 const directory = resolve(process.argv[2] ?? root);
 
 if (

@@ -4,7 +4,7 @@ import { performance } from "node:perf_hooks";
 import test, { type TestContext } from "node:test";
 import { boundary, callContext, TaskFailure } from "../src/execution/application/task-boundary.ts";
 import { systemClock } from "../src/execution/infrastructure/clock.ts";
-import { systemClock as legacyClock } from "../src/execution/infrastructure/resources.ts";
+import { systemClock as fixtureClock } from "./delivery/resources.ts";
 import { systemClock as publicClock } from "../src/exports/node.ts";
 
 function fixture(t: TestContext) {
@@ -24,9 +24,9 @@ function fixture(t: TestContext) {
   };
 }
 
-void test("Production Node export and legacy resources share the immutable runtime clock", () => {
+void test("Production Node export and comparison fixtures share the immutable runtime clock", () => {
   assert.equal(publicClock, systemClock);
-  assert.equal(legacyClock, systemClock);
+  assert.equal(fixtureClock, systemClock);
   assert.equal(Object.isFrozen(systemClock), true);
 });
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
 
-const root = resolve("docs/evidence/coordinator-recovery");
+const root = resolve("artifacts/delivery/coordinator-recovery");
 const directory = resolve(process.argv[2] ?? "");
 if (!directory.startsWith(root + "/")) {
   throw new Error("RECOVERY_REPORT_PATH_REQUIRED");

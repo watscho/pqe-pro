@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 import { parseNdjson } from "../../src/protocol/byte-parser.ts";
-import { ProtocolReducer } from "../../src/protocol/reducer.ts";
 import {
-  aggregatedSchema,
-  enrichmentSchema,
-  initialSchema,
-  validateBatch,
-} from "../../src/protocol/catalog.ts";
+  deliveryReducer,
+  readSnapshot,
+  readEnrichment,
+  enrichmentRequest,
+} from "../delivery/protocol.ts";
 
 export const base = "http://127.0.0.1:9680";
 export const input = {
@@ -76,13 +75,13 @@ export async function query(variant: "B" | "C" | "D", url = base) {
     return response;
   };
   const response = await send(
-    variant === "C" ? "/api/pqe/v1/query" : "/api/pqe/v1/query-json",
+    variant === "C" ? "/v1/query/ndjson" : "/v1/query/json",
     variant === "D" ? { ...input, defer: [] } : input,
     variant === "C" ? "application/x-ndjson" : "application/json",
   );
-  const id = response.headers.get("x-request-id");
+  const id = response.headers.get("x-pqe-request-id");
   assert.ok(id);
-  const reducer = new ProtocolReducer(variant !== "D", id);
+  const reducer = deliveryReducer(variant !== "D", id);
   if (variant === "C") {
     for await (const event of parseNdjson(chunks(response), {
       maxEventBytes: 65536,
@@ -92,10 +91,10 @@ export async function query(variant: "B" | "C" | "D", url = base) {
       reducer.accept(event);
     }
   } else {
-    const value = aggregatedSchema.parse(await boundedJson(response));
+    const value = readSnapshot(await boundedJson(response), variant !== "D", id);
     reducer.accept(value.initial);
     value.patches.forEach((item) => reducer.accept(item));
-    reducer.accept(value.complete);
+    reducer.accept(value.completion);
   }
   reducer.end();
   assert.equal(reducer.snapshot.initial?.page.items[0]?.name, "Aeris chair");
@@ -103,13 +102,12 @@ export async function query(variant: "B" | "C" | "D", url = base) {
   if (variant === "D") {
     const ids = reducer.snapshot.initial?.page.items.map((item) => item.id);
     assert.ok(ids);
-    const extra = await send(
-      "/api/lab/enrich",
-      { ids, deliveryContextId: "demo-home" },
-      "application/json",
+    const extra = await send("/v1/enrichment", enrichmentRequest(ids), "application/json");
+    const result = readEnrichment(
+      await boundedJson(extra),
+      ids,
+      extra.headers.get("x-pqe-request-id"),
     );
-    const result = enrichmentSchema.parse(await boundedJson(extra));
-    validateBatch(result.items, ids);
     assert.equal(result.status, "full");
   }
   return { variant, status: "full", calls, durationMs: performance.now() - start, upstreams };
@@ -158,16 +156,16 @@ export async function cohort(count: number, rate: number) {
 }
 export async function stream(slot: number) {
   const controller = new AbortController();
-  const response = await fetch(workerBase(slot) + "/api/pqe/v1/query", {
+  const response = await fetch(workerBase(slot) + "/v1/query/ndjson", {
     method: "POST",
     headers: { accept: "application/x-ndjson", "content-type": "application/json" },
     body: JSON.stringify(input),
     signal: controller.signal,
   });
   assert.equal(response.status, 200);
-  const id = response.headers.get("x-request-id");
+  const id = response.headers.get("x-pqe-request-id");
   assert.ok(id);
-  const reducer = new ProtocolReducer(true, id);
+  const reducer = deliveryReducer(true, id);
   const iterator = parseNdjson(chunks(response), {
     maxEventBytes: 65536,
     maxResponseBytes: 524288,
@@ -175,7 +173,7 @@ export async function stream(slot: number) {
   });
   const first = await iterator.next();
   assert.equal(first.done, false);
-  reducer.accept(initialSchema.parse(first.value));
+  assert.equal(reducer.accept(first.value).type, "initial");
   let finished = false;
   return {
     async finish() {
