@@ -7,6 +7,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 - Add `engine.memoryPlan()` for per-query admission estimates and `engine.memory.snapshot()` for logical usage, peak and rejection counts. The reference limits are unchanged.
 - Add opt-in `previousData` to browser stores and `NextQueryBoundary`. Clients can show the last completed page while waiting for a new initial event. The current execution stays separate.
 - Add optional `Telemetry.terminal(record)` and export `TerminalRecord` from `@pqe-pro/core`. `QueryServer` now reports HTTP outcomes to the engine's collector automatically. An explicit `onTerminal` callback takes precedence to prevent double counting.
+- Extend hosted CI to cover resource counter validation, PostgreSQL cursor rollback, coordinator recovery, failed worker startup, HTTPS admission, optional work containment and mass cancellation on PostgreSQL 17 and 18.
 
 ## 0.6.0
 

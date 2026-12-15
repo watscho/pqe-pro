@@ -7,7 +7,7 @@ import { channel } from "node:diagnostics_channel";
 import { ClientRequest, IncomingMessage } from "node:http";
 import { Client } from "pg";
 import { z } from "zod";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { connectionConfig } from "./profiles.mjs";
 import { workItemsContract } from "../../src/work-items/application/registered-query.ts";
 import { validatePublicSnapshot } from "../../src/protocol/snapshot.ts";
@@ -55,7 +55,10 @@ for (const profile of ["pg17", "pg18"] as const) {
     `three compiled workers cancel six independently observed physical statements per wave on ${profile}`,
     { timeout: 90000 },
     async () => {
-      const fixture = await applicationFixture(profile, { compiledControl: true });
+      const fixture = await applicationFixture(profile, {
+        ...applicationCoreOptions,
+        compiledControl: true,
+      });
       const observer = new Client(await connectionConfig(profile, "pqe_pro_owner"));
       const evidence: unknown[] = [];
       const failures: unknown[] = [];

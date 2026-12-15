@@ -38,6 +38,8 @@ jobs:
       # missing file (tests/qualification/reference-evidence.mjs).
       - name: Qualification tooling contracts
         run: npm run test:qualification
+      - name: Runtime resource counter and target identity contracts
+        run: node --test tests/pro/performance-runtime-resources.test.ts
       - name: Build
         run: npm run build
 
@@ -345,10 +347,31 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/application-core.tap" \
             tests/pro/application.test.ts tests/pro/optional-admission-native.test.ts
-      - name: Annotate failed coordination job tests
-        if: failure() && env.PQE_EVIDENCE_DIR != ''
+      - name: PostgreSQL cursor rollback and coordinator recovery
         run: |
-          for report in "$PQE_EVIDENCE_DIR"/{tests,control-pool,application-core}.tap; do
+          set -euo pipefail
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-recovery.tap" \
+            tests/pro/native-fingerprint-window.test.ts tests/pro/control-runtime.test.ts
+      - name: Worker startup failures, HTTPS admission and optional work containment
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/worker-safety.tap" \
+            tests/pro/startup.test.ts tests/pro/boundary.test.ts tests/pro/feature-containment.test.ts
+      - name: Mass cancellation with independent session observation on PostgreSQL 17 and 18
+        run: |
+          set -euo pipefail
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/mass-cancellation.tap" \
+            tests/pro/mass-cancellation.test.ts
+      - name: Annotate failed coordination job tests
+        if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
+        run: |
+          for report in "$PQE_EVIDENCE_DIR"/*.tap; do
             if [ -f "$report" ]; then
               node scripts/ci-annotate-tap.mjs "$report"
             fi
@@ -364,6 +387,15 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/application-core.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/application-core.tap" "application core suites"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/control-recovery.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/control-recovery.tap" "cursor rollback and coordinator recovery"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/worker-safety.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/worker-safety.tap" "worker startup, HTTPS admission and containment"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/mass-cancellation.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/mass-cancellation.tap" "mass cancellation on PostgreSQL 17 and 18"
           fi
       - name: Stop the profiles
         if: always()
@@ -453,5 +485,6 @@ jobs:
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
 
-  # TODO(pro-database-suites): extend CI coverage to the remaining PRO suites through the same
-  # component mode. See docs/engineering/testing.md#continuous-integration.
+  # TODO(pro-database-suites): cover fleet takeover and the control fault relay once workers
+  # can reach a stable endpoint across controller replacement on hosted Linux.
+  # See docs/engineering/testing.md#continuous-integration.

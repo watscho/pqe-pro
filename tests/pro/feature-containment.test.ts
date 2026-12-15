@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { runtimeArtifacts } from "./runtime-artifacts.ts";
 import { guardProfile } from "./profiles.mjs";
 import { rawHttps } from "./http-client.ts";
@@ -82,7 +82,10 @@ await test(
   async () => {
     const artifacts = await runtimeArtifacts();
     const profile = await guardProfile("pg17");
-    const fixture = await applicationFixture("pg17", { compiledControl: true });
+    const fixture = await applicationFixture("pg17", {
+      ...applicationCoreOptions,
+      compiledControl: true,
+    });
     try {
       assert.equal(fixture.sourceServerId, profile.id);
       const worker = await fixture.launch();
