@@ -13,7 +13,7 @@ import { writeBounded } from "../../src/execution/presentation/node/query-server
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import { providerStatusSchema } from "../../src/provider/domain/model.ts";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { proxyFixture } from "./proxy-fixture.ts";
 import { guardProfile } from "./profiles.mjs";
 import { rawHttps } from "./http-client.ts";
@@ -353,7 +353,10 @@ await test(
   "a paused small compiled NDJSON response through verified HTTPS Nginx aborts and independently settles its original sources",
   { timeout: 30000 },
   async () => {
-    const fixture = await applicationFixture("pg17", { compiledControl: true });
+    const fixture = await applicationFixture("pg17", {
+      ...applicationCoreOptions,
+      compiledControl: true,
+    });
     let proxy: Awaited<ReturnType<typeof proxyFixture>> | undefined;
     let stopClient: (() => void) | undefined;
     try {
@@ -641,8 +644,11 @@ await test(
       z.object({ count: z.literal(0) }).parse(absent.rows[0]);
     } finally {
       stopClient?.();
-      await proxy?.close();
-      await fixture.close();
+      try {
+        await proxy?.close();
+      } finally {
+        await fixture.close();
+      }
     }
   },
 );

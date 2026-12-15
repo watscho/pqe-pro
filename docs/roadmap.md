@@ -4,7 +4,7 @@ Everything known that is still to do on the `@pqe-pro/*` packages, in the order 
 
 Items marked **Ask first** need the owner's answer naming the action before work starts, as `AGENTS.md` requires (dependencies, public API breaks, protocol, thresholds and outcome classification, branch deletion, publishing, the parked qualification stands).
 
-Sources of this list: the "Known divergences" sections of the [domain pages](domains/README.md) and the engineering pages, section 4 of [the divergence review](qualification/divergences-v8.md), [the v9 plan](qualification/v9-plan.md), the TODO in `.github/workflows/ci.yml`, and the open risks in the state. When one of those changes, update this page in the same change.
+Sources include the "Known divergences" sections of the [domain pages](domains/README.md) and the engineering pages, section 4 of [the divergence review](qualification/divergences-v8.md), [the v9 plan](qualification/v9-plan.md), [CI coverage](engineering/testing.md#continuous-integration) and the open risks in the state. When one of those changes, update this page in the same change.
 
 ## 1. Open owner decisions
 
@@ -28,9 +28,9 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 3. Tests and CI
 
-| Gap                   | Notes                                                                                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PRO suites without CI | Proxy tests still need Nginx. Keep reference-host checks separate from [component CI](engineering/testing.md#continuous-integration). The local comparison's `test:e2e`, load and fault suites and soaks remain outside CI. |
+| Gap                 | Notes                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delivery comparison | The local comparison's `test:e2e`, load and fault suites and soaks remain outside [component CI](engineering/testing.md#nginx-integration). Keep reference-host measurements separate. |
 
 ## 4. Code structure
 
