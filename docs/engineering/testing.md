@@ -161,10 +161,11 @@ The packed suite proves that the packages install from their tarballs, resolve t
 
 ### npm run test:accessibility
 
-Runs three tests per browser in stock Chromium and WebKit from `.cache/playwright`. The suite bundles browser code in memory and loads the repository HTML and stylesheets over ephemeral loopback ports. It needs no run lock, reference bundle, database or external provider.
+Runs four tests per browser in stock Chromium and WebKit from `.cache/playwright`. The suite bundles browser code in memory and loads the repository HTML and stylesheets over ephemeral loopback ports. It needs no run lock, reference bundle, database or external provider.
 
 - `tests/accessibility/reference-panel.test.ts` checks the full workspace, including the changing context label, required fields, keyboard order, visible focus and scrolling the Work Items table at 320 CSS pixels. It also exercises the reference `QueryPanel` with a one-group contract. A local endpoint serves a complete stream, a 503 problem document or an open stream. The test checks button states, a polite status region, the rejection alert and focus recovery after cancellation or completion.
 - `tests/accessibility/comparison.test.ts` starts the comparison application with its fixture catalog and HTTP simulator. The test server supplies the proxy response marker for the UI. Only [`test:e2e`](#test-e2e) verifies the actual Nginx route. The browser changes profiles, runs B, C and D, checks named statuses and lists of 18 products, opens the resource counters, scrolls with the keyboard and interrupts pending delivery. Reduced motion keeps the rows visible throughout colour sampling.
+- A second comparison test substitutes a product image URL in the HTTP response for each transport. A disallowed host or a 513-byte value must prevent the first render and a second enrichment request. The allowed 512-byte URL must pass without an external request.
 - `tests/accessibility/contrast.ts` reads computed solid sRGB colours from the rendered pages. Normal text, including placeholders, needs 4.5:1. Large text, field borders and focus outlines need 3:1. The checks exclude disabled controls and visually hidden labels. They cover the exercised states and do not simulate screen reader output.
 
 <a id="benchmark"></a>

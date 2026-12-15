@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { createApplication } from "../delivery/server.ts";
 import { createSimulator } from "../delivery/simulator.ts";
 import { browsers, bundle, checkKeyboardScroll, checkLayout, listen, tabTo } from "./browser.ts";
@@ -12,36 +12,36 @@ const variants = [
   ["Two requests", "Run two requests", "Two-request products"],
 ] as const;
 
+async function startComparison(t: TestContext) {
+  const simulator = createSimulator();
+  const source = await listen(simulator.server);
+  const app = createApplication(simulator, source);
+  // Supply only the proxy marker for this UI fixture. Real Nginx delivery is tested in test:e2e.
+  app.server.prependListener("request", (request, response) => {
+    if (request.url?.startsWith("/v1/")) {
+      response.setHeader("x-pqe-proxy", "nginx");
+    }
+  });
+  t.after(async () => {
+    app.drain();
+    app.cancel();
+    simulator.release();
+    await app.server[Symbol.asyncDispose]();
+    await app.waitForIdle();
+    await app.close();
+    await simulator.server[Symbol.asyncDispose]();
+  });
+  const origin = await listen(app.server);
+  return { origin, simulator };
+}
+
 for (const type of browsers) {
   void test(`${type.name()}: delivery comparison controls, announcements, keyboard comparison and contrast`, async (t) => {
-    const simulator = createSimulator();
-    const source = await listen(simulator.server);
-    const app = createApplication(simulator, source);
-    // Supply only the proxy marker for this UI fixture. Real Nginx delivery is tested in test:e2e.
-    app.server.prependListener("request", (request, response) => {
-      if (request.url?.startsWith("/v1/")) {
-        response.setHeader("x-pqe-proxy", "nginx");
-      }
-    });
-    t.after(async () => {
-      app.drain();
-      app.cancel();
-      simulator.release();
-      await app.server[Symbol.asyncDispose]();
-      await app.waitForIdle();
-      await app.close();
-      await simulator.server[Symbol.asyncDispose]();
-    });
-    const origin = await listen(app.server);
+    const { origin } = await startComparison(t);
     const browser = await type.launch();
     try {
       const page = await browser.newPage({ reducedMotion: "reduce" });
       page.setDefaultTimeout(5000);
-      let imageRequests = 0;
-      await page.route("https://images.pqe.example/**", (route) => {
-        imageRequests++;
-        return route.abort();
-      });
       await page.route(origin + "/app.js", (route) =>
         route.fulfill({ contentType: "text/javascript", body: script }),
       );
@@ -123,9 +123,64 @@ for (const type of browsers) {
       await page.keyboard.press("Space");
       await phase.filter({ hasText: "Interrupted" }).waitFor();
       assert.equal(await progressive.getByText("CLIENT_INTERRUPTED", { exact: true }).count(), 18);
-      assert.equal(await comparison.locator("img").count(), 0);
-      assert.equal(imageRequests, 0);
       await checkContrast(page);
+    } finally {
+      await browser.close();
+    }
+  });
+  void test(`${type.name()}: validate catalog images before showing cards without loading remote assets`, async (t) => {
+    const { origin, simulator } = await startComparison(t);
+    simulator.scenario("fast");
+    const browser = await type.launch();
+    try {
+      const page = await browser.newPage();
+      page.setDefaultTimeout(5000);
+      let externalRequests = 0;
+      await page.route("https://**", (route) => {
+        externalRequests++;
+        return route.abort();
+      });
+      await page.route(origin + "/app.js", (route) =>
+        route.fulfill({ contentType: "text/javascript", body: script }),
+      );
+      await page.goto(origin);
+      await page.getByText(/^Fixture catalog/u).waitFor();
+
+      // Alter only the first image in the response to exercise the browser's own validation.
+      const prefix = "https://images.pqe.example/";
+      const exact = prefix + "x".repeat(512 - Buffer.byteLength(prefix + "青")) + "青";
+      let imageUrl = "";
+      let substitutions = 0;
+      await page.route(origin + "/v1/query/**", async (route) => {
+        const response = await route.fetch();
+        try {
+          const raw = await response.text();
+          const body = raw.replace('"imageUrl":null', () => {
+            substitutions++;
+            return '"imageUrl":' + JSON.stringify(imageUrl);
+          });
+          const headers = response.headers();
+          delete headers["content-length"];
+          delete headers["transfer-encoding"];
+          await route.fulfill({ status: response.status(), headers, body });
+        } finally {
+          await response.dispose();
+        }
+      });
+      for (const candidate of ["https://other.example/1", exact + "x", exact]) {
+        imageUrl = candidate;
+        const valid = candidate === exact;
+        for (const variant of ["B", "C", "D"] as const) {
+          const result = await page.evaluate((id) => window.pqeComparison.run(id), variant);
+          assert.equal(result.status, valid ? "full" : "protocol_error");
+          assert.equal(result.httpRequests, valid && variant === "D" ? 2 : 1);
+          const panel = page.locator(`[data-variant="${variant}"]`);
+          assert.equal(await panel.locator(".product").count(), valid ? 18 : 0);
+          assert.equal(await panel.locator("img").count(), 0);
+        }
+      }
+      assert.equal(substitutions, 9);
+      assert.equal(externalRequests, 0);
     } finally {
       await browser.close();
     }
