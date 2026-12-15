@@ -166,6 +166,30 @@ await server.listen("127.0.0.1", 8443);
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
 
+## Planning memory
+
+Use the server engine to estimate a request before sending traffic. Supply the page size the query will request and select only registered groups. The default delivery mode is `stream`. Use `aggregate` for JSON, enrichment and SSR.
+
+```ts
+// memory.ts
+import type { GenericQueryEngine } from "@pqe-pro/core";
+import { boardContract } from "./contract.ts";
+
+export function boardMemory(engine: GenericQueryEngine) {
+  const plan = engine.memoryPlan({
+    query: boardContract.id,
+    pageSize: 20,
+    defer: ["activity"],
+    deliveryMode: "stream",
+  });
+  return { plan, current: engine.memory.snapshot() };
+}
+```
+
+`plan.peakBytes` is the largest of one request's envelope, authorization and execution charges. `maxEnvelopes`, `maxAuthorizations` and `maxExecutions` are separate ceilings for an otherwise idle engine. The execution estimate allows the last request to pass through preparation while earlier executions are still held. Planning takes no leases and calls no loaders.
+
+The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `peakBytes`. `reserveRejections` counts refused initial reservations and `transferRejections` counts failed resizes. Reading the counters leaves them intact. A quarantined request keeps its charge until cleanup is proven. These diagnostics describe logical reservations. Measure process memory separately.
+
 ## Redis reads
 
 Register lookups on the server. Supply a direct Redis IP address, certificate hostname, CA and a distinct read-only ACL account and namespace per tenant. Use `context.call("inventory", { lookup: "stock", ids }, rows)` after authorizing the IDs. Missing fields retain `null`. Cancellation covers local I/O only.

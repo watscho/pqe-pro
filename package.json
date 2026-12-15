@@ -28,6 +28,7 @@
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright test",
     "browsers:install": "PLAYWRIGHT_BROWSERS_PATH=.cache/playwright playwright install chromium webkit",
     "benchmark": "node scripts/benchmark.mjs",
+    "profile:memory": "node --expose-gc scripts/profile-memory.mjs stream && node --expose-gc scripts/profile-memory.mjs ssr",
     "typecheck": "npm run build:library && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.browser.json --noEmit && tsc -p tsconfig.e2e.json --noEmit && tsc -p tsconfig.qualification.json --noEmit && tsc -p examples/board/tsconfig.json --noEmit",
     "check:architecture": "node scripts/check-architecture.mjs",
     "lint": "eslint . --max-warnings 0",

@@ -13,6 +13,7 @@ export type {
   IdentityPort,
 } from "../execution/application/generic-engine.ts";
 export { defineQuery, QueryRegistry } from "../execution/application/query-definition.ts";
+export type { MemoryPlanInput, QueryMemoryPlan } from "../execution/application/memory-plan.ts";
 export { QueryRejection } from "../execution/application/query-rejection.ts";
 export type { QueryRejectionCode } from "../execution/application/query-rejection.ts";
 export { SourceFailure } from "../execution/application/source-failure.ts";

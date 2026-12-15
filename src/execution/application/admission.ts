@@ -284,6 +284,9 @@ export interface MemoryReservation extends Lease {
 }
 export class MemoryBudget {
   #used = 0;
+  #peak = 0;
+  #reserveRejections = 0;
+  #transferRejections = 0;
   readonly capacity: number;
   constructor(capacity: number) {
     this.capacity = capacity;
@@ -294,14 +297,26 @@ export class MemoryBudget {
   get used() {
     return this.#used;
   }
+  /** Engine-lifetime logical charges and refused operations. Reading never resets counters. */
+  snapshot() {
+    return Object.freeze({
+      capacityBytes: this.capacity,
+      usedBytes: this.#used,
+      peakBytes: this.#peak,
+      reserveRejections: this.#reserveRejections,
+      transferRejections: this.#transferRejections,
+    });
+  }
   reserve(bytes: number): MemoryReservation | undefined {
     if (!Number.isSafeInteger(bytes) || bytes <= 0) {
       throw new Error("INVALID_MEMORY_RESERVATION");
     }
     if (this.#used + bytes > this.capacity) {
+      this.#reserveRejections = Math.min(Number.MAX_SAFE_INTEGER, this.#reserveRejections + 1);
       return undefined;
     }
     this.#used += bytes;
+    this.#peak = Math.max(this.#peak, this.#used);
     let owned = bytes;
     let released = false;
     return {
@@ -313,9 +328,14 @@ export class MemoryBudget {
           throw new Error("INVALID_MEMORY_TRANSFER");
         }
         if (this.#used - owned + next > this.capacity) {
+          this.#transferRejections = Math.min(
+            Number.MAX_SAFE_INTEGER,
+            this.#transferRejections + 1,
+          );
           return false;
         }
         this.#used += next - owned;
+        this.#peak = Math.max(this.#peak, this.#used);
         owned = next;
         return true;
       },
