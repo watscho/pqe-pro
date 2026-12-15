@@ -6,7 +6,7 @@ This page explains what "reference" means in this repository and describes the t
 
 ## What "reference" means
 
-The product is a library: the eight `@pqe-pro` packages on npm. A library cannot be qualified by itself, so the repository also contains one complete, runnable deployment built from that library. That deployment is "the reference", and the PRO programme qualifies the library by qualifying it. The word appears in several narrower senses:
+The product is a library distributed as `@pqe-pro` packages. A library cannot be qualified by itself, so the repository also contains one complete, runnable deployment built from that library. That deployment is "the reference", and the PRO programme qualifies the library by qualifying it. The word appears in several narrower senses:
 
 | Sense                       | What it names                                                                                                                                                      | Where                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ The product is a library: the eight `@pqe-pro` packages on npm. A library cannot
 
 There are three kinds of code under `src/`: the library, the reference deployment, and the legacy lab (`src/server`, `src/web`, simulators and fixed identities; see [the legacy lab page](legacy-lab.md)). The boundary that tooling enforces is between the lab and everything else. The reference compositions are in no published package.
 
-- **Exports.** The eight `packages/*/package.json` declare their entries, each backed by one file in `src/exports`; `scripts/packages.mjs` assigns every compiled module to exactly one package. No entry exports `createReferenceRuntime`, `createControlRuntime`, `createProviderRuntime`, the provider classes, Catalog or Work Items; the package boundary test refuses a package that reaches a reference module.
+- **Exports.** Each manifest in `packages/` declares its entries in `src/exports`. The build assigns every library module to one package. The [HTTP Provider SDK](delivery-provider.md#using-the-sdk) shares its implementation with the delivery runtime. No entry exports `createReferenceRuntime`, `createControlRuntime`, `createProviderRuntime`, the provider classes, Catalog or Work Items; the package boundary test refuses a package that reaches a reference module.
 - **Library build.** `scripts/build-library.mjs` compiles `tsconfig.package.json`, whose inputs are the entry files plus the three `main.ts` process entries. The process entries are therefore in the root `dist/`, but no package copies them. Enforced by the same script: the build fails with `LAB_OR_LEGACY_CODE_IN_PRODUCTION_GRAPH` when any compiled source is lab code.
 - **Engine independence.** Nothing under `src/execution` may import Catalog, Work Items or any of the three reference directories. Enforced by `scripts/check-architecture.mjs`. No package entry imports the reference directories.
 - **Browser bundle.** `scripts/build.mjs` fails when the workspace bundle contains anything from `src/server` or from an `infrastructure` directory.
