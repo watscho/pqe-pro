@@ -4,6 +4,8 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Delivery comparison in CI.** Work on `codex/delivery-e2e-ci` adds [the browser journeys](../engineering/testing.md#test-e2e) to the existing PostgreSQL 17 job through a separate loopback Nginx. The hosted runner uses stock Playwright Chromium and WebKit. Local reference browser verification stays in place. Formatting, lint, type checking, architecture and all 1,389 fast tests passed locally on Node 24.13.0, including 12 focused checks of browser selection, coverage, run locks and PostgreSQL targets. Hosted verification is pending. The joint release is deferred.
+
 **Nginx integration.** On `codex/nginx-ci`, [four suites](../engineering/testing.md#nginx-integration) exercise the proxy, browser, backpressure and private metrics on disposable Linux component profiles. Local formatting, lint, type checking, architecture checks and 1,386 fast tests passed on Node 24.13.0, including 52 in the five focused files. The reference stands remain parked and the joint release is deferred.
 
 **Nginx browser checks.** The [first run](https://github.com/watscho/pqe-pro/actions/runs/49533517337) passed seven of eight proxy step tests. The browser rendered all three delivery variants but missed the enabled Cancel button after the next request reached the provider. The test now activates the progressive tab before the request and checks visibility, running status and button state before clicking. All four local reference panel tests passed in Chromium and WebKit. Chromium also reported the intermittent Next.js refresh cancellation in a separate job. All three unchanged Next.js tests passed locally and in CI on `154fde0`.

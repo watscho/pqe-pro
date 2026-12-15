@@ -150,6 +150,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends "postgresql-${POSTGRES_MAJOR}"
           "${PQE_PG_BIN}/postgres" --version | grep -E "\(PostgreSQL\) ${POSTGRES_MAJOR}\."
+      - name: Check Nginx and prepare stock Chromium and WebKit for the delivery comparison
+        run: |
+          nginx -v
+          PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
       # A checkout without qualification sets under .runtime selects .runtime/postgres on
       # 127.0.0.1:55432; the reference checkout's explicit set and 17.6 pin do not apply here.
       - name: Start the project-owned loopback cluster
@@ -168,16 +172,22 @@ jobs:
             }
             console.log(`Observed PostgreSQL ${postgres}`);
           '
+      - name: Delivery comparison through Nginx in Chromium and WebKit
+        env:
+          PQE_E2E_BROWSER: playwright
+        run: npm run test:e2e
       - name: Stop the cluster
         if: always() && hashFiles('.runtime/postgres/owner.json') != ''
         run: npm run db:down
-      - name: Keep database evidence
+      - name: Keep database and delivery comparison results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: postgres-${{ matrix.postgres }}
           path: |
             artifacts/delivery/postgres/qualification.json
+            artifacts/delivery/e2e/stock-browser.json
+            artifacts/e2e/*/output/*/delivery-*.png
             .runtime/postgres/server.log
           include-hidden-files: true
           if-no-files-found: ignore

@@ -19,12 +19,31 @@ async function readStatus(request: APIRequestContext) {
 test.beforeEach(async ({ page, request }) => {
   await request.post("/__test/release");
   await expect.poll(async () => (await readStatus(request)).simulator.active).toBe(0);
-  await page.goto("/");
+  const navigation = await page.goto("/");
+  expect(navigation?.headers()["x-pqe-proxy"]).toBe("nginx");
   await expect(page.locator("#route-status")).toContainText("Nginx");
-  expect(await (await request.get("/health")).json()).toMatchObject({ source: "postgres" });
+  const health = await request.get("/health");
+  expect(health.ok()).toBe(true);
+  expect(health.headers()["x-pqe-proxy"]).toBe("nginx");
+  expect(await health.json()).toMatchObject({ source: "postgres" });
 });
-test.afterEach(async ({ request }) => {
+test.afterEach(async ({ page, request }, info) => {
   await request.post("/__test/release");
+  expect(await page.pageErrors()).toHaveLength(0);
+  const errors = (await page.consoleMessages()).filter((message) => message.type() === "error");
+  expect(errors.length, "browser console errors").toBe(0);
+  const failures = (await page.requests()).filter((entry) => entry.failure());
+  if (info.tags.includes("@cancel")) {
+    // Replacement and Stop can each abort one in-flight stream.
+    expect(failures.length).toBeLessThanOrEqual(2);
+    for (const entry of failures) {
+      expect(entry.method()).toBe("POST");
+      expect(new URL(entry.url()).pathname).toBe("/v1/query/ndjson");
+      expect(entry.failure()?.errorText).toMatch(/abort|cancel/iu);
+    }
+  } else {
+    expect(failures.length, "failed browser requests").toBe(0);
+  }
 });
 
 test("Nginx delivers visible initial cards while JSON remains blocked on the same group latch", async ({
@@ -33,8 +52,6 @@ test("Nginx delivers visible initial cards while JSON remains blocked on the sam
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  const response = await request.get("/health");
-  expect(response.headers()["x-pqe-proxy"]).toBe("nginx");
   await request.post("/__test/scenario", { data: { profile: "blocked" } });
   const progressive = page.evaluate(() => window.pqeComparison.run("C"));
   const json = page.evaluate(() => window.pqeComparison.run("B"));
@@ -140,31 +157,32 @@ test("invalid batch is atomic and never renders a partial ready group", async ({
   await expect(page.locator('[data-variant="C"] [data-state="error"]')).toHaveCount(18);
 });
 
-test("cancel and generation replacement preserve the latest page and release local capacity", async ({
-  page,
-  request,
-}) => {
-  await request.post("/__test/scenario", { data: { profile: "blocked" } });
-  const previous = page.evaluate(() => window.pqeComparison.run("C"));
-  await expect(page.locator('[data-variant="C"] .product')).toHaveCount(18);
-  const current = page.evaluate(() => window.pqeComparison.run("C"));
-  expect((await previous).status).toBe("interrupted");
-  await expect(page.locator('[data-variant="C"] .phase')).toHaveText("Waiting for delivery");
-  await page.getByRole("button", { name: "Stop", exact: true }).click();
-  expect((await current).status).toBe("interrupted");
-  await expect(page.locator('[data-variant="C"] [data-state="pending"]')).toHaveCount(0);
-  await expect(page.locator('[data-variant="C"] [data-state="client_error"]')).toHaveCount(18);
-  await expect
-    .poll(async () => (await readStatus(request)).active)
-    .toEqual({
-      preparations: 0,
-      executions: 0,
-      catalog: 0,
-      delivery: 0,
-      quarantine: 0,
-      catalogOperations: 0,
-    });
-});
+test(
+  "cancel and generation replacement preserve the latest page and release local capacity",
+  { tag: "@cancel" },
+  async ({ page, request }) => {
+    await request.post("/__test/scenario", { data: { profile: "blocked" } });
+    const previous = page.evaluate(() => window.pqeComparison.run("C"));
+    await expect(page.locator('[data-variant="C"] .product')).toHaveCount(18);
+    const current = page.evaluate(() => window.pqeComparison.run("C"));
+    expect((await previous).status).toBe("interrupted");
+    await expect(page.locator('[data-variant="C"] .phase')).toHaveText("Waiting for delivery");
+    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    expect((await current).status).toBe("interrupted");
+    await expect(page.locator('[data-variant="C"] [data-state="pending"]')).toHaveCount(0);
+    await expect(page.locator('[data-variant="C"] [data-state="client_error"]')).toHaveCount(18);
+    await expect
+      .poll(async () => (await readStatus(request)).active)
+      .toEqual({
+        preparations: 0,
+        executions: 0,
+        catalog: 0,
+        delivery: 0,
+        quarantine: 0,
+        catalogOperations: 0,
+      });
+  },
+);
 
 test("mobile workspace stays within the viewport and all transports complete", async ({
   page,

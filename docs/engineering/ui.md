@@ -108,7 +108,7 @@ Format, lint and type-check the changed files as for any other change ([developm
 | What                                                           | Test                                                                                                       |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Store generations, cancellation, cleanup, hydration            | `tests/pro-browser-store.test.ts` (fast)                                                                   |
-| Delivery comparison in real browsers, including a mobile width | `tests/e2e/delivery.spec.ts` (`npm run test:e2e`)                                                          |
+| Delivery comparison in real browsers, including a mobile width | [`npm run test:e2e`](testing.md#test-e2e) through Nginx in the CI `postgres` job                           |
 | Reference workspace in a real browser                          | `tests/pro/browser.test.ts` in [Nginx component CI](testing.md#nginx-integration) and the reference suites |
 | Labels, roles, status, focus and contrast in both UIs          | [`npm run test:accessibility`](testing.md#test-accessibility) in the CI `consumers` job                    |
 
