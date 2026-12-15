@@ -32,6 +32,11 @@
       "types": "./dist/exports/react.d.ts",
       "import": "./dist/exports/react.js",
       "default": "./dist/exports/react.js"
+    },
+    "./internal/*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
     }
   },
   "files": [

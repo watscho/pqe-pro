@@ -1,5 +1,5 @@
 {
-  "scope": "Runtime dependencies only. React, Vue and Angular are host-provided peers.",
+  "scope": "Runtime dependencies only. React, Next.js, Vue and Angular are host-provided peers.",
   "dependencies": [
     {
       "name": "aws-ssl-profiles",

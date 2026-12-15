@@ -244,7 +244,7 @@ await writeFile("sbom.cdx.json", sbom(root.name, root.version, combined.componen
 await writeFile(
   "dependency-notices.json",
   dependencyNotices(
-    "Runtime dependencies only. React, Vue and Angular are host-provided peers.",
+    "Runtime dependencies only. React, Next.js, Vue and Angular are host-provided peers.",
     combined.notices,
   ),
 );

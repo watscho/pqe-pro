@@ -26,6 +26,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | `@pqe-pro/provider-http`                                                             | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
+| `@pqe-pro/next`                                                                      | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                   |
 | [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
 | [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                     |
 
@@ -242,6 +243,48 @@ export const tracing = openTelemetryTracing({ tracer: trace.getTracer("pqe"), co
 ```
 
 `pqe.execution` joins the active host trace, if present, and covers the engine owner through its first cleanup report. Its child `pqe.source.call` spans cover the logical source calls, including any wait for source admission. On cancellation a child can end while the source still owns capacity. Read `pqe.execution.outcome` and `pqe.cleanup.disposition` together to distinguish query outcome from quarantine. PQE exports registered query and source names and fixed outcome categories. OpenTelemetry assigns the trace and span identifiers. The adapter covers in-process engine work and uses the host's active parent at engine entry.
+
+## Next.js App Router
+
+Use the Node.js runtime. A Server Component calls `executeNextQuery` with the host engine and a factory that supplies a fresh execution input for each request. The adapter waits for the incoming request before invoking the factory. Read authentication evidence on the server. Keep the engine and the factory out of client props.
+
+```tsx
+// next-board.tsx
+import type { ExecutionInput, GenericQueryEngine } from "@pqe-pro/core";
+import { executeNextQuery } from "@pqe-pro/next";
+import { NextQueryBoundary } from "@pqe-pro/next/client";
+import { boardContract } from "./contract.ts";
+import { BoardItems } from "./board-items.tsx";
+
+export async function renderBoard(engine: GenericQueryEngine, request: () => ExecutionInput) {
+  const seed = await executeNextQuery(engine, boardContract, ["activity"], request);
+  return (
+    <NextQueryBoundary seed={seed} endpoint="/v1/query/ndjson" clientBudgetMs={3000}>
+      <BoardItems />
+    </NextQueryBoundary>
+  );
+}
+```
+
+```tsx
+// board-items.tsx
+"use client";
+
+import { useNextQuery } from "@pqe-pro/next/client";
+import { boardContract } from "./contract.ts";
+
+export function BoardItems() {
+  const { snapshot, store } = useNextQuery(boardContract);
+  return (
+    <>
+      <button onClick={() => store.run({ board: "main", size: 20 })}>Refresh</button>
+      {snapshot.execution.initial?.page.items.map(item => <p key={item.id}>{item.title}</p>)}
+    </>
+  );
+}
+```
+
+Use a unique request ID for each execution and match the request's `defer` list to the selected groups. The server waits for completion and confirmed cleanup. Hydration uses the validated public result directly. The explicit refresh requires an authenticated same-origin route to the PQE NDJSON server. A fresh server request ID remounts the boundary and releases its previous query owners.
 
 ## A React client
 

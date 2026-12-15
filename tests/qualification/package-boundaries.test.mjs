@@ -118,6 +118,7 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
       assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
     }
     const clientPeers = {
+      "@pqe-pro/next": { next: ">=16.5.1 <17", react: ">=19.0.0 <20" },
       "@pqe-pro/react": { react: ">=18.3.1 <20" },
       "@pqe-pro/vue": { vue: ">=3.5.47 <4" },
       "@pqe-pro/angular": { "@angular/core": ">=22.3.2 <23" },
