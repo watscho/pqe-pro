@@ -193,10 +193,17 @@ void test(
           );
 
           // A new run is cancelled while its real remote operation owns the private barrier.
+          // The split view was the last tab opened. Activate the progressive view before
+          // starting the timed request so its pointer action gets foreground animation frames.
+          await progressive.bringToFront();
+          assert.equal(await progressive.evaluate(() => document.visibilityState), "visible");
           await unlink(join(fixture.provider.signals, "release"));
           await progressive.locator("#run").click();
           await waitForBarrier(fixture.provider.signals, previousMarkers + 4);
-          await progressive.locator("#cancel").click();
+          const cancel = progressive.locator("#cancel");
+          assert.equal(await progressive.locator("#status").textContent(), "running");
+          assert.equal(await cancel.isEnabled(), true);
+          await cancel.click();
           await expect(progressive.locator("#status")).toHaveText("cancelled");
           await expect.poll(async () => (await metrics()).resources.owned).toBe(0);
 
