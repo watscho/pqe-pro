@@ -7,6 +7,7 @@ import type {
   EnrichmentHandle,
 } from "../../application/generic-engine.ts";
 import type { CallContext, TelemetryPhase } from "../../application/generic-contracts.ts";
+import type { TerminalRecord } from "../../application/terminal-record.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 import type { Clock } from "../../application/ports.ts";
 import { systemClock } from "../../infrastructure/clock.ts";
@@ -155,6 +156,7 @@ export interface QueryServerOptions {
   readonly drainMs: number;
   readonly hardCutoffMs: number;
   readonly onPhase?: (record: TelemetryPhase) => void;
+  /** Overrides the engine's telemetry.terminal for this server, including when this callback throws. */
   readonly onTerminal?: (record: {
     readonly requestId: string;
     readonly route: "stream" | "json" | "enrichment";
@@ -261,6 +263,20 @@ export class QueryServer {
       /* Transport observation cannot change ownership. */
     }
   }
+  #terminal(record: TerminalRecord): void {
+    try {
+      const observer: { terminal?(event: TerminalRecord): unknown } = this.#options.onTerminal
+        ? { terminal: this.#options.onTerminal.bind(this.#options) }
+        : this.#engine.options.telemetry;
+      const result = observer.terminal?.(Object.freeze(record));
+      // A stray promise from a synchronous observer must not hold up drain or reject unobserved.
+      if (result instanceof Promise) {
+        void result.catch(() => undefined);
+      }
+    } catch {
+      /* Transport observation cannot change ownership or trigger a second delivery. */
+    }
+  }
   async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const requestId = uuidV7();
     const started = performance.now();
@@ -347,8 +363,8 @@ export class QueryServer {
     };
     request.once("aborted", close);
     response.once("close", close);
-    let route: "stream" | "json" | "enrichment" = "stream";
-    let transport: "finished" | "interrupted" = "interrupted";
+    let route: TerminalRecord["route"] = "stream";
+    let transport: TerminalRecord["transport"] = "interrupted";
     try {
       if (request.method === "GET" && request.url === "/health/live") {
         await json({ live: true });
@@ -512,20 +528,16 @@ export class QueryServer {
       }
       if (handle) {
         const [logical, cleanup] = await Promise.all([handle.finished, handle.cleanupDone]);
-        try {
-          this.#options.onTerminal?.({
-            requestId,
-            route,
-            transport,
-            elapsedMs: performance.now() - started,
-            logical: logical.status,
-            cleanup: cleanup.disposition,
-            rootElapsedMs: logical.rootElapsedMs,
-            requestedGroups: logical.requestedGroups,
-          });
-        } catch {
-          /* Observability cannot change ownership. */
-        }
+        this.#terminal({
+          requestId,
+          route,
+          transport,
+          elapsedMs: performance.now() - started,
+          logical: logical.status,
+          cleanup: cleanup.disposition,
+          rootElapsedMs: logical.rootElapsedMs,
+          requestedGroups: logical.requestedGroups,
+        });
       }
     }
   }

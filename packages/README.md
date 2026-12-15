@@ -235,6 +235,28 @@ export function startPricing(config: HttpProviderConfig) {
 
 Pass the private configuration from the server. Await startup before routing traffic. Check `ready` and `snapshot()` on the returned handle and await `close()` at shutdown. See [ledger installation, recovery and HttpSource settings](https://github.com/watscho/pqe-pro/blob/main/docs/domains/delivery-provider.md#using-the-sdk).
 
+## HTTP terminal observations
+
+Pass a `Telemetry` implementation to `GenericQueryEngine`. Its optional `terminal(record)` method receives one frozen record per HTTP execution or enrichment handle after `QueryServer` has both the logical outcome and the first cleanup report. For example, this observer counts requests that still hold resources at that point.
+
+```ts
+// terminal.ts
+import type { Telemetry, TerminalRecord } from "@pqe-pro/core";
+
+export function observeCleanup(count: (route: TerminalRecord["route"]) => void): Telemetry {
+  return {
+    emit() {},
+    terminal(record) {
+      if (record.cleanup === "quarantined") count(record.route);
+    },
+  };
+}
+```
+
+Read `logical`, `transport` and `cleanup` independently. A full result can have quarantined cleanup. A later release produces no second observation. Use `requestId` for correlation only and keep observers synchronous. Direct engine calls, SSR, health checks and requests rejected before a handle exists produce no HTTP terminal record.
+
+An explicit `QueryServerOptions.onTerminal` replaces this observer for that server. If your callback only forwards records to the engine's collector, you can remove it. Implementations with only `emit` continue to work.
+
 ## Metrics with OpenTelemetry
 
 `BoundedTelemetry` from `@pqe-pro/core/telemetry` validates the engine's observations and keeps bounded aggregates for a Prometheus text endpoint. With an exporter it mirrors the same aggregates into your OpenTelemetry meter. The packages do not depend on OpenTelemetry: pass your own meter from `@opentelemetry/api` 1.7 or later.
@@ -248,8 +270,7 @@ import { BoundedTelemetry, openTelemetryMetrics } from "@pqe-pro/core/telemetry"
 export const telemetry = new BoundedTelemetry(["boards.items.v1"], {
   exporter: openTelemetryMetrics(metrics.getMeter("pqe")),
 });
-// Pass `telemetry` as the engine's `telemetry` option, and
-// `onTerminal: (record) => telemetry.terminal(record)` in the QueryServer options.
+// Pass this collector as the engine's telemetry option. QueryServer uses it automatically.
 ```
 
 Instruments are named like the Prometheus families without the suffix (`pqe_requests`, `pqe_phase` in seconds, `pqe_output` in bytes), and carry the same bounded attributes. Request, operation, tenant and principal identifiers never become attributes. An exporter that throws is counted by `telemetry.exportFailures()` and never affects a query.

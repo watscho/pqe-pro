@@ -28,7 +28,8 @@ Neither directory is a composition root. `src/telemetry` has no layer subfolders
 | `src/shared/infrastructure/database-query-observation.ts` | `DatabaseQueryObservation`: per-checkout backend correlation                              |
 | `src/shared/infrastructure/database-timing.ts`            | `BoundedDatabaseTimings`: slow-statement ring                                             |
 | `src/shared/infrastructure/startup-diagnostic.ts`         | `providerStartupDiagnostic`                                                               |
-| `src/telemetry/bounded.ts`                                | `BoundedTelemetry`, `terminalRecordSchema`, `sourceTraceSchema`                           |
+| `src/execution/application/terminal-record.ts`            | `terminalRecordSchema` and its inferred `TerminalRecord` type                             |
+| `src/telemetry/bounded.ts`                                | `BoundedTelemetry`, `sourceTraceSchema` and terminal re-exports                           |
 | `src/telemetry/phase.ts`                                  | `phaseRecordSchema`, `timedPhases`                                                        |
 | `src/telemetry/resources.ts`                              | `ResourceMetrics`, `workerMetricsSchema`                                                  |
 | `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                          |
@@ -77,7 +78,7 @@ Other exports and their users: `CursorCodec` (Catalog and Work Items application
 | Method            | Accepts                                               | Effect                                                                                                                                        |
 | ----------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `emit`            | `execution_terminal` with labels `query` and `status` | Counts `pqe_requests_total`; a query label that is neither a registered id nor `unregistered` is rejected                                     |
-| `terminal`        | A terminal record                                     | Ring of 128; transport counter; both histograms by route. Not part of the port: the host wires it through `QueryServerOptions.onTerminal`     |
+| `terminal`        | A terminal record                                     | Ring of 128 records, transport counter and duration histograms by route                                                                       |
 | `span`            | A source span                                         | Ring of 32; source phase counter                                                                                                              |
 | `phase`           | A phase record                                        | Ring of 32; phase counter; timed histogram; reason, cell, dispatch and byte counters; writer high-water mark; first group admission rejection |
 | `preDispatchDebt` | A pre-dispatch debt record                            | Keeps the first valid record only                                                                                                             |
@@ -148,13 +149,15 @@ A new label needs a fixed domain or a registry fixed at startup. A label whose v
 | `CursorCodec<T>` | `src/shared/application/cursor.ts`               | `signedCursor` in `src/shared/infrastructure/signed-cursor.ts` |
 | `Telemetry`      | `src/execution/application/generic-contracts.ts` | `BoundedTelemetry` in `src/telemetry/bounded.ts`               |
 
-The engine calls the optional `phase` port through `emitTelemetryPhase`, which swallows anything the observer throws. External systems touched by `src/shared/infrastructure`: Node crypto, the file system, an HTTPS listener, process signals and PostgreSQL setting names. `src/telemetry` touches none; it uses only `TextEncoder`.
+The engine calls the optional `phase` method through `emitTelemetryPhase`, which contains observer exceptions. The [Node query server](execution-adapters.md#presentation) calls the optional `terminal` method after the logical result and the first cleanup report are available. An explicit `onTerminal` callback replaces this default. Both paths run synchronously and observer errors stay local. The reference worker uses the default. The [package example](../../packages/README.md#http-terminal-observations) shows a custom observer.
+
+External systems touched by `src/shared/infrastructure` include Node crypto, the file system, an HTTPS listener, process signals and PostgreSQL setting names. `src/telemetry` uses only `TextEncoder` from the platform.
 
 ## Dependencies
 
 - `src/shared/application` imports nothing. Enforced by `scripts/check-architecture.mjs`, which applies the application-layer rule to any path containing `/application/`.
 - `src/shared/infrastructure` imports Node built-ins, `zod`, `src/shared/application`, `snapshot` from `src/execution/domain/query-model.ts` (in `signed-cursor.ts`) and `metricLine` from `src/telemetry/metrics.ts` (in `component-metrics.ts`). No tool restricts this folder.
-- `src/telemetry` imports `zod`, the vocabularies and the `Telemetry` type from `src/execution/application/generic-contracts.ts`, the authority error schemas from `authority-error.ts`, and `assertPlain` from `src/execution/domain/query-model.ts`. No tool restricts it, because its path has no layer segment. Convention: it imports no Node, HTTP or adapter code.
+- `src/telemetry` imports `zod`, the vocabularies and the `Telemetry` type from `src/execution/application/generic-contracts.ts`, the terminal schema from `terminal-record.ts`, the authority error schemas from `authority-error.ts` and `assertPlain` from `src/execution/domain/query-model.ts`. The architecture check excludes Node, presentation and infrastructure dependencies.
 - `src/telemetry` is imported by `src/exports/telemetry.ts`, `src/reference/runtime.ts`, `src/reference/metrics-summary.ts`, the control and provider runtimes (`metricLine`) and `component-metrics.ts`. `src/execution` does not import it.
 
 ## Bounds
@@ -196,6 +199,5 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 ## Known divergences
 
 1. **Cursor lifetime.** Section 18.1 names a 15-minute reference lifetime with current and previous keys. The reference worker enforces it (`referenceRuntimeConfigSchema`: at most 2 keys and 900,000 ms); `signedCursor` itself, as a package API, accepts up to 24 hours and four keys so that a host can choose its own policy.
-2. **The `terminal` observation is outside the port.** `Telemetry` has no `terminal` method; the reference composition wires `QueryServerOptions.onTerminal` to `BoundedTelemetry.terminal` directly.
-3. **"Shared" holds single-user code.** `database-timing.ts` and `database-query-observation.ts` name control statements of the coordination adapter, and `signed-cursor.ts` has one caller.
-4. **Layer checks.** `scripts/check-architecture.mjs` has rules for `src/telemetry` and `src/shared/application` but none for `src/shared/infrastructure`, and `src/shared` is not a leaf module (see the known tensions in [the domain map](README.md)).
+2. **"Shared" holds single-user code.** `database-timing.ts` and `database-query-observation.ts` name control statements of the coordination adapter, and `signed-cursor.ts` has one caller.
+3. **Layer checks.** `scripts/check-architecture.mjs` has rules for `src/telemetry` and `src/shared/application` but none for `src/shared/infrastructure`, and `src/shared` is not a leaf module (see the known tensions in [the domain map](README.md)).

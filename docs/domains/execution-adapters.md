@@ -140,6 +140,8 @@ For `local_and_remote`, readiness (`verify()`) requires the provider's `/v1/capa
 
 Every response carries `x-pqe-request-id` (a server-generated UUIDv7), `cache-control: no-store` and `x-content-type-options: nosniff`. The raw `Authorization` header is passed to the engine as identity evidence; the server does not interpret it.
 
+**Terminal observation.** After acknowledging the transport and awaiting both `finished` and `cleanupDone`, the handler reports one frozen [terminal record](shared-and-telemetry.md#telemetry-model) through the engine's optional `telemetry.terminal` method. A server-specific `onTerminal` overrides this default. A failed observer cannot cause a second call. Pre-initial failures with a handle are included. Health, metrics, unknown routes and admission refusals before a handle exists have no terminal record.
+
 **Rejections.** Before the first event, a failure becomes one `application/problem+json` body built by `publicProblem`, sent with `connection: close` (and `www-authenticate: Bearer` for 401). Only the codes below can appear; messages, causes, SQL and upstream bodies have no path to the client.
 
 | Status | Codes                                                                                              | Internal causes mapped to them                                                                          |

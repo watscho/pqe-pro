@@ -1,5 +1,6 @@
 import type { Clock } from "./ports.ts";
 import type { SourceOperationSettlement } from "./source-operation-settlement.ts";
+import type { TerminalRecord } from "./terminal-record.ts";
 import type {
   Entity,
   ExecutionPolicy,
@@ -184,6 +185,8 @@ export interface TelemetryEvent {
 }
 export interface Telemetry {
   emit(event: TelemetryEvent): void;
+  /** Synchronous HTTP observation after the first cleanup report. An explicit onTerminal takes precedence. */
+  terminal?(record: TerminalRecord): void;
   span?(event: SourceTrace): void;
   phase?(event: TelemetryPhase): void;
   preDispatchDebt?(raw: unknown): void;

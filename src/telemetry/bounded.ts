@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { Telemetry } from "../execution/application/generic-contracts.ts";
+import {
+  terminalRecordSchema,
+  type TerminalRecord,
+} from "../execution/application/terminal-record.ts";
 import { Histogram, increment, metricLine } from "./metrics.ts";
 import { phaseRecordSchema, timedPhases, type PhaseRecord } from "./phase.ts";
 import { plainFields, plainTelemetryTree } from "./validation.ts";
@@ -13,25 +17,10 @@ import type {
   TelemetryMetricsExporter,
 } from "./export.ts";
 
-const identifier = z.string().regex(/^[a-zA-Z0-9._:-]{1,64}$/u);
-const elapsed = z.number().min(0).max(86400000);
-const status = z.enum(["full", "partial", "failed", "cancelled", "preinitial_failed"]);
-const route = z.enum(["stream", "json", "enrichment"]);
-const kind = z.enum(["identity", "authorization", "root", "group", "startup", "cancel", "probe"]);
+export { terminalRecordSchema, type TerminalRecord };
 
-export const terminalRecordSchema = z
-  .strictObject({
-    requestId: identifier,
-    route,
-    transport: z.enum(["finished", "interrupted"]),
-    logical: status,
-    cleanup: z.enum(["released", "quarantined"]),
-    elapsedMs: elapsed,
-    rootElapsedMs: elapsed.nullable(),
-    requestedGroups: z.number().int().min(0).max(4),
-  })
-  .refine((record) => record.rootElapsedMs === null || record.rootElapsedMs <= record.elapsedMs);
-export type TerminalRecord = Readonly<z.infer<typeof terminalRecordSchema>>;
+const { requestId: identifier, elapsedMs: elapsed, logical: status } = terminalRecordSchema.shape;
+const kind = z.enum(["identity", "authorization", "root", "group", "startup", "cancel", "probe"]);
 
 const eventSchema = z.strictObject({
   name: z.literal("execution_terminal"),

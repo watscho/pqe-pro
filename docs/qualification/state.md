@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Terminal telemetry.** On `codex/memory-budget`, the Node query server now reports [HTTP terminal records](../../packages/README.md#http-terminal-observations) through the optional `Telemetry.terminal` observer. An explicit `onTerminal` takes precedence. Each execution reports its logical result, transport outcome and first cleanup disposition once, even when quarantined work settles later. Publication remains deferred.
+
+**Terminal verification.** On Node 24.13.0, static checks, 1,355 fast tests (including six new observer cases), 20 specification tests and 24 operations, package and README tests passed. A loopback HTTPS check produced three records for four requests, excluding the health probe, with no remaining handlers, owned executions or reserved bytes. All seven packed consumer checks passed across Node, Chromium and WebKit.
+
 **Client refreshes.** On `codex/memory-budget`, [`previousData`](../../packages/README.md#keeping-the-previous-page-visible) lets browser stores and Next.js boundaries keep one completed page visible until the first valid page of a refresh arrives. The default still clears the view. The current execution, protocol v1 and SSR format stay unchanged. Applications must mount a fresh store when access scope changes. The owner deferred publication until the changes can ship together. The current release remains 0.6.0.
 
 **Client verification.** All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49479850366) passed on `9e2ab33`. CI passed 1,068 tooling tests and skipped eight that require historical reference-host evidence. Local static checks, 1,349 fast tests (including 24 browser store tests), 20 specification tests and 15 package and README tests passed on Node 24.13.0. The packed Node consumer passed. Chromium and WebKit each passed React 18, React 19, Vue 3.5, Angular 22 and Next.js App Router refresh checks. The final Next.js test also passed eight runs in throttled Chromium.

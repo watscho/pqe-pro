@@ -13,11 +13,16 @@ import { GenericQueryEngine } from "../src/execution/application/generic-engine.
 import type {
   OperationAuthority,
   SourceAdapter,
+  Telemetry,
 } from "../src/execution/application/generic-contracts.ts";
 import { referencePolicy } from "../src/execution/domain/query-model.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
-import { QueryServer } from "../src/execution/presentation/node/query-server.ts";
-import { ManualClock } from "./helpers.ts";
+import {
+  QueryServer,
+  type QueryServerOptions,
+} from "../src/execution/presentation/node/query-server.ts";
+import { BoundedTelemetry, type TerminalRecord } from "../src/telemetry/bounded.ts";
+import { ManualClock, deferred, flush } from "./helpers.ts";
 
 /** Decodes an HTTP/1.1 chunked body that the test socket captured verbatim. */
 function dechunk(body: string): string {
@@ -34,7 +39,10 @@ function dechunk(body: string): string {
   }
 }
 
-function server() {
+function server(
+  telemetry: Telemetry = { emit: () => undefined },
+  options: Pick<QueryServerOptions, "onTerminal"> = {},
+) {
   const contract = defineContract({
     id: "headers.v1",
     input: z.strictObject({}),
@@ -47,6 +55,7 @@ function server() {
   });
   const query = defineQuery({
     contract,
+    enrichment: true,
     policy: referencePolicy,
     identityContext: z.null(),
     authorizationOutput: z.null(),
@@ -110,17 +119,14 @@ function server() {
       };
     },
   };
+  const clock = new ManualClock();
   const engine = new GenericQueryEngine({
     registry: new QueryRegistry([query]),
     sources: [adapter],
-    clock: new ManualClock(),
+    clock,
     authority,
     encoder: ndjsonEncoder(),
-    telemetry: {
-      emit() {
-        /* Headers, not telemetry, are under test. */
-      },
-    },
+    telemetry,
     identity: {
       sources: [],
       maxBusinessCalls: 0,
@@ -129,26 +135,15 @@ function server() {
       },
     },
   });
-  const terminals: string[] = [];
-  let terminal: (() => void) | undefined;
   const queryServer = new QueryServer(engine, {
     tls: { cert: "", key: "" },
     drainMs: 100,
     hardCutoffMs: 1000,
-    onTerminal(record) {
-      terminals.push(record.logical);
-      terminal?.();
-    },
+    ...options,
   });
 
   /** Runs one request through the real handler and returns the raw status line and headers. */
-  async function exchange(
-    method: string,
-    url: string,
-    headers: Record<string, string>,
-    body = "",
-    query = true,
-  ) {
+  async function exchange(method: string, url: string, headers: Record<string, string>, body = "") {
     const request = new IncomingMessage(new Socket());
     request.method = method;
     request.url = url;
@@ -171,15 +166,11 @@ function server() {
       },
     });
     response.assignSocket(socket as unknown as Socket);
-    const finished = new Promise<void>((resolve) => {
-      if (query) {
-        terminal = resolve;
-      } else {
-        response.once("finish", () => resolve());
-      }
-    });
+    const finished = new Promise<void>((resolve) => response.once("finish", resolve));
     queryServer.server.emit("request", request, response);
     await finished;
+    // Let the handler process the write independently of any optional observer.
+    await flush();
     const raw = Buffer.concat(chunks).toString("utf8");
     const [head = "", ...rest] = raw.split("\r\n\r\n");
     const [status = "", ...lines] = head.split("\r\n");
@@ -191,10 +182,179 @@ function server() {
     return { status, headers: parsed, body: dechunk(rest.join("\r\n\r\n")) };
   }
 
-  return { engine, exchange, terminals, contract, queryServer };
+  return { engine, exchange, clock, queryServer };
 }
 
 const envelope = JSON.stringify({ protocolVersion: 1, query: "headers.v1", input: {}, defer: [] });
+const jsonHeaders = { accept: "application/json", "content-type": "application/json" };
+const streamHeaders = { ...jsonHeaders, accept: "application/x-ndjson" };
+
+void test("QueryServer sends one terminal per handle to the engine collector by default", async () => {
+  const telemetry = new BoundedTelemetry(["headers.v1"]);
+  const { exchange, engine, queryServer } = server(telemetry);
+  const stream = await exchange("POST", "/v1/query/ndjson", streamHeaders, envelope);
+  const json = await exchange("POST", "/v1/query/json", jsonHeaders, envelope);
+  const enrichment = await exchange(
+    "POST",
+    "/v1/enrichment",
+    jsonHeaders,
+    JSON.stringify({
+      protocolVersion: 1,
+      query: "headers.v1",
+      input: {},
+      ids: ["item-1"],
+      defer: ["details"],
+    }),
+  );
+  const problem = await exchange("POST", "/v1/query/json", jsonHeaders, "{}");
+  assert.equal(problem.status, "HTTP/1.1 400 Bad Request");
+  const snapshot = telemetry.snapshot();
+  assert.equal(snapshot.rejectedTelemetry, 0);
+  assert.deepEqual(
+    snapshot.recentTerminals.map((record) => record.requestId),
+    [stream, json, enrichment, problem].map((response) => response.headers.get("x-pqe-request-id")),
+  );
+  assert.deepEqual(
+    snapshot.recentTerminals.map(
+      ({ route, transport, logical, cleanup, rootElapsedMs, requestedGroups }) => [
+        route,
+        transport,
+        logical,
+        cleanup,
+        rootElapsedMs,
+        requestedGroups,
+      ],
+    ),
+    [
+      ["stream", "finished", "full", "released", 0, 0],
+      ["json", "finished", "full", "released", 0, 0],
+      ["enrichment", "finished", "partial", "released", null, 1],
+      ["json", "interrupted", "preinitial_failed", "released", null, 0],
+    ],
+  );
+  assert.equal(snapshot.counters["headers.v1:full"], 2);
+  assert.match(telemetry.prometheus(), /pqe_http_terminal_seconds_count\{operation="json"\} 2/u);
+  assert.equal(engine.owned, 0);
+  assert.equal(queryServer.snapshot().handlers, 0);
+});
+
+void test("terminal waits for the first cleanup report and does not repeat on late release", async () => {
+  const records: TerminalRecord[] = [];
+  const { engine, queryServer, exchange, clock } = server({
+    emit: () => undefined,
+    terminal(record) {
+      records.push(record);
+    },
+  });
+  const execute = engine.execute.bind(engine);
+  let acknowledge: (() => void) | undefined;
+  engine.execute = (input) => {
+    const handle = execute(input);
+    acknowledge = () => handle.transportClosed();
+    return { ...handle, transportClosed: () => undefined };
+  };
+  const result = await exchange("POST", "/v1/query/ndjson", streamHeaders, envelope);
+  assert.equal(result.status, "HTTP/1.1 200 OK");
+  assert.equal(queryServer.snapshot().handlers, 1);
+  assert.equal(records.length, 0);
+  clock.advance(referencePolicy.cleanupGraceMs);
+  await flush();
+  assert.equal(records.length, 1);
+  assert.ok(Object.isFrozen(records[0]));
+  assert.equal(records[0]?.logical, "full");
+  assert.equal(records[0]?.cleanup, "quarantined");
+  assert.equal(engine.owned, 1);
+  assert.equal(engine.quarantined, 1);
+  assert.equal(queryServer.snapshot().handlers, 0);
+  assert.ok(acknowledge);
+  acknowledge();
+  await flush();
+  assert.equal(engine.owned, 0);
+  assert.equal(engine.quarantined, 0);
+  assert.equal(records.length, 1);
+});
+
+void test("explicit onTerminal overrides the engine observer even if forwarding throws", async () => {
+  const telemetry = new BoundedTelemetry(["headers.v1"]);
+  let callbacks = 0;
+  const { exchange, engine } = server(telemetry, {
+    onTerminal(record) {
+      callbacks++;
+      telemetry.terminal(record);
+      throw new Error("OBSERVER_FAILED");
+    },
+  });
+  const result = await exchange("POST", "/v1/query/json", jsonHeaders, envelope);
+  assert.equal(result.status, "HTTP/1.1 200 OK");
+  assert.equal(callbacks, 1);
+  assert.equal(telemetry.snapshot().recentTerminals.length, 1);
+  assert.equal(engine.owned, 0);
+});
+
+void test("a failed terminal observer cannot affect a response, cleanup or later requests", async () => {
+  let calls = 0;
+  const { exchange, engine, queryServer } = server({
+    emit: () => undefined,
+    terminal() {
+      calls++;
+      throw new Error("OBSERVER_FAILED");
+    },
+  });
+  for (const path of ["/v1/query/ndjson", "/v1/query/json"]) {
+    const result = await exchange(
+      "POST",
+      path,
+      path.endsWith("ndjson") ? streamHeaders : jsonHeaders,
+      envelope,
+    );
+    assert.equal(result.status, "HTTP/1.1 200 OK");
+    assert.doesNotMatch(result.body, /OBSERVER_FAILED/u);
+    assert.equal(engine.owned, 0);
+    assert.equal(queryServer.snapshot().handlers, 0);
+  }
+  assert.equal(calls, 2);
+});
+
+void test("a promise returned by a terminal observer cannot hold the handler open or reject unobserved", async () => {
+  const pending = deferred<never>();
+  let calls = 0;
+  const { exchange, engine, queryServer } = server({
+    emit: () => undefined,
+    terminal(): unknown {
+      calls++;
+      return pending.promise;
+    },
+  });
+  await exchange("POST", "/v1/query/json", jsonHeaders, envelope);
+  assert.equal(calls, 1);
+  assert.equal(engine.owned, 0);
+  assert.equal(queryServer.snapshot().handlers, 0);
+  pending.reject(new Error("OBSERVER_FAILED"));
+  await flush();
+});
+
+void test("requests without a handle and direct execution do not fabricate HTTP terminals", async () => {
+  const telemetry = new BoundedTelemetry(["headers.v1"]);
+  const { engine, exchange } = server(telemetry);
+  const handle = engine.execute({
+    requestId: "direct",
+    async readRequest() {
+      return { protocolVersion: 1, query: "headers.v1", input: {}, defer: [] };
+    },
+  });
+  for await (const encoded of handle.events) {
+    assert.ok(encoded.bytes.byteLength > 0);
+  }
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(telemetry.snapshot().counters["headers.v1:full"], 1);
+  await exchange("GET", "/health/live", {});
+  await exchange("GET", "/v1/unknown", {});
+  engine.drain(false);
+  const refused = await exchange("POST", "/v1/query/json", jsonHeaders, envelope);
+  assert.equal(refused.status, "HTTP/1.1 503 Service Unavailable");
+  assert.deepEqual(telemetry.snapshot().recentTerminals, []);
+});
 
 void test("the progressive stream sends the §6.3 success headers", async () => {
   const { exchange } = server();
@@ -253,7 +413,7 @@ void test("a problem response keeps the request id and cache policy but claims n
 
 void test("health responses are JSON with charset and are never stored", async () => {
   const { exchange } = server();
-  const result = await exchange("GET", "/health/live", {}, "", false);
+  const result = await exchange("GET", "/health/live", {});
   assert.equal(result.status, "HTTP/1.1 200 OK");
   assert.equal(result.headers.get("content-type"), "application/json; charset=utf-8");
   assert.equal(result.headers.get("cache-control"), "private, no-store, no-transform");
@@ -270,7 +430,7 @@ const problemSchema = z.strictObject({
 
 void test("an unknown route answers a 404 problem document with the request id", async () => {
   const { exchange } = server();
-  const result = await exchange("GET", "/v1/unknown", {}, "", false);
+  const result = await exchange("GET", "/v1/unknown", {});
   assert.equal(result.status, "HTTP/1.1 404 Not Found");
   assert.equal(result.headers.get("content-type"), "application/problem+json");
   const problem = problemSchema.parse(JSON.parse(result.body));
@@ -291,7 +451,6 @@ void test("a draining server answers a 503 OVERLOADED problem document with the 
     "/v1/query/ndjson",
     { accept: "application/x-ndjson", "content-type": "application/json" },
     envelope,
-    false,
   );
   await closing;
   assert.equal(result.status, "HTTP/1.1 503 Service Unavailable");

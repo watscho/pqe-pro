@@ -1,12 +1,16 @@
 # Telemetry contract and deployment integration
 
-This document describes the operations track implementation on 26 October 2026. Authored dashboards, alert rules and focused pure tests are not a completed operations exercise or PRO-19 acceptance. The parent owns reference-runtime integration and guarded native qualification.
+This document describes the current telemetry integration and the operations artifacts from 26 October 2026. Authored dashboards, alert rules and focused pure tests are not a completed operations exercise or PRO-19 acceptance. The parent owns reference-runtime integration and guarded native qualification.
 
 ## Collection and meaning
 
+Configure `BoundedTelemetry` once on the engine. `QueryServer` delivers each HTTP terminal observation to that collector unless the server has its own `onTerminal` callback. If an explicit callback diverts records elsewhere, the engine still counts logical outcomes. Check that override when logical counters advance without matching HTTP observations.
+
+Only HTTP requests with an execution or enrichment handle produce a terminal record. A problem response before the first query event can carry `logical: "preinitial_failed"` and `transport: "interrupted"` even when the problem document reached the caller. A `quarantined` cleanup observation remains in the counters after late release. Use the live quarantine gauge for current occupancy.
+
 `BoundedTelemetry` accepts only strict runtime-validated plain data records. Unknown keys, symbols, accessors, exotic prototypes, invalid phase/outcome pairs, invalid durations and out-of-range group counts are rejected. Rejections increment a saturating counter without recording the rejected payload. The registry accepts 1–64 distinct query identifiers. The engine also emits its synthetic `unregistered` query label for preinitial failures before query selection. Metric labels never contain request, operation, tenant, principal, product, destination, raw URL or error text.
 
-The collector keeps at most 128 copied immutable HTTP terminal records and 32 copied immutable source spans, plus32 bounded phase observations. Query counters have at most 325 keys. HTTP terminal counters have at most 12 keys; source phase counters have at most 28 keys; duration histograms have three route keys each. Rings overwrite oldest records and are process-local; restart resets counters/rings. There is no timer, queue, network client, exporter dependency, sampling worker or unbounded asynchronous sink. Reserve fixed collector/process overhead separately from request-owned memory; load qualification must still measure real RSS and heap.
+The collector keeps at most 128 copied immutable HTTP terminal records, 32 copied immutable source spans and 32 bounded phase observations. Query counters have at most 325 keys, HTTP terminal counters at most 12 keys and source phase counters at most 28 keys. Duration histograms have three route keys each. Rings overwrite the oldest records. Restarting the process resets the counters and rings. There is no timer, queue, network client, exporter dependency, sampling worker or unbounded asynchronous sink. Reserve fixed collector/process overhead separately from request-owned memory. Load qualification must still measure real RSS and heap.
 
 A source span correlates the server-generated request ID and operation ID with the configured source ID. Logical `success/failed` and physical `settled/debt` are validated as separate phases. Both phases may exist for one operation: do not sum them as business calls. Logical success cannot release physical debt. These bounded records are structured correlation records, not a full OpenTelemetry trace exporter or replay log.
 
