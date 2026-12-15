@@ -9,6 +9,21 @@ import { promisify } from "node:util";
 import { chromium, webkit } from "playwright";
 
 const cli = resolve("node_modules/next/dist/bin/next");
+
+// Chromium can report an aborted transfer after committing the view. Read each real
+// Next.js response to EOF, then forward it unchanged and check the UI against its contents.
+async function forwardResponse(route, capture) {
+  const response = await route.fetch({ maxRedirects: 0 });
+  try {
+    capture.status = response.status();
+    capture.headers = response.headers();
+    capture.body = await response.text();
+    await route.fulfill({ response });
+  } finally {
+    await response.dispose();
+  }
+}
+
 test(
   "Next App Router serves isolated public snapshots and hydrates each once",
   { timeout: 180000 },
@@ -93,11 +108,12 @@ test(
               assert.equal(await page.locator("#group").innerText(), "4");
               assert.deepEqual(reads, []);
               const gate = Promise.withResolvers();
+              const refresh = {};
               await page.route(
                 origin + "/query",
                 async (route) => {
                   await gate.promise;
-                  await route.continue();
+                  await forwardResponse(route, refresh);
                 },
                 { times: 1 },
               );
@@ -125,28 +141,33 @@ test(
               assert.deepEqual(reads, [
                 { protocolVersion: 1, query: "next.items.v1", input: {}, defer: ["detail"] },
               ]);
+              assert.equal(refresh.status, 200);
+              assert.match(refresh.headers["content-type"], /^application\/x-ndjson\b/u);
+              assert.doesNotMatch(refresh.body, /private-tenant|private-viewer/u);
+              const refreshedId = await page.locator("#request").innerText();
+              assert.ok(refreshedId && !seen.has(refreshedId));
+              seen.add(refreshedId);
+              assert.equal(refresh.headers["x-pqe-request-id"], refreshedId);
+              const events = refresh.body
+                .trimEnd()
+                .split("\n")
+                .map((line) => JSON.parse(line));
+              assert.deepEqual(
+                events.map((event) => event.type),
+                ["initial", "patch", "complete"],
+              );
+              assert.ok(events.every((event) => event.requestId === refreshedId));
+              assert.equal(
+                await page.evaluate(() => globalThis.pqeStore.diagnostics().activeRuns),
+                0,
+              );
               await page.evaluate(() => {
                 globalThis.previous = globalThis.pqeStore;
               });
-              // Chromium can cancel the tail of a Flight response once the new tree commits.
-              // Forward one complete server render and verify its seed against the remounted UI.
-              // The PQE POST above streams directly from the route handler.
-              let navigation;
+              const navigation = {};
               await page.route(
                 (url) => url.origin === origin && url.pathname === "/",
-                async (route) => {
-                  const response = await route.fetch({ maxRedirects: 0 });
-                  try {
-                    navigation = {
-                      status: response.status(),
-                      type: response.headers()["content-type"],
-                      body: await response.text(),
-                    };
-                    await route.fulfill({ response });
-                  } finally {
-                    await response.dispose();
-                  }
-                },
+                (route) => forwardResponse(route, navigation),
                 { times: 1 },
               );
               await page.locator("#navigate").click();
@@ -158,7 +179,7 @@ test(
               assert.equal(await page.locator("#status").innerText(), "complete");
               assert.equal(await page.getByRole("status").textContent(), "");
               assert.equal(navigation.status, 200);
-              assert.match(navigation.type, /^text\/x-component\b/u);
+              assert.match(navigation.headers["content-type"], /^text\/x-component\b/u);
               assert.doesNotMatch(navigation.body, /private-tenant|private-viewer/u);
               const nextId = await page.locator("#request").innerText();
               assert.ok(nextId && navigation.body.includes(nextId) && !seen.has(nextId));
