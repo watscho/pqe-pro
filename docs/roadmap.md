@@ -17,7 +17,7 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 2. Package features
 
-The owner selected the HTTP Provider SDK first, followed by a Redis source and Next.js integration.
+The [unreleased packages](../CHANGELOG.md#unreleased) now include the HTTP Provider SDK, Redis source and Next.js App Router integration.
 
 [Version 0.5.0](../CHANGELOG.md#050) adds optional [execution and source tracing](operations/telemetry.md#execution-traces) through the host OpenTelemetry SDK.
 

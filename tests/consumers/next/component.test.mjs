@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
+import { cp, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import test from "node:test";
+import { promisify } from "node:util";
+import { chromium, webkit } from "playwright";
+
+const cli = resolve("node_modules/next/dist/bin/next");
+test(
+  "Next App Router serves isolated public snapshots and hydrates each once",
+  { timeout: 180000 },
+  async (t) => {
+    const cwd = await mkdtemp(join(tmpdir(), "pqe-next-"));
+    const env = {
+      ...process.env,
+      NEXT_TELEMETRY_DISABLED: "1",
+      NODE_ENV: "production",
+      NO_COLOR: "1",
+    };
+    try {
+      await cp(join(import.meta.dirname, "app"), join(cwd, "app"), { recursive: true });
+      await symlink(resolve("node_modules"), join(cwd, "node_modules"), "dir");
+      await writeFile(
+        join(cwd, "package.json"),
+        JSON.stringify({ name: "pqe-next-test", type: "module", private: true }),
+      );
+      await promisify(execFile)(process.execPath, [cli, "build", "--webpack"], {
+        cwd,
+        env,
+        timeout: 120000,
+      });
+      const server = spawn(process.execPath, [cli, "start", "-H", "127.0.0.1", "-p", "0"], {
+        cwd,
+        env,
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      const closed = once(server, "exit");
+      try {
+        const origin = await new Promise((accept, reject) => {
+          let output = "";
+          const timer = setTimeout(() => reject(new Error("NEXT_LISTEN_TIMEOUT")), 20000);
+          server.stdout.on("data", (chunk) => {
+            output = (output + chunk.toString()).slice(-4096);
+            const address = /http:\/\/127\.0\.0\.1:\d+/u.exec(output);
+            if (address && output.includes("Ready")) {
+              clearTimeout(timer);
+              accept(address[0]);
+            }
+          });
+          server.once("error", reject);
+          server.once("exit", () => {
+            clearTimeout(timer);
+            reject(new Error("NEXT_STOPPED"));
+          });
+        });
+        const seen = new Set();
+        for (const browserType of [chromium, webkit]) {
+          await t.test(browserType.name(), async () => {
+            const browser = await browserType.launch();
+            try {
+              const page = await browser.newPage();
+              page.setDefaultTimeout(12000);
+              const errors = [];
+              page.on("pageerror", (error) => errors.push(error.message));
+              const reads = [];
+              page.on("request", (req) => {
+                if (req.method() === "POST" && req.url() === origin + "/query") {
+                  reads.push(req.postDataJSON());
+                }
+              });
+              const response = await page.goto(origin);
+              assert.equal(response.status(), 200);
+              const body = await response.text();
+              assert.match(body, /server-rendered/u);
+              assert.doesNotMatch(body, /private-tenant|private-viewer/u);
+              await page.waitForFunction(() => globalThis.pqeStore?.diagnostics().owners === 1);
+              const id = await page.locator("#request").innerText();
+              assert.ok(id && body.includes(id) && !seen.has(id));
+              seen.add(id);
+              assert.equal(await page.locator("#group").innerText(), "4");
+              assert.deepEqual(reads, []);
+              await page.locator("#refresh").click();
+              await page.waitForFunction(
+                (before) =>
+                  globalThis.document.querySelector("#status").textContent === "complete" &&
+                  globalThis.document.querySelector("#request").textContent !== before,
+                id,
+              );
+              assert.deepEqual(reads, [
+                { protocolVersion: 1, query: "next.items.v1", input: {}, defer: ["detail"] },
+              ]);
+              await page.evaluate(() => {
+                globalThis.previous = globalThis.pqeStore;
+              });
+              await page.locator("#navigate").click();
+              await page.waitForFunction(
+                () =>
+                  globalThis.previous.getSnapshot().status === "disposed" &&
+                  globalThis.pqeStore !== globalThis.previous,
+              );
+              assert.equal(await page.locator("#status").innerText(), "complete");
+              assert.equal(reads.length, 1);
+              assert.deepEqual(errors, []);
+            } finally {
+              await browser.close();
+            }
+          });
+        }
+      } finally {
+        server.kill("SIGTERM");
+        await closed;
+      }
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  },
+);

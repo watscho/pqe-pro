@@ -171,6 +171,12 @@ These are enforced at run time by the named functions; no static tool checks the
 
 `react` is a peer dependency of `@pqe-pro/react` (`packages/react/package.json`). The hooks have no unit test: they are exercised through the packed packages under React 18 and 19 (`tests/consumers`) and by the reference workspace.
 
+## Next.js App Router
+
+[The Next.js example](../../packages/README.md#nextjs-app-router) uses separate server and client entries. In a Node Server Component, `executeNextQuery` waits for the host's `connection()`, creates a fresh execution input and delegates to `executeSsr`. Only selected group names and a completed validated public snapshot cross the boundary. The host owns authentication, the shared engine and its drain. Each request needs a distinct ID.
+
+The client entry retains its `"use client"` directive. `NextQueryBoundary` scopes descendants to the server request ID, query, same-origin endpoint and client budget. `useNextQuery` validates the server state through the browser store. Each hook owns a store and releases it on unmount. A new server ID remounts that subtree. Hydration performs no fetch. Only an explicit call to `store.run` starts an NDJSON request.
+
 ## Vue binding
 
 - `useQueryStore(store)` returns a read-only shallow ref. It reads the current snapshot in setup, subscribes on mount, and unsubscribes before unmount. It leaves store ownership with the caller.
@@ -191,13 +197,13 @@ Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer 
 
 The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the client entries and the entry mechanism.
 
-| Entry                                                                                                                                 | Contents described in                           |
-| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`, `@pqe-pro/vue`, `@pqe-pro/angular`                                    | This page                                       |
-| `@pqe-pro/core`                                                                                                                       | [Query execution](query-execution.md)           |
-| `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/source-grpc`, `@pqe-pro/source-mysql` | [Execution adapters](execution-adapters.md)     |
-| `@pqe-pro/coordination`                                                                                                               | [Coordination](coordination.md)                 |
-| `@pqe-pro/core/telemetry`                                                                                                             | [Shared and telemetry](shared-and-telemetry.md) |
+| Entry                                                                                                                                                          | Contents described in                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `@pqe-pro/core/protocol`, `@pqe-pro/browser`, `@pqe-pro/react`, `@pqe-pro/next`, `@pqe-pro/next/client`, `@pqe-pro/vue`, `@pqe-pro/angular`                    | This page                                       |
+| `@pqe-pro/core`                                                                                                                                                | [Query execution](query-execution.md)           |
+| `@pqe-pro/node`, `@pqe-pro/oidc`, `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/source-grpc`, `@pqe-pro/source-redis`, `@pqe-pro/source-mysql` | [Execution adapters](execution-adapters.md)     |
+| `@pqe-pro/coordination`                                                                                                                                        | [Coordination](coordination.md)                 |
+| `@pqe-pro/core/telemetry`                                                                                                                                      | [Shared and telemetry](shared-and-telemetry.md) |
 
 - `@pqe-pro/core/protocol` publishes `defineContract`, `ProgressiveReducer`, `summarize`, `validatePublicSnapshot`, `serializePublicSnapshot`, `validateEnrichment`, `parseNdjson`, `PqeFramingError`, `publicValueStructure`, `publicEnvelopeStructure`, `PublicProblemCode` and the event, snapshot, contract and model types.
 - `@pqe-pro/browser` publishes `createPqeClient`, `createQueryStore`, `QueryStore`, `fetchTransport`, `defineContract` and the store and transport types.
