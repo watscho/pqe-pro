@@ -9,7 +9,13 @@ import {
   defineQuery,
   QueryRegistry,
 } from "../src/execution/application/query-definition.ts";
-import { GenericQueryEngine } from "../src/execution/application/generic-engine.ts";
+import {
+  GenericQueryEngine,
+  type ExecutionHandle,
+  type ExecutionInput,
+} from "../src/execution/application/generic-engine.ts";
+import { TaskFailure } from "../src/execution/application/task-boundary.ts";
+import type { ProgressiveEvent } from "../src/protocol/progressive.ts";
 import type {
   OperationAuthority,
   SourceAdapter,
@@ -19,6 +25,7 @@ import { referencePolicy } from "../src/execution/domain/query-model.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
 import {
   QueryServer,
+  publicationBounds,
   type QueryServerOptions,
 } from "../src/execution/presentation/node/query-server.ts";
 import { BoundedTelemetry, type TerminalRecord } from "../src/telemetry/bounded.ts";
@@ -188,6 +195,67 @@ function server(
 const envelope = JSON.stringify({ protocolVersion: 1, query: "headers.v1", input: {}, defer: [] });
 const jsonHeaders = { accept: "application/json", "content-type": "application/json" };
 const streamHeaders = { ...jsonHeaders, accept: "application/x-ndjson" };
+
+void test("INVALID_DRAIN_POLICY rejects invalid drain intervals before opening a listener", () => {
+  const { engine } = server();
+  for (const [drainMs, hardCutoffMs] of [
+    [-1, 100],
+    [0.5, 100],
+    [0, 1.5],
+    [100, 100],
+    [101, 100],
+    [0, 10001],
+  ] as const) {
+    assert.throws(
+      () => new QueryServer(engine, { tls: { cert: "", key: "" }, drainMs, hardCutoffMs }),
+      {
+        message: "INVALID_DRAIN_POLICY",
+      },
+    );
+  }
+});
+
+void test("INVALID_PUBLICATION hides incomplete JSON results and releases the original handle", async (t) => {
+  const { engine, exchange, queryServer } = server();
+  const execute = engine.execute.bind(engine);
+  const events: ProgressiveEvent[] = [];
+  t.mock.method(engine, "execute", (input: ExecutionInput): ExecutionHandle => {
+    const handle = execute(input);
+    return {
+      ...handle,
+      events: {
+        async *[Symbol.asyncIterator]() {
+          for await (const value of handle.events) {
+            events.push(value.event);
+            if (value.event.type !== "complete") {
+              yield value;
+            }
+          }
+          return undefined;
+        },
+      },
+    };
+  });
+  const response = await exchange("POST", "/v1/query/json", jsonHeaders, envelope);
+  assert.deepEqual(
+    events.map((event) => event.type),
+    ["initial", "complete"],
+  );
+  for (const invalid of [[], events.slice(0, 1), events.slice(1), [...events].reverse()]) {
+    assert.throws(
+      () => publicationBounds(invalid),
+      (error: unknown) => error instanceof TaskFailure && error.code === "INVALID_PUBLICATION",
+    );
+  }
+  assert.equal(response.status, "HTTP/1.1 500 Internal Server Error");
+  const problem = problemSchema.parse(JSON.parse(response.body));
+  assert.equal(problem.status, 500);
+  assert.equal(problem.code, "INTERNAL_ERROR");
+  assert.doesNotMatch(response.body, /INVALID_PUBLICATION|item-1/u);
+  assert.equal(engine.owned, 0);
+  assert.equal(engine.memory.used, 0);
+  assert.equal(queryServer.snapshot().handlers, 0);
+});
 
 void test("QueryServer sends one terminal per handle to the engine collector by default", async () => {
   const telemetry = new BoundedTelemetry(["headers.v1"]);

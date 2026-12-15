@@ -107,6 +107,20 @@ void test("OIDC key rotation accepts only the explicitly trusted bounded keyring
   };
   const port = new OidcIdentityPort(options);
   const retired = new OidcIdentityPort({ ...options, jwks: { keys: keys.slice(1) } });
+  const first = keys[0];
+  assert.ok(first);
+  for (const invalid of [
+    [],
+    [first, first],
+    [{ ...first, kid: "invalid kid" }],
+    [{ ...first, d: "private" }],
+    [{ kty: "oct", kid: "shared", k: "symmetric" }],
+    Array.from({ length: 5 }, (_, index) => ({ ...first, kid: String(index) })),
+  ]) {
+    assert.throws(() => new OidcIdentityPort({ ...options, jwks: { keys: invalid } }), {
+      message: "INVALID_PUBLIC_JWKS",
+    });
+  }
   const context = callContext({
     requestId: "rotation",
     operationId: "rotation",

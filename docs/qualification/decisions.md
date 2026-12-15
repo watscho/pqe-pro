@@ -480,3 +480,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — CI coverage
 
 - The owner requested broader CI coverage and deferred the joint release.
+
+### 15 December 2026 — refusal paths
+
+- The owner requested the next roadmap item, coverage for the 21 listed error codes. The joint release remains deferred.

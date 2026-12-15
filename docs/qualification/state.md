@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Refusal paths.** On `codex/memory-budget`, ten test files now check all 21 error codes from the roadmap across the execution adapters, coordination, provider, reference runtimes and catalog. Two internal functions isolate the existing exit and JSON publication checks. The package exports, public error mappings and resource limits are unchanged. The joint release remains deferred.
+
+**Refusal verification.** Local lint, formatting, type checking and all 1,365 fast tests passed on Node 24.13.0. The hosted coordination job will exercise the additional PostgreSQL, provider and startup cases on disposable profiles.
+
 **CI coverage.** On `codex/memory-budget`, [hosted CI](../engineering/testing.md#continuous-integration) now runs 20 additional tests on pushes and pull requests. The checks job runs 12 resource counter and target identity contracts. The coordination job runs eight tests for cursor rollback, coordinator recovery, failed worker startup, HTTPS admission, optional work containment and mass cancellation on disposable component profiles. The qualification stands remain parked and the joint release remains deferred.
 
 **CI verification.** All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49484907685) passed on `c9643d5`, including all 20 added tests, 1,355 fast tests, 20 specification tests and 1,068 tooling tests. Eight tooling tests require historical reference-host evidence and were skipped. The cancellation tests independently observed six blocked statements per worker across three workers on each of PostgreSQL 17 and 18. All 36 original sessions disappeared before the corresponding locks were released. On Node 24.13.0, scoped lint, formatting, type checking, 12 resource tests and 155 supporting tests passed locally. The HTTP drain test required loopback access.

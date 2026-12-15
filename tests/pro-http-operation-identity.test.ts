@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { HttpSource } from "../src/execution/infrastructure/http/source.ts";
+import { systemClock } from "../src/execution/infrastructure/clock.ts";
 import {
   matchesPreboundHttpIntent,
   preboundHttpIntent,
@@ -10,6 +12,35 @@ const generation = "11111111-1111-4111-8111-111111111111";
 const providerId = "22222222-2222-4222-8222-222222222222";
 const foreignId = "33333333-3333-4333-8333-333333333333";
 const operationId = "owned-request:authorization";
+
+void test("INVALID_HTTP_ENDPOINT_OR_RESERVE rejects unsafe origins and exhausted capacity", () => {
+  const config = {
+    id: "delivery",
+    generation,
+    endpoint: "https://127.0.0.1:1",
+    ca: "c".repeat(64),
+    token: "t".repeat(32),
+    capacity: 2,
+    rootReserve: 1,
+    maxQueuedTasks: 2,
+    maxDurationMs: 1000,
+    maxBodyBytes: 4096,
+    capacityScope: "local_io" as const,
+  };
+  for (const change of [
+    { endpoint: "http://127.0.0.1:1" },
+    { endpoint: "https://user@127.0.0.1:1" },
+    { endpoint: config.endpoint + "?a=1" },
+    { endpoint: config.endpoint + "#fragment" },
+    { rootReserve: 2 },
+    { rootReserve: 3 },
+  ]) {
+    assert.throws(() => new HttpSource({ ...config, ...change }, systemClock), {
+      message: "INVALID_HTTP_ENDPOINT_OR_RESERVE",
+    });
+  }
+  new HttpSource(config, systemClock).close();
+});
 const identity = {
   capacityScope: "local_and_remote",
   generation,

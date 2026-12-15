@@ -177,6 +177,16 @@ export interface QueryServerOptions {
     readonly hardCutoff: boolean;
   }) => void;
 }
+/** Reject an incomplete event sequence before constructing a JSON response. */
+export function publicationBounds(events: readonly ProgressiveEvent[]) {
+  const initial = events[0];
+  const completion = events.at(-1);
+  if (initial?.type !== "initial" || completion?.type !== "complete") {
+    throw new TaskFailure("INVALID_PUBLICATION");
+  }
+  return { initial, completion };
+}
+
 /** Public transport has no fixture controls, identity defaults, recovery actions or raw error serialization. */
 export class QueryServer {
   readonly server: Server;
@@ -477,11 +487,7 @@ export class QueryServer {
         if (route === "stream") {
           await finish(response, graceMs, clock);
         } else {
-          const initial = events[0];
-          const completion = events.at(-1);
-          if (initial?.type !== "initial" || completion?.type !== "complete") {
-            throw new TaskFailure("INVALID_PUBLICATION");
-          }
+          const { initial, completion } = publicationBounds(events);
           const query = this.#engine.options.registry.get(initial.query);
           let snapshot;
           try {

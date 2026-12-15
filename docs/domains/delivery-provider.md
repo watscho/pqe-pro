@@ -205,6 +205,6 @@ A change to the envelope or to `capabilities` must be made on both sides of the 
 
 In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable reference provider metadata) is the primary text; sections 15.1 and 15.2 define capacity scope and HTTP validation, section 7.5 lists the SDK, and section 25.6 covers the HTTP test scope.
 
-## Known divergences and open questions
+## Refusal tests
 
-- **Untested codes.** No test names `PROVIDER_ADMISSION_CLOSED`, `PROVIDER_INPUT_LIMIT`, `PROVIDER_VALUE_LIMIT`, `INVALID_PROVIDER_PROFILE`, `FOREIGN_PROVIDER_GENERATION`, `UNTRUSTED_PROVIDER_FENCE` or `PROVIDER_OPERATIONS_REMAIN_CHARGED`. The behaviour may be exercised indirectly.
+The [metadata tests](../../tests/provider-metadata.test.ts) cover admission closure, invalid profiles and serialized input and value bounds. The [native provider tests](../../tests/pro/provider-sdk.test.ts) check the ledger after a foreign cancellation, an untrusted receipt, an oversized result and a refused close. The refused-close test defers the first pool disposal so the original owner can finish its operation after rollback.

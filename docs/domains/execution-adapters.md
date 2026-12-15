@@ -263,6 +263,6 @@ Every file here is frozen source for the PRO qualification; read [the current st
 
 In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Query-Engine-Production-Design.md#section-6) (public HTTP API), §7.5 (packages), §9.5 (physical capacity), [§11.1](../Progressive-Query-Engine-Production-Design.md#section-11) (framing), §12.3 and §12.4 (backpressure, emergency close), [§13](../Progressive-Query-Engine-Production-Design.md#section-13) (HTTP mapping), [§14.1 to §14.4 and §14.8](../Progressive-Query-Engine-Production-Design.md#section-14) (PostgreSQL adapter), [§15.1 and §15.2](../Progressive-Query-Engine-Production-Design.md#section-15) (HTTP adapter), [§16](../Progressive-Query-Engine-Production-Design.md#section-16) (shutdown) and [§20](../Progressive-Query-Engine-Production-Design.md#section-20) (security). §14.9 and §14.10 describe the legacy catalog adapter, not `PostgresSource`.
 
-## Known divergences and open questions
+## Refusal tests
 
-1. **Guards without a test that names them.** No test refers to `INVALID_HTTP_ENDPOINT_OR_RESERVE`, `REMOTE_CONTRACT_MISMATCH`, `CANCEL_TRANSPORT_UNCONFIRMED`, `INVALID_PUBLIC_JWKS`, `INVALID_DRAIN_POLICY` or `INVALID_PUBLICATION` by name. Whether they are covered indirectly is not established.
+The fast tests cover unsafe HTTP configuration, ambiguous public key sets, drain policies and incomplete JSON publication. The cancellation test uses a loopback peer that refuses TLS and a controlled business session to check retained debt. The [provider SDK component test](../../tests/pro/provider-sdk.test.ts) verifies provider identity, contract digest and duration mismatches over HTTPS.
