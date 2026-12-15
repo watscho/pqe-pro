@@ -531,3 +531,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — continue after Nginx integration
 
 - The owner asked to continue with the next CI coverage item. Keep the changes for the joint release.
+
+### 15 December 2026 — release review and planning
+
+- The owner requested verification of the published 0.7.0 packages and GitHub CI, and a written plan with estimates and proposed release groups. Leave task selection, implementation and any new release for a later decision.
