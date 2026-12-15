@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Server } from "node:http";
 import test, { type TestContext } from "node:test";
+import { untilAborted } from "../../src/execution/application/task-boundary.ts";
 import { publicProblemSchema } from "../../src/protocol/problem.ts";
 import { parseNdjson } from "../../src/protocol/byte-parser.ts";
 import { createApplication } from "./server.ts";
+import { installGracefulShutdown } from "./shutdown.ts";
 import { createSimulator } from "./simulator.ts";
 import {
   deliveryInput,
@@ -33,16 +35,24 @@ async function listen(server: Server) {
 async function setup(t: TestContext, onStart?: () => void) {
   const simulator = createSimulator(onStart ? { onStart } : {});
   const source = await listen(simulator.server);
-  t.after(async () => simulator.server[Symbol.asyncDispose]());
+
   const app = createApplication(simulator, source);
-  const base = await listen(app.server);
   t.after(async () => {
     app.drain();
     app.cancel();
     simulator.release();
-    await app.server[Symbol.asyncDispose]();
-    await app.close();
+    try {
+      if (app.server.listening) {
+        await app.server[Symbol.asyncDispose]();
+        await app.close();
+      }
+    } finally {
+      if (simulator.server.listening) {
+        await simulator.server[Symbol.asyncDispose]();
+      }
+    }
   });
+  const base = await listen(app.server);
   const post = async (path: string, body: unknown, accept = "application/json") => {
     const response = await fetch(base + path, {
       method: "POST",
@@ -133,7 +143,7 @@ void test("v1 streams the initial page while a real HTTP batch is blocked", asyn
     events.push(event.type);
     if (event.type === "initial") {
       assert.equal(event.page.items.length, 18);
-      await started.promise;
+      await untilAborted(started.promise, AbortSignal.timeout(5000));
       assert.equal(simulator.snapshot().active, 1);
       simulator.release();
     }
@@ -176,4 +186,44 @@ void test("sixteen HTTP calls retain delivery slots and the next request skips a
   assert.equal(app.snapshot().active.delivery, 0);
   assert.equal(app.snapshot().active.executions, 0);
   assert.equal(simulator.snapshot().peakActive, 16);
+});
+
+void test("a short drain finishes the pending v1 stream before closing the comparison", async (t) => {
+  const started = deferred<undefined>();
+  const { app, simulator, post } = await setup(t, () => started.resolve(undefined));
+  simulator.scenario("blocked");
+  const response = await post("/v1/query/ndjson", query, "application/x-ndjson");
+  assert.equal(response.status, 200);
+  assert.ok(response.body);
+  const reducer = deliveryReducer(true, response.headers.get("x-pqe-request-id"));
+  const events = parseNdjson(response.body, {
+    maxEventBytes: 65536,
+    maxResponseBytes: 524288,
+    maxEvents: 3,
+  });
+  const first = await events.next();
+  assert.equal(reducer.accept(first.value).type, "initial");
+  await untilAborted(started.promise, AbortSignal.timeout(5000));
+  let closed: unknown;
+  const lifecycle = installGracefulShutdown(app, simulator, {
+    drainMs: 150,
+    onClosed: (report) => {
+      closed = report;
+    },
+  });
+  const shutdown = lifecycle.shutdown();
+  try {
+    assert.equal(lifecycle.shutdown(), shutdown);
+    for await (const raw of events) {
+      reducer.accept(raw);
+    }
+    reducer.end();
+    assert.equal(reducer.snapshot.completion?.status, "partial");
+    assert.equal(reducer.snapshot.completion?.reason, "server_shutdown");
+    assert.equal(reducer.snapshot.completion?.summary.error, 18);
+  } finally {
+    await shutdown;
+  }
+  assert.deepEqual(closed, { hardCutoff: false, ownedRequests: 0, catalogDebt: 0 });
+  assert.ok(Object.values(app.snapshot().active).every((value) => value === 0));
 });

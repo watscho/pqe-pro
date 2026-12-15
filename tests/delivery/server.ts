@@ -157,6 +157,10 @@ export function createApplication(
       })
       .finally(() => {
         requests.delete(controller);
+        if (draining) {
+          // A request active when close() ran can become an idle keep-alive socket later.
+          server.closeIdleConnections();
+        }
         response.off("close", disconnect);
         if (requests.size === 0) {
           resolveIdle?.();

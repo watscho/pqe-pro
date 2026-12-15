@@ -57,7 +57,6 @@ export async function pausedQuery() {
         response.resume();
       });
       const id = response.headers["x-pqe-request-id"];
-      assert.equal(typeof id, "string");
       assert.ok(typeof id === "string");
       const reducer = deliveryReducer(true, id);
       const events = text
@@ -172,8 +171,7 @@ export async function writerPressure(disconnect: boolean) {
       writeIdleMs: referencePolicy.writeIdleTimeoutMs,
       probeMaximumBytes: maximumChunks * chunk.byteLength,
       ...outcome,
-      scope:
-        "Actual Node TCP/ServerResponse and production writeChunk; padded component probe, not an accepted query payload or proxy throughput claim",
+      scope: "Real TCP backpressure on production writeBounded with a padded test payload",
     };
   } finally {
     socket.destroy();
