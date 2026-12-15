@@ -458,3 +458,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner requested a reusable HTTP Provider SDK followed by Redis and Next.js, in that order.
 - The owner approved extending `SourceAdapter.kind` with `"redis"` and adding the `next` dependency.
+
+### 15 December 2026 — merge the integrations and publish to npm
+
+- The owner requested merging `codex/http-provider-sdk` into `main` and publishing the next release of the `@pqe-pro` packages on npm.
+- The owner approved registering `@pqe-pro/provider-http`, `@pqe-pro/source-redis` and `@pqe-pro/next` using public `0.0.0-stage` placeholders and enabling publication from `watscho/pqe-pro` through `release.yml` in the `npm-release` environment.
+- The owner approved pushing the `v0.6.0` tag after npm publication.

@@ -4,10 +4,10 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+## 0.6.0
+
 - Add `@pqe-pro/next` and its `./client` entry for Next.js App Router server rendering, hydration and explicit query refresh.
-
 - Add `@pqe-pro/source-redis` with tenant-scoped GET and HMGET over TLS. Exhaustive switches over `SourceAdapter.kind` must handle `"redis"`.
-
 - Add `@pqe-pro/provider-http` for typed, runtime-owned HTTPS handlers with durable cancellation and settlement receipts.
 
 ## 0.5.3
