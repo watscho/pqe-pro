@@ -472,3 +472,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — client refreshes and release timing
 
 - The owner requested the next item after the memory budget review, the `previousData` client mode. Keep the work together on the branch for a later joint release.
+
+### 15 December 2026 — terminal telemetry
+
+- The owner requested `terminal` on the public `Telemetry` port as the next item for the joint release.

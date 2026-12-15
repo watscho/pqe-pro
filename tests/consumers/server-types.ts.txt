@@ -6,8 +6,11 @@ import {
   referencePolicy,
   type QueryDefinition,
   type TaskContext,
+  type Telemetry,
+  type TerminalRecord,
 } from "@pqe-pro/core";
 import { defineContract } from "@pqe-pro/core/protocol";
+import { BoundedTelemetry, terminalRecordSchema } from "@pqe-pro/core/telemetry";
 import { ndjsonEncoder, systemClock } from "@pqe-pro/node";
 
 const input = z.strictObject({ board: z.string(), size: z.number().int().positive() });
@@ -64,6 +67,17 @@ const definition: Definition = {
 };
 const query = defineQuery(definition);
 const registry = new QueryRegistry([query]);
+const collector = new BoundedTelemetry([contract.id]);
+const telemetry: Telemetry = {
+  emit(event) {
+    collector.emit(event);
+  },
+  terminal(record) {
+    const typed: TerminalRecord = record;
+    const parsed: TerminalRecord = terminalRecordSchema.parse(typed);
+    collector.terminal(parsed);
+  },
+};
 const engine = new GenericQueryEngine({
   registry,
   clock: systemClock,
@@ -89,7 +103,7 @@ const engine = new GenericQueryEngine({
     async acquired() {},
     async settle() {},
   },
-  telemetry: { emit() {} },
+  telemetry,
 });
 const handle = engine.execute({
   requestId: "server-types",

@@ -225,7 +225,6 @@ export async function createReferenceRuntime(raw: unknown) {
     const server = new QueryServer(engine, {
       tls: config.tls,
       ...config.shutdown,
-      onTerminal: (record) => telemetry.terminal(record),
       onDrain: (record) => {
         process.stdout.write(JSON.stringify({ type: "pqe_drain", generation, ...record }) + "\n");
       },
