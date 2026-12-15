@@ -4,6 +4,8 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Release preparation.** The owner requested merging `codex/http-provider-sdk` into `main` and publishing all 15 packages to npm. The [0.6.0 release](../../CHANGELOG.md#060) extends `SourceAdapter.kind` with `"redis"`. All 24 internal dependencies and five board example pins target 0.6.0. Local static checks, 1,335 fast tests, 15 package and README tests and 15 npm dry runs passed. SHA-256 checks covered all 15 archives and all 278 compiled files. The three new names need initial npm registration and Trusted Publishing setup before running the live workflow.
+
 **HTTP Provider SDK (working branch `codex/http-provider-sdk`).** The reusable provider, typed handler, signed recovery checks and PostgreSQL ledger DDL are in `@pqe-pro/provider-http`. The delivery example stays private. Local scoped formatting and lint, type checks, architecture, 79 provider and package tests, the README example check, 20 specification tests and packing 13 packages passed. Of 1,330 fast tests, 1,328 passed in the sandbox and both loopback listeners passed on a scoped rerun outside it. CI covers the new end-to-end provider test on the disposable control database. All 12 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49462834310) passed at `a407d66`.
 
 **Redis.** The branch adds read-only GET and HMGET over verified TLS. Type checks, scoped lint, architecture, 1,335 fast tests, the TLS interruption test, 14 package checks and the README check passed locally. All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49463416201) passed at `1b7f844`, including the Redis 7.4 TLS and ACL component.

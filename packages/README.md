@@ -1,12 +1,12 @@
 # Progressive Query Engine
 
-Progressive Query Engine (PQE) runs registered queries under strict deadlines and streams their results progressively as newline-delimited JSON (NDJSON) to browsers, including React, Vue and Angular clients. It never loses track of the physical work it starts: a timeout or a cancellation does not count as proof that a database statement or an HTTP call stopped.
+Progressive Query Engine (PQE) runs registered queries under strict deadlines and streams their results progressively as newline-delimited JSON (NDJSON) to browsers, including React, Next.js, Vue and Angular clients. It never loses track of the physical work it starts: a timeout or a cancellation does not count as proof that a database statement or an HTTP call stopped.
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
 
 Requirements: Node 22.12 or later, ESM only. Every package ships TypeScript declarations.
 
-Version 0.5.0 adds optional [OpenTelemetry tracing](#traces-with-opentelemetry) to the engine. Existing applications can keep their current engine configuration. When upgrading, update all installed `@pqe-pro/*` packages together.
+Version 0.6.0 adds [an HTTPS provider](#an-https-provider), [Redis reads](#redis-reads) and [Next.js App Router support](#nextjs-app-router). When upgrading, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
 
 ## Packages
 
@@ -20,13 +20,13 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
 | [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                              |
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
-| `@pqe-pro/source-redis`                                                              | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                        |
+| [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                        |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
-| `@pqe-pro/provider-http`                                                             | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
+| [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
-| `@pqe-pro/next`                                                                      | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                   |
+| [`@pqe-pro/next`](https://www.npmjs.com/package/@pqe-pro/next)                       | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                   |
 | [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
 | [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                     |
 
