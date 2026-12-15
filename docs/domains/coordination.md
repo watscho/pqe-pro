@@ -71,6 +71,10 @@ Three things are easy to miss. The operation functions are PL/pgSQL text held in
 
 `transition` sets a generation that is `active`, `draining` or `orphan` to `draining` or `orphan`; nothing returns a generation to `active`. `retire` accepts a generation in any of those three states or `fenced`, so the order "draining, fence, orphan, retire" is the convention of the qualification fixture (`retire` in `tests/pro/application-fixture.ts`), not a rule the store enforces. No store method writes `fenced`; an operator may set it, and `retire` with a verified receipt is its only way out (specification §10.7). Credentials of `fenced` and `retired` generations fail authentication.
 
+For a fresh `transition` command, the store locks the generation row with `SELECT … FOR UPDATE`. A missing, `fenced` or `retired` generation raises `GENERATION_FENCED` before the update. The three remaining states in the table all satisfy the update predicate. The primary key and row lock mean the update should affect exactly one row.
+
+If the driver reports any other row count, the store raises `GENERATION_TRANSITION_REJECTED`. This alone proves nothing about the generation's state. In 0.7.0 the owner-command map reports both failures as `not_started / GENERATION_FENCED` after a successful rollback. A failed rollback takes precedence and yields `uncertain / CONTROL_UNAVAILABLE`. Neither error permits releasing a reservation.
+
 ### Admission of whole generations
 
 A worker cannot do anything until an owner has admitted its generation, and admission is all or nothing. `admit` runs in one transaction under an exclusive authority lock. It refuses when four non-retired generations exist or three are active. For each requested server it locks the budget row and requires that the units equal the server's `generation_units` and that reserved units plus the new units plus `operations_reserve` plus `controller_units` do not exceed `max_units`. Only then does it insert the generation as `active` with all its allocations. Because at most three may be active, a fourth generation can exist only while another is draining or orphaned; the implementation plan calls this the shared surge and debt slot. A generation that cannot be retired keeps it occupied.
@@ -261,4 +265,4 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination p
 
 ## Known divergences and open questions
 
-- **Classification of a refused transition.** `GENERATION_TRANSITION_REJECTED` is classified as `GENERATION_FENCED` in the closed owner-command map (`ownerRejectionCodes`). Changing it is an outcome-classification decision and is not made.
+- **Classification of a refused transition.** Should an unexpected update count map to `CONTROL_REJECTED` after rollback? The [driver tests](../../tests/pro-control-command-lock.test.ts) inject counts of zero, two and null. The [PostgreSQL suite](../../tests/pro/coordination.test.ts) covers the separate generation checks and verifies that a refusal leaves reservations unchanged and records no command outcome.

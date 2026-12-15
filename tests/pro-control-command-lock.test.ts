@@ -34,6 +34,8 @@ async function fixture(
     block?: boolean;
     blockAuthority?: boolean;
     expireAtRenewalUpdate?: boolean;
+    transitionRowCount?: number | null;
+    failRollback?: boolean;
     lockRows?: readonly Record<string, unknown>[];
   } = {},
 ) {
@@ -105,6 +107,9 @@ async function fixture(
 
     if (["BEGIN", "COMMIT", "ROLLBACK"].includes(query.text)) {
       calls.push(query.text);
+      if (query.text === "ROLLBACK" && options.failRollback) {
+        throw new Error("TEST_ROLLBACK_FAILED");
+      }
       return result([], query.text);
     }
 
@@ -152,7 +157,9 @@ async function fixture(
 
     if (query.text.startsWith("UPDATE pqe_control.generations SET state")) {
       calls.push("transition");
-      return result([], "UPDATE");
+      assert.deepEqual(query.values, [generation, "draining"]);
+      const { transitionRowCount = 1 } = options;
+      return { ...result([], "UPDATE"), rowCount: transitionRowCount };
     }
 
     if (query.text.startsWith("INSERT INTO pqe_control.outcomes")) {
@@ -234,6 +241,36 @@ void test("administrative mutation obtains the canonical command mutex before au
     "COMMIT",
   ]);
 });
+
+for (const [rowCount, failRollback, disposition, code] of [
+  [0, false, "not_started", "GENERATION_FENCED"],
+  [2, false, "not_started", "GENERATION_FENCED"],
+  [null, false, "not_started", "GENERATION_FENCED"],
+  [0, true, "uncertain", "CONTROL_UNAVAILABLE"],
+] as const) {
+  void test(`transition with row count ${rowCount} and ${failRollback ? "failed" : "completed"} rollback is ${disposition}`, async (t) => {
+    const value = await fixture(t, { transitionRowCount: rowCount, failRollback });
+    await assert.rejects(value.start(), (error: unknown) => {
+      assert.ok(error instanceof AuthorityError);
+      assert.equal(error.disposition, disposition);
+      assert.equal(error.code, code);
+      assert.ok(error.cause instanceof Error);
+      assert.equal(error.cause.message, "GENERATION_TRANSITION_REJECTED");
+      return true;
+    });
+    assert.deepEqual(value.calls, [
+      "BEGIN",
+      "command_lock",
+      "authority_lock",
+      "authority",
+      "prior_outcome",
+      "generation",
+      "budgets",
+      "transition",
+      "ROLLBACK",
+    ]);
+  });
+}
 
 void test("authority is checked fresh after the administrative command mutex wait", async (t) => {
   const value = await fixture(t, { block: true });
