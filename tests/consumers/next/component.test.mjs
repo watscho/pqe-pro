@@ -65,6 +65,12 @@ test(
               page.setDefaultTimeout(12000);
               const errors = [];
               page.on("pageerror", (error) => errors.push(error.message));
+              page.on("console", (message) => {
+                if (message.type() === "error") {
+                  errors.push(message.text());
+                }
+              });
+              page.on("requestfailed", (req) => errors.push(req.failure().errorText));
               const reads = [];
               page.on("request", (req) => {
                 if (req.method() === "POST" && req.url() === origin + "/query") {
@@ -82,13 +88,32 @@ test(
               seen.add(id);
               assert.equal(await page.locator("#group").innerText(), "4");
               assert.deepEqual(reads, []);
-              await page.locator("#refresh").click();
+              const gate = Promise.withResolvers();
+              await page.route(origin + "/query", async (route) => {
+                await gate.promise;
+                await route.continue();
+              });
+              try {
+                await page.locator("#refresh").click();
+                await page.getByRole("status").filter({ hasText: "Refreshing" }).waitFor();
+                assert.equal(await page.locator("#status").innerText(), "running");
+                assert.equal(await page.locator("#request").innerText(), id);
+                assert.equal(await page.locator("#item").innerText(), "server-rendered");
+                assert.equal(await page.locator("#group").innerText(), "4");
+                assert.equal(
+                  await page.evaluate(() => globalThis.pqeStore.getSnapshot().execution.initial),
+                  null,
+                );
+              } finally {
+                gate.resolve();
+              }
               await page.waitForFunction(
                 (before) =>
                   globalThis.document.querySelector("#status").textContent === "complete" &&
                   globalThis.document.querySelector("#request").textContent !== before,
                 id,
               );
+              assert.equal(await page.getByRole("status").textContent(), "");
               assert.deepEqual(reads, [
                 { protocolVersion: 1, query: "next.items.v1", input: {}, defer: ["detail"] },
               ]);
@@ -102,6 +127,7 @@ test(
                   globalThis.pqeStore !== globalThis.previous,
               );
               assert.equal(await page.locator("#status").innerText(), "complete");
+              assert.equal(await page.getByRole("status").textContent(), "");
               assert.equal(reads.length, 1);
               assert.deepEqual(errors, []);
             } finally {

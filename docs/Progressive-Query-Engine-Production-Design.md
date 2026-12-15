@@ -1130,6 +1130,7 @@ StoreSnapshot:
   generation
   status: idle | running | complete | interrupted | cancelled | error | disposed
   execution: PublicSnapshot (reducer state below)
+  previousData?: completed PublicSnapshot for display while connecting
   error: null | CANCELLED | CLIENT_DEADLINE | CLIENT_INTERRUPTED | PROTOCOL_ERROR | REJECTED | TRANSPORT_ERROR
   rejection: { status, code } with error REJECTED, otherwise null
 
@@ -1147,7 +1148,11 @@ Initial requires connecting phase, seq=0, unique IDs and expected query/groups; 
 
 ### 17.4. Generations and cancellation
 
-New filter/cursor/sort increments generation before aborting previous fetch. Check generation at callback application, including queued UI work. A new generation replaces the old page with loading. A previousData mode that keeps old data visible is not provided in v1. Unmount removes fetch/readers/timers/subscriptions. Manual retry creates a new generation/request; no automatic retries or snapshot continuation.
+New filter/cursor/sort increments generation before aborting previous fetch. Check generation at callback application, including queued UI work. Each generation starts a fresh `execution` in the connecting phase. By default the old page clears immediately. Unmount releases fetch, readers, timers and subscriptions. A manual retry starts a new generation and request. There are no automatic retries or snapshot continuation.
+
+With `previousData: true`, a store may expose its last completed `full` or `partial` execution, including a validated SSR seed, as `previousData` while connecting. Repeated replacements before the first accepted `initial` retain at most the same one immutable page. Drop it atomically on acceptance of `initial`, including an empty page. Also drop it on rejection, interruption, error, abort, deadline or disposal, independently of transport settlement. Only the current generation can change the displayed snapshot.
+
+Label previous data as refreshing. Use the current execution alone for decisions, actions and pagination. A change of identity, tenant, authorization scope or endpoint requires a new store. This display option leaves protocol v1, the reducer and the serialized public snapshot unchanged.
 
 ### 17.5. React and SSR
 

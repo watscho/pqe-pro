@@ -37,5 +37,6 @@ globalThis.pqeQualification = {
   hold: () => {
     observed.hold = true;
   },
+  sendInitial: () => observed.sendInitial(),
   unmount: () => app.destroy(),
 };

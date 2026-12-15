@@ -25,6 +25,7 @@ export class Panel {
       groups: ["owner"],
       initialSnapshot: this.initial,
       clientBudgetMs: 3000,
+      previousData: true,
     }),
   );
   constructor() {
@@ -41,7 +42,9 @@ Component({
   template: `
     <main>
       <p id="status" [attr.data-generation]="query.snapshot().generation">{{query.snapshot().status}}</p>
-      <p id="text">{{query.snapshot().execution.initial?.page.items?.[0]?.text}}</p>
+      @let snapshot = query.snapshot();
+      @let initial = (snapshot.previousData ?? snapshot.execution).initial;
+      <p id="text" [attr.data-request]="initial?.requestId" [attr.aria-busy]="!!snapshot.previousData">{{initial?.page.items?.[0]?.text}}</p>
       <button id="refresh" (click)="refresh()">Refresh</button>
       <button id="toggle" (click)="showSubscriber.set(false)">Remove subscriber</button>
       @if (showSubscriber()) { <pqe-test-subscription /> }

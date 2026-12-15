@@ -468,3 +468,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — memory budget review
 
 - The owner requested the next item after 0.6.0, starting with the memory budget analysis and measurements. No change to a resource limit was requested.
+
+### 15 December 2026 — client refreshes and release timing
+
+- The owner requested the next item after the memory budget review, the `previousData` client mode. Keep the work together on the branch for a later joint release.

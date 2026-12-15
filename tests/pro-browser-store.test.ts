@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import test from "node:test";
 import { z } from "zod";
 import { defineContract } from "../src/execution/application/query-definition.ts";
 import {
   createQueryStore,
   TransportInterruption,
+  TransportRejection,
   type BrowserTransport,
 } from "../src/browser/store.ts";
 import { fetchTransport } from "../src/browser/fetch-transport.ts";
@@ -383,6 +385,257 @@ void test("SSR snapshot hydration is request scoped, immutable, HTML safe and ne
   assert.equal(first.getSnapshot().status, "disposed");
   second.dispose();
 });
+function refreshOptions(status: "full" | "partial" | "failed" = "full") {
+  const [initial, patch, complete] = events("seed");
+  const reducer = new ProgressiveReducer(contract, ["owner"], "seed");
+  reducer.accept(initial);
+  if (status === "full") {
+    reducer.accept(patch);
+    reducer.accept(complete);
+  } else {
+    const code = status === "partial" ? "DEADLINE_EXCEEDED" : "INTERNAL_ERROR";
+    reducer.accept({
+      ...complete,
+      seq: 1,
+      status,
+      reason: status === "partial" ? "deadline" : "internal_error",
+      pendingResolution: [{ group: "owner", result: { status: "error", code } }],
+      summary: { entities: 1, requestedCells: 1, ready: 0, unavailable: 0, error: 1, skipped: 0 },
+    });
+  }
+  return {
+    contract,
+    groups: ["owner"] as const,
+    initialSnapshot: reducer.snapshot,
+    clientBudgetMs: 1000,
+    previousData: true,
+  };
+}
+
+function refreshResponse(requestId: string, body: readonly unknown[] = events(requestId)) {
+  return {
+    requestId,
+    chunks: (async function* () {
+      for (const row of body) {
+        yield encode(row);
+      }
+    })(),
+    async close() {
+      // The in-memory response owns no reader.
+    },
+  };
+}
+
+void test("previousData is opt-in and only full or partial completions qualify", async () => {
+  const signals: AbortSignal[] = [];
+  const transport: BrowserTransport<{ size: number }> = {
+    async open({ input }, signal) {
+      signals.push(signal);
+      return refreshResponse(`fresh-${input.size}`);
+    },
+  };
+  const { previousData, ...options } = refreshOptions();
+  const invalid = { ...options, transport, previousData };
+  // A JavaScript caller may supply a truthy string instead of opting in with a boolean.
+  Reflect.set(invalid, "previousData", "true");
+  assert.throws(() => createQueryStore(invalid), /INVALID_STORE_OPTIONS/u);
+  for (const config of [options, { ...options, previousData: false }, refreshOptions("failed")]) {
+    const store = createQueryStore({ ...config, transport });
+    const run = store.run({ size: 1 });
+    assert.equal(store.getSnapshot().previousData, undefined);
+    assert.equal(store.getSnapshot().execution.initial, null);
+    if (!("previousData" in config) || !config.previousData) {
+      assert.equal(Object.hasOwn(store.getSnapshot(), "previousData"), false);
+    }
+    await run.settled;
+    store.dispose();
+  }
+  const store = createQueryStore({ ...refreshOptions("partial"), transport });
+  const seed = store.getServerSnapshot();
+  const first = store.run({ size: 1 });
+  assert.equal(store.getSnapshot().previousData, seed.execution);
+  assert.equal(store.getSnapshot().previousData?.completion?.status, "partial");
+  await first.settled;
+  const fresh = store.getSnapshot().execution;
+  assert.equal(fresh.initial?.requestId, "fresh-1");
+  assert.equal(store.getSnapshot().previousData, undefined);
+  assert.throws(() => store.run({ size: 0 }));
+  const second = store.run({ size: 2 });
+  assert.equal(store.getSnapshot().previousData, fresh);
+  assert.equal(store.getServerSnapshot(), seed);
+  assert.equal(seed.previousData, undefined);
+  await second.settled;
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "fresh-2");
+  for (const signal of signals) {
+    assert.equal(getEventListeners(signal, "abort").length, 0);
+  }
+  store.dispose();
+});
+
+void test("rapid replacements keep one page until the current initial, without merging patches", async () => {
+  const stale = deferred<undefined>();
+  const initial = deferred<undefined>();
+  const patches = deferred<undefined>();
+  const store = createQueryStore({
+    ...refreshOptions(),
+    transport: {
+      async open({ input }) {
+        if (input.size === 1) {
+          await stale.promise;
+          return refreshResponse("superseded");
+        }
+        const requestId = `current-${input.size}`;
+        const [page, patch, complete] = events(requestId);
+        return {
+          ...refreshResponse(requestId),
+          chunks: (async function* () {
+            await initial.promise;
+            yield encode(page);
+            await patches.promise;
+            yield encode(patch);
+            yield encode(complete);
+          })(),
+        };
+      },
+    },
+  });
+  const seed = store.getSnapshot().execution;
+  const first = store.run({ size: 1 });
+  const second = store.run({ size: 2 });
+  const connecting = store.getSnapshot();
+  assert.equal(connecting.generation, second.generation);
+  assert.equal(connecting.status, "running");
+  assert.equal(connecting.execution.phase, "connecting");
+  assert.equal(connecting.execution.initial, null);
+  assert.equal(connecting.previousData, seed);
+  assert.equal(connecting.previousData?.patches.length, 1);
+  assert.equal(Object.isFrozen(connecting.previousData), true);
+  assert.equal(Object.hasOwn(seed, "previousData"), false);
+  assert.throws(() => store.run({ size: 3 }), /STORE_RUN_LIMIT/u);
+  stale.resolve(undefined);
+  await first.settled;
+  assert.equal(store.getSnapshot(), connecting);
+  initial.resolve(undefined);
+  await flush();
+  const streaming = store.getSnapshot();
+  assert.equal(streaming.execution.initial?.requestId, "current-2");
+  assert.deepEqual(streaming.execution.patches, []);
+  assert.equal(streaming.previousData, undefined);
+  const third = store.run({ size: 3 });
+  assert.equal(store.getSnapshot().previousData, undefined);
+  patches.resolve(undefined);
+  await Promise.all([second.settled, third.settled]);
+  assert.equal(store.getSnapshot().status, "complete");
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "current-3");
+  assert.equal(store.diagnostics().activeRuns, 0);
+  store.dispose();
+});
+
+void test("an empty initial replaces previousData even before completion", async () => {
+  const end = deferred<undefined>();
+  const store = createQueryStore({
+    ...refreshOptions(),
+    transport: {
+      async open() {
+        return {
+          ...refreshResponse("empty"),
+          chunks: (async function* () {
+            yield encode({
+              ...events("empty")[0],
+              page: { items: [], pageInfo: { endCursor: null, hasNextPage: false } },
+              pendingGroups: [],
+            });
+            await end.promise;
+          })(),
+        };
+      },
+    },
+  });
+  const run = store.run({ size: 1 });
+  assert.ok(store.getSnapshot().previousData);
+  await flush();
+  assert.deepEqual(store.getSnapshot().execution.initial?.page.items, []);
+  assert.equal(store.getSnapshot().previousData, undefined);
+  end.resolve(undefined);
+  await run.settled;
+  assert.equal(store.getSnapshot().status, "interrupted");
+  const retry = store.run({ size: 1 });
+  assert.equal(store.getSnapshot().previousData, undefined);
+  await retry.settled;
+  store.dispose();
+});
+
+void test("rejection, failure and interruption clear previousData before another run", async () => {
+  for (const [error, open] of [
+    [
+      "REJECTED",
+      async () => {
+        throw new TransportRejection(403, "FORBIDDEN");
+      },
+    ],
+    [
+      "TRANSPORT_ERROR",
+      async () => {
+        throw new Error("OFFLINE");
+      },
+    ],
+    ["PROTOCOL_ERROR", async () => refreshResponse("wrong", events("other"))],
+    ["CLIENT_INTERRUPTED", async () => refreshResponse("eof", [])],
+  ] as const) {
+    const store = createQueryStore({ ...refreshOptions(), transport: { open } });
+    const run = store.run({ size: 1 });
+    assert.ok(store.getSnapshot().previousData);
+    await run.settled;
+    assert.equal(store.getSnapshot().error, error);
+    assert.equal(store.getSnapshot().previousData, undefined);
+    const retry = store.run({ size: 2 });
+    assert.equal(store.getSnapshot().previousData, undefined);
+    await retry.settled;
+    store.dispose();
+  }
+});
+
+void test("abort clears previousData immediately while the original transport stays owned", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const action of ["cancel", "store", "deadline", "dispose"]) {
+    const gate = deferred<undefined>();
+    const store = createQueryStore({
+      ...refreshOptions(),
+      transport: {
+        async open() {
+          await gate.promise;
+          return refreshResponse("late");
+        },
+      },
+    });
+    const run = store.run({ size: 1 });
+    assert.ok(store.getSnapshot().previousData);
+    if (action === "cancel") {
+      run.cancel();
+    } else if (action === "store") {
+      store.cancel();
+    } else if (action === "deadline") {
+      t.mock.timers.tick(1000);
+    } else {
+      store.dispose();
+    }
+    assert.equal(store.getSnapshot().previousData, undefined);
+    assert.equal(store.diagnostics().activeRuns, 1);
+    gate.resolve(undefined);
+    await run.settled;
+    assert.equal(store.diagnostics().activeRuns, 0);
+    if (action === "dispose") {
+      assert.equal(store.getSnapshot().status, "disposed");
+    } else {
+      assert.equal(
+        store.getSnapshot().error,
+        action === "deadline" ? "CLIENT_DEADLINE" : "CANCELLED",
+      );
+    }
+    store.dispose();
+  }
+});
+
 void test("browser EOF without complete is interruption and dispose owns original transport cleanup", async () => {
   let closed = 0;
   const store = createQueryStore({

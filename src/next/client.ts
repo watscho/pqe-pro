@@ -9,16 +9,19 @@ export interface NextQueryBoundaryProps {
   readonly seed: NextQuerySeed;
   readonly endpoint: string;
   readonly clientBudgetMs: number;
+  /** Keep the completed page available during explicit refreshes within this boundary. */
+  readonly previousData?: boolean;
   readonly children?: ReactNode;
 }
 
-const context = createContext<Omit<NextQueryBoundaryProps, "children"> | null>(null);
+const context = createContext<Required<Omit<NextQueryBoundaryProps, "children">> | null>(null);
 
 /** A new server request remounts its owners, disposing active reads from the prior page. */
 export function NextQueryBoundary({
   seed,
   endpoint,
   clientBudgetMs,
+  previousData = false,
   children,
 }: NextQueryBoundaryProps) {
   if (!seed.snapshot.initial || seed.snapshot.phase !== "complete") {
@@ -32,10 +35,11 @@ export function NextQueryBoundary({
     seed.snapshot.initial.query,
     endpoint,
     clientBudgetMs,
+    previousData,
   ]);
   return createElement(
     context.Provider,
-    { key, value: { seed, endpoint, clientBudgetMs } },
+    { key, value: { seed, endpoint, clientBudgetMs, previousData } },
     children,
   );
 }
@@ -47,7 +51,7 @@ export function useNextQuery<I, B extends Entity, S extends Schemas>(
   if (!props) {
     throw new Error("MISSING_NEXT_QUERY_BOUNDARY");
   }
-  const { seed, endpoint, clientBudgetMs } = props;
+  const { seed, endpoint, clientBudgetMs, previousData } = props;
   if (seed.snapshot.initial?.query !== contract.id) {
     throw new Error("INVALID_NEXT_CONTRACT");
   }
@@ -62,6 +66,7 @@ export function useNextQuery<I, B extends Entity, S extends Schemas>(
       contract,
       groups,
       clientBudgetMs,
+      previousData,
       initialSnapshot: seed.snapshot,
     });
   });

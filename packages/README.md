@@ -268,6 +268,14 @@ export const tracing = openTelemetryTracing({ tracer: trace.getTracer("pqe"), co
 
 `pqe.execution` joins the active host trace, if present, and covers the engine owner through its first cleanup report. Its child `pqe.source.call` spans cover the logical source calls, including any wait for source admission. On cancellation a child can end while the source still owns capacity. Read `pqe.execution.outcome` and `pqe.cleanup.disposition` together to distinguish query outcome from quarantine. PQE exports registered query and source names and fixed outcome categories. OpenTelemetry assigns the trace and span identifiers. The adapter covers in-process engine work and uses the host's active parent at engine entry.
 
+## Keeping the previous page visible
+
+By default, a refresh clears the page. To keep rows visible during a filter, sort or page change, set `previousData: true` in `createQueryStore` or `client.createStore`. In Next.js, set the `previousData` prop on `NextQueryBoundary`. Read `snapshot.previousData ?? snapshot.execution` for display. Vue exposes the snapshot through `snapshot.value` and Angular through `snapshot()`.
+
+While `previousData` is present, label the page as refreshing. Use only `snapshot.execution` for current actions, cursors and totals. The store keeps one completed result (`full` or `partial`), including a validated server render. It drops that result when the first valid page arrives, even if empty, or when the request fails, ends early or is cancelled.
+
+Use one store per access scope. Dispose it and mount a fresh one before switching accounts, tenants, permissions or endpoints. The browser cannot detect a change to server-side permissions from a new query input.
+
 ## Next.js App Router
 
 Use the Node.js runtime. A Server Component calls `executeNextQuery` with the host engine and a factory that supplies a fresh execution input for each request. The adapter waits for the incoming request before invoking the factory. Read authentication evidence on the server. Keep the engine and the factory out of client props.
@@ -283,7 +291,7 @@ import { BoardItems } from "./board-items.tsx";
 export async function renderBoard(engine: GenericQueryEngine, request: () => ExecutionInput) {
   const seed = await executeNextQuery(engine, boardContract, ["activity"], request);
   return (
-    <NextQueryBoundary seed={seed} endpoint="/v1/query/ndjson" clientBudgetMs={3000}>
+    <NextQueryBoundary seed={seed} endpoint="/v1/query/ndjson" clientBudgetMs={3000} previousData>
       <BoardItems />
     </NextQueryBoundary>
   );
@@ -299,10 +307,12 @@ import { boardContract } from "./contract.ts";
 
 export function BoardItems() {
   const { snapshot, store } = useNextQuery(boardContract);
+  const visible = snapshot.previousData ?? snapshot.execution;
   return (
     <>
       <button onClick={() => store.run({ board: "main", size: 20 })}>Refresh</button>
-      {snapshot.execution.initial?.page.items.map(item => <p key={item.id}>{item.title}</p>)}
+      <p role="status">{snapshot.previousData ? "Refreshing" : snapshot.status}</p>
+      {visible.initial?.page.items.map(item => <p key={item.id}>{item.title}</p>)}
     </>
   );
 }
@@ -333,14 +343,16 @@ export function Board() {
       contract: boardContract,
       groups: ["activity"],
       clientBudgetMs: 3000,
+      previousData: true,
     }),
   );
+  const visible = snapshot.previousData ?? snapshot.execution;
   return (
     <section>
       <button onClick={() => store.run({ board: "main", size: 20 })}>Load</button>
-      <p role="status">{snapshot.status}</p>
-      <ul>
-        {snapshot.execution.initial?.page.items.map((item) => (
+      <p role="status">{snapshot.previousData ? "Refreshing" : snapshot.status}</p>
+      <ul aria-busy={snapshot.status === "running"}>
+        {visible.initial?.page.items.map((item) => (
           <li key={item.id}>{item.title}</li>
         ))}
       </ul>

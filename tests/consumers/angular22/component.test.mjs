@@ -79,6 +79,9 @@ test(
               const snapshot = globalThis.pqeQualification.snapshot();
               return snapshot.opens === 2 && snapshot.state === "running";
             });
+            await page.locator('#text[data-request="consumer-1"][aria-busy="true"]').waitFor();
+            await page.evaluate(() => globalThis.pqeQualification.sendInitial());
+            await page.locator('#text[data-request="consumer-2"][aria-busy="false"]').waitFor();
             await page.evaluate(() => globalThis.pqeQualification.unmount());
             await page.waitForFunction(
               () => globalThis.pqeQualification.snapshot().diagnostics.activeRuns === 0,

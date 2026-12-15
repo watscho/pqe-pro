@@ -28,18 +28,28 @@ export const Panel = defineComponent({
         groups: ["owner"],
         clientBudgetMs: 3000,
         initialSnapshot: initial ?? initialSnapshot(),
+        previousData: true,
       }),
     );
     observed.client = client;
     observed.store = store;
-    return () =>
-      h("main", [
+    return () => {
+      const visible = (snapshot.value.previousData ?? snapshot.value.execution).initial;
+      return h("main", [
         h(
           "p",
           { id: "status", "data-generation": snapshot.value.generation },
           snapshot.value.status,
         ),
-        h("p", { id: "text" }, snapshot.value.execution.initial?.page.items[0]?.text ?? ""),
+        h(
+          "p",
+          {
+            id: "text",
+            "data-request": visible?.requestId,
+            "aria-busy": !!snapshot.value.previousData,
+          },
+          visible?.page.items[0]?.text ?? "",
+        ),
         h(
           "button",
           {
@@ -62,5 +72,6 @@ export const Panel = defineComponent({
         ),
         child.value ? h(Subscription, { store }) : null,
       ]);
+    };
   },
 });
