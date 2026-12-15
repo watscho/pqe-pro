@@ -4,9 +4,9 @@ Progressive Query Engine (PQE) runs registered queries under strict deadlines an
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
 
-Requirements: Node 22.12 or later, ESM only. Every package ships TypeScript declarations.
+PQE requires Node 22.12 or later and ESM. Every package ships TypeScript declarations. Framework bindings also require a Node version supported by the host framework. For example, Angular 22.3.2 requires Node `^22.22.3 || ^24.15.0 || >=26.0.0`.
 
-Version 0.6.0 adds [an HTTPS provider](#an-https-provider), [Redis reads](#redis-reads) and [Next.js App Router support](#nextjs-app-router). When upgrading, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
+Version 0.7.0 adds [memory planning](#planning-memory), [previous page display during refresh](#keeping-the-previous-page-visible) and [HTTP terminal observations](#http-terminal-observations). When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
 
 ## Packages
 
