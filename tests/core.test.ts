@@ -201,6 +201,20 @@ void test("duplicate root IDs fail before initial or delivery I/O", async () => 
   assert.equal(context.engine.executions.active, 0);
 });
 
+void test("an invalid image URL in the last product prevents initial and delivery dispatch", async () => {
+  const items = fixtureProducts.map((item, index) =>
+    index === fixtureProducts.length - 1 ? { ...item, imageUrl: "https://other.example/18" } : item,
+  );
+  const context = harness({ root: { items, pageInfo: { endCursor: null, hasNextPage: false } } });
+  const handle = context.start(async () => input);
+  await assert.rejects(collect(handle), { code: "INVALID_ROOT_RESULT" });
+  assert.equal((await handle.finished).initialAccepted, false);
+  assert.equal(context.initialBytes(), 0);
+  assert.equal(context.calls(), 0);
+  assert.equal(context.engine.owned, 0);
+  assert.equal(context.engine.memory.used, 0);
+});
+
 void test("empty and root-only queries issue no optional calls", async () => {
   const empty = harness({ root: { items: [], pageInfo: { endCursor: null, hasNextPage: false } } });
   const events = await collect(empty.start(async () => input));

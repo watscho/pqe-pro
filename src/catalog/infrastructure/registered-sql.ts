@@ -21,7 +21,8 @@ function rootSql(order: "newest" | "priceAsc"): string {
   const key = order === "newest" ? "created_us" : "price_minor";
   const direction = order === "newest" ? "DESC" : "ASC";
   const comparison = order === "newest" ? "<" : ">";
-  return `WITH candidates AS (SELECT * FROM catalog.products WHERE tenant_id=$4::text AND ($2::bigint IS NULL OR (${key},id) ${comparison} ($2::bigint,$3::uuid)) ORDER BY ${key} ${direction},id ${direction} LIMIT $1+1) SELECT id::text,name,price_minor::text AS "priceMinor",currency,NULL::text AS "imageUrl",created_us::text,(SELECT count(*)>$1 FROM candidates) AS has_next FROM candidates ORDER BY ${key} ${direction},id ${direction} LIMIT $1`;
+  // Older reference fixtures lack image_url. Extract only that key from the bounded page.
+  return `WITH candidates AS (SELECT * FROM catalog.products WHERE tenant_id=$4::text AND ($2::bigint IS NULL OR (${key},id) ${comparison} ($2::bigint,$3::uuid)) ORDER BY ${key} ${direction},id ${direction} LIMIT $1+1) SELECT id::text,name,price_minor::text AS "priceMinor",currency,to_jsonb(candidates)->>'image_url' AS "imageUrl",created_us::text,(SELECT count(*)>$1 FROM candidates) AS has_next FROM candidates ORDER BY ${key} ${direction},id ${direction} LIMIT $1`;
 }
 export const catalogSqlVariants: readonly SqlVariant[] = Object.freeze([
   {
