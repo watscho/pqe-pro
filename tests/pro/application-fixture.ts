@@ -215,6 +215,7 @@ export async function applicationFixture(
       generationUnits: 6,
     });
     const controllerPort = coordination.port;
+    const relayGateway = coordination.faults?.gateway;
     let controllerEndpoint = `https://host.docker.internal:${controllerPort}`;
     if (options.controllerTransport === "owned_bridge") {
       assert.ok("controllerBinding" in coordination);
@@ -241,7 +242,7 @@ export async function applicationFixture(
     const runtimeId = await fencer.runtimeId();
     let workerProviderEndpoint = provider.origin.replace("127.0.0.1", "host.docker.internal");
 
-    if (options.providerTransport === "owned_bridge") {
+    if (options.providerTransport === "owned_bridge" || relayGateway !== undefined) {
       workerProviderEndpoint = ownedProviderWorkerEndpoint(
         await inspect(provider.binding.containerId),
         provider.binding,
@@ -334,6 +335,9 @@ export async function applicationFixture(
           "no-new-privileges",
           "--publish",
           "127.0.0.1::4434",
+          ...(relayGateway === undefined
+            ? []
+            : ["--add-host", `host.docker.internal:${relayGateway}`]),
           "--workdir",
           workerArtifact.production ? "/opt/pqe" : "/app",
           "--entrypoint",

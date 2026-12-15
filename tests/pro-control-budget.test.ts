@@ -3,9 +3,11 @@ import test from "node:test";
 import { FairAdmission, AdmissionError } from "../src/execution/application/admission.ts";
 import type { Clock } from "../src/execution/application/ports.ts";
 import {
+  controlTaskBudgetHeader,
   encodeControlTaskBudget,
   parseControlTaskBudget,
 } from "../src/execution/infrastructure/http/control-budget.ts";
+import { relayBudgetHeaders } from "./pro/control-fault-relay.ts";
 
 class PausedClock implements Clock {
   value = 0;
@@ -22,6 +24,18 @@ class PausedClock implements Clock {
     };
   }
 }
+
+void test("the control relay forwards only the budget left at upstream dispatch", () => {
+  const clock = new PausedClock();
+  clock.value = 100;
+  const dispatch = relayBudgetHeaders("50", clock);
+  clock.value = 117.5;
+  assert.deepEqual(dispatch(), { [controlTaskBudgetHeader]: "32" });
+  clock.value = 151;
+  assert.deepEqual(dispatch(), { [controlTaskBudgetHeader]: "0" });
+  assert.deepEqual(relayBudgetHeaders(undefined, clock)(), {});
+  assert.throws(() => relayBudgetHeaders("050", clock));
+});
 
 for (const priority of [undefined, "root_priority", "deadline_with_reserve"] as const) {
   void test(`admission ${priority ?? "default"} orders intent against a bookkeeping burst`, async () => {
