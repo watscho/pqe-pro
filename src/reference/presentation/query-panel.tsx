@@ -50,6 +50,8 @@ export function QueryPanel<I, B extends Entity, S extends Schemas>({
   );
   const [timing, setTiming] = useState<QueryTiming>({ first: null, full: null });
   const startedAt = useRef(0);
+  const runButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const measured = useRef({ generation: 0, first: false, full: false });
   const { store, snapshot } = useOwnedQuery(() =>
     createQueryStore({
@@ -79,6 +81,19 @@ export function QueryPanel<I, B extends Entity, S extends Schemas>({
     }
   }, [snapshot]);
 
+  // Disabling a focused button drops focus to the document. Move it before that happens,
+  // including when a response finishes while the user is deciding whether to cancel.
+  useLayoutEffect(() => {
+    const cancel = cancelButton.current;
+    if (cancel) {
+      const disabled = snapshot.status !== "running";
+      if (disabled && document.activeElement === cancel) {
+        runButton.current?.focus();
+      }
+      cancel.disabled = disabled;
+    }
+  }, [snapshot.status]);
+
   function handleRun(): void {
     startedAt.current = performance.now();
     setTiming({ first: null, full: null });
@@ -97,6 +112,7 @@ export function QueryPanel<I, B extends Entity, S extends Schemas>({
       <div className="actions">
         <button
           id="run"
+          ref={runButton}
           type="button"
           onClick={handleRun}
           disabled={!enabled}
@@ -105,10 +121,10 @@ export function QueryPanel<I, B extends Entity, S extends Schemas>({
         </button>
         <button
           id="cancel"
+          ref={cancelButton}
           type="button"
           className="secondary"
           onClick={store.cancel}
-          disabled={snapshot.status !== "running"}
         >
           Cancel
         </button>

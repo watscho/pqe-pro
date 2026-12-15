@@ -50,7 +50,7 @@ export function ReferenceApp() {
         className="controls"
         aria-label="Query controls"
       >
-        <label>
+        <label htmlFor="domain">
           Domain
           <select
             id="domain"
@@ -61,7 +61,7 @@ export function ReferenceApp() {
             <option value="work">Work Items · four groups</option>
           </select>
         </label>
-        <label>
+        <label htmlFor="variant">
           Delivery
           <select
             id="variant"
@@ -73,7 +73,10 @@ export function ReferenceApp() {
             <option value="D">D · root + enrichment</option>
           </select>
         </label>
-        <label className="identity">
+        <label
+          className="identity"
+          htmlFor="authorization"
+        >
           Host-issued bearer token
           <input
             id="authorization"
@@ -86,7 +89,7 @@ export function ReferenceApp() {
             placeholder="Bearer …"
           />
         </label>
-        <label>
+        <label htmlFor="context-id">
           {domain === "catalog" ? "Authorized delivery context" : "Authorized board"}
           <input
             id="context-id"

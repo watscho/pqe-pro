@@ -130,6 +130,8 @@
             <span
               class="phase"
               role="status"
+              aria-live="polite"
+              aria-label="Ordinary JSON status"
               >Ready</span
             ><span>1 request</span>
           </div>
@@ -137,6 +139,7 @@
           <div class="empty">Run an experiment to load the catalog.</div>
           <ol
             class="products"
+            role="list"
             aria-label="JSON products"
           ></ol>
         </article>
@@ -176,6 +179,8 @@
             <span
               class="phase"
               role="status"
+              aria-live="polite"
+              aria-label="Progressive NDJSON status"
               >Ready</span
             ><span>1 request</span>
           </div>
@@ -183,6 +188,7 @@
           <div class="empty">Run an experiment to load the catalog.</div>
           <ol
             class="products"
+            role="list"
             aria-label="NDJSON products"
           ></ol>
         </article>
@@ -221,6 +227,8 @@
             <span
               class="phase"
               role="status"
+              aria-live="polite"
+              aria-label="Two requests status"
               >Ready</span
             ><span>2 requests</span>
           </div>
@@ -228,6 +236,7 @@
           <div class="empty">Run an experiment to load the catalog.</div>
           <ol
             class="products"
+            role="list"
             aria-label="Two-request products"
           ></ol>
         </article>
@@ -236,7 +245,12 @@
         <summary>
           Resource observation <span>Local counters + independently observed simulator work</span>
         </summary>
-        <pre id="resource-status">Loading status</pre>
+        <pre
+          id="resource-status"
+          role="region"
+          aria-label="Resource counters"
+        >
+Loading status</pre>
       </details>
       <footer>
         <span id="catalog-source">Checking catalog source</span

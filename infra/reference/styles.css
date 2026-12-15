@@ -45,6 +45,7 @@ p {
 }
 label {
   display: grid;
+  min-width: 0;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -54,11 +55,16 @@ input {
   font: inherit;
   min-height: 44px;
   padding: 10px;
-  border: 1px solid #b6c5ce;
+  border: 1px solid #778d9b;
   border-radius: 6px;
   background: #fff;
   color: #182b39;
   width: 100%;
+  min-width: 0;
+}
+input::placeholder {
+  color: #526672;
+  opacity: 1;
 }
 .query-panel {
   margin-top: 24px;
@@ -69,6 +75,7 @@ input {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   padding: 22px 24px;
@@ -93,7 +100,7 @@ button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 3px solid #39a2c6;
+  outline: 3px solid #187895;
   outline-offset: 3px;
 }
 #status {
@@ -122,6 +129,17 @@ button:disabled {
 }
 .table-scroll {
   overflow: auto;
+}
+.table-scroll:focus-visible {
+  outline-offset: -3px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 table {
   width: 100%;
@@ -152,7 +170,7 @@ td strong {
 small {
   display: block;
   font-size: 11px;
-  color: #607987;
+  color: #526c7c;
   margin-top: 8px;
 }
 .note {
@@ -166,7 +184,7 @@ small {
 }
 footer {
   font-size: 12px;
-  color: #607987;
+  color: #526c7c;
   padding-top: 24px;
 }
 @media (max-width: 900px) {
@@ -198,6 +216,9 @@ footer {
   }
   .actions {
     padding: 20px;
+  }
+  button {
+    padding-inline: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

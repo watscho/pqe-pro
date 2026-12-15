@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-import { resolve } from "node:path";
-import { build } from "esbuild";
-
-// The reference query panel in stock Chromium and WebKit, checked through the accessibility tree:
-// controls by role and name, status announced through a polite live region, errors as alerts.
-// The browsers come from `.cache/playwright`, installed by `playwright install chromium webkit`.
-
-process.env.PLAYWRIGHT_BROWSERS_PATH = resolve(".cache/playwright");
-const { chromium, webkit } = await import("playwright");
+import { readFile } from "node:fs/promises";
+import {
+  browsers,
+  bundle,
+  checkFocus,
+  checkKeyboardScroll,
+  checkLayout,
+  listen,
+  tabTo,
+} from "./browser.ts";
+import { checkContrast } from "./contrast.ts";
 
 type Scenario = "complete" | "rejected" | "held";
 
@@ -49,27 +50,26 @@ const events = [
 ];
 const line = (value: unknown) => JSON.stringify(value) + "\n";
 
-const bundled = await build({
-  entryPoints: [resolve("tests/accessibility/reference-panel.tsx")],
-  bundle: true,
-  write: false,
-  format: "esm",
-  platform: "browser",
-  target: "es2022",
-  jsx: "automatic",
-  define: { "process.env.NODE_ENV": '"development"' },
-});
-const script = bundled.outputFiles[0]?.text;
-assert.ok(script);
-const page = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Query panel</title></head><body><main id="app"></main><script type="module" src="/app.js"></script></body></html>`;
+const panel = await bundle("tests/accessibility/reference-panel.tsx");
+const workspace = await bundle("src/reference/browser.tsx");
+const page = await readFile("infra/reference/index.html", "utf8");
+const styles = await readFile("infra/reference/styles.css", "utf8");
 
 let scenario: Scenario = "complete";
 const held = new Set<ServerResponse>();
 const server = createServer((request, response) => {
   if (request.method === "GET" && request.url === "/") {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page);
+  } else if (request.method === "GET" && request.url === "/panel") {
+    response
+      .writeHead(200, { "content-type": "text/html; charset=utf-8" })
+      .end(page.replace("/app.js", "/panel.js"));
+  } else if (request.method === "GET" && request.url === "/panel.js") {
+    response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(panel);
+  } else if (request.method === "GET" && request.url === "/styles.css") {
+    response.writeHead(200, { "content-type": "text/css; charset=utf-8" }).end(styles);
   } else if (request.method === "GET" && request.url === "/app.js") {
-    response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(script);
+    response.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(workspace);
   } else if (request.method === "POST" && request.url === "/v1/query/ndjson") {
     request.resume();
     if (scenario === "rejected") {
@@ -106,8 +106,7 @@ const server = createServer((request, response) => {
     response.writeHead(404).end();
   }
 });
-await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-const origin = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+const origin = await listen(server);
 
 test.after(async () => {
   for (const response of held) {
@@ -118,10 +117,53 @@ test.after(async () => {
   });
 });
 
-for (const [name, type] of [
-  ["chromium", chromium],
-  ["webkit", webkit],
-] as const) {
+for (const type of browsers) {
+  const name = type.name();
+  void test(`${name}: workspace labels, tab order, contrast and narrow layout`, async () => {
+    const browser = await type.launch();
+    try {
+      const tab = await browser.newPage();
+      tab.setDefaultTimeout(5000);
+      await tab.goto(origin);
+      const controls = tab.getByRole("region", { name: "Query controls" });
+      const domain = controls.getByRole("combobox", { name: "Domain", exact: true });
+      const delivery = controls.getByRole("combobox", { name: "Delivery", exact: true });
+      const identity = controls.getByLabel("Host-issued bearer token", { exact: true });
+      const run = tab.getByRole("button", { name: "Run query" });
+      await domain.waitFor();
+      assert.equal(await identity.getAttribute("type"), "password");
+      assert.equal(
+        await controls.getByRole("textbox", { name: "Authorized delivery context" }).count(),
+        1,
+      );
+      assert.equal(await run.isDisabled(), true);
+      await checkContrast(tab);
+      await checkLayout(tab);
+      await tabTo(domain);
+      await domain.selectOption("work");
+      const board = controls.getByRole("textbox", { name: "Authorized board", exact: true });
+      await tabTo(delivery);
+      await tabTo(identity);
+      await tab.keyboard.type("example");
+      assert.equal(await run.isDisabled(), true);
+      await tabTo(board);
+      await tab.keyboard.type("example");
+      await tabTo(run);
+      assert.equal(await run.isEnabled(), true);
+      await tabTo(board, true);
+      await tab.setViewportSize({ width: 320, height: 720 });
+      await checkLayout(tab);
+      await checkContrast(tab);
+      const table = tab.getByRole("table", { name: "Query results" });
+      assert.equal(await table.getByRole("columnheader").count(), 5);
+      await tabTo(run);
+      await tabTo(tab.getByRole("region", { name: "Scrollable results" }));
+      await checkKeyboardScroll(tab, "ArrowRight");
+    } finally {
+      await browser.close();
+    }
+  });
+
   void test(`${name}: the query panel exposes its controls, status and errors by role`, async () => {
     const browser = await type.launch({ headless: true });
     try {
@@ -134,7 +176,7 @@ for (const [name, type] of [
         status.filter({ hasText: new RegExp(`^${text}$`, "u") }).waitFor({ timeout: 5000 });
 
       scenario = "complete";
-      await tab.goto(origin);
+      await tab.goto(origin + "/panel");
       await statusIs("idle");
       assert.equal(await status.count(), 1);
       assert.equal(await status.getAttribute("aria-live"), "polite");
@@ -145,6 +187,7 @@ for (const [name, type] of [
       assert.equal(await tab.getByRole("alert").count(), 0);
       assert.equal(await cancel.isDisabled(), true);
 
+      await checkContrast(tab);
       scenario = "rejected";
       await run.click();
       await statusIs("error");
@@ -153,6 +196,7 @@ for (const [name, type] of [
       assert.equal(await alert.count(), 1);
       assert.equal((await alert.textContent())?.trim(), "REJECTED");
 
+      await checkContrast(tab);
       scenario = "held";
       await run.click();
       await statusIs("running");
@@ -160,6 +204,23 @@ for (const [name, type] of [
       await cancel.click();
       await statusIs("cancelled");
       assert.equal(await cancel.isDisabled(), true);
+
+      await run.focus();
+      await tab.keyboard.press("Enter");
+      await statusIs("running");
+      await tabTo(cancel);
+      await tab.keyboard.press("Space");
+      await statusIs("cancelled");
+      await checkFocus(run);
+
+      await tab.keyboard.press("Enter");
+      await tab.getByRole("cell", { name: "Loading…" }).waitFor({ timeout: 5000 });
+      await tabTo(cancel);
+      for (const response of held) {
+        response.end(events.slice(1).map(line).join(""));
+      }
+      await statusIs("complete");
+      await checkFocus(run);
 
       await context.close();
     } finally {
