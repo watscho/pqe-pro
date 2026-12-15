@@ -380,6 +380,18 @@ jobs:
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-faults.tap" \
             tests/pro/fleet-control.test.ts tests/pro/control-acknowledgement.test.ts \
             tests/pro/destructive-cutoff.test.ts
+      - name: Nginx HTTPS streaming, HTTP/2, cancellation and private metrics
+        run: |
+          set -euo pipefail
+          # The hosted image provides both binaries. Never start the system Nginx service.
+          nginx -v
+          google-chrome --version
+          # Only the TAP report goes into the coordination artifact.
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/nginx.tap" \
+            tests/pro/backpressure.test.ts tests/pro/metrics.test.ts \
+            tests/pro/browser-trust.test.ts tests/pro/browser.test.ts
       - name: Annotate failed coordination job tests
         if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
         run: |
@@ -411,6 +423,9 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/control-faults.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/control-faults.tap" "fleet takeover, lost acknowledgements and transport cutoff"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/nginx.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/nginx.tap" "Nginx HTTPS streaming, HTTP/2, cancellation and private metrics"
           fi
       - name: Stop the profiles
         if: always()
@@ -499,6 +514,3 @@ jobs:
         run: node --test tests/mysql/component.test.mjs
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
-
-  # TODO(pro-proxy-suites): cover proxy tests with Nginx independently of reference-host checks.
-  # See docs/engineering/testing.md#continuous-integration.

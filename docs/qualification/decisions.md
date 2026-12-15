@@ -523,3 +523,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — continue after response limits
 
 - The owner asked to continue with the next roadmap item and keep the changes for a later joint release.
+
+### 15 December 2026 — Nginx in CI
+
+- The owner requested integration tests through Nginx in CI and deferred the joint release.

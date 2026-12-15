@@ -105,12 +105,12 @@ The delivery comparison is a quiet workspace: warm neutral surfaces, dark ink ty
 
 Format, lint and type-check the changed files as for any other change ([development-workflow.md](../development-workflow.md)). The browser type-check uses `tsconfig.browser.json`, which `npm run typecheck` includes.
 
-| What                                                           | Test                                                                                    |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Store generations, cancellation, cleanup, hydration            | `tests/pro-browser-store.test.ts` (fast)                                                |
-| Delivery comparison in real browsers, including a mobile width | `tests/e2e/delivery.spec.ts` (`npm run test:e2e`)                                       |
-| Reference workspace in a real browser                          | `tests/pro/browser.test.ts`, part of the qualification suites                           |
-| Labels, roles, status, focus and contrast in both UIs          | [`npm run test:accessibility`](testing.md#test-accessibility) in the CI `consumers` job |
+| What                                                           | Test                                                                                                       |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Store generations, cancellation, cleanup, hydration            | `tests/pro-browser-store.test.ts` (fast)                                                                   |
+| Delivery comparison in real browsers, including a mobile width | `tests/e2e/delivery.spec.ts` (`npm run test:e2e`)                                                          |
+| Reference workspace in a real browser                          | `tests/pro/browser.test.ts` in [Nginx component CI](testing.md#nginx-integration) and the reference suites |
+| Labels, roles, status, focus and contrast in both UIs          | [`npm run test:accessibility`](testing.md#test-accessibility) in the CI `consumers` job                    |
 
 The browser suites start services. Run them only inside an agreed testing stage, after reading [testing.md](testing.md).
 
