@@ -31,10 +31,9 @@ Sources of this list: the "Known divergences" sections of the [domain pages](dom
 
 ## 3. Tests and CI
 
-| Gap                              | Notes                                                                                                                                                                                                                                                                                                                       |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PRO suites without CI            | Fleet takeover, lost acknowledgements and destructive cutoff need a stable control endpoint on hosted Linux. Proxy tests still need Nginx. Keep reference-host checks separate from [component CI](engineering/testing.md#continuous-integration). The lab's `test:e2e`, load and fault suites and soaks remain outside CI. |
-| Empty `tenant_id` in the fixture | `tenant_scope` does not forbid an empty `tenant_id` (G2-20). Fixing it changes the stands' fixture schema ([data-model.md](domains/data-model.md)).                                                                                                                                                                         |
+| Gap                   | Notes                                                                                                                                                                                                                                                                                                                       |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PRO suites without CI | Fleet takeover, lost acknowledgements and destructive cutoff need a stable control endpoint on hosted Linux. Proxy tests still need Nginx. Keep reference-host checks separate from [component CI](engineering/testing.md#continuous-integration). The lab's `test:e2e`, load and fault suites and soaks remain outside CI. |
 
 ## 4. Code structure
 

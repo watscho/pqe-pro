@@ -10,6 +10,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 - Extend hosted CI to cover resource counter validation, PostgreSQL cursor rollback, coordinator recovery, failed worker startup, HTTPS admission, optional work containment and mass cancellation on PostgreSQL 17 and 18.
 - Add direct regression checks for 21 error codes across the execution adapters, coordination, HTTP provider, reference runtimes and catalog.
 - Improve contrast, focus recovery and keyboard scrolling in the reference workspace and delivery lab. CI checks both pages in Chromium and WebKit at desktop and phone widths.
+- Reject empty tenant IDs in new PostgreSQL source fixtures for Catalog and Work Items. Row-level security treats an empty or reset tenant setting as missing.
 
 ## 0.6.0
 

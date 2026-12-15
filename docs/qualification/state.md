@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Tenant scope.** On `codex/memory-budget`, new [source fixtures](../domains/data-model.md#setting-contract) reject empty tenant IDs on all seven Catalog and Work Items tables. Their row-level security policies treat an empty transaction setting as missing. Existing databases and parked qualification stands are unchanged. The joint release remains deferred.
+
+**Tenant verification.** Local lint, type checking and all 1,365 fast tests passed on Node 24.13.0. Four new component tests exercise the constraint and reader isolation on disposable PostgreSQL 17 and 18 profiles in CI.
+
 **Accessibility.** On `codex/memory-budget`, [browser checks](../engineering/testing.md#test-accessibility) cover both the reference workspace and delivery lab. The pages have stronger text, field and focus contrast, named statuses and results, and keyboard access to overflowing content. The query panel restores focus to Run query when Cancel was focused at completion or cancellation. The joint release remains deferred.
 
 **Accessibility verification.** All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49493429096) passed on `da927ff`, including six Chromium and WebKit tests, 1,365 fast tests, 20 specification tests, 12 runtime resource tests and 1,068 tooling tests. Eight tooling tests require historical reference-host evidence and were skipped. Local formatting, lint, architecture checks, type checking and the fast and accessibility suites passed on Node 24.13.0. Both browsers exercised the three delivery variants and interruption of 18 pending cells. A separate local check of the initial views covered 13 viewport widths from 320 to 1,440 CSS pixels in each browser. The UI tests use a fixture catalog and a test proxy marker. They do not verify Nginx delivery or screen reader speech.
