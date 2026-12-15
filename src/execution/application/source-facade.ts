@@ -161,7 +161,8 @@ export class SourceFacades {
         !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
         ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
           adapter.capacityScope !== "local_and_remote") ||
-        (adapter.kind === "grpc" && adapter.capacityScope !== "local_io") ||
+        ((adapter.kind === "grpc" || adapter.kind === "redis") &&
+          adapter.capacityScope !== "local_io") ||
         (adapter.kind === "http" &&
           adapter.capacityScope === "local_and_remote" &&
           (!adapter.remoteSettlement ||
@@ -743,7 +744,11 @@ export class SourceFacades {
                 state: "debt",
                 ...(conflictingIdentity ? { resourceIdentity: boundIdentity } : {}),
                 unknownRemoteOutcomes:
-                  entry.adapter.kind === "http" || entry.adapter.kind === "grpc" ? 1 : 0,
+                  entry.adapter.kind === "http" ||
+                  entry.adapter.kind === "grpc" ||
+                  entry.adapter.kind === "redis"
+                    ? 1
+                    : 0,
               };
         if (report.unknownRemoteOutcomes) {
           entry.unknownRemoteOutcomes = Math.min(

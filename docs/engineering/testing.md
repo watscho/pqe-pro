@@ -226,6 +226,8 @@ The **Angular 22 browser and SSR** job uses Node 24.16.0, builds the public work
 
 The **source adapter (gRPC, TLS)** job builds the workspace package and runs `node --test tests/grpc/component.test.mjs`. A real grpc-js server binds to loopback with a temporary certificate. The tests cover verified TLS with HTTP/2 negotiation, registered method selection, request and response limits, cancellation and the propagated deadline.
 
+The **source adapter (Redis, TLS)** job starts the digest-pinned Redis 7.4 image on the hosted runner, bound to loopback. The component suite checks authenticated GET and HMGET, ACL isolation, missing values and the response bound. A separate `node --test tests/redis/wire.test.mjs` uses a TLS peer to cut the connection, interrupt dispatch and check local settlement. Both use the built workspace package.
+
 The **source adapter (MySQL 8.4, TLS)** job builds the workspace package and runs `tests/mysql/component.test.mjs` on the pinned official image bound to loopback. It requires an explicit hosted CI opt-in. The fixture verifies TLS, separate reader accounts and isolation between tenant schemas. The package tests exercise parameter binding, successful physical settlement, cancellation through the source facade on abort and deadline, row and byte limits, and debt when the control connection is lost or its server identity cannot be verified. An independent SQL connection observes the worker before cancellation and verifies its absence after settlement.
 
 The workflow carries a TODO for the remaining PRO suites. `test:e2e`, the load and fault suites and the soaks also run outside CI.

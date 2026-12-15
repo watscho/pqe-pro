@@ -20,6 +20,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
 | [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                              |
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
+| `@pqe-pro/source-redis`                                                              | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                        |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
 | `@pqe-pro/provider-http`                                                             | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
@@ -163,6 +164,27 @@ await server.listen("127.0.0.1", 8443);
 ```
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
+
+## Redis reads
+
+Register lookups on the server. Supply a direct Redis IP address, certificate hostname, CA and a distinct read-only ACL account and namespace per tenant. Use `context.call("inventory", { lookup: "stock", ids }, rows)` after authorizing the IDs. Missing fields retain `null`. Cancellation covers local I/O only.
+
+```ts
+// inventory.ts
+import { RedisSource, type RedisSourceConfig } from "@pqe-pro/source-redis";
+import { z } from "zod";
+
+export const rows = z.array(z.strictObject({ id: z.string(), value: z.string().nullable() }));
+
+export function inventory(config: RedisSourceConfig) {
+  return new RedisSource({ ...config, id: "inventory" }, [
+    { id: "stock", command: "HMGET", key: "stock" },
+    { id: "name", command: "GET", key: "name" },
+  ]);
+}
+```
+
+For namespace `blue`, the first lookup reads fields from `blue:stock`. The second takes a single ID and reads `blue:name:<id>`. The source returns one row per ID in request order. It has no cache or write path.
 
 ## An HTTPS provider
 

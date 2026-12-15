@@ -415,6 +415,23 @@ jobs:
       - name: Test the gRPC package against a TLS server on loopback
         run: node --test tests/grpc/component.test.mjs
 
+  redis-component:
+    name: source adapter (Redis, TLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:library
+      - name: Test the Redis package against disposable Redis over TLS
+        run: node --test tests/redis/*.test.mjs
+
   mysql-component:
     name: source adapter (MySQL 8.4, TLS)
     runs-on: ubuntu-latest
