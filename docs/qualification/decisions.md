@@ -488,3 +488,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — accessibility
 
 - The owner asked to continue with the next roadmap item after refusal coverage, the accessibility audit. The joint release remains deferred.
+
+### 15 December 2026 — empty tenant IDs
+
+- The owner asked to proceed with the first remaining item, rejecting empty tenant IDs in the PostgreSQL source fixture (G2-20). The joint release remains deferred.

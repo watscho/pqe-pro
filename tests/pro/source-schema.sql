@@ -12,9 +12,12 @@ CREATE INDEX work_items_page ON work_items.items(tenant_id,board_id,created_us D
 CREATE TABLE work_items.enrichment(tenant_id text NOT NULL,id text NOT NULL,activity integer NOT NULL,owner_name text NOT NULL,labels text[] NOT NULL,audit_revision integer NOT NULL,PRIMARY KEY(tenant_id,id));
 DO $$ DECLARE target text; BEGIN
 FOREACH target IN ARRAY ARRAY['catalog.memberships','catalog.products','catalog.reviews','catalog.delivery_contexts','work_items.memberships','work_items.items','work_items.enrichment'] LOOP
+EXECUTE format($ddl$ALTER TABLE %s ADD CONSTRAINT tenant_id_nonempty CHECK (tenant_id <> '')$ddl$,target);
 EXECUTE format('ALTER TABLE %s ENABLE ROW LEVEL SECURITY',target);
 EXECUTE format('ALTER TABLE %s FORCE ROW LEVEL SECURITY',target);
-EXECUTE format('CREATE POLICY tenant_scope ON %s TO pqe_pro_reader USING (tenant_id=current_setting(''pqe.tenant_id'',true))',target);
+-- After a transaction-local setting resets, a reused session can return an empty string.
+EXECUTE format($ddl$CREATE POLICY tenant_scope ON %s TO pqe_pro_reader
+  USING (tenant_id = NULLIF(current_setting('pqe.tenant_id', true), ''))$ddl$,target);
 END LOOP;
 END $$;
 GRANT USAGE ON SCHEMA catalog,work_items TO pqe_pro_reader;
