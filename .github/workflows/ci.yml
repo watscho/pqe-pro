@@ -65,7 +65,7 @@ jobs:
         run: npm run test:consumers
       - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test tests/consumers/next/component.test.mjs
-      - name: Reference panel accessibility in stock Chromium and WebKit
+      - name: Reference workspace and delivery lab accessibility in stock Chromium and WebKit
         run: npm run test:accessibility
       - name: Keep consumer evidence
         if: always()

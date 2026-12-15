@@ -212,7 +212,24 @@ profileSelect.addEventListener("change", () => {
       typedElement("#compare", HTMLButtonElement).disabled = false;
     });
 });
+// A constrained product list or long counter line needs a keyboard scroll target.
+// Keep empty and unconstrained content out of the tab order.
+const scrollTargets = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    if (target.scrollHeight > target.clientHeight || target.scrollWidth > target.clientWidth) {
+      target.setAttribute("tabindex", "0");
+    } else {
+      target.removeAttribute("tabindex");
+    }
+  }
+});
+window.addEventListener("pageshow", () => {
+  for (const target of document.querySelectorAll(".products, #resource-status")) {
+    scrollTargets.observe(target);
+  }
+});
 window.addEventListener("pagehide", () => {
+  scrollTargets.disconnect();
   for (const variant of variants) {
     states[variant].controller?.abort();
   }

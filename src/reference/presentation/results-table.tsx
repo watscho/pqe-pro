@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Entity } from "../../execution/domain/query-model.ts";
 import type { PublicSnapshot } from "../../protocol/progressive.ts";
 
@@ -39,15 +40,43 @@ function groupCell(snapshot: PublicSnapshot, group: string, id: string): string 
 
 export function ResultsTable<B extends Entity>({ snapshot, groups }: ResultsTableProps<B>) {
   const items = snapshot.initial?.page.items ?? [];
+  const container = useRef<HTMLDivElement>(null);
+  const [scrollable, setScrollable] = useState(false);
+
+  useEffect(() => {
+    const viewport = container.current;
+    const table = viewport?.querySelector("table");
+    if (!viewport || !table) {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      setScrollable(viewport.scrollWidth > viewport.clientWidth);
+    });
+    observer.observe(viewport);
+    observer.observe(table);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="table-scroll">
+    <div
+      className="table-scroll"
+      ref={container}
+      role={scrollable ? "region" : undefined}
+      aria-label={scrollable ? "Scrollable results" : undefined}
+      tabIndex={scrollable ? 0 : undefined}
+    >
       <table>
+        <caption className="sr-only">Query results</caption>
         <thead>
           <tr>
-            <th>Required root</th>
+            <th scope="col">Required root</th>
             {groups.map((group) => (
-              <th key={group}>{group}</th>
+              <th
+                scope="col"
+                key={group}
+              >
+                {group}
+              </th>
             ))}
           </tr>
         </thead>

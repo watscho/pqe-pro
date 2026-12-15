@@ -8,7 +8,7 @@
   color: #202323;
   background: #f5f4f0;
   font-synthesis: none;
-  --muted: #747a77;
+  --muted: #626963;
   --line: #dadcd7;
   --accent: #2655d8;
 }
@@ -33,7 +33,9 @@ button {
 button:focus-visible,
 select:focus-visible,
 a:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.products:focus-visible,
+.resources pre:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
@@ -125,7 +127,7 @@ h1 {
 }
 select {
   background: #fff0;
-  border: 1px solid #c6cac4;
+  border: 1px solid #808780;
   border-radius: 4px;
   color: inherit;
   font-size: 12px;
@@ -256,7 +258,7 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 .full-time {
-  color: #8b918b;
+  color: #737b73;
 }
 .featured .first-time {
   color: var(--accent);
@@ -315,7 +317,7 @@ h2 {
 .product-number {
   font-family: ui-monospace, monospace;
   font-size: 10px;
-  color: #9a9f98;
+  color: var(--muted);
   min-width: 18px;
 }
 .product-name,
@@ -341,7 +343,7 @@ h2 {
   color: #495c4a;
 }
 .delivery.pending {
-  color: #9ca39a;
+  color: var(--muted);
 }
 .delivery[data-state="error"],
 .delivery[data-state="client_error"] {
@@ -350,7 +352,7 @@ h2 {
 .empty {
   font-size: 12px;
   line-height: 1.7;
-  color: #92988e;
+  color: var(--muted);
   display: grid;
   place-items: center;
   min-height: 160px;
@@ -358,9 +360,6 @@ h2 {
 }
 .empty[hidden] {
   display: none;
-}
-article[data-status="connecting"] .empty {
-  opacity: 0.55;
 }
 .resources {
   border-bottom: 1px solid var(--line);
@@ -373,7 +372,7 @@ article[data-status="connecting"] .empty {
 }
 .resources summary span {
   font-size: 10px;
-  color: #92988e;
+  color: var(--muted);
   margin-left: 16px;
 }
 .resources pre {
@@ -386,7 +385,7 @@ footer {
   display: flex;
   justify-content: space-between;
   gap: 24px;
-  color: #92988e;
+  color: var(--muted);
   font-size: 9px;
   line-height: 1.7;
   padding: 24px 0 32px;
@@ -457,10 +456,12 @@ footer {
   .actions {
     width: 100%;
     justify-content: flex-end;
+    flex-wrap: wrap;
   }
   .profile-control {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
   .legend {
     flex-direction: column;

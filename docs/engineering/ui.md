@@ -86,7 +86,7 @@ Reason: protocol v1 has no replay or resume ([resource-ownership.md](resource-ow
 
 ### Accessibility, motion and narrow screens
 
-- **Keyboard and focus.** Every control is reachable and operable from the keyboard, and focus stays visible (`:focus-visible` rules in both stylesheets).
+- **Keyboard and focus.** Every control is reachable and operable from the keyboard, and focus stays visible (`:focus-visible` rules in both stylesheets). When Cancel has focus at the end of a run, the reference panel moves focus to Run query before disabling Cancel. The results table wrapper, product lists and resource counters join the tab order only when they overflow.
 - **Contrast.** Text and status colours keep readable contrast on their surfaces. State is never conveyed by colour alone; a cell also carries text.
 - **Reduced motion.** Animation is brief and optional. Both stylesheets honour `prefers-reduced-motion: reduce`. In the delivery lab (`public/styles.css`) it turns off every animation and transition, including the timeline width transition and the row appearance animation; the reference stylesheet has no animation and only resets `scroll-behavior`.
 - **Narrow screens.** The layout must work on a phone-sized viewport without horizontal overflow of the page. Both stylesheets have narrow-width rules, and `tests/e2e/lab.spec.ts` checks that the delivery lab stays inside a mobile viewport.
@@ -105,17 +105,17 @@ The delivery lab is a quiet workspace: warm neutral surfaces, dark ink typograph
 
 Format, lint and type-check the changed files as for any other change ([development-workflow.md](../development-workflow.md)). The browser type-check uses `tsconfig.browser.json`, which `npm run typecheck` includes.
 
-| What                                                    | Test                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Store generations, cancellation, cleanup, hydration     | `tests/pro-browser-store.test.ts` (fast)                                                         |
-| Delivery lab in real browsers, including a mobile width | `tests/e2e/lab.spec.ts` (`npm run test:e2e`)                                                     |
-| Reference workspace in a real browser                   | `tests/pro/browser.test.ts`, part of the qualification suites                                    |
-| Reference query panel roles, live status and alerts     | `tests/accessibility/reference-panel.test.ts` (`npm run test:accessibility`, CI `consumers` job) |
+| What                                                    | Test                                                                                    |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Store generations, cancellation, cleanup, hydration     | `tests/pro-browser-store.test.ts` (fast)                                                |
+| Delivery lab in real browsers, including a mobile width | `tests/e2e/lab.spec.ts` (`npm run test:e2e`)                                            |
+| Reference workspace in a real browser                   | `tests/pro/browser.test.ts`, part of the qualification suites                           |
+| Labels, roles, status, focus and contrast in both UIs   | [`npm run test:accessibility`](testing.md#test-accessibility) in the CI `consumers` job |
 
 The browser suites start services. Run them only inside an agreed testing stage, after reading [testing.md](testing.md).
 
 ## Known divergences
 
-- **Accessibility is tested only for roles.** `npm run test:accessibility` checks the reference query panel's buttons, `status` live region and `alert` in Chromium and WebKit. Labels, focus order and contrast remain conventions; no accessibility audit such as axe runs in any suite, and the delivery lab has no role assertions.
+- **Accessibility coverage is targeted.** Browser tests inspect computed colours, keyboard behaviour and accessible names. They do not measure screen reader speech or cover every user preference. A manual check with assistive technology is still useful, particularly for concurrent status updates.
 - **The delivery lab builds one selector from an entity ID.** `renderDelivery` and the interruption handler in `src/web/main.ts` interpolate an ID into a `querySelector` string. The ID has passed schema validation by then and nothing is rendered as HTML, but a change to the ID format would have to revisit it.
 - **The archived plan described one UI.** `docs/archive/plans/lab-ui.md` described only the delivery lab. The reference workspace was added later and follows the same rules with a simpler layout.
