@@ -371,6 +371,15 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/mass-cancellation.tap" \
             tests/pro/mass-cancellation.test.ts
+      - name: Fleet takeover, lost acknowledgements and destructive transport cutoff
+        run: |
+          set -euo pipefail
+          # Keep only TAP for these tests. The reference reports include authority and fencing data.
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-faults.tap" \
+            tests/pro/fleet-control.test.ts tests/pro/control-acknowledgement.test.ts \
+            tests/pro/destructive-cutoff.test.ts
       - name: Annotate failed coordination job tests
         if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
         run: |
@@ -399,6 +408,9 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/mass-cancellation.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/mass-cancellation.tap" "mass cancellation on PostgreSQL 17 and 18"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/control-faults.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/control-faults.tap" "fleet takeover, lost acknowledgements and transport cutoff"
           fi
       - name: Stop the profiles
         if: always()
@@ -488,6 +500,5 @@ jobs:
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
 
-  # TODO(pro-database-suites): cover fleet takeover and the control fault relay once workers
-  # can reach a stable endpoint across controller replacement on hosted Linux.
+  # TODO(pro-proxy-suites): cover proxy tests with Nginx independently of reference-host checks.
   # See docs/engineering/testing.md#continuous-integration.

@@ -6,6 +6,7 @@ import { setTimeout } from "node:timers/promises";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
+import { isCiComponentMode } from "../../scripts/qualification/docker-host.mjs";
 import { applicationFixture } from "./application-fixture.ts";
 import { connectionConfig } from "./profiles.mjs";
 import { workItemsContract } from "../../src/work-items/application/registered-query.ts";
@@ -32,7 +33,11 @@ void test(
   "real workers retain source debt across coordinator SIGKILL, resume on a successor and enforce the shared surge slot",
   { timeout: 60000 },
   async () => {
-    const fixture = await applicationFixture("pg17", { compiledControl: true });
+    const fixture = await applicationFixture("pg17", {
+      compiledControl: true,
+      // The relay owns one endpoint across both controller generations on hosted Linux.
+      controlFaults: isCiComponentMode(),
+    });
     const observer = new Client(await connectionConfig("pg17", "pqe_pro_owner"));
     const evidence: unknown[] = [];
     const failures: unknown[] = [];
@@ -45,6 +50,11 @@ void test(
     try {
       await observer.connect();
       const workers = [await fixture.launch(), await fixture.launch(), await fixture.launch()];
+      const relay = fixture.coordination.faults;
+      if (isCiComponentMode()) {
+        assert.ok(relay?.gateway);
+        assert.equal(relay.snapshot().forwarded.boot, workers.length);
+      }
       for (const worker of workers) {
         const configuration: unknown = JSON.parse(
           await readFile(
@@ -163,6 +173,7 @@ void test(
           error instanceof AuthorityError && error.code === "STALE_AUTHORITY_EPOCH",
       );
       assert.equal(reserved(await fixture.store.snapshot()), 39, "Election alone releases no debt");
+      const beforeResume = relay?.snapshot().forwarded.begin_registered;
       const resumed = validatePublicSnapshot(
         workItemsContract,
         groups,
@@ -180,6 +191,10 @@ void test(
       );
       assert.equal(resumed.completion?.status, "full");
       assert.equal(resumed.completion.summary.ready, 72);
+      if (relay) {
+        assert.ok(beforeResume !== undefined);
+        assert.equal(relay.snapshot().forwarded.begin_registered - beforeResume, 6);
+      }
       await fixture.store.transition(successor, randomUUID(), bad.binding.generation, "orphan");
       const firstReplacement = await fixture.launch();
       assert.equal(reserved(await fixture.store.snapshot()), 52);

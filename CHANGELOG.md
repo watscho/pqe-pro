@@ -4,6 +4,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Run the existing fleet takeover, lost acknowledgement and destructive transport cutoff tests on disposable PostgreSQL and worker containers in CI.
 - Clarify when a group reports `RESPONSE_LIMIT` and when an oversized encoded patch fails the execution. Protocol v1 accepts `resource_limit` for partial completions. The generic engine continues to use `finished` for ordinary group errors.
 - Return optional HTTPS `imageUrl` values for reference catalog products. The server and browser validate the same allowed host and 512-byte limit. The example pages make no image requests.
 - In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`.
