@@ -48,6 +48,38 @@ for (const profile of ["pg17", "pg18"] as const) {
     }
   });
 
+  void test(`${profile}: board memberships are unique per principal and board in each tenant`, async () => {
+    assert.equal(qualificationSet, "component");
+    await guardProfile(profile);
+    const owner = new Client(await connectionConfig(profile, "pqe_pro_owner"));
+    try {
+      await owner.connect();
+      const { rows } = await owner.query<{ tenant_id: string; total: number; review: number }>(
+        `SELECT tenant_id, count(*)::int AS total,
+                count(*) FILTER (WHERE board_id LIKE '%-review')::int AS review
+           FROM work_items.items GROUP BY tenant_id ORDER BY tenant_id`,
+      );
+      assert.deepEqual(
+        rows,
+        [1, 2, 3, 4].map((tenant) => ({ tenant_id: `tenant-${tenant}`, total: 25000, review: 19 })),
+      );
+      // A new scope version must not create another grant for the same board.
+      await owner.query("BEGIN");
+      try {
+        await assert.rejects(
+          owner.query(
+            "INSERT INTO work_items.memberships (tenant_id, principal_id, scope_version, board_id) VALUES ('tenant-1', 'principal-1', 'v2', 'board-1-review')",
+          ),
+          { code: "23505", constraint: "memberships_pkey" },
+        );
+      } finally {
+        await owner.query("ROLLBACK");
+      }
+    } finally {
+      await owner.end();
+    }
+  });
+
   void test(`${profile}: source RLS denies missing, empty and reset scopes on one reader session`, async () => {
     assert.equal(qualificationSet, "component");
     await guardProfile(profile);

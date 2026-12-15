@@ -394,6 +394,33 @@ void test("a viewer sees audit as not_applicable and no work.audit statement run
   );
 });
 
+void test("Work Items binds the same principal to one requested board per authorization", async () => {
+  const calls: SqlRequest[] = [];
+  const prepare = (boardId: string, rows: unknown) =>
+    work.prepare(
+      { boardId, pageSize: 1 },
+      [],
+      workIdentity,
+      context({ identity: workIdentity, authorized: null, calls, answer: () => rows }),
+    );
+  const first = { board_id: "board-1", scope_version: "v1" };
+  const second = { board_id: "board-1-review", scope_version: "v1" };
+  for (const membership of [first, second]) {
+    const prepared = await prepare(membership.board_id, [membership]);
+    assert.deepEqual(prepared.authorized, { boardId: membership.board_id, auditVisible: true });
+    assert.deepEqual(calls.at(-1), {
+      variant: "work.authorize",
+      parameters: [workIdentity.principalId, "v1", membership.board_id, null, tenantId],
+    });
+  }
+  await assert.rejects(prepare(second.board_id, [first]), rejectsWith("FORBIDDEN"));
+  await assert.rejects(
+    prepare(second.board_id, [{ ...second, scope_version: "v2" }]),
+    rejectsWith("FORBIDDEN"),
+  );
+  assert.equal(workMemberships.safeParse([first, second]).success, false);
+});
+
 void test("Work Items enrichment of an item outside the board is FORBIDDEN", async () => {
   const calls: SqlRequest[] = [];
   await assert.rejects(
