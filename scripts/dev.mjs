@@ -83,7 +83,7 @@ try {
   }
   proxy = spawn(
     process.env.PQE_NGINX_BIN ?? "nginx",
-    ["-p", `${runtime}/`, "-c", `${runtime}/nginx.conf`, "-g", "daemon off;"],
+    ["-e", "stderr", "-p", `${runtime}/`, "-c", `${runtime}/nginx.conf`, "-g", "daemon off;"],
     { stdio: "inherit" },
   );
   proxy.once("error", (error) => {

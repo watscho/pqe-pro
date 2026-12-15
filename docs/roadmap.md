@@ -28,9 +28,9 @@ Sources include the "Known divergences" sections of the [domain pages](domains/R
 
 ## 3. Tests and CI
 
-| Gap                 | Notes                                                                                                                                                                                  |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Delivery comparison | The local comparison's `test:e2e`, load and fault suites and soaks remain outside [component CI](engineering/testing.md#nginx-integration). Keep reference-host measurements separate. |
+| Gap                 | Notes                                                                                                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Delivery comparison | The local comparison's load and fault suites and soaks remain outside [component CI](engineering/testing.md#nginx-integration). Keep reference-host measurements separate. |
 
 ## 4. Code structure
 
