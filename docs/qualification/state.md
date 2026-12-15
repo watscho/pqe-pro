@@ -6,7 +6,7 @@ Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
 **Tenant scope.** On `codex/memory-budget`, new [source fixtures](../domains/data-model.md#setting-contract) reject empty tenant IDs on all seven Catalog and Work Items tables. Their row-level security policies treat an empty transaction setting as missing. Existing databases and parked qualification stands are unchanged. The joint release remains deferred.
 
-**Tenant verification.** Local lint, type checking and all 1,365 fast tests passed on Node 24.13.0. Four new component tests exercise the constraint and reader isolation on disposable PostgreSQL 17 and 18 profiles in CI.
+**Tenant verification.** All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49497253107) passed on `a658017`. The 27 PostgreSQL source tests included four new cases on disposable PostgreSQL 17 and 18 profiles. All 14 empty-ID inserts failed with `tenant_id_nonempty`. On each server the same reader session saw only the selected tenant and no rows without a setting, with an empty setting or after commit or rollback. Local static checks and all 1,365 fast tests passed on Node 24.13.0. CI passed 1,068 tooling tests and skipped eight that require historical reference-host evidence.
 
 **Accessibility.** On `codex/memory-budget`, [browser checks](../engineering/testing.md#test-accessibility) cover both the reference workspace and delivery lab. The pages have stronger text, field and focus contrast, named statuses and results, and keyboard access to overflowing content. The query panel restores focus to Run query when Cancel was focused at completion or cancellation. The joint release remains deferred.
 
