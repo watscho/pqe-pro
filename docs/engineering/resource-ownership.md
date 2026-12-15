@@ -62,7 +62,7 @@ What a change must keep true:
 
 - **Keep observing the original promise.** `untilAborted` in `task-boundary.ts` bounds only the logical wait; the original promise remains owned and is awaited in cleanup.
 - **Return a value only after settlement.** `SourceFacades` waits for both the adapter's result and its settlement report, then for the durable settle acknowledgement. A call whose settlement is not `settled` fails with `SOURCE_DEBT` even if it produced a value.
-- **Hold the lease or move it to debt.** A source lease is released only for a settled report. Anything else increments the source's debt, which makes the engine not ready (`SourceFacades.healthy`). Nothing in `src/execution/application` decrements debt, and `PostgresSource` has no reconcile path, so its debt lasts for the life of the process. Only the legacy catalog executor has an explicit `reconcile()` that releases a lease after a positive absence check (`src/catalog/infrastructure/postgres-executor.ts`).
+- **Hold the lease or move it to debt.** A source lease is released only for a settled report. Anything else increments the source's debt, which makes the engine not ready (`SourceFacades.healthy`). Nothing in `src/execution/application` decrements debt, and `PostgresSource` has no reconcile path, so its debt lasts for the life of the process. Only the local PostgreSQL test reader has an explicit `reconcile()` that releases a lease after a positive absence check (`tests/postgres/reader.ts`).
 - **Cleanup has a grace period, then quarantine.** `ExecutionOwner.#clean` waits for all tracked work, every physical settlement and the transport-closed acknowledgement for `cleanupGraceMs`. If any of them is missing, the execution is quarantined and keeps its leases. A quarantined execution is released later only if every settlement turns out to be `settled`.
 - **Quarantine is bounded.** When the number of quarantined executions reaches `quarantine` in the engine limits, the engine reports not ready and refuses new work.
 - **Cancelling is itself physical work.** Startup, cancel and probe operations are owned by `PhysicalOperations` in `physical-operations.ts`, with their own concurrency limit and their own debt.
@@ -116,7 +116,7 @@ Every input, queue, pool and response has an explicit limit that is checked befo
 
 ## Backpressure
 
-- **After `write()` returns `false`, stop writing.** Wait for `drain`, for `close` or `error`, or for the write-idle timeout, whichever comes first, and write nothing else in the meantime. Implemented by `writeBounded` in `src/execution/presentation/node/query-server.ts`, with `writeIdleTimeoutMs` and `terminalWriteGraceMs` from the query policy; the legacy lab has the same logic in `src/server/writer.ts`. Reason: a slow or stalled client must cost a bounded amount of memory and time.
+- **After `write()` returns `false`, stop writing.** Wait for `drain`, for `close` or `error`, or for the write-idle timeout, whichever comes first, and write nothing else in the meantime. Implemented by `writeBounded` in `src/execution/presentation/node/query-server.ts`, with `writeIdleTimeoutMs` and `terminalWriteGraceMs` from the query policy. Reason: a slow or stalled client must cost a bounded amount of memory and time.
 - **One writer owns the response.** Events reach the writer through the single-consumer `BoundedEventChannel`; a second consumer is refused.
 - **Never hold a database transaction while waiting for the browser.** A source call returns its value only after the adapter has ended the transaction and reported settlement, so publication and socket writes happen with no transaction open. `PostgresSource` runs each operation as `BEGIN READ ONLY`, transaction-local settings, one statement and `ROLLBACK` on one client; the connection's start-up options and the transaction-local settings add transaction and idle-in-transaction timeouts as a backstop. Reason: a stalled reader must not pin a backend, a snapshot or locks.
 
@@ -130,5 +130,4 @@ The one approved exception is [metadata redispatch](../domains/coordination.md#m
 
 ## Known divergences
 
-- **The legacy lab cleanup waits for the transport without a bound.** `Session.cleanup` in `src/execution/application/session.ts` awaits the transport-closed signal before its grace timer starts. The generic path (`ExecutionOwner.#clean`) includes the transport acknowledgement in the bounded wait and reports a quarantine. The legacy path is described in [legacy-lab.md](../domains/legacy-lab.md).
 - **The old rule named only HTTP sources.** The capacity-scope declaration applies to every source adapter, and PostgreSQL adapters are required to declare `local_and_remote`.

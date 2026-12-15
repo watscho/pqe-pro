@@ -53,6 +53,9 @@ function dependencies(file, source) {
 
 function checkDependency(file, target) {
   const imported = target.startsWith(".") ? resolve(file, "..", target) : target;
+  if (imported.startsWith(resolve(sourceRoot, "../tests") + "/")) {
+    throw new Error(`Production dependency on test code: ${file} -> ${target}`);
+  }
   const nodeDependency = nodeModules.has(target) || target.startsWith("node:");
   const reactDependency = /^(?:react|react-dom)(?:\/|$)/u.test(target);
 

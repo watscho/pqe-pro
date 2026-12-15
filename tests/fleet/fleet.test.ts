@@ -5,14 +5,9 @@ import { mkdir, open, readFile, writeFile, unlink, readdir, statfs } from "node:
 import { performance } from "node:perf_hooks";
 import type { Client } from "pg";
 import { z } from "zod";
-import { canonicalFleetJournal } from "../../src/catalog/infrastructure/local-postgres-fleet.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import {
-  journalSchema,
-  localFleetPlan,
-  connectionEnvelope,
-  reservedCapacity,
-} from "../../src/execution/domain/fleet.ts";
+import { canonicalFleetJournal } from "./journal.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import { journalSchema, localFleetPlan, connectionEnvelope, reservedCapacity } from "./budget.ts";
 import { observer, until } from "../postgres/helpers.ts";
 import { observedVersions } from "../../scripts/observed-versions.mjs";
 import { Coordinator, Worker, FleetProxy, launch, type RpcChild } from "./owners.ts";
@@ -20,7 +15,7 @@ import { cohort, query, stream, workerBase, input } from "./http.ts";
 import { workerSnapshotSchema } from "./contracts.ts";
 
 const runId = new Date().toISOString().replaceAll(":", "-");
-const directory = `docs/evidence/fleet/${runId}`;
+const directory = `artifacts/delivery/fleet/${runId}`;
 let admin: Client;
 let coordinator: Coordinator;
 let proxy: FleetProxy;
@@ -42,13 +37,18 @@ let monitorError: unknown;
 let suspended: { pid: number; backendStart: string; applicationName: string } | undefined;
 let watchdog: RpcChild | undefined;
 const sourceFiles = [
-  "src/catalog/infrastructure/local-postgres-fleet.ts",
-  "src/catalog/infrastructure/postgres-executor.ts",
-  "src/execution/domain/fleet.ts",
-  "src/execution/infrastructure/resources.ts",
-  "src/server/app.ts",
-  "src/server/lifecycle.ts",
-  "src/server/main.ts",
+  "tests/delivery/engine.ts",
+  "tests/delivery/protocol.ts",
+  "src/execution/application/generic-engine.ts",
+  "src/execution/application/execution-owner.ts",
+  "src/execution/application/source-facade.ts",
+  "src/execution/presentation/node/query-server.ts",
+  "tests/postgres/reader.ts",
+  "tests/postgres/catalog.ts",
+  "tests/delivery/resources.ts",
+  "tests/delivery/server.ts",
+  "tests/delivery/shutdown.ts",
+  "tests/delivery/main.ts",
   ...(await readdir("tests/fleet"))
     .filter((name) => name.endsWith(".ts"))
     .map((name) => `tests/fleet/${name}`),
@@ -439,7 +439,7 @@ qualify(
         );
         if (wave === 0) {
           for (const slot of [0, 1, 2]) {
-            const response = await fetch(workerBase(slot) + "/api/pqe/v1/query-json", {
+            const response = await fetch(workerBase(slot) + "/v1/query/json", {
               method: "POST",
               headers: { accept: "application/json", "content-type": "application/json" },
               body: JSON.stringify({ ...input, defer: [] }),

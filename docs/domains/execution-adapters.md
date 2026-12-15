@@ -8,7 +8,7 @@ These layers own the physical side of a query. They decide how one registered ca
 
 They do not own: the execution state machine, admission, deadlines or event sequencing (the application layer in [Query execution](query-execution.md)); the durable record of operations and the control commands (see [Coordination](coordination.md)); SQL text, row schemas or provider wire shapes (the [Catalog](catalog.md) and [Work items](work-items.md) contexts supply them); the database schema and its row-level security policies (see [Data model](data-model.md)); or the choice of database target (composition and tooling, see [Security](../engineering/security.md)).
 
-A second, older PostgreSQL adapter with its own cancellation and a `reconcile()` method lives in `src/catalog/infrastructure`. It is not described here: see [Catalog](catalog.md) and [Legacy lab](legacy-lab.md).
+The [delivery tests](delivery-comparison.md) use a dedicated loopback PostgreSQL 17 reader in `tests/postgres/reader.ts` for lifecycle and reconciliation checks.
 
 ## Where the code is
 
@@ -175,7 +175,7 @@ Every response carries `x-pqe-request-id` (a server-generated UUIDv7), `cache-co
 
 Only after `close()` resolves does the reference runtime close the HTTP source, the PostgreSQL source and the coordination client, in that order ([Reference runtime](reference-runtime.md)). Each step emits an `onDrain` record; observers cannot change ownership.
 
-**Test controls.** This layer has none. `QueryServer` exposes no fixture, fault, scenario or identity-default route, and `createReferenceRuntime` adds none. The loopback-only lab controls belong to the historical lab server and are described in [Legacy lab](legacy-lab.md).
+**Test controls.** This layer has none. `QueryServer` exposes no fixture, fault, scenario or identity-default route, and `createReferenceRuntime` adds none. Only the [loopback test application](delivery-comparison.md) mounts scenario controls.
 
 ## Invariants
 

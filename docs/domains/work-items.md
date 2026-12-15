@@ -20,7 +20,7 @@ The context exists to show that [Query Execution](query-execution.md) is generic
 | A group decided by role  | None                                                                                                                                                | `audit` answers `not_applicable` to a viewer without a source call    |
 | A row missing in a group | An inaccessible product is `unavailable` with `not_found`; a missing reviews row of an accessible one makes the group `error` with `INVALID_RESULT` | Every cell of the group becomes `error` with `INVALID_RESULT`         |
 
-Work Items owns its input, item and group schemas, its authorization rule, its SQL and its cursor position. It does not own deadlines, admission, publication, cancellation, identity verification or cursor signing; the engine and the composition root provide them. It has no money, no external provider and no historical lab generation.
+Work Items owns its input, item and group schemas, its authorization rule, its SQL and its cursor position. It does not own deadlines, admission, publication, cancellation, identity verification or cursor signing; the engine and the composition root provide them. It has no money or external provider.
 
 In context-map terms, Work Items is downstream of Query Execution and conforms to its model: it calls `defineQuery`, returns the engine's page and loader-result shapes and writes its SQL as the engine's `SqlVariant`. Query Execution never imports it. Work Items and Catalog have no relationship at all; they meet only in the composition root described below.
 

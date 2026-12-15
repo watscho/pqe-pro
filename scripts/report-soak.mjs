@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import { resolve, relative, sep } from "node:path";
 
 const directory = resolve(process.argv[2] ?? "");
-const base = resolve("docs/evidence/soak");
+const base = resolve("artifacts/delivery/soak");
 if (!directory.startsWith(base + sep)) {
   throw new Error("REPORT_REQUIRES_OWNED_SOAK_RUN");
 }

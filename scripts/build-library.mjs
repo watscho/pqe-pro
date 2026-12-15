@@ -42,7 +42,10 @@ const ownedSources = program
   .getSourceFiles()
   .filter((source) => source.fileName.startsWith(resolve("src") + "/"));
 assertNoLabModules(
-  ownedSources.map((source) => source.fileName),
+  program
+    .getSourceFiles()
+    .filter((source) => !program.isSourceFileFromExternalLibrary(source))
+    .map((source) => resolve(source.fileName)),
   process.cwd(),
 );
 if (diagnostics.length) {
@@ -77,7 +80,7 @@ if (diagnostics.length) {
   }
   await rewrite(output);
   process.stdout.write(
-    `[pqe] compiled ${ownedSources.length} production source modules with declarations; lab graph excluded\n`,
+    `[pqe] compiled ${ownedSources.length} production source modules with declarations; test and retired modules excluded\n`,
   );
   await layOutPackages();
 }

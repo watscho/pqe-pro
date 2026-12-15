@@ -2,11 +2,11 @@ import { once } from "node:events";
 import { setImmediate as nextTurn } from "node:timers/promises";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import type { Socket } from "node:net";
-import { createApplication } from "../../src/server/app.ts";
-import { createSimulator } from "../../src/server/simulator.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { PostgresCatalog } from "../../src/catalog/infrastructure/postgres-catalog.ts";
+import { createApplication } from "../delivery/server.ts";
+import { createSimulator } from "../delivery/simulator.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import { PostgresExecutor } from "../postgres/reader.ts";
+import { PostgresCatalog } from "../postgres/catalog.ts";
 import { commandSchema, telemetrySchema } from "./contracts.ts";
 
 if (!process.send) {

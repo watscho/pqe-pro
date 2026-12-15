@@ -32,6 +32,8 @@ jobs:
         run: npm run check
       - name: Fast tests
         run: npm test
+      - name: Delivery comparison over loopback HTTP
+        run: node --test tests/delivery/http.test.ts
       - name: Specification appendices
         run: npm run check:spec
       # Contracts that bind git-ignored reference-host evidence are reported as skipped, naming the
@@ -65,7 +67,7 @@ jobs:
         run: npm run test:consumers
       - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test tests/consumers/next/component.test.mjs
-      - name: Reference workspace and delivery lab accessibility in stock Chromium and WebKit
+      - name: Reference workspace and delivery comparison accessibility in stock Chromium and WebKit
         run: npm run test:accessibility
       - name: Keep consumer evidence
         if: always()
@@ -115,8 +117,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # This suite drives the legacy catalog adapter, whose safety guard accepts only major 17
-        # (src/catalog/infrastructure/postgres-executor.ts verify), so 18 would fail by design; PG18
+        # This suite drives the local PostgreSQL reader, whose safety guard accepts only major 17
+        # (tests/postgres/reader.ts verify), so 18 would fail by design; PG18
         # belongs to the PRO source adapter, covered by the adapters job. PostgreSQL 16
         # is not supported: every adapter sets transaction_timeout, which 16 does not know.
         postgres: ["17"]
@@ -160,7 +162,7 @@ jobs:
         run: |
           node --input-type=module -e '
             import { readFile } from "node:fs/promises";
-            const { postgres } = JSON.parse(await readFile("docs/evidence/postgres/qualification.json", "utf8"));
+            const { postgres } = JSON.parse(await readFile("artifacts/delivery/postgres/qualification.json", "utf8"));
             if (typeof postgres !== "string" || !postgres.startsWith(`${process.env.POSTGRES_MAJOR}.`)) {
               throw new Error(`Observed PostgreSQL ${postgres}, expected ${process.env.POSTGRES_MAJOR}`);
             }
@@ -175,7 +177,7 @@ jobs:
         with:
           name: postgres-${{ matrix.postgres }}
           path: |
-            docs/evidence/postgres/qualification.json
+            artifacts/delivery/postgres/qualification.json
             .runtime/postgres/server.log
           include-hidden-files: true
           if-no-files-found: ignore

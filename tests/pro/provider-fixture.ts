@@ -13,7 +13,7 @@ import { runtimeNodeFlags } from "../../scripts/qualification/runtime-node-polic
 import { DockerRuntimeFencer } from "../../src/execution/infrastructure/coordination/docker-fencer.ts";
 import { FileFencingJournal } from "../../src/execution/infrastructure/coordination/fencing-journal.ts";
 import { boundedHttps } from "../../src/execution/infrastructure/http/bounded-https.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import type {
   RuntimeBinding,
   RuntimeReceipt,

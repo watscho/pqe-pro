@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { LocalPostgresFleet } from "../../src/catalog/infrastructure/local-postgres-fleet.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import type { FleetCheckpoint } from "../../src/catalog/infrastructure/local-fleet-ownership.ts";
+import { LocalPostgresFleet } from "./journal.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import type { FleetCheckpoint } from "./ownership.ts";
 import { requestSchema } from "./contracts.ts";
 
 if (!process.send) {

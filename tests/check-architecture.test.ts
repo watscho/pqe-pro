@@ -26,9 +26,9 @@ async function check(files: Readonly<Record<string, string>>) {
 
 void test("telemetry may not import infrastructure, Node or reference code", async () => {
   for (const text of [
-    'import { x } from "../execution/infrastructure/resources.ts";\n',
+    'import { x } from "../execution/infrastructure/clock.ts";\n',
     'import { readFile } from "node:fs/promises";\n',
-    'import { x } from "../catalog/domain/model.ts";\n',
+    'import { x } from "../catalog/domain/authorization.ts";\n',
   ]) {
     await assert.rejects(check({ "telemetry/metric.ts": text }), /Outward telemetry dependency/u);
   }
@@ -47,4 +47,13 @@ void test("shared application may not import an execution or telemetry module", 
       /Shared application depends on a context/u,
     );
   }
+});
+
+void test("production code cannot import delivery support from the test tree", async () => {
+  await assert.rejects(
+    check({
+      "reference/server.ts": 'export {createDeliveryEngine} from "../../tests/delivery/engine.ts";',
+    }),
+    /Production dependency on test code/u,
+  );
 });

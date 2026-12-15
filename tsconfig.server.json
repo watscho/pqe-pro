@@ -10,7 +10,7 @@
     "src/execution/**/*.ts",
     "src/protocol/**/*.ts",
     "src/shared/**/*.ts",
-    "src/server/**/*.ts",
+    "tests/delivery/*.ts",
     "tests/*.test.ts",
     "tests/postgres/**/*.ts",
     "tests/pro/**/*.ts",

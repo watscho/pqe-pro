@@ -66,7 +66,7 @@ async function borrowed(path, expected, parent) {
 
 /**
  * Refuses before any load when another session holds the shared run lock. It takes no lock itself,
- * because suites that drive a running lab (test:e2e, benchmark) take the lock after it started.
+ * because suites that drive a running comparison (test:e2e, benchmark) take the lock after it started.
  */
 export async function assertRunLockFree(options = {}) {
   const path = options.path ?? runLockPath;

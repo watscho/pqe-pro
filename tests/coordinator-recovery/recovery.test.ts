@@ -14,26 +14,22 @@ import {
 } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
 import type { Client } from "pg";
-import { canonicalFleetJournal } from "../../src/catalog/infrastructure/local-postgres-fleet.ts";
-import {
-  privateJson,
-  processAbsent,
-  type FleetCheckpoint,
-} from "../../src/catalog/infrastructure/local-fleet-ownership.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
+import { canonicalFleetJournal } from "../fleet/journal.ts";
+import { privateJson, processAbsent, type FleetCheckpoint } from "../fleet/ownership.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
 import {
   connectionEnvelope,
   fleetOwnerSchema,
   journalSchema,
   localFleetPlan,
   reservedCapacity,
-} from "../../src/execution/domain/fleet.ts";
+} from "../fleet/budget.ts";
 import { observer, until } from "../postgres/helpers.ts";
 import { Coordinator, FleetProxy, Worker, launch, type RpcChild } from "../fleet/owners.ts";
 import { cohort, query, workerBase } from "../fleet/http.ts";
 
 const runId = new Date().toISOString().replaceAll(":", "-");
-const directory = `docs/evidence/coordinator-recovery/${runId}`;
+const directory = `artifacts/delivery/coordinator-recovery/${runId}`;
 let admin: Client | undefined;
 let coordinator: Coordinator | undefined;
 let proxy: FleetProxy | undefined;
@@ -271,6 +267,8 @@ before(async () => {
   for (const file of [
     ...(await sourceFiles("src")),
     ...(await sourceFiles("tests/fleet")),
+    ...(await sourceFiles("tests/delivery")),
+    ...(await sourceFiles("tests/postgres")),
     ...(await sourceFiles("tests/coordinator-recovery")),
     "package.json",
     "package-lock.json",

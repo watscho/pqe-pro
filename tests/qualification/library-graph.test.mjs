@@ -9,8 +9,9 @@ import { assertNoLabModules, labModules } from "../../scripts/library-graph.mjs"
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 const absolute = (path) => join(root, path);
 
-/** Every lab-only module named in docs/domains/legacy-lab.md and docs/domains/catalog.md. */
-const labOnly = [
+/** Retired paths must stay absent even when they are unreachable from exports. */
+const retired = [
+  "src/catalog/domain/model.ts",
   "src/server/main.ts",
   "src/server/app.ts",
   "src/server/body.ts",
@@ -50,7 +51,7 @@ const packaged = [
   "src/execution/infrastructure/postgres/session-inventory.ts",
   "src/execution/infrastructure/postgres/source.ts",
   "src/execution/presentation/node/query-server.ts",
-  "src/catalog/domain/model.ts",
+  "src/catalog/domain/authorization.ts",
   "src/catalog/domain/public-model.ts",
   "src/catalog/domain/registered-model.ts",
   "src/catalog/application/registered-query.ts",
@@ -62,9 +63,9 @@ const packaged = [
   "src/telemetry/resources.ts",
 ];
 
-test("every lab-only module is refused from the library graph", () => {
-  for (const path of labOnly) {
-    assert.ok(existsSync(absolute(path)), `${path} exists`);
+test("retired modules stay absent and are refused from the library graph", () => {
+  for (const path of retired) {
+    assert.equal(existsSync(absolute(path)), false, path);
     assert.deepEqual(labModules([absolute(path)], root), [absolute(path)], path);
     assert.throws(
       () => assertNoLabModules([absolute(packaged[0]), absolute(path)], root),
@@ -75,7 +76,22 @@ test("every lab-only module is refused from the library graph", () => {
   }
 });
 
-test("packaged and shared modules pass the lab guard", () => {
+test("the library guard also rejects integration support anywhere under tests", () => {
+  for (const path of [
+    "tests/delivery/engine.ts",
+    "tests/postgres/reader.ts",
+    "tests/fleet/journal.ts",
+    "tests/delivery/browser/panels.ts",
+  ]) {
+    assert.ok(existsSync(absolute(path)));
+    assert.throws(
+      () => assertNoLabModules([absolute(path)], root),
+      /LAB_OR_LEGACY_CODE_IN_PRODUCTION_GRAPH/u,
+    );
+  }
+});
+
+test("packaged and shared modules pass the guard", () => {
   for (const path of packaged) {
     assert.ok(existsSync(absolute(path)), `${path} exists`);
   }
@@ -83,7 +99,7 @@ test("packaged and shared modules pass the lab guard", () => {
   assert.doesNotThrow(() => assertNoLabModules(packaged.map(absolute), root));
 });
 
-test("the current library graph contains no lab-only module", () => {
+test("the current library graph contains no retired or test modules", () => {
   const ts = createRequire(join(root, "package.json"))("typescript");
   const file = ts.readConfigFile(join(root, "tsconfig.package.json"), ts.sys.readFile);
   assert.equal(file.error, undefined);
@@ -92,7 +108,7 @@ test("the current library graph contains no lab-only module", () => {
   const owned = program
     .getSourceFiles()
     .map((source) => resolve(source.fileName))
-    .filter((fileName) => fileName.startsWith(join(root, "src") + "/"));
+    .filter((fileName) => fileName.startsWith(root + "/") && !fileName.includes("/node_modules/"));
   assert.ok(owned.includes(absolute("src/execution/application/ports.ts")));
   assert.deepEqual(labModules(owned, root), []);
 });

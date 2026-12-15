@@ -2,28 +2,26 @@ import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import type { Client } from "pg";
-import { labScopeA, labScopeB } from "../../src/catalog/domain/lab-identities.ts";
-import { PostgresCatalog } from "../../src/catalog/infrastructure/postgres-catalog.ts";
-import { fixtureProducts } from "../../src/catalog/infrastructure/fixture-catalog.ts";
-import { pageSchema, freezeAuthorization } from "../../src/catalog/domain/model.ts";
-import {
-  LocalMetrics,
-  systemClock,
-  createBudgets,
-} from "../../src/execution/infrastructure/resources.ts";
-import { OperationError } from "../../src/execution/application/ports.ts";
-import { Session } from "../../src/execution/application/session.ts";
-import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
+import { fixtureScopeA, fixtureScopeB } from "../delivery/identities.ts";
+import { PostgresCatalog } from "./catalog.ts";
+import { fixtureProducts } from "../delivery/fixture-catalog.ts";
+import { pageSchema, freezeAuthorization, deliverySchema } from "../delivery/inputs.ts";
+import { LocalMetrics, systemClock, createBudgets } from "../delivery/resources.ts";
+import { FixtureError } from "../delivery/fixtures.ts";
+import { boundary, untilAborted } from "../../src/execution/application/task-boundary.ts";
+
+import { publicProblemSchema } from "../../src/protocol/problem.ts";
+import { PostgresExecutor } from "./reader.ts";
+import { loadPostgresConfig } from "./config.ts";
 import { active, context, executor, observer, saturatedPool, until } from "./helpers.ts";
 import { observedVersions } from "../../scripts/observed-versions.mjs";
-import { createApplication } from "../../src/server/app.ts";
-import { createSimulator } from "../../src/server/simulator.ts";
-import { postgresCatalogFactory } from "../../src/server/catalog-runtime.ts";
-import { aggregatedSchema } from "../../src/protocol/catalog.ts";
+import { createApplication } from "../delivery/server.ts";
+import { createSimulator } from "../delivery/simulator.ts";
+import { postgresCatalogFactory } from "../delivery/catalog.ts";
+import { readSnapshot, readEnrichment, enrichmentRequest } from "../delivery/protocol.ts";
 import { once } from "node:events";
 import { join } from "node:path";
-import { localPostgresTarget } from "../../src/catalog/infrastructure/local-postgres-target.ts";
+import { localPostgresTarget } from "./target.ts";
 
 let admin: Client;
 const evidence: { name: string; status: string; details: unknown }[] = [];
@@ -56,7 +54,7 @@ after(async () => {
   const target = localPostgresTarget();
   const evidenceDirectory =
     target.clusterId === undefined
-      ? "docs/evidence/postgres"
+      ? "artifacts/delivery/postgres"
       : `docs/evidence/pro/${new Date().toISOString().replaceAll(":", "-")}-m5-legacy-postgres`;
   await mkdir(evidenceDirectory, { recursive: true });
   await writeFile(
@@ -100,7 +98,7 @@ const sqlState =
 qualify("dedicated database, read-only role, FORCE RLS and positive timeout defaults", async () => {
   const { instance } = await executor();
   try {
-    const rows = await instance.read(labScopeA, context(), "root", {
+    const rows = await instance.read(fixtureScopeA, context(), "root", {
       text: "SELECT current_database() AS database,current_user AS role,current_setting('transaction_read_only') AS readonly,current_setting('statement_timeout') AS timeout",
     });
     assert.equal(rows[0]?.database, "pqe_local_test");
@@ -127,11 +125,13 @@ qualify(
         deliveryContextId: "demo-home",
       };
       const authorized = freezeAuthorization(
-        await repository.authorize(input, true, labScopeA, context()),
+        await repository.authorize(input, true, fixtureScopeA, context()),
         "demo-home",
         true,
       );
-      const page = pageSchema.parse(await repository.list(labScopeA, { ...context(), authorized }));
+      const page = pageSchema.parse(
+        await repository.list(fixtureScopeA, { ...context(), authorized }),
+      );
       assert.deepEqual(page.items, fixtureProducts);
       assert.equal(instance.snapshot().counters.businessStatements, 2);
       assert.equal(metrics.snapshot().rootCalls, 1);
@@ -155,10 +155,10 @@ qualify("RLS alone filters identical IDs across tenants and price scopes", async
     const query = {
       text: "SELECT id::text AS id,name,price_minor::text AS price FROM pqe.catalog_product_cards ORDER BY created_at DESC,id DESC",
     };
-    const a = await instance.read(labScopeA, context(), "root", query);
-    const b = await instance.read(labScopeB, context(), "root", query);
+    const a = await instance.read(fixtureScopeA, context(), "root", query);
+    const b = await instance.read(fixtureScopeB, context(), "root", query);
     const wholesale = await instance.read(
-      { ...labScopeA, priceListId: "wholesale" },
+      { ...fixtureScopeA, priceListId: "wholesale" },
       context(),
       "root",
       query,
@@ -198,11 +198,11 @@ qualify("concurrent tenant requests cannot mix reused pooled connections", async
   try {
     for (let round = 0; round < 20; round++) {
       const [a, b] = await Promise.all([
-        instance.read(labScopeA, context(), "root", {
+        instance.read(fixtureScopeA, context(), "root", {
           text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
           values: [fixtureProducts[0]?.id],
         }),
-        instance.read(labScopeB, context(), "root", {
+        instance.read(fixtureScopeB, context(), "root", {
           text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
           values: [fixtureProducts[0]?.id],
         }),
@@ -226,7 +226,7 @@ qualify("transaction-local scope resets and missing context is default-deny", as
   const instance = new PostgresExecutor(config, gate, { pool });
   try {
     await instance.verify();
-    await instance.read(labScopeA, context(), "root", {
+    await instance.read(fixtureScopeA, context(), "root", {
       text: "SELECT id FROM pqe.catalog_product_cards",
     });
     const client = await pool.connect();
@@ -267,36 +267,36 @@ qualify("principal, foreign ID and unpublished-card authorization fail closed", 
       repository.authorize(
         input,
         true,
-        { ...labScopeA, principalId: labScopeB.principalId },
+        { ...fixtureScopeA, principalId: fixtureScopeB.principalId },
         context(),
       ),
       /FORBIDDEN/u,
     );
     await assert.rejects(
-      repository.authorize(input, true, labScopeA, context(), [
+      repository.authorize(input, true, fixtureScopeA, context(), [
         "00000000-0000-4000-8000-000000000019",
       ]),
       /FORBIDDEN/u,
     );
     await assert.rejects(
-      repository.authorize(input, true, labScopeA, context(), [
+      repository.authorize(input, true, fixtureScopeA, context(), [
         "00000000-0000-4000-8000-000000000099",
       ]),
       /FORBIDDEN/u,
     );
     await assert.rejects(
-      repository.authorize(input, true, labScopeA, context(), [
+      repository.authorize(input, true, fixtureScopeA, context(), [
         "00000000-0000-4000-8000-000000000066",
       ]),
       /FORBIDDEN/u,
     );
     const a = freezeAuthorization(
-      await repository.authorize(input, true, labScopeA, context()),
+      await repository.authorize(input, true, fixtureScopeA, context()),
       "demo-home",
       true,
     );
     const b = freezeAuthorization(
-      await repository.authorize(input, true, labScopeB, context()),
+      await repository.authorize(input, true, fixtureScopeB, context()),
       "demo-home",
       true,
     );
@@ -342,7 +342,7 @@ qualify("expired deadline starts no SQL and acquires no source lease", async () 
   try {
     const before = instance.snapshot().counters;
     await assert.rejects(
-      instance.read(labScopeA, context(-1), "root", { text: "SELECT pg_sleep(1)" }),
+      instance.read(fixtureScopeA, context(-1), "root", { text: "SELECT pg_sleep(1)" }),
       /ROOT_TIMEOUT/u,
     );
     assert.equal(instance.snapshot().counters.businessStatements, before.businessStatements);
@@ -365,7 +365,7 @@ qualify(
     const controller = new AbortController();
     let heldReleased = false;
     try {
-      const pending = instance.read(labScopeA, context(1000, controller.signal), "root", {
+      const pending = instance.read(fixtureScopeA, context(1000, controller.signal), "root", {
         text: "SELECT pg_sleep(1)",
       });
       const rejected = assert.rejects(pending, /CANCELLED/u);
@@ -373,7 +373,7 @@ qualify(
         async () => pool.waitingCount,
         (count) => count === 1,
       );
-      controller.abort(new OperationError("CANCELLED", 499));
+      controller.abort(new FixtureError("CANCELLED", 499));
       assert.equal(gate.active, 1);
       assert.equal(instance.snapshot().counters.businessStatements, 0);
       held.release();
@@ -401,7 +401,7 @@ qualify("bounded pool acquisition fails without issuing a late business query", 
   try {
     const started = systemClock.now();
     await assert.rejects(
-      instance.read(labScopeA, context(), "root", { text: "SELECT 1" }),
+      instance.read(fixtureScopeA, context(), "root", { text: "SELECT 1" }),
       /OVERLOADED/u,
     );
     const elapsed = systemClock.now() - started;
@@ -427,7 +427,7 @@ qualify(
     });
     try {
       await assert.rejects(
-        instance.read(labScopeA, context(140), "root", {
+        instance.read(fixtureScopeA, context(140), "root", {
           text: "/*pqe.qualify.timeout*/ SELECT pg_sleep(10)",
         }),
         /ROOT_TIMEOUT/u,
@@ -436,7 +436,7 @@ qualify(
       assert.equal(instance.snapshot().counters.serverTimeouts, 1);
       assert.equal(gate.active, 0);
       assert.equal((await active(admin, name)).length, 0);
-      const next = await instance.read(labScopeB, context(), "root", {
+      const next = await instance.read(fixtureScopeB, context(), "root", {
         text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
         values: [fixtureProducts[0]?.id],
       });
@@ -454,7 +454,7 @@ qualify(
     const { instance, gate, name } = await executor({ max: 1 });
     const controller = new AbortController();
     try {
-      const pending = instance.read(labScopeA, context(1400, controller.signal), "root", {
+      const pending = instance.read(fixtureScopeA, context(1400, controller.signal), "root", {
         text: "/*pqe.qualify.cancel*/ SELECT pg_sleep(10)",
       });
       const rejected = assert.rejects(pending, /CANCELLED/u);
@@ -463,7 +463,7 @@ qualify(
         (rows) => rows.some((row) => row.wait_event === "PgSleep"),
       );
       const started = systemClock.now();
-      controller.abort(new OperationError("CANCELLED", 499));
+      controller.abort(new FixtureError("CANCELLED", 499));
       await rejected;
       const elapsed = systemClock.now() - started;
       assert.ok(elapsed < 600);
@@ -475,7 +475,7 @@ qualify(
         () => active(admin, name),
         (rows) => rows.length === 0,
       );
-      const next = await instance.read(labScopeA, context(), "root", {
+      const next = await instance.read(fixtureScopeA, context(), "root", {
         text: "SELECT pg_backend_pid() AS pid,42 AS value",
       });
       assert.equal(next[0]?.value, 42);
@@ -498,16 +498,16 @@ qualify("cancellation near completion never cancels the following pooled request
   try {
     for (let index = 0; index < 12; index++) {
       const controller = new AbortController();
-      const pending = instance.read(labScopeA, context(1000, controller.signal), "root", {
+      const pending = instance.read(fixtureScopeA, context(1000, controller.signal), "root", {
         text: "SELECT pg_sleep(0.003)",
       });
       const settled = pending.then(
         () => "completed",
         () => "cancelled",
       );
-      setTimeout(() => controller.abort(new OperationError("CANCELLED", 499)), index % 3);
+      setTimeout(() => controller.abort(new FixtureError("CANCELLED", 499)), index % 3);
       await settled;
-      const next = await instance.read(labScopeB, context(), "root", {
+      const next = await instance.read(fixtureScopeB, context(), "root", {
         text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
         values: [fixtureProducts[0]?.id],
       });
@@ -523,7 +523,7 @@ qualify("cancellation near completion never cancels the following pooled request
 qualify("idle pool errors are owned and the next read obtains a healthy connection", async () => {
   const { instance, name } = await executor({ max: 1 });
   try {
-    await instance.read(labScopeA, context(), "root", { text: "SELECT 1" });
+    await instance.read(fixtureScopeA, context(), "root", { text: "SELECT 1" });
     await admin.query(
       "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name=$1 AND state='idle'",
       [name],
@@ -532,7 +532,7 @@ qualify("idle pool errors are owned and the next read obtains a healthy connecti
       async () => instance.snapshot().counters.idleErrors,
       (count) => count > 0,
     );
-    const rows = await instance.read(labScopeB, context(), "root", {
+    const rows = await instance.read(fixtureScopeB, context(), "root", {
       text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
       values: [fixtureProducts[0]?.id],
     });
@@ -548,7 +548,7 @@ qualify(
   async () => {
     const { instance, gate, name } = await executor();
     try {
-      const pending = instance.read(labScopeA, context(1400), "root", {
+      const pending = instance.read(fixtureScopeA, context(1400), "root", {
         text: "/*pqe.qualify.terminate*/ SELECT pg_sleep(10)",
       });
       const rejected = assert.rejects(pending, /UPSTREAM_ERROR/u);
@@ -573,37 +573,35 @@ qualify(
   "logical execution deadline preserves a server-timeout-only physical lease until settlement",
   async () => {
     const { instance, gate, name } = await executor({ cancellation: "server_timeout_only" });
-    const budgets = createBudgets();
-    const session = new Session(
-      budgets,
+    const task = boundary(
       systemClock,
-      new LocalMetrics(),
+      systemClock.now() + 1000,
       new AbortController().signal,
+      "ROOT_TIMEOUT",
     );
     try {
-      await session.prepare(async () => null);
-      session.admit();
       const physicalDeadline = systemClock.now() + 400;
-      const result = session.task(systemClock.now() + 1000, "ROOT_TIMEOUT", (signal) =>
-        instance.read(labScopeA, { ...context(), signal, deadlineAtMs: physicalDeadline }, "root", {
-          text: "SELECT pg_sleep(10)",
-        }),
+      const physical = instance.read(
+        fixtureScopeA,
+        { ...context(), signal: task.signal, deadlineAtMs: physicalDeadline },
+        "root",
+        { text: "SELECT pg_sleep(10)" },
       );
+      const result = untilAborted(physical, task.signal);
       const rejected = assert.rejects(result, /ROOT_TIMEOUT/u);
       await until(
         () => active(admin, name),
         (rows) => rows.some((row) => row.wait_event === "PgSleep"),
       );
-      session.cancel(new OperationError("ROOT_TIMEOUT", 504));
+      task.cancel(new FixtureError("ROOT_TIMEOUT", 504));
       await rejected;
       assert.equal(gate.active, 1);
-      session.transportClosed();
-      await session.cleanup();
+      await assert.rejects(physical, /ROOT_TIMEOUT/u);
       assert.equal(gate.active, 0);
       assert.equal(instance.snapshot().counters.serverTimeouts, 1);
       return { occupiedAfterLogicalTimeout: 1, occupiedAfterServerSettlement: 0 };
     } finally {
-      session.transportClosed();
+      task.dispose();
       await instance.close();
     }
   },
@@ -615,12 +613,12 @@ qualify(
     const { instance, gate } = await executor({ max: 1 });
     try {
       await assert.rejects(
-        instance.read(labScopeA, context(), "root", {
+        instance.read(fixtureScopeA, context(), "root", {
           text: "SELECT * FROM pqe.deliberately_missing_relation",
         }),
         /UPSTREAM_ERROR/u,
       );
-      const next = await instance.read(labScopeB, context(), "root", {
+      const next = await instance.read(fixtureScopeB, context(), "root", {
         text: "SELECT name FROM pqe.catalog_product_cards WHERE id=$1",
         values: [fixtureProducts[0]?.id],
       });
@@ -638,7 +636,7 @@ qualify("database lock waiting is bounded by the task statement deadline", async
   const { instance, gate, name } = await executor({ cancellation: "server_timeout_only" });
   await admin.query("SELECT pg_advisory_lock(782103,99)");
   try {
-    const pending = instance.read(labScopeA, context(180), "root", {
+    const pending = instance.read(fixtureScopeA, context(180), "root", {
       text: "SELECT pg_advisory_xact_lock(782103,99)",
     });
     const rejected = assert.rejects(pending, /ROOT_TIMEOUT/u);
@@ -668,7 +666,7 @@ qualify(
     if (!address || typeof address === "string") {
       throw new Error("MISSING_SIMULATOR_PORT");
     }
-    const apps = [labScopeA, labScopeB].map((scope) =>
+    const apps = [fixtureScopeA, fixtureScopeB].map((scope) =>
       createApplication(simulator, `http://127.0.0.1:${address.port}`, {
         catalogFactory: postgresCatalogFactory(config),
         scope,
@@ -686,7 +684,7 @@ qualify(
           if (!endpoint || typeof endpoint === "string") {
             throw new Error("MISSING_HTTP_PORT");
           }
-          const response = await fetch(`http://127.0.0.1:${endpoint.port}/api/pqe/v1/query-json`, {
+          const response = await fetch(`http://127.0.0.1:${endpoint.port}/v1/query/json`, {
             method: "POST",
             headers: { accept: "application/json", "content-type": "application/json" },
             body: JSON.stringify({
@@ -697,13 +695,43 @@ qualify(
             }),
           });
           assert.equal(response.status, 200);
-          return aggregatedSchema.parse(await response.json());
+          assert.equal(response.headers.get("x-pqe-protocol-version"), "1");
+          const snapshot = readSnapshot(
+            await response.json(),
+            true,
+            response.headers.get("x-pqe-request-id"),
+          );
+          const ids = snapshot.initial.page.items.map((item) => item.id).reverse();
+          const enrich = async (requested: readonly string[]) =>
+            fetch(`http://127.0.0.1:${endpoint.port}/v1/enrichment`, {
+              method: "POST",
+              headers: { accept: "application/json", "content-type": "application/json" },
+              body: JSON.stringify(enrichmentRequest(requested)),
+            });
+          const second = await enrich(ids);
+          assert.equal(second.status, 200);
+          const value = readEnrichment(
+            await second.json(),
+            ids,
+            second.headers.get("x-pqe-request-id"),
+          );
+          assert.equal(value.status, "full");
+          assert.deepEqual(value.items, [...(snapshot.patches[0]?.items ?? [])].reverse());
+          const before = app.snapshot().counters;
+          const denied = await enrich([ids[0] ?? "", "00000000-0000-4000-8000-999999999999"]);
+          assert.equal(denied.status, 403);
+          const problem = publicProblemSchema.parse(await denied.json());
+          assert.equal(problem.code, "FORBIDDEN");
+          assert.equal(problem.requestId, denied.headers.get("x-pqe-request-id"));
+          assert.equal(app.snapshot().counters.deliveryCalls, before.deliveryCalls);
+          assert.equal(app.snapshot().counters.rootCalls, 1);
+          return snapshot;
         }),
       );
       const [a, b] = responses;
       assert.ok(a && b);
-      assert.equal(a.complete.status, "full");
-      assert.equal(b.complete.status, "full");
+      assert.equal(a.completion.status, "full");
+      assert.equal(b.completion.status, "full");
       assert.deepEqual(
         a.initial.page.items.map((item) => item.id),
         b.initial.page.items.map((item) => item.id),
@@ -717,8 +745,8 @@ qualify(
       if (firstA?.status !== "ready" || firstB?.status !== "ready") {
         throw new Error("MISSING_READY_DELIVERY");
       }
-      assert.equal(firstA.value.feeMinor, "500");
-      assert.equal(firstB.value.feeMinor, "700");
+      assert.equal(deliverySchema.parse(firstA.value).feeMinor, "500");
+      assert.equal(deliverySchema.parse(firstB.value).feeMinor, "700");
       assert.equal(JSON.stringify(responses).includes("providerDestinationToken"), false);
       return {
         sameIds: true,

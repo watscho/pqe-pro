@@ -47,7 +47,7 @@ Typical installations:
 - For a Vue 3 app, install `@pqe-pro/vue`. [Vue example](packages/README.md#a-vue-client)
 - For an Angular 22 app, install `@pqe-pro/angular` and use a Node version supported by Angular. CI verifies Angular 22.3.2 on Node 24.16.0. [Angular example](packages/README.md#an-angular-client)
 
-Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
+Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the test applications are not part of any package.
 
 Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, the user README [packages/README.md](packages/README.md) (shown on npm, with examples a test type-checks), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`.
 
@@ -61,11 +61,11 @@ Use the [tracing adapter](packages/README.md#traces-with-opentelemetry) to follo
 
 - **Node 24.13.0** for working on this repository, pinned in `.nvmrc`. Scripts and tests execute the TypeScript sources directly through Node's built-in type stripping, which needs Node 22.18 or later; the scripts are maintained on the `.nvmrc` Node. The published packages need Node 22.12.0 or later (`engines` is `>=22.12.0`, in `package.json` and every package), and CI runs the packed packages on 22.12.0 and on the latest 22, 24 and 26. npm does not enforce `engines` here, so check `node --version` yourself.
 - **npm**, as shipped with that Node. Install the locked dependencies with `npm ci --ignore-scripts`.
-- **Nginx** on `PATH`, only for the lab below.
+- **Nginx** on `PATH` for the local delivery comparison.
 
-## Run the fixture lab
+## Compare delivery with a fixture catalog
 
-The lab is a small browser page that shows the same catalog page delivered in three ways: ordinary JSON, progressive NDJSON, and root JSON followed by a separately authorized enrichment request. In fixture mode it needs no database.
+The local page runs the same registered query through the PQE engine in three ways. Compare ordinary JSON, progressive NDJSON and root JSON followed by a separately authorized enrichment request. Fixture mode runs without a database.
 
 ```sh
 npm ci --ignore-scripts
@@ -76,12 +76,12 @@ Then open <http://127.0.0.1:9080>. The command runs `scripts/dev.mjs`, which:
 
 1. builds the browser bundles with esbuild;
 2. writes its own Nginx configuration under `.runtime/`, without touching a system Nginx installation;
-3. starts the lab server on port 9081 with an in-memory catalog, and in the same process an HTTP delivery simulator on port 9082;
-4. starts Nginx on port 9080 in front of the lab server.
+3. starts the comparison server on port 9081 with an in-memory catalog, and in the same process an HTTP delivery simulator on port 9082;
+4. starts Nginx on port 9080 in front of the comparison server.
 
 Everything binds to `127.0.0.1`. Set `PQE_PORT` to move the three-port range and `PQE_NGINX_BIN` to choose the Nginx executable. Stop with Ctrl+C.
 
-The lab runs with a fixed trusted identity and has test controls, so never expose it beyond loopback. `npm run dev` starts the same lab on a project-owned PostgreSQL database; that command and every other one that starts a service are described in the [suite reference](docs/engineering/testing.md). The lab code is described in [docs/domains/legacy-lab.md](docs/domains/legacy-lab.md).
+The server uses a fixed identity and test controls. Keep it on loopback. `npm run dev` uses the same [delivery comparison](docs/domains/delivery-comparison.md) with a project-owned PostgreSQL database. The [suite reference](docs/engineering/testing.md) lists prerequisites and commands.
 
 ## Static checks
 
@@ -122,7 +122,7 @@ The code under `src` is divided by bounded context, and inside a context by laye
 | `src/reference`, `src/reference-control`                                            | The reference worker and controller runtimes.                                       | [Reference runtime](docs/domains/reference-runtime.md)       |
 | `src/protocol`, `src/browser`, `src/react`, `src/vue`, `src/angular`, `src/exports` | The wire protocol, the browser client, framework bindings and package entry points. | [Protocol and clients](docs/domains/protocol-and-clients.md) |
 | `src/shared`, `src/telemetry`                                                       | Shared runtime helpers and telemetry.                                               | [Shared and telemetry](docs/domains/shared-and-telemetry.md) |
-| `src/server`, `src/web`                                                             | The lab shown above.                                                                | [Legacy lab](docs/domains/legacy-lab.md)                     |
+| `tests/delivery`, `tests/postgres`, `tests/fleet`                                   | Loopback comparison and integration fixtures                                        | [Delivery comparison](docs/domains/delivery-comparison.md)   |
 
 Outside `src`: `packages` holds the package manifests (their `dist/` is generated), `tests` holds the suites, `scripts` the build, check and qualification tooling, `infra` the Nginx template, a database schema and static browser assets, and `ops` the container, CI, dashboard and alert-rule assets.
 

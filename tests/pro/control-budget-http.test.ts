@@ -12,7 +12,7 @@ import { ControlServer } from "../../src/execution/presentation/node/control-ser
 import { boundedHttps } from "../../src/execution/infrastructure/http/bounded-https.ts";
 import { HttpsMilestones } from "../../src/execution/infrastructure/http/https-milestones.ts";
 import { controlTaskBudgetHeader } from "../../src/execution/infrastructure/http/control-budget.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { deferred, ManualClock } from "../helpers.ts";
 import { guardProfile } from "./profiles.mjs";
 

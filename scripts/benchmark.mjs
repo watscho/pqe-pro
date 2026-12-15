@@ -29,8 +29,8 @@ try {
       `Expected ${expectedSource} catalog, got ${healthBody.source}; refusing a mislabeled benchmark`,
     );
   }
-  await fetch(`${baseUrl}/__lab/release`, { method: "POST" });
-  await fetch(`${baseUrl}/__lab/scenario`, {
+  await fetch(`${baseUrl}/__test/release`, { method: "POST" });
+  await fetch(`${baseUrl}/__test/scenario`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ profile: "slow" }),
@@ -40,14 +40,14 @@ try {
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto(baseUrl);
-  const run = (variant) => page.evaluate((value) => window.pqeLab.run(value), variant);
+  const run = (variant) => page.evaluate((value) => window.pqeComparison.run(value), variant);
   const variants = ["B", "C", "D"];
   for (let warmup = 0; warmup < 3; warmup++) {
     for (const variant of variants) {
       await run(variant);
     }
   }
-  const before = await (await fetch(`${baseUrl}/__lab/status`)).json();
+  const before = await (await fetch(`${baseUrl}/__test/status`)).json();
   const results = [];
   for (let round = 0; round < samples; round++) {
     for (let offset = 0; offset < variants.length; offset++) {
@@ -57,7 +57,7 @@ try {
       process.stdout.write(`[pqe] benchmark ${round + 1}/${samples} rounds\n`);
     }
   }
-  const after = await (await fetch(`${baseUrl}/__lab/status`)).json();
+  const after = await (await fetch(`${baseUrl}/__test/status`)).json();
   const quantile = (values, percentile) =>
     [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(values.length * percentile) - 1)] ??
     null;
@@ -131,7 +131,7 @@ try {
     results,
     limitations: [
       after.catalog.kind === "postgres"
-        ? `Real local PostgreSQL ${String(after.catalog.serverVersion)} with seeded synthetic data and fixed trusted lab identity`
+        ? `Real local PostgreSQL ${String(after.catalog.serverVersion)} with seeded synthetic data and fixed test identity`
         : "Fixture catalog and fixed local demo identity",
       "Local HTTP/1.1 Nginx route, not a production CDN/WAF topology",
       "Delivery remains a same-process HTTP simulator, not a real provider",
@@ -140,8 +140,11 @@ try {
       "CPU/request, peak memory, confidence intervals and repeated traffic envelopes are not qualified",
     ],
   };
-  await mkdir("docs/evidence", { recursive: true });
-  await writeFile("docs/evidence/benchmark.json", JSON.stringify(report, null, 2) + "\n");
+  await mkdir("artifacts/delivery/benchmark", { recursive: true });
+  await writeFile(
+    "artifacts/delivery/benchmark/benchmark.json",
+    JSON.stringify(report, null, 2) + "\n",
+  );
   const fmt = (value) => (value === null ? "n/a" : value.toFixed(1));
   const table = summary
     .map(
@@ -150,14 +153,14 @@ try {
     )
     .join("\n");
   const markdown = `# Local ${after.catalog.kind} browser/proxy comparison\n\nDate: ${dateLabel} (Asia/Tbilisi). Generated at ${report.generatedAt}.\n\nB = ordinary JSON; C = progressive NDJSON; D = root JSON followed by independently authorized enrichment by ID.\n\nExecuted in Chromium ${report.browser}, Node ${report.node}, ${report.os}, through ${baseUrl} with the verified Nginx response header. Catalog: ${after.catalog.kind}${after.catalog.kind === "postgres" ? ` ${after.catalog.serverVersion}, ${driver}, direct read-only/RLS connection` : ""}. Artificial root delay: ${report.artificialRootDelayMs} ms. HTTP simulator delay: 600 ms. Shared client end-to-end budget: 1500 ms. Three warmup runs per variant; ${samples} sequential measured rounds per variant, with order rotated each round.\n\n| Variant | Samples | Full | First cards median ms | First cards p95 ms | Complete median ms | Complete p95 ms | HTTP requests |\n|---|---:|---:|---:|---:|---:|---:|---:|\n${table}\n\nMeasured application counter deltas: ${JSON.stringify(counterDelta)}. PostgreSQL deltas: ${JSON.stringify(postgresDelta)}. Both D boundaries and reauthorization are included. Final local resources: ${JSON.stringify(after.active)}. Final catalog pool: ${JSON.stringify(after.catalog)}. Browser page errors: ${pageErrors.length}.\n\nThe latch E2E proves ordering independently of these timings. This is no production SLO, capacity claim, statistical C/D superiority or architecture sign-off. The earlier fixture run is preserved separately; its artificial 25 ms root delay prevents attributing the between-stage difference solely to PostgreSQL.\n\n## Evidence limits\n\n${report.limitations.map((value) => `- ${value}`).join("\n")}\n\nRaw observations: [benchmark.json](benchmark.json).\n`;
-  await writeFile("docs/evidence/benchmark.md", markdown);
-  await page.screenshot({ path: "docs/evidence/lab-comparison.png", fullPage: true });
-  const archive = `docs/evidence/${after.catalog.kind}`;
+  await writeFile("artifacts/delivery/benchmark/benchmark.md", markdown);
+  await page.screenshot({ path: "artifacts/delivery/benchmark/comparison.png", fullPage: true });
+  const archive = `artifacts/delivery/benchmark/${after.catalog.kind}`;
   await mkdir(archive, { recursive: true });
   if (after.catalog.kind === "postgres") {
     await writeFile(`${archive}/benchmark.json`, JSON.stringify(report, null, 2) + "\n");
     await writeFile(`${archive}/benchmark.md`, markdown);
-    await page.screenshot({ path: `${archive}/lab-comparison.png`, fullPage: true });
+    await page.screenshot({ path: `${archive}/comparison.png`, fullPage: true });
   }
   process.stdout.write(JSON.stringify(summary, null, 2) + "\n");
   if (pageErrors.length || results.some((row) => row.status !== "full")) {
@@ -170,9 +173,9 @@ try {
     }
   } finally {
     const verification = await browserSession.finish();
-    await mkdir("docs/evidence", { recursive: true });
+    await mkdir("artifacts/delivery/benchmark", { recursive: true });
     await writeFile(
-      "docs/evidence/benchmark-reference-browser.json",
+      "artifacts/delivery/benchmark/benchmark-reference-browser.json",
       JSON.stringify(verification, null, 2) + "\n",
     );
   }

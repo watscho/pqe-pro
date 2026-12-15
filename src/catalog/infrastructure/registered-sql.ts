@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { SqlVariant } from "../../execution/infrastructure/postgres/source.ts";
-import { entityIdSchema } from "../domain/model.ts";
+import { entityIdSchema } from "../domain/public-model.ts";
 import {
   catalogRootRow,
   catalogMembershipRows,

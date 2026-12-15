@@ -505,3 +505,9 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — generation transition classification
 
 - For the next release, the owner approved changing only `GENERATION_TRANSITION_REJECTED` to `CONTROL_REJECTED`, keeping `not_started` after a successful rollback. The generation guard continues to return `GENERATION_FENCED`. An unconfirmed rollback remains `uncertain / CONTROL_UNAVAILABLE`.
+
+### 15 December 2026 — delivery comparison
+
+- Remove Legacy Lab completely. Preserve the active checks on the main engine, including PostgreSQL, browsers and load scenarios. Local commands may change.
+- Use the standard PQE v1 query and enrichment routes, bodies, response codes and headers. Keep the public protocol unchanged.
+- Derive the local application's logical memory budget from the memory plan for 32 preparations and 128 executions with 16 concurrent delivery calls, up to 1.8 GiB. Keep the package default at 128 MiB.
