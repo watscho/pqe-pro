@@ -464,3 +464,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - The owner requested merging `codex/http-provider-sdk` into `main` and publishing the next release of the `@pqe-pro` packages on npm.
 - The owner approved registering `@pqe-pro/provider-http`, `@pqe-pro/source-redis` and `@pqe-pro/next` using public `0.0.0-stage` placeholders and enabling publication from `watscho/pqe-pro` through `release.yml` in the `npm-release` environment.
 - The owner approved pushing the `v0.6.0` tag after npm publication.
+
+### 15 December 2026 — memory budget review
+
+- The owner requested the next item after 0.6.0, starting with the memory budget analysis and measurements. No change to a resource limit was requested.

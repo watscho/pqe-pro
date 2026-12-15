@@ -58,7 +58,7 @@ const batchSchema = z.array(
     ]),
   }),
 );
-function query(earlyExit?: "all" | "race") {
+function query(earlyExit?: "all" | "race", registered = contract) {
   const group = (name: "activity" | "labels" | "owners" | "audit") => ({
     source: "data",
     timeoutMs: 900,
@@ -75,7 +75,7 @@ function query(earlyExit?: "all" | "race") {
   });
   return defineQuery({
     enrichment: true,
-    contract,
+    contract: registered,
     policy: referencePolicy,
     identityContext: z.strictObject({ actor: z.string() }),
     authorizationOutput: z.strictObject({ board: z.string() }),
@@ -501,11 +501,176 @@ void test("memory transfer is atomic and release is idempotent", () => {
   assert.equal(budget.used, 70);
   assert.equal(first.transfer(60), true);
   assert.equal(budget.used, 90);
+  assert.equal(budget.reserve(11), undefined);
+  const pressure = budget.snapshot();
+  assert.deepEqual(pressure, {
+    capacityBytes: 100,
+    usedBytes: 90,
+    peakBytes: 90,
+    reserveRejections: 1,
+    transferRejections: 1,
+  });
+  assert.ok(Object.isFrozen(pressure));
   first.release();
   first.release();
   second.release();
   assert.equal(budget.used, 0);
+  assert.deepEqual(budget.snapshot(), { ...pressure, usedBytes: 0 });
 });
+
+const largest = { query: contract.id, pageSize: 50, defer: Object.keys(contract.groups) };
+
+void test("memory planning uses the registered query without taking leases or running host code", () => {
+  const run = harness({ limits: referenceEngineLimits });
+  const before = run.engine.memory.snapshot();
+  const plan = run.engine.memoryPlan(largest);
+  assert.ok(Object.isFrozen(plan));
+  assert.deepEqual(plan, {
+    envelopeBytes: 2_621_440,
+    authorizationBytes: 10_485_760,
+    executionBytes: 42_960_896,
+    peakBytes: 42_960_896,
+    maxEnvelopes: 32,
+    maxAuthorizations: 12,
+    maxExecutions: 3,
+  });
+  assert.deepEqual(run.engine.memoryPlan({ ...largest, deliveryMode: "aggregate" }), {
+    ...plan,
+    executionBytes: 45_058_048,
+    peakBytes: 45_058_048,
+    maxExecutions: 2,
+  });
+  assert.equal(run.engine.memoryPlan({ ...largest, defer: [] }).maxExecutions, 10);
+  assert.equal(run.engine.memoryPlan({ ...largest, pageSize: 18 }).maxExecutions, 7);
+  for (const invalid of [
+    { pageSize: 0 },
+    { pageSize: 1.5 },
+    { pageSize: 51 },
+    { defer: ["missing"] },
+    { defer: ["activity", "activity"] },
+    { query: "missing" },
+    { extra: true },
+  ]) {
+    assert.throws(() => run.engine.memoryPlan({ ...largest, ...invalid }));
+  }
+  assert.equal(run.engine.owned, 0);
+  assert.equal(run.identityCalls(), 0);
+  assert.deepEqual(run.calls, []);
+  assert.deepEqual(run.engine.memory.snapshot(), before);
+});
+
+void test("memory planning accounts for a larger authorization phase and configured engine limits", () => {
+  const small = { query: contract.id, pageSize: 1 };
+  const run = harness({ limits: referenceEngineLimits });
+  const plan = run.engine.memoryPlan(small);
+  assert.equal(plan.executionBytes, 4_969_472);
+  assert.equal(plan.peakBytes, 10_485_760);
+  assert.equal(plan.maxExecutions, 25);
+  const capacity = plan.authorizationBytes + plan.executionBytes;
+  for (const [bytes, expected] of [
+    [plan.authorizationBytes - 1, 0],
+    [plan.authorizationBytes, 1],
+    [capacity - 1, 1],
+    [capacity, 2],
+  ] as const) {
+    assert.equal(harness({ memoryBytes: bytes }).engine.memoryPlan(small).maxExecutions, expected);
+  }
+  const custom = harness({ limits: { materializationOverheadFactor: 1, executions: 1 } });
+  assert.deepEqual(custom.engine.memoryPlan(largest), {
+    envelopeBytes: 655_360,
+    authorizationBytes: 2_621_440,
+    executionBytes: 10_961_408,
+    peakBytes: 10_961_408,
+    maxEnvelopes: 2,
+    maxAuthorizations: 2,
+    maxExecutions: 1,
+  });
+});
+
+void test("memory planning uses a query's own page and materialization limits", async () => {
+  const { engine } = harness();
+  const compact = defineContract({
+    ...contract,
+    limits: { ...contract.limits, maxPageSize: 10, maxMaterializedBytes: 131_072 },
+  });
+  const local = new GenericQueryEngine({
+    ...engine.options,
+    registry: new QueryRegistry([query(undefined, compact)]),
+  });
+  assert.throws(() => local.memoryPlan({ ...largest, pageSize: 11 }), /INVALID_MEMORY_PLAN/u);
+  const plan = local.memoryPlan({ ...largest, pageSize: 10 });
+  assert.equal(plan.executionBytes, 9_299_968);
+  const handle = local.execute({
+    requestId: "compact",
+    async readRequest() {
+      return { protocolVersion: 1, query: compact.id, input: { size: 10 }, defer: largest.defer };
+    },
+  });
+  assert.equal((await handle.finished).status, "full");
+  assert.equal(local.memory.used, plan.executionBytes);
+  assert.equal(local.memory.snapshot().peakBytes, plan.authorizationBytes);
+  handle.transportClosed();
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(local.memory.used, 0);
+});
+
+for (const [deliveryMode, size, defer, capacity] of [
+  ["stream", 50, largest.defer, 3],
+  ["aggregate", 50, largest.defer, 2],
+  ["stream", 1, [], 25],
+] as const) {
+  void test(`memory admits exactly ${capacity} held ${deliveryMode} requests at size ${size}`, async () => {
+    const run = harness({ limits: referenceEngineLimits });
+    const plan = run.engine.memoryPlan({ query: contract.id, pageSize: size, defer, deliveryMode });
+    const start = (requestId: string) =>
+      run.engine.execute({
+        requestId,
+        deliveryMode,
+        async readRequest() {
+          return { protocolVersion: 1, query: contract.id, input: { size }, defer };
+        },
+      });
+    const held: ExecutionHandle[] = [];
+    try {
+      // The source returns just one row. Admission must still cover the requested page.
+      for (let i = 0; i < capacity; i++) {
+        const handle = start(`held-${i}`);
+        held.push(handle);
+        assert.equal((await handle.finished).status, "full");
+        assert.equal(run.engine.memory.used, held.length * plan.executionBytes);
+      }
+      assert.equal(run.engine.executions.active, capacity);
+      assert.equal(plan.maxExecutions, capacity);
+      const calls = run.calls.length;
+      const extra = start("excess");
+      await assert.rejects(collect(extra), /OVERLOADED/u);
+      extra.transportClosed();
+      assert.equal((await extra.cleanupDone).disposition, "released");
+      assert.equal(run.calls.length, calls);
+      // The aggregate case can still fit authorization but cannot grow to execution.
+      assert.equal(run.identityCalls(), deliveryMode === "aggregate" ? capacity + 1 : capacity);
+      assert.equal(run.engine.memory.used, capacity * plan.executionBytes);
+      assert.equal(run.engine.memory.snapshot().transferRejections, 1);
+      assert.equal(run.engine.preparations.active, 0);
+      assert.equal(run.engine.executions.active, capacity);
+      const first = held.shift();
+      assert.ok(first);
+      first.transportClosed();
+      assert.equal((await first.cleanupDone).disposition, "released");
+      const replacement = start("replacement");
+      held.push(replacement);
+      assert.equal((await replacement.finished).status, "full");
+    } finally {
+      for (const handle of held) {
+        handle.transportClosed();
+        await handle.cleanupDone;
+      }
+    }
+    assert.equal(run.engine.memory.used, 0);
+    assert.equal(run.engine.owned, 0);
+    assert.equal(run.engine.quarantined, 0);
+  });
+}
 void test("preparation memory exhaustion rejects before identity or authorization I/O", async () => {
   const capacity = preparationMemoryAllowance(4, "envelope");
   const run = harness({ memoryBytes: capacity });
@@ -684,6 +849,15 @@ void test("independent enrichment owns preparation and transport but performs no
   assert.equal(result.status, "full");
   assert.equal(result.summary.ready, 2);
   assert.deepEqual(run.calls, ["activity", "audit"]);
+  assert.equal(
+    run.engine.memory.used,
+    run.engine.memoryPlan({
+      query: contract.id,
+      pageSize: 1,
+      defer: ["activity", "audit"],
+      deliveryMode: "aggregate",
+    }).executionBytes,
+  );
   handle.transportClosed();
   assert.equal((await handle.cleanupDone).disposition, "released");
   assert.equal(run.engine.memory.used, 0);

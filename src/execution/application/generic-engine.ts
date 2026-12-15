@@ -12,6 +12,7 @@ import type {
 } from "./generic-contracts.ts";
 import type { QueryRegistry } from "./query-definition.ts";
 import { AdmissionError, FairAdmission, MemoryBudget } from "./admission.ts";
+import { planQueryMemory, type MemoryPlanInput, type QueryMemoryPlan } from "./memory-plan.ts";
 import type { Encoded, EventEncoder } from "./bounded-event-channel.ts";
 import { SourceFacades } from "./source-facade.ts";
 import { ExecutionOwner } from "./execution-owner.ts";
@@ -188,6 +189,10 @@ export class GenericQueryEngine {
   }
   get owned() {
     return this.#owners.size;
+  }
+  /** Estimate the standalone admission ceiling without running loaders or reserving memory. */
+  memoryPlan(input: MemoryPlanInput): QueryMemoryPlan {
+    return planQueryMemory(this.options.registry, this.limits, input);
   }
   drain(cancelAccepted = true): void {
     this.#draining = true;

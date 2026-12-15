@@ -229,11 +229,25 @@ All time comes from the injected `Clock`. Deadlines are absolute monotonic insta
 | Registry size                           | registered queries                                                                                              | 1 to 64                      | `QueryRegistry`                                                                                                 |
 | Physical operations in flight           | `maxActive`                                                                                                     | 13                           | `PhysicalOperations` constructor                                                                                |
 
-Memory is charged by `application/memory-plan.ts` as `copies × (2 × bytes + 128 × nodes + 64 × keys)` and is a conservative admission unit, not a heap measurement. With the reference limits this gives about 2.5 MiB for the envelope phase, 10 MiB for the authorization phase and about 41 MiB for a 50-row, four-group stream, so the memory budget, not the slot count, bounds how many maximum-size requests run together.
-
 The event queue (`BoundedEventChannel`) accepts exactly one consumer. A group reserves the bytes for its patch before it loads anything, and every non-terminal event leaves `terminalReserveBytes` free so that `complete` always fits.
 
 The writer timeouts `writeIdleTimeoutMs` and `terminalWriteGraceMs` are part of the policy schema but are applied only by the presentation adapter. The general ownership rules are on [resource ownership](../engineering/resource-ownership.md).
+
+### Memory planning
+
+Call [`engine.memoryPlan`](../../packages/README.md#planning-memory) with the registered query ID, the requested page size and the selected groups. Use `aggregate` for JSON, enrichment and direct SSR. The engine uses the same allowances for planning and admission. A short result does not retroactively lower the reservation.
+
+The JSON charge in `application/memory-plan.ts` is `copies × (2 × bytes + 128 × nodes + 64 × keys)`. Execution adds `maxBufferedBytes + 2 × maxEventBytes + 32768` and, for aggregate delivery, `copies × maxResponseBytes`. Each request replaces its reservation atomically. The reference envelope and authorization phases cost 2.5 and 10 MiB respectively.
+
+| Requested rows | Groups | Stream bytes | Stream ceiling | Aggregate bytes | Aggregate ceiling |
+| -------------: | -----: | -----------: | -------------: | --------------: | ----------------: |
+|              1 |      0 |    4,969,472 |             25 |       7,066,624 |                18 |
+|             18 |      4 |   18,548,736 |              7 |      20,645,888 |                 6 |
+|             50 |      0 |   12,445,696 |             10 |      14,542,848 |                 9 |
+|             50 |      2 |   27,703,296 |              4 |      29,800,448 |                 4 |
+|             50 |      4 |   42,960,896 |              3 |      45,058,048 |                 2 |
+
+These ceilings assume an idle engine with the reference settings and identical requests admitted one by one while earlier executions remain held. The last entrant needs enough room for its largest phase. For a single row with no groups, dividing 128 MiB by the stream charge gives 27, but the 26th entrant cannot reserve 10 MiB for authorization alongside 25 held executions. Bursts and mixed workloads can reject earlier. The [memory profile](../engineering/testing.md#npm-run-profilememory) measures process usage separately.
 
 ## How to change it
 
@@ -259,6 +273,5 @@ The code is described above; these are the places where the specification says s
 
 1. **Patch overflow.** Section 12.2 says an overflow closes the group as `RESPONSE_LIMIT`. A refused reservation does resolve the group as `RESPONSE_LIMIT`, but an encoded patch larger than its granted reservation, that is larger than `patchByteBudget` predicted, fails the whole execution (`failed`, `internal_error`). That is deliberate: such a patch is an engine defect, not a client-visible limit.
 2. **Complete reason.** The protocol schema allows the reason `resource_limit`; the generic engine never emits it.
-3. **Memory arithmetic.** Section 24.2 estimates logical memory as 128 executions of about 640 KiB. The formulas the code implements (section 12.2) charge far more per request, as shown under bounds above. Whether the reference memory budget is intended is an open owner decision (item 14 of [the divergence review](../qualification/divergences-v8.md)).
 
 The legacy lab files still live in these two directories, fenced off from the library build ([legacy lab](legacy-lab.md)). `CleanupReport` and `Encoded` still name different types in the lab and in the current engine; the lab's task context is `LabTaskContext`. Cancellations for `write_failed` and `internal_error` keep the `CANCELLED` code but reach telemetry with their own reasons.

@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Add `engine.memoryPlan()` for per-query admission estimates and `engine.memory.snapshot()` for logical usage, peak and rejection counts. The reference limits are unchanged.
+
 ## 0.6.0
 
 - Add `@pqe-pro/next` and its `./client` entry for Next.js App Router server rendering, hydration and explicit query refresh.

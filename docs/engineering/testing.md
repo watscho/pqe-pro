@@ -74,6 +74,12 @@ The stand ports used by `test:pro` are in [stands.md](../qualification/stands.md
 
 Runs every `tests/*.test.ts` file serially (`--test-concurrency=1`). It proves domain rules, schemas, protocol reduction, admission and state transitions, and adapter logic against in-memory doubles. It does not prove anything about a real database, proxy, browser or provider. It starts no service, opens no fixed port and writes no evidence; one file (`tests/pro-performance-worker-cpu.test.ts`) spawns child Node processes. `PQE_SESSION_METADATA_EXPECTATION=original` switches one file to its original-source comparison. `npm test -- <file>` still runs every file; use `node --test tests/<name>.test.ts`.
 
+### npm run profile:memory
+
+Measures the generic engine with a deterministic in-memory source in two fresh Node processes. Each warms up with one request, collects garbage while idle, then starts one batch at the planned ceiling for 50 rows and four groups. The stream process consumes NDJSON events and the SSR process builds validated snapshots. Each base item fills 1,024 encoded bytes and each group value fills 768 bytes. Every request must complete with 200 ready cells. At teardown all engine owners, active leases and charged bytes must return to zero.
+
+The JSON output separates the logical reservation peak from process measurements in bytes. Compare `sampled` with `baseline` for the largest observed heap, RSS and external memory values at identity, source, encoding and SSR checkpoints. Compare `afterGc` with `baseline` for the quiescent heap delta. Samples can miss peaks between checkpoints. RSS includes allocator and runtime memory. The command starts no service and exercises no database, socket or slow client. Use it to inspect accounting and materialization costs, never to size a production container on its own.
+
 <a id="test-qualification"></a>
 
 ### npm run test:qualification
