@@ -496,3 +496,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — multiple Work Items boards
 
 - The owner asked to continue with the second item, supporting and testing multiple board memberships for a single Work Items principal (G2-18). The joint release remains deferred.
+
+### 15 December 2026 — joint 0.7.0 release
+
+- The owner authorized fixing release issues first, updating `main`, publishing all 15 packages to npm with `latest` after the dry run, pushing `v0.7.0` and publishing the GitHub Release.
+- Review the classification of `GENERATION_TRANSITION_REJECTED` after the release. Any change to the outcome classification still needs an explicit decision.

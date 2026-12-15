@@ -12,7 +12,7 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- [Version 0.6.0](CHANGELOG.md#060) adds the HTTP Provider SDK, Redis reads and Next.js App Router support. The [release workflow](https://github.com/watscho/pqe-pro/actions/runs/49468143600) published all 15 packages with signed provenance from [the tagged commit](https://github.com/watscho/pqe-pro/tree/v0.6.0). Keep all installed `@pqe-pro/*` packages on the same version. If you switch exhaustively on `SourceAdapter.kind`, handle `"redis"` when upgrading. The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
+- [Version 0.7.0](CHANGELOG.md#070) adds [memory planning](packages/README.md#planning-memory), [previous page display during refresh](packages/README.md#keeping-the-previous-page-visible) and [HTTP terminal observations](packages/README.md#http-terminal-observations). Keep all installed `@pqe-pro/*` packages on the same version. When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`. The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
 - The [changelog](CHANGELOG.md) tracks package releases. The public API may change between minor versions until 1.0.
 - [Continuous integration](docs/engineering/testing.md#continuous-integration) runs static checks, fast tests, browser and SSR checks, and integration tests against PostgreSQL, MySQL, Redis and gRPC. The earlier formal PRO qualification programme is parked. Its records are in [docs/qualification/](docs/qualification/README.md).
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
@@ -45,7 +45,7 @@ Typical installations:
 - For a React app, install `@pqe-pro/react`. [React example](packages/README.md#a-react-client)
 - For the Next.js App Router on Node, use [the server and client entries](packages/README.md#nextjs-app-router) of `@pqe-pro/next`.
 - For a Vue 3 app, install `@pqe-pro/vue`. [Vue example](packages/README.md#a-vue-client)
-- For an Angular 22 app, install `@pqe-pro/angular`. [Angular example](packages/README.md#an-angular-client)
+- For an Angular 22 app, install `@pqe-pro/angular` and use a Node version supported by Angular. CI verifies Angular 22.3.2 on Node 24.16.0. [Angular example](packages/README.md#an-angular-client)
 
 Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the lab are not part of any package.
 
