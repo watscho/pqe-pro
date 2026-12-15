@@ -216,7 +216,7 @@ The source adapter job also runs `tests/pro/http.test.ts` and `tests/pro/control
 
 The `Metrics summary over HTTPS` step runs `tests/pro/metrics-summary-native.test.ts` with the disposable PostgreSQL 17 profile's certificates. It checks the real loopback `/metrics/summary` route for authentication before snapshot construction, the exact route and method, and rejection of responses larger than 64 KiB before publication. The `adapters` artifact retains `metrics-summary.tap`.
 
-The same job runs `tests/pro/provider-sdk.test.ts` through the public packages against a disposable PostgreSQL ledger and real loopback HTTPS. It checks duplicate dispatch, schema rejection, cancellation, settlement and shutdown.
+The coordination job runs `tests/pro/provider-sdk.test.ts` through the public packages against a disposable PostgreSQL ledger and real loopback HTTPS. It checks duplicate dispatch, schema rejection, cancellation, settlement and shutdown.
 
 The coordination job runs all three native delivery provider files from the `provider` suite (`provider.test.ts`, `provider-completion.test.ts` and `provider-cancellation.test.ts`). The provider container uses the disposable TLS control database, with its HTTPS port published only on the runner's loopback interface. The tests cover durable cancellation tombstones, replay and recovery after a trusted Docker fence, admission and completion under real PostgreSQL locks, and independent settlement after the HTTP cancellation cutoff. The job summary and `coordination` artifact include the test outcomes.
 
@@ -242,7 +242,15 @@ The **source adapter (Redis, TLS)** job starts the digest-pinned Redis 7.4 image
 
 The **source adapter (MySQL 8.4, TLS)** job builds the workspace package and runs `tests/mysql/component.test.mjs` on the pinned official image bound to loopback. It requires an explicit hosted CI opt-in. The fixture verifies TLS, separate reader accounts and isolation between tenant schemas. The package tests exercise parameter binding, successful physical settlement, cancellation through the source facade on abort and deadline, row and byte limits, and debt when the control connection is lost or its server identity cannot be verified. An independent SQL connection observes the worker before cancellation and verifies its absence after settlement.
 
-The workflow carries a TODO for the remaining PRO suites. `test:e2e`, the load and fault suites and the soaks also run outside CI.
+The `checks` job also runs `node --test tests/pro/performance-runtime-resources.test.ts`. These tests check counter parsing, container identity checks before access and reporting of unavailable samples with an injected reader. They start no containers and measure no performance.
+
+Three more steps share the coordination job's disposable profiles. They run serially after the application core suites. The `coordination` artifact retains each TAP report, and the job annotates failed tests and reports the counts for each step.
+
+- `control-recovery.tap` covers cursor batches and confirmed rollback on the control and PostgreSQL 18 profiles (`native-fingerprint-window.test.ts`). In `control-runtime.test.ts` the coordinator dies with an open intent. Its successor rejects the old epoch and the client settles the original receipt. The worker allocation stays charged until retirement.
+- `worker-safety.tap` covers three failed startup paths (`startup.test.ts`), invalid HTTPS requests and 32 incomplete request bodies (`boundary.test.ts`), and disabling future optional work while preserving required queries and independent enrichment authorization (`feature-containment.test.ts`). These workers use the same verified Docker bridge as the application core suites.
+- `mass-cancellation.tap` covers `mass-cancellation.test.ts` on both PostgreSQL majors. On each major three workers take turns. A separate connection observes six blocked statements per worker and checks that all six original sessions disappear before the locks are released. The test then checks resource counters, readiness and a new query. The artifact includes `mass-cancellation-pg17.json` and `mass-cancellation-pg18.json`.
+
+Fleet takeover and fault injection through the control relay still need a stable endpoint reachable by the workers on hosted Linux. The component bridge currently targets a specific controller container. Suites tied to reference images, browsers, stand identities or qualification stages stay outside this workflow. The lab's `test:e2e`, load and fault suites and soaks also run outside CI.
 
 ## Designing tests
 

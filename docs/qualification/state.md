@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**CI coverage.** Work on `codex/memory-budget` extends the existing [hosted CI](../engineering/testing.md#continuous-integration) checks to resource counters, cursor reads, coordinator recovery, worker startup, HTTPS admission, optional work and mass cancellation. Verification uses disposable component profiles. The qualification stands remain parked and the joint release remains deferred.
+
+**CI verification.** On Node 24.13.0, scoped lint, formatting, type checking, 12 runtime resource tests and 155 supporting tests passed. The sandbox denied the HTTP drain test a loopback listener. The same test passed with loopback access. The six added database suites await hosted verification.
+
 **Terminal telemetry.** On `codex/memory-budget`, the Node query server now reports [HTTP terminal records](../../packages/README.md#http-terminal-observations) through the optional `Telemetry.terminal` observer. An explicit `onTerminal` takes precedence. Each execution reports its logical result, transport outcome and first cleanup disposition once, even when quarantined work settles later. Publication remains deferred.
 
 **Terminal verification.** All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49482774345) passed on `87b02de`. CI passed 1,068 tooling tests and skipped eight that require historical reference-host evidence. On Node 24.13.0, local static checks, 1,355 fast tests (including six new observer cases), 20 specification tests and 24 operations, package and README tests passed. A loopback HTTPS check produced three records for four requests, excluding the health probe, with no remaining handlers, owned executions or reserved bytes. All seven packed consumer checks passed across Node, Chromium and WebKit.

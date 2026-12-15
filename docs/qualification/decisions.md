@@ -476,3 +476,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 15 December 2026 — terminal telemetry
 
 - The owner requested `terminal` on the public `Telemetry` port as the next item for the joint release.
+
+### 15 December 2026 — CI coverage
+
+- The owner requested broader CI coverage and deferred the joint release.

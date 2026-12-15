@@ -3,7 +3,7 @@ import test from "node:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 
 const stateSchema = z.object({
   budgets: z.array(z.object({ server_id: z.string(), reserved: z.number().int() })),
@@ -12,7 +12,7 @@ const stateSchema = z.object({
   ),
 });
 void test("compiled startup failures close local resources but retain generation allocation until trusted retirement", async () => {
-  const fixture = await applicationFixture("pg17");
+  const fixture = await applicationFixture("pg17", applicationCoreOptions);
   const evidence: unknown[] = [];
   const reservation = (raw: unknown) =>
     stateSchema.parse(raw).budgets.find((budget) => budget.server_id === fixture.sourceServerId)

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
 import { setTimeout } from "node:timers/promises";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { rawHttps, partialRequest } from "./http-client.ts";
 
 const metricsSchema = z.object({
@@ -27,7 +27,7 @@ void test(
   "compiled HTTPS boundary rejects before source work and bounds incomplete preparation bodies",
   { timeout: 30000 },
   async () => {
-    const fixture = await applicationFixture("pg17");
+    const fixture = await applicationFixture("pg17", applicationCoreOptions);
     const partials: Awaited<ReturnType<typeof partialRequest>>[] = [];
     try {
       const worker = await fixture.launch();
