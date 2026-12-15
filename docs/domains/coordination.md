@@ -73,7 +73,9 @@ Three things are easy to miss. The operation functions are PL/pgSQL text held in
 
 For a fresh `transition` command, the store locks the generation row with `SELECT … FOR UPDATE`. A missing, `fenced` or `retired` generation raises `GENERATION_FENCED` before the update. The three remaining states in the table all satisfy the update predicate. The primary key and row lock mean the update should affect exactly one row.
 
-If the driver reports any other row count, the store raises `GENERATION_TRANSITION_REJECTED`. This alone proves nothing about the generation's state. In 0.7.0 the owner-command map reports both failures as `not_started / GENERATION_FENCED` after a successful rollback. A failed rollback takes precedence and yields `uncertain / CONTROL_UNAVAILABLE`. Neither error permits releasing a reservation.
+If the driver reports any other row count, the store raises `GENERATION_TRANSITION_REJECTED`. This alone proves nothing about the generation's state. After a successful rollback, the caller receives `not_started / CONTROL_REJECTED` for the update count and `not_started / GENERATION_FENCED` for a failed generation check. A failed rollback takes precedence and yields `uncertain / CONTROL_UNAVAILABLE`. None of these errors permits releasing a reservation.
+
+The [driver tests](../../tests/pro-control-command-lock.test.ts) inject counts of zero, two and null. The [PostgreSQL suite](../../tests/pro/coordination.test.ts) checks that a refused transition leaves reservations unchanged and records no command outcome.
 
 ### Admission of whole generations
 
@@ -265,4 +267,4 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination p
 
 ## Known divergences and open questions
 
-- **Classification of a refused transition.** Should an unexpected update count map to `CONTROL_REJECTED` after rollback? The [driver tests](../../tests/pro-control-command-lock.test.ts) inject counts of zero, two and null. The [PostgreSQL suite](../../tests/pro/coordination.test.ts) covers the separate generation checks and verifies that a refusal leaves reservations unchanged and records no command outcome.
+The [owner's decision](../qualification/decisions.md#15-december-2026--generation-transition-classification) resolves the last open question about transition failures. The new mapping is listed in the [changelog](../../CHANGELOG.md).

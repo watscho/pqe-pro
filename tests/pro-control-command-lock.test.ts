@@ -243,9 +243,9 @@ void test("administrative mutation obtains the canonical command mutex before au
 });
 
 for (const [rowCount, failRollback, disposition, code] of [
-  [0, false, "not_started", "GENERATION_FENCED"],
-  [2, false, "not_started", "GENERATION_FENCED"],
-  [null, false, "not_started", "GENERATION_FENCED"],
+  [0, false, "not_started", "CONTROL_REJECTED"],
+  [2, false, "not_started", "CONTROL_REJECTED"],
+  [null, false, "not_started", "CONTROL_REJECTED"],
   [0, true, "uncertain", "CONTROL_UNAVAILABLE"],
 ] as const) {
   void test(`transition with row count ${rowCount} and ${failRollback ? "failed" : "completed"} rollback is ${disposition}`, async (t) => {
