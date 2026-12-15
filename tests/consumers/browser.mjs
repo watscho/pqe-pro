@@ -36,5 +36,6 @@ window.pqeQualification = {
   hold: () => {
     observed.hold = true;
   },
+  sendInitial: () => observed.sendInitial(),
   unmount: () => root.unmount(),
 };

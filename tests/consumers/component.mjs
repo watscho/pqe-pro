@@ -19,15 +19,21 @@ export function Panel({ initial = initialSnapshot() }) {
       groups: ["owner"],
       clientBudgetMs: 3000,
       initialSnapshot: initial,
+      previousData: true,
     }),
   );
   observed.client = client;
   observed.store = store;
+  const visible = (snapshot.previousData ?? snapshot.execution).initial;
   return createElement(
     "main",
     null,
     createElement("p", { id: "status", "data-generation": snapshot.generation }, snapshot.status),
-    createElement("p", { id: "text" }, snapshot.execution.initial?.page.items[0]?.text ?? ""),
+    createElement(
+      "p",
+      { id: "text", "data-request": visible?.requestId, "aria-busy": !!snapshot.previousData },
+      visible?.page.items[0]?.text ?? "",
+    ),
     createElement(
       "button",
       {

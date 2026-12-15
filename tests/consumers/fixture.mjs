@@ -64,9 +64,13 @@ export function createConsumerClient(observed, scope) {
       return new Response(
         new ReadableStream({
           start(controller) {
-            controller.enqueue(encode(initial));
             if (observed.hold) {
+              observed.sendInitial = () => {
+                observed.sendInitial = undefined;
+                controller.enqueue(encode(initial));
+              };
               abort = () => {
+                observed.sendInitial = undefined;
                 observed.aborts++;
                 observed.closes++;
                 controller.error(init.signal.reason);
@@ -78,6 +82,7 @@ export function createConsumerClient(observed, scope) {
               }
               return;
             }
+            controller.enqueue(encode(initial));
             for (const row of rest) {
               controller.enqueue(encode(row));
             }
@@ -85,6 +90,7 @@ export function createConsumerClient(observed, scope) {
             observed.closes++;
           },
           cancel() {
+            observed.sendInitial = undefined;
             if (abort) {
               init.signal.removeEventListener("abort", abort);
             }

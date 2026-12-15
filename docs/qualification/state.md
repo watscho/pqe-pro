@@ -4,6 +4,10 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 15 December 2026 (Asia/Tbilisi).
 
+**Client refreshes.** On `codex/memory-budget`, [`previousData`](../../packages/README.md#keeping-the-previous-page-visible) lets browser stores and Next.js boundaries keep one completed page visible until the first valid page of a refresh arrives. The default still clears the view. The current execution, protocol v1 and SSR format stay unchanged. Applications must mount a fresh store when access scope changes. The owner deferred publication until the changes can ship together. The current release remains 0.6.0.
+
+**Client verification.** Local static checks, 1,349 fast tests (including 24 browser store tests), 20 specification tests and 15 package and README tests passed on Node 24.13.0. The packed Node consumer passed. Chromium and WebKit each passed React 18, React 19, Vue 3.5, Angular 22 and Next.js App Router refresh checks. React, Vue and Angular hold the new stream before and after `initial`. Next.js holds an explicit request after hydration and then verifies fresh server navigation.
+
 **Memory budget review.** On `codex/memory-budget`, [planning and diagnostics](../domains/query-execution.md#memory-planning) now expose admission costs, phase ceilings, peak reservations and refusal counts. Section 24.2 follows the implemented accounting. The reference budget and copy factor stay at 128 MiB and four. All 13 [branch CI jobs](https://github.com/watscho/pqe-pro/actions/runs/49474798983) passed on the implementation commit `d116e2a`.
 
 **Regression coverage.** Local static checks, 1,344 fast tests, 20 specification tests and the package boundaries and README checks passed. The fast suite checks 4,000 combinations of page size, group count, delivery mode and copy factor against successive reservations. Independent engine tests hold 32 envelopes, 12 authorizations, three maximum-size streams, two maximum-size aggregates or 25 single-row root requests and verify rejection and cleanup at each boundary. Formal qualification remains parked.

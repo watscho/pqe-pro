@@ -8,6 +8,7 @@ export default async function Page() {
       seed={seed}
       endpoint="/query"
       clientBudgetMs={3000}
+      previousData
     >
       <Panel />
     </NextQueryBoundary>

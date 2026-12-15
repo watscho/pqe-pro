@@ -142,7 +142,7 @@ These are enforced at run time by the named functions; no static tool checks the
 
 ## Browser store
 
-`createQueryStore({contract, groups, transport, clientBudgetMs, initialSnapshot?})` returns a `QueryStore`. Its snapshot is `{generation, status, execution, error, rejection}`, where `execution` is a `PublicSnapshot` and `status` is one of the following.
+`createQueryStore({contract, groups, transport, clientBudgetMs, initialSnapshot?, previousData?})` returns a `QueryStore`. Its snapshot is `{generation, status, execution, previousData?, error, rejection}`, where `execution` is the current generation's `PublicSnapshot` and `status` is one of the following.
 
 | `status`      | Meaning                                                                                                  |
 | ------------- | -------------------------------------------------------------------------------------------------------- |
@@ -162,6 +162,10 @@ These are enforced at run time by the named functions; no static tool checks the
 
 **Hydration.** `initialSnapshot` must pass `validatePublicSnapshot`. The store then starts as `complete` at generation 0 and never fetches by itself; a refresh is an explicit `run`.
 
+**Previous page.** The default refresh clears the view. With [`previousData: true`](../../packages/README.md#keeping-the-previous-page-visible), the store exposes one immutable `PublicSnapshot` by reference while the current generation connects. A `full` or `partial` result in a `complete` store qualifies, including a validated SSR seed. Replacing a connecting run carries the same reference forward. A streaming, failed or interrupted page never qualifies. The option introduces no extra requests, history or shared cache.
+
+The first accepted `initial` clears `previousData` in the same update, even for zero rows. Rejection, error, interruption and disposal also clear it. Cancellation and deadline clear the page synchronously on abort while the run still owns its transport. Its abort listener checks the generation and is removed at settlement. The frozen server snapshot stays fixed. Render previous data with a refresh indicator and keep actions and cursors tied to `execution`. Dispose the store and mount a new one whenever the identity, tenant, access scope or endpoint changes.
+
 **Transports.** `BrowserTransport.open(request, signal)` returns `{requestId, chunks, close}`. `fetchTransport` sends `POST` with `{protocolVersion: 1, query, input, defer}`, `credentials: "same-origin"`, `cache: "no-store"` and `redirect: "error"`; it writes `content-type` and `accept` after the caller-supplied headers, so a caller's lowercase keys of those names are replaced. It requires a 2xx status, the exact media type and `x-pqe-protocol-version: 1` (otherwise `UNSUPPORTED_PROTOCOL_VERSION` before the body is read), reads the request id from the `x-pqe-request-id` response header, and releases its reader exactly once. For a non-2xx response, the transport reads a bounded `application/problem+json` body and checks its status and request ID. It cancels any unread body on failure. `twoRequestTransport` requires the root response to complete as `full`, skips the second request when the page is empty or no group was requested, and uses the same signal and budget for both requests.
 
 ## React binding
@@ -175,7 +179,7 @@ These are enforced at run time by the named functions; no static tool checks the
 
 [The Next.js example](../../packages/README.md#nextjs-app-router) uses separate server and client entries. In a Node Server Component, `executeNextQuery` waits for the host's `connection()`, creates a fresh execution input and delegates to `executeSsr`. Only selected group names and a completed validated public snapshot cross the boundary. The host owns authentication, the shared engine and its drain. Each request needs a distinct ID.
 
-The client entry retains its `"use client"` directive. `NextQueryBoundary` scopes descendants to the server request ID, query, same-origin endpoint and client budget. `useNextQuery` validates the server state through the browser store. Each hook owns a store and releases it on unmount. A new server ID remounts that subtree. Hydration performs no fetch. Only an explicit call to `store.run` starts an NDJSON request.
+The client entry retains its `"use client"` directive. `NextQueryBoundary` scopes descendants to the server request ID, query, same-origin endpoint, client budget and `previousData` setting. `useNextQuery` validates the server state through the browser store. Each hook owns a store and releases it on unmount. A new server ID remounts that subtree with its own seed, even with `previousData` enabled. Hydration performs no fetch. Only an explicit call to `store.run` starts an NDJSON request.
 
 ## Vue binding
 

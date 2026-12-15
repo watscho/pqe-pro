@@ -11,10 +11,11 @@ export function Panel() {
   useEffect(() => {
     window.pqeStore = store;
   }, [store]);
-  const { initial, patches } = snapshot.execution;
+  const { initial, patches } = snapshot.previousData ?? snapshot.execution;
   return (
     <main>
       <p id="status">{snapshot.status}</p>
+      <p role="status">{snapshot.previousData ? "Refreshing" : ""}</p>
       <p id="request">{initial?.requestId}</p>
       <p id="item">{initial?.page.items[0].title}</p>
       <p id="group">{patches[0]?.items[0].result.value.count}</p>

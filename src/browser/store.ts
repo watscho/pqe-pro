@@ -71,6 +71,8 @@ export interface StoreSnapshot<B extends Entity> {
   readonly status:
     "idle" | "running" | "complete" | "interrupted" | "cancelled" | "error" | "disposed";
   readonly execution: PublicSnapshot<B>;
+  /** Display only while connecting. Never use its cursor or cells for the current run. */
+  readonly previousData?: PublicSnapshot<B> | undefined;
   readonly error: ClientError | null;
   /** Set only with error REJECTED. */
   readonly rejection: ClientRejection | null;
@@ -86,6 +88,8 @@ export interface StoreOptions<I, B extends Entity, S extends Schemas> {
   readonly transport: BrowserTransport<I>;
   readonly clientBudgetMs: number;
   readonly initialSnapshot?: unknown;
+  /** Keep one completed page visible during refresh. Use a fresh store for each access scope. */
+  readonly previousData?: boolean;
 }
 /** Stable external store with bounded runs/subscriptions; physical local I/O remains owned through close. */
 export class QueryStore<I, B extends Entity, S extends Schemas> {
@@ -102,6 +106,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       !Number.isSafeInteger(options.clientBudgetMs) ||
       options.clientBudgetMs <= 0 ||
       options.clientBudgetMs > 10000 ||
+      (options.previousData !== undefined && typeof options.previousData !== "boolean") ||
       new Set(options.groups).size !== options.groups.length ||
       options.groups.some((name) => !Object.hasOwn(options.contract.groups, name))
     ) {
@@ -145,8 +150,21 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       this.#listeners.delete(subscription);
     };
   };
-  #set(state: StoreSnapshot<B>): void {
-    this.#state = Object.freeze(state);
+  #previousData(): PublicSnapshot<B> | undefined {
+    if (!this.#options.previousData) {
+      return undefined;
+    }
+    const { status, execution, previousData } = this.#state;
+    const outcome = execution.completion?.status;
+    if (status === "complete" && (outcome === "full" || outcome === "partial")) {
+      return execution;
+    }
+    // Replacements before initial can carry the same page, never a chain of store snapshots.
+    return previousData;
+  }
+  #set(state: StoreSnapshot<B>, previousData?: PublicSnapshot<B>): void {
+    // Inherited fields in error and disposal transitions must never revive the previous page.
+    this.#state = Object.freeze(this.#options.previousData ? { ...state, previousData } : state);
     if (this.#notification || this.#disposed) {
       return;
     }
@@ -203,13 +221,25 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     const previous = [...this.#active.values()];
     const controller = new AbortController();
     const options = this.#options;
-    this.#set({
-      generation,
-      status: "running",
-      execution: new ProgressiveReducer(options.contract, options.groups, "connecting").snapshot,
-      error: null,
-      rejection: null,
-    });
+    this.#set(
+      {
+        generation,
+        status: "running",
+        execution: new ProgressiveReducer(options.contract, options.groups, "connecting").snapshot,
+        error: null,
+        rejection: null,
+      },
+      this.#previousData(),
+    );
+    // Abort can precede settlement of open(), the next read or close() by an arbitrary interval.
+    const clearPreviousData = () => {
+      if (generation === this.#state.generation && this.#state.previousData) {
+        this.#set(this.#state);
+      }
+    };
+    if (this.#state.previousData) {
+      controller.signal.addEventListener("abort", clearPreviousData, { once: true });
+    }
     const isCurrent = () =>
       !this.#disposed && generation === this.#state.generation && !controller.signal.aborted;
     const stop = setTimeout(
@@ -321,6 +351,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
           }
         }
         clearTimeout(stop);
+        controller.signal.removeEventListener("abort", clearPreviousData);
         this.#active.delete(generation);
         if (
           !this.#disposed &&
@@ -364,7 +395,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       return;
     }
     this.#disposed = true;
-    this.#state = Object.freeze({ ...this.#state, status: "disposed" });
+    this.#set({ ...this.#state, status: "disposed" });
     this.#listeners.clear();
     this.cancel();
   };

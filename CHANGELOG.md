@@ -5,6 +5,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 ## Unreleased
 
 - Add `engine.memoryPlan()` for per-query admission estimates and `engine.memory.snapshot()` for logical usage, peak and rejection counts. The reference limits are unchanged.
+- Add opt-in `previousData` to browser stores and `NextQueryBoundary`. Clients can show the last completed page while waiting for a new initial event. The current execution stays separate.
 
 ## 0.6.0
 

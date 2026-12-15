@@ -345,6 +345,9 @@ try {
               window.pqeQualification.snapshot().opens === 2 &&
               window.pqeQualification.snapshot().state === "running",
           );
+          await page.locator('#text[data-request="consumer-1"][aria-busy="true"]').waitFor();
+          await page.evaluate(() => window.pqeQualification.sendInitial());
+          await page.locator('#text[data-request="consumer-2"][aria-busy="false"]').waitFor();
           await page.evaluate(() => window.pqeQualification.unmount());
           await page.waitForFunction(
             () => window.pqeQualification.snapshot().diagnostics.activeRuns === 0,
