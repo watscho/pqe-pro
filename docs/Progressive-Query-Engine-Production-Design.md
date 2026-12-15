@@ -752,7 +752,15 @@ requestedCells = entities × pendingGroups.length
 ready + unavailable + error + skipped = requestedCells
 ```
 
-full requires only ready/unavailable, no resolution, reason=finished. partial requires at least one error/skipped and reason=finished/deadline/resource_limit/server_shutdown. failed means an engine defect, reason=internal_error, with pending cells closed as INTERNAL_ERROR. elapsedMs is server t0→complete construction, not browser delivery or client acknowledgement.
+| `complete.status` | Allowed `complete.reason` in v1                             | Required cell outcomes                                                                |
+| ----------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `full`            | `finished`                                                  | Only ready or unavailable cells and no pending resolutions                            |
+| `partial`         | `finished`, `deadline`, `resource_limit`, `server_shutdown` | At least one error or skipped cell                                                    |
+| `failed`          | `internal_error`                                            | Preserve accepted patches and resolve every still-pending group with `INTERNAL_ERROR` |
+
+Clients MUST accept `resource_limit` on an otherwise valid `partial` completion. The generic engine does not emit this reason. It uses `finished` for an ordinary partial completion, including one with `RESPONSE_LIMIT` cells. The total deadline and server shutdown have their own reasons. A cell code describes one result and does not determine the reason for the entire execution.
+
+`elapsedMs` measures server time from t0 to construction of `complete`. It excludes subsequent delivery and client acknowledgement.
 
 ### 11.6. Sequence
 
@@ -800,13 +808,25 @@ Generic admission charges structural cardinality as well as bytes. Its conservat
 
 Preparation first reserves an envelope allowance before reading. After validating the bounded envelope, it atomically enlarges that reservation before identity/authorization I/O, covering coexisting request, evidence, private context and preparation-source materialization. Failure to grow rejects before those calls. Preparation values have depth 8, at most 1024 total keys, 200 array elements and 4096 total nodes. Preparation source responses are capped at 16 KiB and the same structure; execution source responses are capped at 64 KiB with the selected page's event structure. Source facades validate raw and parsed values so schema transforms cannot hide oversized input. Private context and protocol byte limits remain independently enforced. Uncertain cleanup retains the reservation in bounded quarantine.
 
-Serialize accepted events once; count UTF-8 bytes and reserve before enqueue. Assign seq only to accepted events, without gaps after failed serialization. For nonterminal publication require acceptedBytes+newBytes+terminalReserve≤responseLimit. Overflow closes the group as RESPONSE_LIMIT and uses the terminal reserve. Oversized initial is pre-initial 500 INVALID_ROOT_RESULT; never shrink the page afterward.
+Serialize each accepted event once and count its encoded bytes, including the NDJSON line feed. Only accepted events consume a sequence number. Each event must fit `maxEventBytes`. For a nonterminal event, the sum of accepted bytes, other outstanding reservations, the new event and `terminalReserveBytes` must fit `maxResponseBytes`. The same check using bytes still queued in place of accepted bytes must fit `maxBufferedBytes`.
+
+Before `initial`, a root item that violates its DTO size bound fails with HTTP 500 `INVALID_ROOT_RESULT`. If a valid root produces an encoded initial event that exceeds the channel limit, the HTTP adapter reports 500 `INTERNAL_ERROR`. Neither case publishes an event or shrinks the page.
+
+After `initial`, the generic engine distinguishes three cases.
+
+| Where the limit is reached                                                 | Publication                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The channel refuses a patch reservation with `RESPONSE_LIMIT`              | Do not start the group loader. Close the group in `complete.pendingResolution` with `error / RESPONSE_LIMIT`.                                                                                                                                        |
+| An optional source reports `RESPONSE_LIMIT` after the reservation succeeds | If still within the deadlines, publish one patch with `error / RESPONSE_LIMIT` for every item in that group.                                                                                                                                         |
+| The encoded patch exceeds its granted reservation                          | Treat this as an engine defect. Reject the patch without consuming its sequence number. Preserve earlier patches and attempt `failed / internal_error` at the next contiguous sequence number, resolving all unpatched groups with `INTERNAL_ERROR`. |
+
+The first two cases allow independent groups to finish. In an otherwise uninterrupted execution they produce `partial / finished`. An encoded patch may use its entire reservation. One byte over the reservation triggers the defect path even when the response has unused capacity. If the terminal event cannot be delivered, the stream is interrupted (§12.4).
 
 ### 12.3. Backpressure
 
 One Node writer owns response.write. If false, wait for drain, error/close, or write-idle deadline; no additional writes in the meantime. Node high-water marks are thresholds, not hard memory caps. [S08]
 
-Release DB connections before returning DTOs; never hold a live transaction while a browser reads. Reserve worst-case output/materialization before a group starts. Without reservation, bounded-queue it within deadline or skip overloaded. Simultaneous results cannot create an unbounded promise-result queue.
+Release DB connections before returning DTOs. Never hold a live transaction while a browser reads. Reserve worst-case output and materialization before a group starts. Temporary buffer pressure may queue the reservation within the group deadline. A wait that expires follows the deadline rules. A source admission refusal due to overload produces `skipped / overloaded`. Simultaneous results cannot create an unbounded promise-result queue.
 
 ### 12.4. Emergency close
 

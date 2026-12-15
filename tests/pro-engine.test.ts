@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { z } from "zod";
 import { FairAdmission, MemoryBudget } from "../src/execution/application/admission.ts";
+import { BoundedEventChannel } from "../src/execution/application/bounded-event-channel.ts";
+import { SourceFailure } from "../src/execution/application/source-failure.ts";
+import { TaskFailure } from "../src/execution/application/task-boundary.ts";
 import {
   defineContract,
   defineQuery,
@@ -21,12 +24,18 @@ import type {
 } from "../src/execution/application/generic-contracts.ts";
 import {
   exactIds,
+  patchByteBudget,
   referencePolicy,
   type LoaderResult,
 } from "../src/execution/domain/query-model.ts";
-import { ProgressiveReducer, summarize } from "../src/protocol/progressive.ts";
+import {
+  ProgressiveReducer,
+  summarize,
+  type ProgressiveEvent,
+} from "../src/protocol/progressive.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
+import { publicProblem } from "../src/execution/presentation/node/problem.ts";
 import { executeSsr } from "../src/execution/application/ssr.ts";
 import {
   executionMemoryAllowance,
@@ -127,6 +136,7 @@ function harness(
     readonly acknowledgeSettlement?: () => Promise<void>;
     readonly group?: Promise<unknown>;
     readonly encodePatchAt?: number;
+    readonly encodedSize?: (event: ProgressiveEvent) => number | undefined;
     readonly root?: Promise<unknown>;
     readonly memoryBytes?: number;
     readonly limits?: Partial<EngineLimits>;
@@ -200,6 +210,13 @@ function harness(
         if (event.type === "patch" && options.encodePatchAt !== undefined) {
           clock.value = options.encodePatchAt;
         }
+        const size = options.encodedSize?.(event);
+        if (size !== undefined) {
+          // Leading JSON whitespace changes only the wire size, including the final LF.
+          const padded = new Uint8Array(size).fill(0x20);
+          padded.set(bytes, size - bytes.byteLength);
+          return padded;
+        }
         return bytes;
       },
     },
@@ -272,6 +289,144 @@ void test("generic execution supports root only and four independently terminal 
     assert.equal(run.engine.owned, 0);
   }
 });
+void test("an oversized root item and an oversized encoded initial fail before publication", async () => {
+  const tooLarge = {
+    items: [{ id: "work:A-01", title: "x".repeat(contract.limits.maxBaseItemBytes + 1) }],
+    pageInfo: { endCursor: null, hasNextPage: false },
+  };
+  for (const [run, internal, external] of [
+    [harness({ root: Promise.resolve(tooLarge) }), "INVALID_ROOT_RESULT", "INVALID_ROOT_RESULT"],
+    [
+      harness({ encodedSize: () => contract.limits.maxEventBytes + 1 }),
+      "RESPONSE_LIMIT",
+      "INTERNAL_ERROR",
+    ],
+  ] as const) {
+    const handle = run.execute(["activity"]);
+    try {
+      await assert.rejects(handle.events[Symbol.asyncIterator]().next(), (error: unknown) => {
+        assert.ok(error instanceof Error && "code" in error);
+        assert.equal(error.code, internal);
+        const problem = publicProblem(error, "r-0");
+        assert.equal(problem.status, 500);
+        assert.equal(problem.code, external);
+        return true;
+      });
+    } finally {
+      handle.transportClosed();
+    }
+    assert.equal((await handle.finished).status, "preinitial_failed");
+    assert.deepEqual(run.calls, ["root"]);
+    assert.equal((await handle.cleanupDone).disposition, "released");
+    assert.equal(run.engine.memory.used, 0);
+  }
+});
+
+void test("a refused patch reservation resolves RESPONSE_LIMIT without starting the group", async (t) => {
+  // Registered patch sizes normally fit. Inject the channel refusal before optional I/O.
+  t.mock.method(
+    BoundedEventChannel.prototype,
+    "reserve",
+    () => Promise.reject(new TaskFailure("RESPONSE_LIMIT")),
+    { times: 1 },
+  );
+  const run = harness();
+  const handle = run.execute(["activity"]);
+  const events = await collect(handle);
+  assert.deepEqual(run.calls, ["root"]);
+  assert.deepEqual(
+    events.map((event) => [event.type, event.seq]),
+    [
+      ["initial", 0],
+      ["complete", 1],
+    ],
+  );
+  const complete = events[1];
+  assert.ok(complete?.type === "complete");
+  assert.equal(complete.status, "partial");
+  assert.equal(complete.reason, "finished");
+  assert.deepEqual(complete.pendingResolution, [
+    { group: "activity", result: { status: "error", code: "RESPONSE_LIMIT" } },
+  ]);
+  assert.equal(complete.summary.error, 1);
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.engine.memory.used, 0);
+});
+
+void test("a source RESPONSE_LIMIT after reservation produces an error patch and partial completion", async () => {
+  const group = deferred<unknown>();
+  const run = harness({ group: group.promise });
+  const handle = run.execute(["activity"]);
+  const reader = collect(handle);
+  await flush();
+  group.reject(new SourceFailure("invalid_response", "RESPONSE_LIMIT"));
+  const events = await reader;
+  assert.deepEqual(run.calls, ["root", "activity"]);
+  assert.deepEqual(
+    events.map((event) => event.seq),
+    [0, 1, 2],
+  );
+  const patch = events[1];
+  assert.ok(patch?.type === "patch");
+  assert.equal(patch.group, "activity");
+  assert.deepEqual(patch.items, [
+    { id: "work:A-01", result: { status: "error", code: "RESPONSE_LIMIT" } },
+  ]);
+  const complete = events[2];
+  assert.ok(complete?.type === "complete");
+  assert.equal(complete.status, "partial");
+  assert.equal(complete.reason, "finished");
+  assert.deepEqual(complete.pendingResolution, []);
+  assert.equal(complete.summary.error, 1);
+  assert.equal((await handle.cleanupDone).disposition, "released");
+  assert.equal(run.engine.memory.used, 0);
+});
+
+for (const [excess, title] of [
+  [0, "a second patch exactly at its byte reservation completes the page"],
+  [1, "one excess byte in the second patch fails the execution and preserves the first patch"],
+] as const) {
+  void test(title, async () => {
+    const groups = ["activity", "labels"];
+    const bytes = patchByteBudget(contract.limits, 1) + excess;
+    assert.ok(bytes < contract.limits.maxEventBytes);
+    const run = harness({
+      encodedSize: (event) => (event.type === "patch" && event.seq === 2 ? bytes : undefined),
+    });
+    const handle = run.execute(groups);
+    const events = await collect(handle);
+    const first = events[1];
+    assert.ok(first?.type === "patch");
+    assert.deepEqual(first.items[0]?.result, { status: "ready", value: { count: 2 } });
+    const complete = events.at(-1);
+    assert.ok(complete?.type === "complete");
+    assert.deepEqual(
+      events.map((event) => event.seq),
+      excess ? [0, 1, 2] : [0, 1, 2, 3],
+    );
+    assert.equal(complete.status, excess ? "failed" : "full");
+    assert.equal(complete.reason, excess ? "internal_error" : "finished");
+    const remaining = groups.find((group) => group !== first.group);
+    assert.deepEqual(
+      complete.pendingResolution,
+      excess ? [{ group: remaining, result: { status: "error", code: "INTERNAL_ERROR" } }] : [],
+    );
+    assert.deepEqual(complete.summary, {
+      entities: 1,
+      requestedCells: 2,
+      ready: 2 - excess,
+      unavailable: 0,
+      error: excess,
+      skipped: 0,
+    });
+    assert.equal((await handle.finished).status, complete.status);
+    assert.equal((await handle.cleanupDone).disposition, "released");
+    assert.equal(run.releases.length, 3);
+    assert.equal(run.engine.owned, 0);
+    assert.equal(run.engine.memory.used, 0);
+  });
+}
+
 void test("initial remains visible while optional groups are blocked", async () => {
   const gate = deferred<unknown>();
   const run = harness({ group: gate.promise });

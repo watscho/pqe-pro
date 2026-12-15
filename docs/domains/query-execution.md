@@ -65,7 +65,7 @@ The code has no state enumeration. The lifecycle is the control flow of the priv
 | Preparing              | Reads and validates the envelope, grows the memory reservation, resolves identity, runs the query's `authorize`                                                       | The owner; it calls the readers given by the caller, the identity port and the query | `PREPARING`                   |
 | Execution admission    | Records t0, takes a lease from `engine.executions`, resizes the memory reservation, then releases the preparation lease                                               | The owner                                                                            | `ADMISSION_QUEUED`            |
 | Root                   | One root loader call under its own boundary                                                                                                                           | The owner                                                                            | `ROOT_QUEUED`, `ROOT_RUNNING` |
-| Streaming              | Publishes `initial`, then runs the requested groups on at most `maxConcurrentGroups` workers; each group publishes one `patch`                                        | The owner                                                                            | `INITIAL_READY`, `STREAMING`  |
+| Streaming              | Publishes `initial`, then runs the requested groups on at most `maxConcurrentGroups` workers; each group publishes at most one `patch`                                | The owner                                                                            | `INITIAL_READY`, `STREAMING`  |
 | Terminal event         | Publishes `complete`, or a failed `complete` after a defect, or nothing after a cancellation                                                                          | The owner                                                                            | `TERMINALIZING`               |
 | Logical finish         | Resolves `finished` with the logical outcome                                                                                                                          | The owner, always                                                                    | `LOGICALLY_FINISHED`          |
 | Cleanup                | Waits for every tracked promise, every source settlement and the transport acknowledgement, up to `cleanupGraceMs`                                                    | The owner; the caller must call `transportClosed()`; adapters must settle            | `CLEANUP / QUARANTINE`        |
@@ -84,6 +84,8 @@ Only these events may stop work before it finishes. All except the boundary time
 | `GenericQueryEngine.drain()`                             | `QueryServer` and the reference runtime, at shutdown | `SERVER_SHUTDOWN` on every owner, and every admission queue is rejected with `DRAINING`. `drain(false)` only closes the two engine gates; accepted executions keep their remaining budget |
 | A boundary timer (preparation, total, root, group, call) | The clock                                            | The boundary's timeout code; it aborts only that boundary and its children                                                                                                                |
 | An error that escapes `#run`                             | The owner                                            | The error itself                                                                                                                                                                          |
+
+Cancellations for `write_failed` and `internal_error` keep the `CANCELLED` code but reach telemetry with their own reasons.
 
 The logical outcome follows from where the run ended:
 
@@ -229,7 +231,15 @@ All time comes from the injected `Clock`. Deadlines are absolute monotonic insta
 | Registry size                           | registered queries                                                                                              | 1 to 64                      | `QueryRegistry`                                                                                                 |
 | Physical operations in flight           | `maxActive`                                                                                                     | 13                           | `PhysicalOperations` constructor                                                                                |
 
-The event queue (`BoundedEventChannel`) accepts exactly one consumer. A group reserves the bytes for its patch before it loads anything, and every non-terminal event leaves `terminalReserveBytes` free so that `complete` always fits.
+### Response limits
+
+The event queue (`BoundedEventChannel`) accepts exactly one consumer. Registration checks that a full response fits. Before starting a group, the owner requests `patchByteBudget(limits, itemCount)` bytes for its patch. Each nonterminal event leaves `terminalReserveBytes` free. Temporary buffer pressure can delay a reservation until space becomes available or the deadline expires.
+
+- If `reserve` rejects with `RESPONSE_LIMIT`, the loader never runs. The owner resolves the group in `complete.pendingResolution`.
+- If a source reports `RESPONSE_LIMIT` after the grant, the owner can publish an error patch within the deadlines. In both cases each affected cell carries `RESPONSE_LIMIT` and ordinary completion is `partial / finished`.
+- If the encoder produces more bytes than the grant, the owner treats the overflow as a defect. The rejected patch consumes no sequence number. Earlier patches remain valid. The owner attempts `failed / internal_error` with `INTERNAL_ERROR` for every pending group.
+
+The [v1 completion rules](protocol-and-clients.md#sequence-completion-and-interruption) also allow `resource_limit` for a partial response. The generic engine does not emit it. See [§12.2](../Progressive-Query-Engine-Production-Design.md#section-12) and the [boundary tests](../../tests/pro-engine.test.ts).
 
 The writer timeouts `writeIdleTimeoutMs` and `terminalWriteGraceMs` are part of the policy schema but are applied only by the presentation adapter. The general ownership rules are on [resource ownership](../engineering/resource-ownership.md).
 
@@ -266,12 +276,3 @@ Tests exercise `ExecutionOwner` through `GenericQueryEngine`. The channel also h
 ## Specification sections
 
 In [the production design](../Progressive-Query-Engine-Production-Design.md): 4.2 (correctness invariants), 5.1 and 5.2 (contexts and ownership), 7.1 to 7.5 (definitions, validation, registration, packages), 8 (lifecycle and state machines), 9 (clock, deadlines, boundary races, physical capacity), 10 (limits, the two admission gates, scheduling, call budgets, breakers and retries, ownership), 11.4 to 11.6 (cell outcomes, complete, sequence), 12 (limits, accounting, backpressure), 13 (errors), 16 (cancellation, cleanup, shutdown) and Appendix A (reference contracts).
-
-## Known divergences
-
-The code is described above; these are the places where the specification says something else, or where a question is still open.
-
-1. **Patch overflow.** Section 12.2 says an overflow closes the group as `RESPONSE_LIMIT`. A refused reservation does resolve the group as `RESPONSE_LIMIT`, but an encoded patch larger than its granted reservation, that is larger than `patchByteBudget` predicted, fails the whole execution (`failed`, `internal_error`). That is deliberate: such a patch is an engine defect, not a client-visible limit.
-2. **Complete reason.** The protocol schema allows the reason `resource_limit`; the generic engine never emits it.
-
-Cancellations for `write_failed` and `internal_error` keep the `CANCELLED` code but reach telemetry with their own reasons.

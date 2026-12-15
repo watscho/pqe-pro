@@ -1,7 +1,11 @@
 import test from "node:test";
 import { FixtureError } from "./delivery/fixtures.ts";
 import assert from "node:assert/strict";
-import { QueryPublication, referenceLimits } from "../src/execution/domain/query-model.ts";
+import {
+  QueryPublication,
+  referenceLimits,
+  referencePolicy,
+} from "../src/execution/domain/query-model.ts";
 import { createDeliveryEngine } from "./delivery/engine.ts";
 import type { CatalogRepository, DeliveryProvider } from "./delivery/repository.ts";
 import { fixtureProducts } from "./delivery/fixture-catalog.ts";
@@ -421,6 +425,14 @@ void test("event channel bounds encoded bytes and early return owns cancellation
     () => {
       cancelled = true;
     },
+  );
+  await assert.rejects(
+    channel.reserve(
+      referenceLimits.maxEventBytes + 1,
+      systemClock.now() + referencePolicy.maxDurationMs,
+      new AbortController().signal,
+    ),
+    { code: "RESPONSE_LIMIT" },
   );
   assert.throws(() => channel.publish("x".repeat(65_536), false), /RESPONSE_LIMIT/u);
   channel.publish({ ok: true }, false);

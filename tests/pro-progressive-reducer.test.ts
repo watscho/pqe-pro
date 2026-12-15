@@ -165,6 +165,37 @@ void test("a status that contradicts its reason or cells is INVALID_COMPLETION",
   );
 });
 
+void test("v1 accepts resource_limit on a partial response and preserves the earlier patch", () => {
+  const reducer = new ProgressiveReducer(contract, ["owner", "tags"], requestId);
+  reducer.accept(initial({ pendingGroups: ["owner", "tags"] }));
+  reducer.accept(patch(1, "owner"));
+  const result = { status: "error", code: "RESPONSE_LIMIT" };
+  reducer.accept(
+    complete(2, {
+      status: "partial",
+      reason: "resource_limit",
+      pendingResolution: [{ group: "tags", result }],
+      summary: { entities: 1, requestedCells: 2, ready: 1, unavailable: 0, error: 1, skipped: 0 },
+    }),
+  );
+  reducer.end();
+  assert.equal(reducer.snapshot.completion?.reason, "resource_limit");
+  assert.deepEqual(reducer.group("owner", contract.groups.owner), [
+    { id, result: { status: "ready", value: { name: "A" } } },
+  ]);
+  assert.deepEqual(reducer.group("tags", contract.groups.tags), [{ id, result }]);
+});
+
+void test("resource_limit cannot complete a full or failed response", () => {
+  for (const status of ["full", "failed"]) {
+    rejects(
+      ["owner"],
+      [initial(), patch(1, "owner"), complete(2, { status, reason: "resource_limit" })],
+      "INVALID_COMPLETION",
+    );
+  }
+});
+
 void test("the accepted reference stream completes once", () => {
   const reducer = new ProgressiveReducer(contract, ["owner"], requestId);
   for (const event of [initial(), patch(1, "owner"), complete(2)]) {
