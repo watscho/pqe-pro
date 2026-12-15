@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`.
+
 ## 0.7.0
 
 - Add `engine.memoryPlan()` for per-query admission estimates and `engine.memory.snapshot()` for logical usage, peak and rejection counts. The reference limits are unchanged.
