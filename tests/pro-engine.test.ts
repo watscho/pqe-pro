@@ -520,6 +520,94 @@ void test("memory transfer is atomic and release is idempotent", () => {
 
 const largest = { query: contract.id, pageSize: 50, defer: Object.keys(contract.groups) };
 
+void test("the planned ceiling matches successive reservations across all page, group, mode and copy counts", () => {
+  for (let copies = 1; copies <= 8; copies++) {
+    const { engine } = harness({
+      limits: { ...referenceEngineLimits, materializationOverheadFactor: copies },
+    });
+    for (const deliveryMode of ["stream", "aggregate"] as const) {
+      for (let groups = 0; groups <= largest.defer.length; groups++) {
+        const defer = largest.defer.slice(0, groups);
+        for (let pageSize = 1; pageSize <= largest.pageSize; pageSize++) {
+          const plan = engine.memoryPlan({ query: contract.id, pageSize, deliveryMode, defer });
+          const leases = [];
+          while (leases.length < engine.limits.executions) {
+            const lease = engine.memory.reserve(plan.envelopeBytes);
+            if (!lease) {
+              break;
+            }
+            if (!lease.transfer(plan.authorizationBytes) || !lease.transfer(plan.executionBytes)) {
+              lease.release();
+              break;
+            }
+            leases.push(lease);
+          }
+          for (const lease of leases) {
+            lease.release();
+          }
+          assert.equal(engine.memory.used, 0);
+          assert.equal(leases.length, plan.maxExecutions);
+        }
+      }
+    }
+  }
+});
+
+for (const phase of ["envelope", "authorization"] as const) {
+  void test(`preparation stops at the planned ${phase} ceiling before further I/O`, async () => {
+    const run = harness({ limits: referenceEngineLimits });
+    const plan = run.engine.memoryPlan({ query: contract.id, pageSize: 1 });
+    const envelope = phase === "envelope";
+    const count = envelope ? plan.maxEnvelopes : plan.maxAuthorizations;
+    let reads = 0;
+    let identities = 0;
+    const start = (requestId: string, wait: Promise<void>) =>
+      run.engine.execute({
+        requestId,
+        async readRequest() {
+          reads++;
+          if (envelope) {
+            await wait;
+          }
+          return { protocolVersion: 1, query: contract.id, input: { size: 1 } };
+        },
+        async readIdentity() {
+          identities++;
+          await wait;
+          return null;
+        },
+      });
+    const held = Array.from({ length: count }, (_, i) => {
+      const gate = deferred<undefined>();
+      return { gate, handle: start(`preparing-${i}`, gate.promise) };
+    });
+    try {
+      await flush();
+      const reserved = count * (envelope ? plan.envelopeBytes : plan.authorizationBytes);
+      assert.equal(run.engine.memory.used, reserved);
+      assert.equal(run.engine.preparations.active, count);
+      const excess = start("excess", Promise.resolve());
+      await assert.rejects(collect(excess), /OVERLOADED/u);
+      excess.transportClosed();
+      assert.equal((await excess.cleanupDone).disposition, "released");
+      assert.equal(reads, envelope ? count : count + 1);
+      assert.equal(identities, envelope ? 0 : count);
+      assert.equal(run.identityCalls(), 0);
+      assert.equal(run.engine.memory.used, reserved);
+      assert.equal(run.engine.memory.snapshot().transferRejections, envelope ? 0 : 1);
+    } finally {
+      // Admit one at a time so simultaneous growth does not compete with the held cohort.
+      for (const { gate, handle } of held) {
+        gate.resolve(undefined);
+        await collect(handle);
+        assert.equal((await handle.cleanupDone).disposition, "released");
+      }
+    }
+    assert.equal(run.engine.memory.used, 0);
+    assert.equal(run.engine.owned, 0);
+  });
+}
+
 void test("memory planning uses the registered query without taking leases or running host code", () => {
   const run = harness({ limits: referenceEngineLimits });
   const before = run.engine.memory.snapshot();
