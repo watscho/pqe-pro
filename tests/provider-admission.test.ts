@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readProviderAdmission } from "../src/reference-provider/infrastructure/provider-admission.ts";
+import { readProviderAdmission } from "../src/provider/infrastructure/provider-admission.ts";
 
 const providerId = "11111111-1111-4111-8111-111111111111";
 const generation = "22222222-2222-4222-8222-222222222222";

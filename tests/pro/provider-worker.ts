@@ -2,11 +2,11 @@ import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { setTimeout } from "node:timers/promises";
 import { z } from "zod";
-import type { ProviderStatus } from "../../src/reference-provider/domain/model.ts";
-import { PostgresProviderStore } from "../../src/reference-provider/infrastructure/postgres-store.ts";
-import { CooperativeProvider } from "../../src/reference-provider/application/provider.ts";
+import type { ProviderStatus } from "../../src/provider/domain/model.ts";
+import { PostgresProviderStore } from "../../src/provider/infrastructure/postgres-store.ts";
+import { CooperativeProvider } from "../../src/provider/application/provider.ts";
 import { deliveryBusiness } from "../../src/reference-provider/application/delivery-business.ts";
-import { ProviderServer } from "../../src/reference-provider/presentation/node/server.ts";
+import { ProviderServer } from "../../src/provider/presentation/node/server.ts";
 import { PublicRuntimeReceiptVerifier } from "../../src/execution/infrastructure/coordination/runtime-receipt.ts";
 import { systemClock } from "../../src/execution/infrastructure/resources.ts";
 import { commandHash } from "../../src/execution/infrastructure/coordination/command-hash.ts";
@@ -59,7 +59,7 @@ const ownerReceipt = z.strictObject({
   proof: z.string(),
 });
 const { providerStoreConfigSchema } =
-  await import("../../src/reference-provider/infrastructure/postgres-store.ts");
+  await import("../../src/provider/infrastructure/postgres-store.ts");
 const config = providerStoreConfigSchema.parse(profile.store);
 const verifier = new PublicRuntimeReceiptVerifier(
   profile.publicKey,

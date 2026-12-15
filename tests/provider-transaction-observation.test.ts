@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   ProviderTransactionObservations,
   providerTransactionSnapshotSchema,
-} from "../src/reference-provider/infrastructure/transaction-observation.ts";
+} from "../src/provider/infrastructure/transaction-observation.ts";
 
 const operationId = "a".repeat(64);
 

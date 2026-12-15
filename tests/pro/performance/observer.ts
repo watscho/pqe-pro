@@ -14,8 +14,8 @@ import { settledIntentSchema, type RootRecord } from "./cohorts.ts";
 import { phaseRecordSchema } from "../../../src/telemetry/phase.ts";
 import { sourceTraceSchema } from "../../../src/telemetry/bounded.ts";
 import { postgresAcquisitionFailureSchema } from "../../../src/execution/infrastructure/postgres/source.ts";
-import { providerSettlementViolationSchema } from "../../../src/reference-provider/domain/model.ts";
-import { providerTransactionSnapshotSchema } from "../../../src/reference-provider/infrastructure/transaction-observation.ts";
+import { providerSettlementViolationSchema } from "../../../src/provider/domain/model.ts";
+import { providerTransactionSnapshotSchema } from "../../../src/provider/infrastructure/transaction-observation.ts";
 import { metadataDispatchSnapshotSchema } from "../../../src/execution/infrastructure/coordination/metadata-redispatch.ts";
 
 const transportProjectionSchema = z.object({

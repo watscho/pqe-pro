@@ -12,7 +12,7 @@ import { z } from "zod";
 import { writeBounded } from "../../src/execution/presentation/node/query-server.ts";
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { TaskFailure } from "../../src/execution/application/task-boundary.ts";
-import { providerStatusSchema } from "../../src/reference-provider/domain/model.ts";
+import { providerStatusSchema } from "../../src/provider/domain/model.ts";
 import { applicationFixture } from "./application-fixture.ts";
 import { proxyFixture } from "./proxy-fixture.ts";
 import { guardProfile } from "./profiles.mjs";

@@ -328,7 +328,7 @@ jobs:
             tests/pro/coordination.test.ts tests/pro/domains.test.ts \
             tests/pro/control-ledger.test.ts \
             tests/pro/provider.test.ts tests/pro/provider-completion.test.ts \
-            tests/pro/provider-cancellation.test.ts
+            tests/pro/provider-cancellation.test.ts tests/pro/provider-sdk.test.ts
       - name: Control and provider PostgreSQL pool suites
         run: |
           set -euo pipefail

@@ -1,6 +1,6 @@
 # Delivery provider (reference)
 
-This page describes `src/reference-provider`: a small delivery-quote service that stands in for an external upstream and proves the strictest contract an HTTP source can claim. Read it before changing the provider's model, its HTTP wire, its PostgreSQL ledger or its process lifecycle, and before reasoning about what the worker may assume when a remote call's outcome is uncertain. What "reference" means in this repository is explained in [the reference runtime page](reference-runtime.md#what-reference-means).
+This page describes the HTTP Provider SDK in `src/provider` and its reference application in `src/reference-provider`: a small delivery-quote service that stands in for an external upstream and proves the strictest contract an HTTP source can claim. Read it before changing the provider's model, its HTTP wire, its PostgreSQL ledger or its process lifecycle, and before reasoning about what the worker may assume when a remote call's outcome is uncertain. What "reference" means in this repository is explained in [the reference runtime page](reference-runtime.md#what-reference-means).
 
 ## Purpose and scope
 
@@ -15,24 +15,34 @@ It owns these decisions:
 
 It does not own worker-side deadlines, admission or debt ([query execution](query-execution.md)), the authority that grants capacity ([coordination](coordination.md)), end-user identity (it knows one shared service credential), or the fencing of a dead provider container, which the trusted owner performs and proves with a receipt. It does not create its own database schema.
 
+## Using the SDK
+
+The [typed example](../../packages/README.md#an-https-provider) starts one handler per HTTPS endpoint. The handler owns every task until its promise settles. Restrict it to bounded work inside the runtime. An abort signal asks the handler to stop. The deadline uses the monotonic clock (`performance.now()`). Only a matching settled receipt proves completion to the caller.
+
+1. Have the database owner prepare the private `pqe_control` schema, `pqe_meta.identity` with the server UUID, and a NOLOGIN `pqe_provider_writer` role. Use the existing schema if coordination is installed. Inspect the exported `providerLedgerVersion`, `providerLedgerDigest` and `providerLedgerInstallSql`. Apply the SQL once as owner to a new ledger. Seed one `provider_identity(provider_id, maximum_operations)` row with a stable UUID and a quota of at most 1,000,000. The SDK never runs DDL or resets the ledger.
+2. Supply a dedicated login in that role with a connection limit of two and the [database safeguards](data-model.md). Supply verified PostgreSQL TLS, the server and provider UUIDs, and the current owner binding. Keep the HTTPS key and service credential in private server configuration. The strict [configuration schema](../../src/provider/host.ts) lists every field.
+3. Configure the trusted fencer's Ed25519 public key and approved artifact hashes and image digests. Each owner needs a new generation. After an unclean stop, supply a matching signed `recoveryProof` from the independent fencer. Merely choosing another generation cannot displace an owner.
+4. Use the HTTPS origin, CA and service credential in `HttpSource` with `capacityScope: "local_and_remote"`, the same provider ID and conformance digest, `remoteDurationMs: 1000` and `guardMs: 100`. Verify the duration bound with the real handler before enabling this scope. The digest identifies the tested contract. It does not test the handler. Allow space for the receipt inside the configured response limit.
+5. Await `close()` on shutdown. An unresolved operation can delay shutdown. A failed drain preserves ownership for recovery. Treat journal exhaustion and nonzero debt as operator incidents. Never clear them on a timer.
+
 ## Where the code is
 
-| Path                                                               | Layer            | Contents                                                                                          |
-| ------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------- |
-| `src/reference-provider/domain/model.ts`                           | domain           | Strict schemas: dispatch, status, cancellation, settlement timing, settlement violation, owner    |
-| `src/reference-provider/application/provider.ts`                   | application      | `CooperativeProvider`, the use case that runs jobs and decides outcomes, debt and readiness       |
-| `src/reference-provider/application/ports.ts`                      | application      | Ports `ProviderStore` and `CooperativeBusiness`                                                   |
-| `src/reference-provider/application/metadata-admission.ts`         | application      | `ProviderMetadataAdmission`, the queue in front of ledger mutations                               |
-| `src/reference-provider/application/store-error.ts`                | application      | `ProviderStoreError` with its `not_started` or `uncertain` disposition                            |
-| `src/reference-provider/application/settlement-observation.ts`     | application      | `ProviderSettlementObservation`, a passive timeline of one job                                    |
-| `src/reference-provider/application/delivery-business.ts`          | application      | `deliveryBusiness`, the sample business computation and its request shape                         |
-| `src/reference-provider/infrastructure/postgres-store.ts`          | infrastructure   | `PostgresProviderStore`: ledger transactions, owner claim, fencing, reconciliation                |
-| `src/reference-provider/infrastructure/provider-admission.ts`      | infrastructure   | The admission statement and `readProviderAdmission`, which validates its result                   |
-| `src/reference-provider/infrastructure/provider-completion.ts`     | infrastructure   | The completion statement and `readProviderCompletion`                                             |
-| `src/reference-provider/infrastructure/transaction-observation.ts` | infrastructure   | `ProviderTransactionObservations`, a passive cache of transaction phases                          |
-| `src/reference-provider/presentation/node/server.ts`               | presentation     | `ProviderServer`, the HTTPS surface                                                               |
-| `src/reference-provider/runtime.ts`                                | composition root | `createProviderRuntime` and `providerRuntimeConfigSchema`                                         |
-| `src/reference-provider/main.ts`                                   | process entry    | Calls `runConfiguredRuntime("provider", ...)` from `src/shared/infrastructure/runtime-process.ts` |
+| Path                                                      | Layer            | Contents                                                                                          |
+| --------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------- |
+| `src/provider/domain/model.ts`                            | domain           | Strict schemas: dispatch, status, cancellation, settlement timing, settlement violation, owner    |
+| `src/provider/application/provider.ts`                    | application      | `CooperativeProvider`, the use case that runs jobs and decides outcomes, debt and readiness       |
+| `src/provider/application/ports.ts`                       | application      | Ports `ProviderStore` and `CooperativeBusiness`                                                   |
+| `src/provider/application/metadata-admission.ts`          | application      | `ProviderMetadataAdmission`, the queue in front of ledger mutations                               |
+| `src/provider/application/store-error.ts`                 | application      | `ProviderStoreError` with its `not_started` or `uncertain` disposition                            |
+| `src/provider/application/settlement-observation.ts`      | application      | `ProviderSettlementObservation`, a passive timeline of one job                                    |
+| `src/reference-provider/application/delivery-business.ts` | application      | `deliveryBusiness`, the sample business computation and its request shape                         |
+| `src/provider/infrastructure/postgres-store.ts`           | infrastructure   | `PostgresProviderStore`: ledger transactions, owner claim, fencing, reconciliation                |
+| `src/provider/infrastructure/provider-admission.ts`       | infrastructure   | The admission statement and `readProviderAdmission`, which validates its result                   |
+| `src/provider/infrastructure/provider-completion.ts`      | infrastructure   | The completion statement and `readProviderCompletion`                                             |
+| `src/provider/infrastructure/transaction-observation.ts`  | infrastructure   | `ProviderTransactionObservations`, a passive cache of transaction phases                          |
+| `src/provider/presentation/node/server.ts`                | presentation     | `ProviderServer`, the HTTPS surface                                                               |
+| `src/reference-provider/runtime.ts`                       | composition root | `createProviderRuntime` and `providerRuntimeConfigSchema`                                         |
+| `src/reference-provider/main.ts`                          | process entry    | Calls `runConfiguredRuntime("provider", ...)` from `src/shared/infrastructure/runtime-process.ts` |
 
 ## Language
 
@@ -102,7 +112,7 @@ The business payload is separate from this envelope. `deliveryBusiness` accepts 
 
 The ledger is three tables in schema `pqe_control` of the control database: `provider_identity` (one row: provider ID, owner and epoch, stored and maximum operation counts, active limit), `provider_operations` (one row per operation) and `provider_generations` (one row per provider owner generation). The store also reads `pqe_meta.identity` and `pg_roles` to verify where it is connected. [The data model page](data-model.md) describes the databases, roles and grants.
 
-No file under `src/` or `infra/` creates these tables. Their definitions live only in the qualification bootstrap SQL: `tests/pro/control-schema.sql`, `tests/pro/control-v3.sql` and `tests/pro/provider-v4.sql`.
+The exported [ledger DDL](../../src/provider/infrastructure/ledger.ts) follows the bootstrap SQL in `tests/pro/control-schema.sql`, `tests/pro/control-v3.sql` and `tests/pro/provider-v4.sql`.
 
 ## Invariants
 
@@ -193,9 +203,8 @@ A change to the envelope or to `capabilities` must be made on both sides of the 
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable reference provider metadata) is the primary text; sections 15.1 and 15.2 define capacity scope and HTTP validation; the provider is in no published package (section 7.5); section 25.6 covers the HTTP test scope.
+In `docs/Progressive-Query-Engine-Production-Design.md`: section 15.3 (durable reference provider metadata) is the primary text; sections 15.1 and 15.2 define capacity scope and HTTP validation, section 7.5 lists the SDK, and section 25.6 covers the HTTP test scope.
 
 ## Known divergences and open questions
 
-- **Schema ownership.** The provider ledger tables are defined only in test bootstrap SQL, so the adapter's database contract has no home in `src/` or `infra/`. Unlike the control ledger, `@pqe-pro/coordination` does not export them, because the reference provider is not part of any package.
 - **Untested codes.** No test names `PROVIDER_ADMISSION_CLOSED`, `PROVIDER_INPUT_LIMIT`, `PROVIDER_VALUE_LIMIT`, `INVALID_PROVIDER_PROFILE`, `FOREIGN_PROVIDER_GENERATION`, `UNTRUSTED_PROVIDER_FENCE` or `PROVIDER_OPERATIONS_REMAIN_CHARGED`. The behaviour may be exercised indirectly.

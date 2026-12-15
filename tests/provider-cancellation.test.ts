@@ -1,12 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CooperativeProvider } from "../src/reference-provider/application/provider.ts";
-import type {
-  CooperativeBusiness,
-  ProviderStore,
-} from "../src/reference-provider/application/ports.ts";
-import { ProviderStoreError } from "../src/reference-provider/application/store-error.ts";
-import type { ProviderStatus } from "../src/reference-provider/domain/model.ts";
+import { CooperativeProvider } from "../src/provider/application/provider.ts";
+import type { CooperativeBusiness, ProviderStore } from "../src/provider/application/ports.ts";
+import { ProviderStoreError } from "../src/provider/application/store-error.ts";
+import type { ProviderStatus } from "../src/provider/domain/model.ts";
 import { ManualClock, deferred, flush } from "./helpers.ts";
 
 const providerId = "11111111-1111-4111-8111-111111111111";

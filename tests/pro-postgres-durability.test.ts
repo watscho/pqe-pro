@@ -3,7 +3,7 @@ import test, { type TestContext } from "node:test";
 import { Pool } from "pg";
 import { z } from "zod";
 import { PostgresCoordinationStore } from "../src/execution/infrastructure/coordination/postgres-store.ts";
-import { PostgresProviderStore } from "../src/reference-provider/infrastructure/postgres-store.ts";
+import { PostgresProviderStore } from "../src/provider/infrastructure/postgres-store.ts";
 import { BoundedPostgresClient } from "../src/execution/infrastructure/postgres/bounded-client.ts";
 import { postgresDurabilityIsValid } from "../src/shared/infrastructure/postgres-durability.ts";
 

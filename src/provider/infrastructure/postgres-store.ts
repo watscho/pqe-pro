@@ -523,9 +523,12 @@ export class PostgresProviderStore implements ProviderStore {
         });
       }
     } finally {
-      this.#closed = true;
-      this.#verified = false;
-      await this.#pool.close();
+      await this.disconnect();
     }
+  }
+  async disconnect(): Promise<void> {
+    this.#closed = true;
+    this.#verified = false;
+    await this.#pool.close();
   }
 }

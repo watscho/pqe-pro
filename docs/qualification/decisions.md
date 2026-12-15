@@ -453,3 +453,8 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 14 December 2026 — DEV article
 
 - The owner requested publication of a DEV article about PQE with links to the npm library and GitHub repository. The request covered one [published article](https://dev.to/watscho/zero-http-requests-one-busy-slot-a-nodejs-race-in-finally-35o3).
+
+### 15 December 2026 — HTTP Provider SDK, Redis and Next.js
+
+- The owner requested a reusable HTTP Provider SDK followed by Redis and Next.js, in that order.
+- The owner approved extending `SourceAdapter.kind` with `"redis"` and adding the `next` dependency.

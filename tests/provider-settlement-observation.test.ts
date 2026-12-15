@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import test from "node:test";
-import { ProviderSettlementObservation } from "../src/reference-provider/application/settlement-observation.ts";
+import { ProviderSettlementObservation } from "../src/provider/application/settlement-observation.ts";
 import {
   providerSettlementTimingSchema,
   providerSettlementViolationSchema,
-} from "../src/reference-provider/domain/model.ts";
+} from "../src/provider/domain/model.ts";
 import { ManualClock } from "./helpers.ts";
 
 class ObservedClock extends ManualClock {

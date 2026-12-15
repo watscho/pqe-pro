@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Add `@pqe-pro/provider-http` for typed, runtime-owned HTTPS handlers with durable cancellation and settlement receipts.
+
 ## 0.5.3
 
 - Release the HTTP source slot and detach the abort listener before reporting settlement. A rejected acquisition always skips decoding, including when it has no rejection reason.

@@ -22,6 +22,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
+| `@pqe-pro/provider-http`                                                             | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
 | [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
 | [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
@@ -162,6 +163,30 @@ await server.listen("127.0.0.1", 8443);
 ```
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
+
+## An HTTPS provider
+
+Use the provider for bounded computation owned entirely by its runtime. The handler must join all work before it resolves or rejects, even after cancellation. A separate database query, external request or detached job could survive the runtime. Those operations fall outside this contract.
+
+```ts
+// provider.ts
+import { startHttpProvider, type HttpProviderConfig } from "@pqe-pro/provider-http";
+import { z } from "zod";
+
+export function startPricing(config: HttpProviderConfig) {
+  return startHttpProvider(config, {
+    scope: "runtime_owned",
+    input: z.strictObject({ count: z.number().int().min(1).max(50) }),
+    output: z.strictObject({ eligible: z.boolean() }),
+    async execute({ count }, { signal }) {
+      signal.throwIfAborted();
+      return { eligible: count >= 5 };
+    },
+  });
+}
+```
+
+Pass the private configuration from the server. Await startup before routing traffic. Check `ready` and `snapshot()` on the returned handle and await `close()` at shutdown. See [ledger installation, recovery and HttpSource settings](https://github.com/watscho/pqe-pro/blob/main/docs/domains/delivery-provider.md#using-the-sdk).
 
 ## Metrics with OpenTelemetry
 
