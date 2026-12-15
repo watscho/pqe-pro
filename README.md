@@ -12,7 +12,7 @@ The repository is a modular monolith. It holds the engine, two reference domains
 
 ## Status
 
-- [Version 0.6.0](CHANGELOG.md#060) adds the HTTP Provider SDK, Redis reads and Next.js App Router support. Keep all installed `@pqe-pro/*` packages on the same version. If you switch exhaustively on `SourceAdapter.kind`, handle `"redis"` when upgrading. The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
+- [Version 0.6.0](CHANGELOG.md#060) adds the HTTP Provider SDK, Redis reads and Next.js App Router support. The [release workflow](https://github.com/watscho/pqe-pro/actions/runs/49468143600) published all 15 packages with signed provenance from [the tagged commit](https://github.com/watscho/pqe-pro/tree/v0.6.0). Keep all installed `@pqe-pro/*` packages on the same version. If you switch exhaustively on `SourceAdapter.kind`, handle `"redis"` when upgrading. The packages use the [MIT License](LICENSE). Third-party notices are described in [NOTICE.md](NOTICE.md).
 - The [changelog](CHANGELOG.md) tracks package releases. The public API may change between minor versions until 1.0.
 - [Continuous integration](docs/engineering/testing.md#continuous-integration) runs static checks, fast tests, browser and SSR checks, and integration tests against PostgreSQL, MySQL, Redis and gRPC. The earlier formal PRO qualification programme is parked. Its records are in [docs/qualification/](docs/qualification/README.md).
 - The [behaviour specification](docs/Progressive-Query-Engine-Production-Design.md) describes the target. A requirement there is not evidence that the feature exists.
