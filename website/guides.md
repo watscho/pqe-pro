@@ -1,0 +1,545 @@
+# Architecture
+
+PQE serves registered queries. The browser asks for a query ID, input and named groups. Only the host chooses SQL, credentials, data sources and authorization. Follow the [Board query](#a-query) in another tab.
+
+## From request to page
+
+The HTTP server calls [GenericQueryEngine](#api/core/GenericQueryEngine). Preparation reads a bounded envelope, resolves server evidence and runs the query's authorization callback. The result is a validated scope for loaders. A rejected request has no base page.
+
+The root loader calls a registered source via [context.call](#api/core/TaskContext). The engine validates the whole page, including unique IDs, before emitting `initial`. The client can render now. Reserve a pending slot per requested group.
+
+Optional loaders receive batches. Each group can publish one `patch` with row results. Join by ID, never by arrival order. Only `ready` carries a value. A missing activity count stays unavailable. A failed cell can coexist with a usable page.
+
+## Pick a delivery mode
+
+Use POST `/v1/query/ndjson` for incremental rendering. Use POST `/v1/query/json` with format `json` for a single response. Use [executeSsr](#api/core/executeSsr) inside a trusted server when the whole snapshot must be ready before rendering. For a separate enrichment request, enable enrichment on the definition and authorize the supplied IDs again.
+
+## Who owns cleanup
+
+A logical timeout can arrive while a database statement still runs. Observe [finished and cleanupDone](#api/core/ExecutionHandle) separately. A direct host acknowledges actual transport closure in its cleanup path. QueryServer handles this for HTTP. A quarantined execution retains capacity. [Coordination](#coordination-and-recovery) tracks reservations across processes.
+
+# Recipes
+
+Start with the [Board contract](#a-query). Save its first block as `contract.ts` alongside these modules. Use Node 24, ESM and TypeScript with strict checking. The examples use the same published packages as Board.
+
+## Install the client
+
+```sh
+npm install @pqe-pro/browser @pqe-pro/core zod
+```
+
+## Load and cancel without a framework
+
+Call this function with an AbortSignal owned by the view. Each update reads the current snapshot. The final callback can inspect rejection and completion even when the network read fails.
+
+```ts
+// load.ts
+import { createQueryStore, fetchTransport, type StoreSnapshot } from "@pqe-pro/browser";
+import { boardContract } from "./contract.ts";
+
+export async function load(signal: AbortSignal, render: (s: StoreSnapshot<{id: string, title: string}>) => void) {
+  const store = createQueryStore({
+    contract: boardContract, groups: ["activity"], clientBudgetMs: 3000,
+    transport: fetchTransport(boardContract, {endpoint: "/v1/query/ndjson", format: "ndjson"})
+  });
+  const unsubscribe = store.subscribe(() => render(store.getSnapshot()));
+  const stop = () => store.cancel();
+  try {
+    signal.throwIfAborted();
+    signal.addEventListener("abort", stop, {once: true});
+    await store.run({board: "main", size: 20}).settled;
+    return store.getSnapshot();
+  } finally {
+    signal.removeEventListener("abort", stop);
+    unsubscribe();
+    store.dispose();
+    await store.settled();
+  }
+}
+```
+
+## Render a patch safely
+
+Call this selector for each visible row. Render the number zero as a real count. If the run ends while data is missing, show an unavailable or interrupted state and preserve the base row.
+
+```ts
+// count.ts
+import type { PublicSnapshot } from "@pqe-pro/core/protocol";
+import { boardContract } from "./contract.ts";
+
+export function activity(page: PublicSnapshot, id: string) {
+  const patch = page.patches.find(p => p.group === "activity");
+  const cell = patch?.items.find(row => row.id === id)?.result;
+  if (cell?.status === "ready") return boardContract.groups.activity.parse(cell.value).count;
+  if (cell) return cell.status;
+  if (page.phase === "interrupted") return "interrupted";
+  if (page.completion) return "unavailable";
+  return page.initial?.pendingGroups.includes("activity") ? "pending" : "not requested";
+}
+```
+
+## Hydrate without another fetch
+
+Run this server-side with an authenticated ExecutionInput for the same query and defer list. Place the returned text in an application/json script element. Read its textContent, parse JSON, then set the store's initialSnapshot. Never serialize the engine or the identity reader.
+
+```ts
+// hydrate.ts
+import { executeSsr, type ExecutionInput, type GenericQueryEngine } from "@pqe-pro/core";
+import { serializePublicSnapshot, validatePublicSnapshot } from "@pqe-pro/core/protocol";
+import { boardContract } from "./contract.ts";
+
+export async function seed(engine: GenericQueryEngine, request: ExecutionInput) {
+  const groups = ["activity"];
+  const page = await executeSsr(engine, boardContract, groups, request);
+  return serializePublicSnapshot(boardContract, groups, page);
+}
+export function readSeed(text: string) {
+  return validatePublicSnapshot(boardContract, ["activity"], JSON.parse(text));
+}
+```
+
+## Inspect custom streams
+
+Prefer the browser store for routine calls. When building a transport, pass the response request ID and raw byte chunks to the reducer. The caller owns the response and must close it in finally. Propagate malformed records. Preserve partial data only for a clean EOF missing completion in this example.
+
+```ts
+// stream.ts
+import { parseNdjson, ProgressiveReducer } from "@pqe-pro/core/protocol";
+import { boardContract } from "./contract.ts";
+
+export async function read(chunks: AsyncIterable<Uint8Array>, requestId: string) {
+  const groups = ["activity"];
+  const reducer = new ProgressiveReducer(boardContract, groups, requestId);
+  const { maxEventBytes, maxResponseBytes } = boardContract.limits;
+  for await (const event of parseNdjson(chunks, {
+    maxEventBytes, maxResponseBytes, maxEvents: groups.length + 2
+  })) reducer.accept(event);
+  if (reducer.snapshot.phase === "complete") reducer.end();
+  else reducer.interrupt();
+  return reducer.snapshot;
+}
+```
+
+# PostgreSQL to React
+
+This walkthrough replaces Board's fixture upstream with PostgreSQL for the required rows. It uses a single authorized board per tenant, selected by the verified role. Adapt that policy to the application's membership rules. This variant omits activity entirely, so the client requests no groups.
+
+## Prerequisites
+
+```sh
+npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres @pqe-pro/oidc zod
+npm install @pqe-pro/browser @pqe-pro/react react react-dom
+```
+
+Use a direct TLS connection to PostgreSQL 17 or 18. Have the database owner provision the [identity marker and tenant policies](https://github.com/watscho/pqe-pro/blob/main/docs/domains/data-model.md). This example expects app.items with text id, title, board and tenant_id. Use a unique ID per tenant. Include app.items in rlsRelations and force RLS using the transaction-local pqe.tenant_id. Use a read-only non-owner role with no superuser or BYPASSRLS privileges. Verify isolation using two authorized test tenants before rollout.
+
+## Share one contract
+
+```ts
+// items.ts
+import { defineContract } from "@pqe-pro/core/protocol";
+import { z } from "zod";
+
+export const row = z.strictObject({id: z.string(), title: z.string()});
+export const items = defineContract({
+  id: "items.list.v1",
+  input: z.strictObject({size: z.number().int().min(1).max(50)}),
+  base: row, groups: {}
+});
+```
+
+## Register SQL and authorization
+
+This is a fixed top-N view without a pagination cursor. The host supplies validated private configuration and its operation authority. The SQL parameters come from the trusted role mapping and validated page size. Configure the OIDC projection for items.list.v1 to return the role object below.
+
+```ts
+// database.ts
+import { z } from "zod";
+import { defineQuery, PhysicalOperations, referencePolicy, type OperationAuthority } from "@pqe-pro/core";
+import { systemClock } from "@pqe-pro/node";
+import { PostgresSource, postgresSourceConfigSchema, type SqlVariant } from "@pqe-pro/source-postgres";
+import { items, row } from "./items.ts";
+
+const top: SqlVariant = {
+  id: "top",
+  text: "SELECT id, title FROM app.items WHERE board = $1 ORDER BY id LIMIT $2",
+  parameters: z.tuple([z.string(), z.number().int().min(1).max(50)]),
+  row, maxRows: 50, maxBytes: 32768
+};
+
+export function database(raw: unknown, authority: OperationAuthority) {
+  const config = postgresSourceConfigSchema.parse(raw);
+  if (config.id !== "items") throw new Error("Expected source items");
+  const physical = new PhysicalOperations(authority, systemClock, config.generation);
+  return new PostgresSource(config, [top], physical);
+}
+
+export const query = defineQuery({
+  contract: items, policy: referencePolicy,
+  identityContext: z.strictObject({role: z.enum(["editor", "viewer"])}),
+  authorizationOutput: z.strictObject({board: z.string()}),
+  authorizationSources: [], authorizationMaxBusinessCalls: 0,
+  async authorize(_request, context) {
+    return {board: context.identity.context.role === "editor" ? "main" : "public"};
+  },
+  pageSize: input => input.size,
+  root: {
+    source: "items", timeoutMs: 700, maxBusinessCalls: 1,
+    async load(input, context) {
+      const rows = await context.call("items", {
+        variant: "top", parameters: [context.authorized.board, input.size]
+      }, z.array(row));
+      return {items: rows, pageInfo: {endCursor: null, hasNextPage: false}};
+    }
+  },
+  groups: {}
+});
+```
+
+## Start the HTTPS server
+
+Supply [PostgresSourceConfig](#api/source-postgres/PostgresSourceConfig) from private configuration with id items, the verified server UUID, the current generation UUID and expectedMajor. Set the source duration to cover the root timeout. Provide an [authority](#coordination-and-recovery) and use the same instance for both the engine and physical operations. Connect only after verification. Retain the returned shutdown function for the process signal handler.
+
+```ts
+// serve.ts
+import { GenericQueryEngine, QueryRegistry, type OperationAuthority } from "@pqe-pro/core";
+import { QueryServer, ndjsonEncoder, systemClock, type QueryServerOptions } from "@pqe-pro/node";
+import { BoundedTelemetry } from "@pqe-pro/core/telemetry";
+import { OidcIdentityPort, type OidcOptions } from "@pqe-pro/oidc";
+import { z } from "zod";
+import { database, query } from "./database.ts";
+
+export async function serve(raw: unknown, authority: OperationAuthority,
+  oidc: Omit<OidcOptions, "projections" | "now">, options: QueryServerOptions) {
+  const identity = new OidcIdentityPort({
+    ...oidc, now: Date.now, projections: new Map([[query.id, {
+      claim: "access", schema: z.strictObject({role: z.enum(["editor", "viewer"])})
+    }]])
+  });
+  const source = database(raw, authority);
+  try {
+    await source.verify();
+    const engine = new GenericQueryEngine({
+      registry: new QueryRegistry([query]), sources: [source],
+      clock: systemClock, encoder: ndjsonEncoder(), authority, identity,
+      telemetry: new BoundedTelemetry([query.id])
+    });
+    if (!engine.ready) throw new Error("Engine unavailable");
+    const server = new QueryServer(engine, options);
+    await server.listen("127.0.0.1", 8443);
+    return async () => {
+      try { await server.close(); } finally { await source.close(); }
+    };
+  } catch (error) {
+    await source.close();
+    throw error;
+  }
+}
+```
+
+## Render from React
+
+Use a same-origin authenticated gateway. It must remove untrusted authorization headers and supply a server-verified bearer token to QueryServer. See [production deployment](#production-deployment) for required claims. Use one view per identity and remount on access changes.
+
+```tsx
+// Items.tsx
+import { createPqeClient } from "@pqe-pro/browser";
+import { useOwnedQuery } from "@pqe-pro/react";
+import { items } from "./items.ts";
+
+const client = createPqeClient({endpoint: "/v1/query/ndjson", format: "ndjson"});
+export function Items() {
+  const { store, snapshot } = useOwnedQuery(() => client.createStore({
+    contract: items, groups: [], clientBudgetMs: 3000
+  }));
+  const rows = snapshot.execution.initial?.page.items;
+  return <section>
+    <button onClick={() => store.run({size: 20})}>Load</button>
+    <button disabled={snapshot.status !== "running"} onClick={() => store.cancel()}>Cancel</button>
+    <p role="status">{snapshot.rejection?.code ?? snapshot.error ??
+      snapshot.execution.completion?.status ?? snapshot.status}</p>
+    {rows && <ul>{rows.map(item => <li key={item.id}>{item.title}</li>)}</ul>}
+  </section>;
+}
+```
+
+## Verify the result
+
+Check that the browser sends items.list.v1 with an empty defer array. Expect initial and complete, with no patch. Verify a viewer gets public rows and an editor gets main rows from the same tenant. A missing identity must reject the request before SQL. To add optional counts, follow [A query](#a-query) and [Recipes](#recipes).
+
+# MySQL and gRPC
+
+Register adapters in EngineOptions.sources. Use each configured ID as the loader's source and first argument to context.call. Check that the source duration covers the configured loader timeout.
+
+## MySQL 8.4
+
+Install `@pqe-pro/source-mysql` and `zod`. Use a direct DNS endpoint matching the certificate, a trusted CA and expected server UUID. Give every tenant a separate database and read-only account. The same account must see its worker and control sessions in performance_schema.processlist. Reserve two connections per slot. See [the adapter checklist](https://github.com/watscho/pqe-pro/blob/main/docs/domains/execution-adapters.md#mysql-84).
+
+```ts
+// titles.ts
+import { MysqlSource, mysqlSourceConfigSchema, type MysqlVariant } from "@pqe-pro/source-mysql";
+import type { TaskContext } from "@pqe-pro/core";
+import { z } from "zod";
+
+const title = z.strictObject({id: z.string(), title: z.string()});
+const byBoard: MysqlVariant = {
+  id: "byBoard", text: "SELECT id, title FROM items WHERE board = ? ORDER BY id LIMIT 20",
+  parameters: z.tuple([z.string()]), row: title, maxRows: 20, maxBytes: 16384
+};
+export function titles(raw: unknown) {
+  const config = mysqlSourceConfigSchema.parse(raw);
+  return new MysqlSource({...config, id: "titles"}, [byBoard]);
+}
+export function load(context: TaskContext<{board: string}>) {
+  return context.call("titles", {variant: "byBoard", parameters: [context.authorized.board]}, z.array(title));
+}
+```
+
+Test the same board name under two authorized accounts. A failed cleanup leaves debt. PostgreSQL probes cannot clear MySQL debt.
+
+## Unary gRPC
+
+Install `@pqe-pro/source-grpc`. Supply generated Protobuf codecs for the exact method path. Pass unframed bytes. The adapter handles TLS, HTTP/2 framing and grpc-timeout. Expect one uncompressed response and a successful terminal status.
+
+```ts
+// rpc.ts
+import { GrpcSource, grpcSourceConfigSchema, type GrpcMethod } from "@pqe-pro/source-grpc";
+import type { TaskContext } from "@pqe-pro/core";
+import { z } from "zod";
+
+const request = z.strictObject({board: z.string()});
+const response = z.strictObject({count: z.number().int().nonnegative()});
+export function activitySource(raw: unknown, codec: {
+  encode(value: {board: string}): Uint8Array;
+  decode(message: Uint8Array): unknown;
+}) {
+  const method: GrpcMethod = {
+    id: "count", path: "/boards.Activity/Count", request, response,
+    encode: value => codec.encode(request.parse(value)),
+    decode: bytes => codec.decode(bytes)
+  };
+  return new GrpcSource({...grpcSourceConfigSchema.parse(raw), id: "activity"}, [method]);
+}
+export function loadCount(context: TaskContext<{board: string}>) {
+  return context.call("activity", {
+    method: "count", input: {board: context.authorized.board}
+  }, response);
+}
+```
+
+Bound request messages to 16 KiB and responses to 64 KiB. Cancellation closes local I/O. A missing terminal status leaves the remote outcome unknown. Use this adapter for reads where local accounting is appropriate.
+
+# Coordination and recovery
+
+Use a shared authority when multiple workers consume one physical connection budget. Board's in-process example cannot arbitrate across replicas. Keep the controller, ledger and runtime signing service on private infrastructure.
+
+## Calculate capacity before admission
+
+Install `@pqe-pro/coordination`. Count the operational reserve once per physical server, then sum each generation's business, cancellation, probe and control connections. Include the overlap during a rolling release. Inspect reference values before replacing them with your topology.
+
+```ts
+// capacity.ts
+import {
+  compilePhysicalBudget, referenceSourceBudget, referenceControlBudget,
+  controlInstallationSteps
+} from "@pqe-pro/coordination";
+
+export const budgets = [referenceSourceBudget, referenceControlBudget].map(compilePhysicalBudget);
+export const manifest = controlInstallationSteps.map(({version, digest}) => ({version, digest}));
+```
+
+For the reference source, 8 operational slots plus four workers at 13 slots each and three controller probes leave one of 64 slots free. Duplicate allocation names and overcommit reject the plan. If roles share a server, compute a combined budget for that server.
+
+## Prepare the authority
+
+Have the infrastructure owner compare installation versions, digests and function definitions against the ordered manifest. Keep schema installation separate from runtime roles. Verify the store before election. Use a single shared store per authority and stop serving if renewal fails.
+
+```ts
+// controller.ts
+import {
+  CoordinationService, PostgresCoordinationStore, coordinationConfigSchema,
+  type RuntimeReceiptVerifier, type SettlementProbe
+} from "@pqe-pro/coordination";
+import { systemClock } from "@pqe-pro/node";
+
+export async function controller(raw: unknown, verifier: RuntimeReceiptVerifier,
+  probe: SettlementProbe, owner: string, renewEveryMs: number) {
+  const store = new PostgresCoordinationStore(coordinationConfigSchema.parse(raw), verifier, probe);
+  try {
+    await store.verify();
+    const service = new CoordinationService(store, systemClock, renewEveryMs);
+    if (!await service.elect(owner)) throw new Error("No authority");
+    return {service, store};
+  } catch (error) {
+    await store.close();
+    throw error;
+  }
+}
+```
+
+Bind a [ControlServer](#api/coordination/ControlServer) to the elected service. Configure the budget and admit the complete generation before boot. Select renewal intervals within the configured lease. During shutdown stop the listener, close the service and then the store. Keep the settlement probe available until authority work ends.
+
+## Connect a worker
+
+```ts
+// worker.ts
+import { AuthorityClient } from "@pqe-pro/coordination";
+
+export async function connect(options: ConstructorParameters<typeof AuthorityClient>[0]) {
+  const client = new AuthorityClient(options);
+  try {
+    await client.verify();
+    return client;
+  } catch (error) {
+    client.close();
+    throw error;
+  }
+}
+```
+
+Pass the verified client as the engine authority and to PhysicalOperations. Keep the boot binding and credentials private. Close the client only after worker cleanup. For a full host composition see the [reference worker](https://github.com/watscho/pqe-pro/tree/main/src/reference) and [controller](https://github.com/watscho/pqe-pro/tree/main/src/reference-control).
+
+## Recover a lost acknowledgement
+
+Inspect command identity and the recorded outcome. Never repeat a business call to resolve uncertainty. A replacement authority must verify its epoch. For retirement require the exact runtime receipt and independent proof for outstanding physical resources. Process exit, lease expiry and a new generation cannot clear reservations. Follow [the recovery rules](https://github.com/watscho/pqe-pro/blob/main/docs/domains/coordination.md).
+
+# Production deployment
+
+## Authenticate every request
+
+Terminate browser authentication at a trusted gateway. Route same-origin traffic to QueryServer over verified TLS. Strip caller-supplied identity headers and obtain server-controlled evidence. Keep private routes inaccessible from the public listener.
+
+The OIDC adapter expects a Bearer JWT with typ JWT, a matching kid, configured issuer and audience and a permitted RS256 or ES256 algorithm. Provide exp, iat, sub, tenant_id, scope_version and the claim selected for the query. The [PostgreSQL example](#postgresql-to-react) uses access with a validated role. Pass Date.now for wall-clock JWT checks and systemClock for engine deadlines.
+
+Use one to four public keys with distinct IDs. Rotate by deploying an overlapping trusted set and rebuilding the identity port before switching signing keys. No network discovery occurs. Do not copy tokens or authorization data into HTML, telemetry, cursors or exceptions.
+
+## Preserve streaming
+
+Forward the path and method unchanged. Disable proxy buffering and shared caching on the progressive route. Disable upstream retry. Make proxy idle deadlines consistent with the server budget. Check through the actual proxy with a deliberately slow optional group. The first line must arrive while that group is still pending.
+
+```sh
+curl -N --cacert cert.pem -H 'content-type: application/json' \
+  -d '{"protocolVersion":1,"query":"boards.items.v1","input":{"board":"main","size":20},"defer":["activity"]}' \
+  https://127.0.0.1:8443/v1/query/ndjson
+```
+
+## Gate readiness
+
+Validate private configuration, verify adapters and check engine.ready. Use GET /health/live for process health and GET /health/ready for routing. Keep /metrics, /metrics/summary and /metrics/prometheus private and authenticated. Configure [HTTP observations](#http-terminal-observations), [metrics](#metrics-with-opentelemetry) and [traces](#traces-with-opentelemetry). Monitor quarantine, cancellation debt, queue depth, rejected work and memory alongside latency.
+
+## Exercise failure and rollback
+
+Test a rejected identity, cross-tenant access, a cancelled read, malformed optional data and a slow consumer on isolated infrastructure. Check each outcome and the corresponding cleanup disposition. Remove an unhealthy worker from routing. During rollout drain the listener, await source cleanup and preserve evidence for unresolved operations. Keep old reservations until retirement is proven. Roll back the application with its matching contracts and packages as one unit.
+
+# Troubleshooting
+
+## The first page never appears
+
+Check HTTP status and the sanitized rejection code before parsing the stream. For QUERY_NOT_FOUND compare the registered contract ID. For INVALID_REQUEST check protocolVersion, query, input and defer. For authentication failures check issuer, audience, key ID, timestamps and projection without logging the JWT. FORBIDDEN requires a policy decision.
+
+## All lines arrive together
+
+Compare curl -N directly against Board and through the proxy. Use /v1/query/ndjson with the ndjson transport. Check buffering, compression and whether a consumer calls response.json() before rendering.
+
+## The page is partial
+
+Inspect completion.status and the failed group cells. Check duplicate row IDs, absent rows and value schemas. Keep unavailable distinct from failed. For RESPONSE_LIMIT check the contract's event, response and materialization budgets and reduce requested page size. Preserve earlier validated data.
+
+## The stream stops
+
+CLIENT_INTERRUPTED means completion is missing. Keep validated rows visible and mark pending groups interrupted. PROTOCOL_ERROR calls for checking request IDs, sequence numbers and group membership. CLIENT_DEADLINE is a local budget expiry. None proves the server released capacity. Offer a deliberate refresh once the underlying issue is understood.
+
+## The store does not update
+
+Check the subscription lifetime and the current generation. INVALID_STORE_OPTIONS can mean duplicate groups, unknown groups or a client budget outside 1–10000 ms. Do not reuse a disposed store. For MISSING_PQE_PROVIDER mount the component inside its provider or configure Angular injection.
+
+## The worker stays unready
+
+Inspect source health, quarantined executions, cancellation debt and transport acknowledgement. DIRECT_POSTGRES_BACKEND_REQUIRED calls for a direct session to the configured PostgreSQL backend. Check the marker, expected major, role and forced RLS. Keep uncertain capacity charged. See [recovery](#coordination-and-recovery).
+
+# Migration guide
+
+## Before changing versions
+
+Inventory the installed @pqe-pro packages and peer frameworks. Pin the complete set to one release. Use ESM and Node 22.12 or later while respecting stricter framework requirements. For Angular 22.3.2 on Node 24 use at least 24.15.0. Rebuild both the shared contract and the server definition.
+
+## From 0.5 to 0.6
+
+Add redis to exhaustive switches over SourceAdapter.kind. Test tenant-specific ACLs before enabling Redis. If adopting Next.js, separate server imports from @pqe-pro/next/client and validate a fresh seed for every request.
+
+## From 0.6 to 0.7
+
+```sh
+npm install --save-exact @pqe-pro/core@0.7.0 @pqe-pro/node@0.7.0 @pqe-pro/source-postgres@0.7.0 @pqe-pro/browser@0.7.0 @pqe-pro/react@0.7.0
+```
+
+Check [memory estimates](#planning-memory) for both stream and aggregate delivery. Opt into [previous data](#keeping-the-previous-page-visible) only when appropriate. Review terminal metrics because an explicit onTerminal replaces automatic forwarding.
+
+## Verify both sides
+
+Run the Board smoke test, then your own identity, isolation, partial response, disconnect and shutdown tests. Compare browser hydration and endpoint behavior before routing production traffic. Retain the prior lockfile and deployment artifacts for rollback. Consult the [changelog](https://github.com/watscho/pqe-pro/blob/main/CHANGELOG.md) for patch-specific changes.
+
+# HTTP and NDJSON
+
+Send uncompressed JSON with Content-Type application/json. Limit the body to 16384 bytes. Use the exact route without a query string. Identity comes from trusted authentication. Do not send tenant or principal fields in the request.
+
+## POST /v1/query/ndjson
+
+Set Accept to application/x-ndjson. The following request works with the [local Board server](#quick-start).
+
+```json
+{
+  "protocolVersion": 1,
+  "query": "boards.items.v1",
+  "input": { "board": "main", "size": 20 },
+  "defer": ["activity"]
+}
+```
+
+Check X-PQE-Protocol-Version is 1 and correlate X-PQE-Request-Id with every event. Split UTF-8 by newlines across chunk boundaries. Sequence numbers start at zero. This illustrative response shows a real zero count and no unresolved cells.
+
+```json
+{"protocolVersion":1,"requestId":"demo","seq":0,"type":"initial","query":"boards.items.v1","page":{"items":[{"id":"a","title":"Review"}],"pageInfo":{"endCursor":null,"hasNextPage":false}},"pendingGroups":["activity"]}
+{"protocolVersion":1,"requestId":"demo","seq":1,"type":"patch","group":"activity","items":[{"id":"a","result":{"status":"ready","value":{"count":0}}}]}
+{"protocolVersion":1,"requestId":"demo","seq":2,"type":"complete","status":"full","reason":"finished","pendingResolution":[],"summary":{"entities":1,"requestedCells":1,"ready":1,"unavailable":0,"error":0,"skipped":0},"elapsedMs":12}
+```
+
+A successful HTTP status only establishes that delivery began. Check the [completion](#api/core/protocol/Complete) for full, partial or failed outcomes. Resolve remaining groups using pendingResolution. If the connection closes early, preserve validated rows and report interruption.
+
+## POST /v1/query/json
+
+Use the same envelope with Accept application/json. The response is a [PublicSnapshot](#api/core/protocol/PublicSnapshot) with phase, initial, patches and completion. Validate the entire object before rendering. Aggregate delivery waits for completion and reserves additional memory.
+
+## POST /v1/enrichment
+
+This route requires a query with enrichment enabled. Board does not enable it. Send protocolVersion, query, input, a nonempty defer list of up to four groups and an ids array of 1–50 authorized row IDs. Recheck access server-side, including membership of every requested ID. Match the response request ID to this second request.
+
+```ts
+// enrichment.ts
+import { validateEnrichment } from "@pqe-pro/core/protocol";
+import { boardContract } from "./contract.ts";
+
+export function checkEnrichment(raw: unknown, ids: string[], requestId: string) {
+  return validateEnrichment(boardContract, raw, ["activity"], ids, requestId);
+}
+```
+
+## Handle a preinitial failure
+
+Before publication the server can send application/problem+json. Validate the five fields type, title, status, code and requestId. Check the status and request ID against the HTTP response. Use [PublicProblemCode](#api/core/protocol/PublicProblemCode) for application decisions. After publication a transport fault can only interrupt the stream.
+
+```ts
+// problem.ts
+import type { ClientRejection } from "@pqe-pro/browser";
+
+export function message(problem: ClientRejection) {
+  switch (problem.code) {
+    case "UNAUTHENTICATED": return "Sign in again.";
+    case "FORBIDDEN": return "This board is outside your access.";
+    case "INVALID_CURSOR": return "Open the first page again.";
+    case "OVERLOADED":
+    case "RATE_LIMITED": return "Service is busy. Try again later.";
+    default: return "Unable to load this page.";
+  }
+}
+```

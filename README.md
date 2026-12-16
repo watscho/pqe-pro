@@ -104,9 +104,13 @@ This runs four checks in order, and none of them starts a service:
 
 ## Documentation
 
+Start with [PostgreSQL to React](https://watscho.github.io/pqe-pro/docs.html#postgresql-to-react), [HTTP and NDJSON](https://watscho.github.io/pqe-pro/docs.html#http-and-ndjson) or [troubleshooting](https://watscho.github.io/pqe-pro/docs.html#troubleshooting). Search by package, export or method, for example `QueryStore.run`.
+
 The [Documentation workflow](.github/workflows/pages.yml) builds and publishes the site to GitHub Pages on every push to `main`. To republish the latest version manually, run the workflow from `main` in GitHub Actions.
 
 Run `npm run build:docs` after installing the repository dependencies. Open `artifacts/site/index.html` for the landing page or `artifacts/site/docs.html` for the Board quick start, guides and searchable API reference. Both work from disk with JavaScript enabled. Rebuild after editing package exports, declarations or guides. The reference describes the current checkout.
+
+Add integration guides to [website/guides.md](website/guides.md). Begin each TypeScript fence with a unique file name comment such as `// items.ts`. The builder type-checks the guide modules together against the source entry points. Add public symbol notes and operation descriptions in [website/reference.mjs](website/reference.mjs) and type examples in [website/type-examples.mjs](website/type-examples.mjs). Short API usage fragments assume the surrounding host values. The browser check verifies that every export has an example.
 
 With the repository Playwright browsers installed, run `PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/playwright" node website/test.mjs` after the build to check desktop and mobile layouts, navigation and API routes in Chromium and WebKit.
 

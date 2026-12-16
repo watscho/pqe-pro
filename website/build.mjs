@@ -1,6 +1,9 @@
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import ts from "typescript";
+import { typeExamples } from "./type-examples.mjs";
+import { meanings, risks, failures, examples, routes } from "./reference.mjs";
+import { describe, checkExamples } from "./compiler.mjs";
 
 const read = (file) => readFileSync(file, "utf8");
 const root = JSON.parse(read("package.json"));
@@ -91,6 +94,7 @@ for (const entry of entries) {
       const line = file.getLineAndCharacterOfPosition(declaration.getStart()).line + 1;
       return {
         name: symbol.name,
+        ...describe(checker, target),
         type: !(target.flags & ts.SymbolFlags.Value),
         code,
         source: file.fileName.slice(file.fileName.lastIndexOf("src/")) + "#L" + line,
@@ -98,13 +102,23 @@ for (const entry of entries) {
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
-const guides = read("packages/README.md")
+const original = read("packages/README.md")
   .split(/^## /m)
   .slice(2)
   .map((section) => {
     const [title, ...lines] = section.split("\n");
     return { title, body: lines.join("\n").trim() };
   });
+const cookbook = read("website/guides.md");
+const extra = cookbook
+  .split(/^# (?=[A-Z][^\n]+\n\n)/m)
+  .slice(1)
+  .map((section) => {
+    const [title, ...lines] = section.split("\n");
+    return { title, body: lines.join("\n").trim() };
+  });
+checkExamples(entries, config.options, original.map((g) => g.body).join("\n") + "\n" + cookbook);
+const guides = [extra[0], original[0], ...extra.slice(1), ...original.slice(1)];
 const board = read("examples/board/README.md")
   .split("## Run it")[1]
   .split("In the repository")[0]
@@ -112,7 +126,19 @@ const board = read("examples/board/README.md")
 const out = "artifacts/site";
 mkdirSync(out, { recursive: true });
 for (const page of ["index", "docs"]) {
-  const data = page === "docs" ? { entries, guides, board } : {};
+  const data =
+    page === "docs"
+      ? {
+          entries,
+          guides,
+          board,
+          meanings,
+          risks,
+          failures,
+          examples: { ...examples, ...typeExamples },
+          routes,
+        }
+      : {};
   const html = read("website/template.html")
     .replace(
       "{{title}}",

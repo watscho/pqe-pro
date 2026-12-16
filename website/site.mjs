@@ -51,36 +51,143 @@ if ($("#replay")) {
     this.disabled = false;
   };
 } else {
-  const { entries, guides, board } = JSON.parse($("#data").textContent);
-  const slug = (title) => title.toLowerCase().replaceAll(".", "").replaceAll(" ", "-");
-  const block = (code) =>
-    `<div class="snippet"><button data-copy>Copy</button><pre>${escape(code.trim())}</pre></div>`;
+  const { entries, guides, board, meanings, risks, failures, examples, routes } = JSON.parse(
+    $("#data").textContent,
+  );
+  const slug = (title) =>
+    title
+      .toLowerCase()
+      .replaceAll(".", "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/-$/, "");
+  const current = () => location.hash.slice(1).split("~")[0] || "quick-start";
   const link = (id, label) =>
-    `<a href="#${id}" ${(location.hash.slice(1) || "quick-start") === id ? 'aria-current="page"' : ""}>${escape(label)}</a>`;
-  const markdown = (body) =>
-    body
-      .split(/^```\w*\s*$/m)
-      .map((part, i) =>
-        i % 2
-          ? block(part)
-          : part
-              .trim()
-              .split(/\n\n+/)
-              .filter(Boolean)
-              .map(
-                (p) =>
-                  "<p>" +
-                  escape(p)
-                    .replace(/`([^`]+)`/g, "<code>$1</code>")
-                    .replace(/\[([^\]]+)\]\((https:\/\/[^)]+|#[^)]+)\)/g, '<a href="$2">$1</a>') +
-                  "</p>",
-              )
-              .join(""),
+    '<a href="#' +
+    id +
+    '" ' +
+    (current() === id ? 'aria-current="page"' : "") +
+    ">" +
+    escape(label) +
+    "</a>";
+  const typeLinks = new Map();
+  for (const entry of entries) {
+    for (const item of entry.items) {
+      if (!typeLinks.has(item.name) || entry.name === "core") {
+        typeLinks.set(item.name, "api/" + entry.name + "/" + item.name);
+      }
+    }
+  }
+  const keywords = new Set(
+    "async await as const let import export from function return class new throw try catch finally if else typeof type interface declare readonly extends implements string number boolean void unknown true false null undefined of for in get this satisfies yield default".split(
+      " ",
+    ),
+  );
+  // Tokenize before escaping. Markup, comments and string contents are always text.
+  function highlight(source, lang, links) {
+    const ts =
+      /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|[a-zA-Z_$][\w$]*|[^]/g;
+    const shell = /#.*|"(?:\\.|[^"\\])*"|'[^']*'|[\w-]+|[^]/g;
+    let html = "";
+    for (const match of source.matchAll(lang === "sh" ? shell : ts)) {
+      const word = match[0];
+      const safe = escape(word);
+      let color;
+      if (
+        word.startsWith("//") ||
+        word.startsWith("/*") ||
+        (lang === "sh" && word.startsWith("#"))
+      ) {
+        color = "comment";
+      } else if (/^["'`]/.test(word)) {
+        color = "string";
+      } else if (/^\d/.test(word)) {
+        color = "number";
+      } else if (
+        lang === "sh" ? /^(npm|cd|git|openssl|curl|node|--?.+)/.test(word) : keywords.has(word)
+      ) {
+        color = "keyword";
+      } else if (links && typeLinks.has(word) && typeLinks.get(word) !== current()) {
+        html += link(typeLinks.get(word), word);
+        continue;
+      } else if (/^[A-Z]/.test(word)) {
+        color = "type";
+      } else if (/^\w/.test(word) && source[match.index + word.length] === "(") {
+        color = "call";
+      }
+      html += color ? '<span class="tok-' + color + '">' + safe + "</span>" : safe;
+    }
+    return html;
+  }
+  const block = (code, lang = "ts", links = false) =>
+    '<div class="snippet"><small>' +
+    escape(lang.toUpperCase()) +
+    "</small><button data-copy>Copy</button><pre>" +
+    highlight(code.trim(), lang, links) +
+    "</pre></div>";
+  const prose = (part) =>
+    part
+      .trim()
+      .split(/\n\n+/)
+      .filter(Boolean)
+      .map(
+        (p) =>
+          "<p>" +
+          escape(p)
+            .replace(/`([^`]+)`/g, "<code>$1</code>")
+            .replace(/\[([^\]]+)\]\((https:\/\/[^)]+|#[^)]+)\)/g, '<a href="$2">$1</a>') +
+          "</p>",
       )
       .join("");
+  const fence = /^```(\w+)\n([\s\S]*?)^```[ \t]*$/gm;
+  function markdown(body) {
+    return body
+      .split(fence)
+      .map((part, i, all) => {
+        if (i % 3 === 1) {
+          return "";
+        }
+        if (i % 3 === 2) {
+          return block(part, all[i - 1]);
+        }
+        return part
+          .split(/^## (.+)$/m)
+          .map((text, index) => (index % 2 ? "<h2>" + escape(text) + "</h2>" : prose(text)))
+          .join("");
+      })
+      .join("");
+  }
+  const theme = $("#theme");
+  function paint(dark) {
+    document.body.classList.toggle("dark", dark);
+    theme.textContent = dark ? "☀  Light theme" : "☾  Dark theme";
+  }
+  try {
+    paint(
+      (window.localStorage.getItem("pqe-theme") ??
+        (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark",
+    );
+  } catch {
+    paint(false);
+  }
+  theme.onclick = () => {
+    paint(!document.body.classList.contains("dark"));
+    try {
+      window.localStorage.setItem(
+        "pqe-theme",
+        document.body.classList.contains("dark") ? "dark" : "light",
+      );
+    } catch {
+      // The theme still works when local storage is unavailable.
+    }
+  };
+
   const quick = {
     title: "Quick start",
-    body: `Run the Board example locally to see a complete request without a database. The smoke test starts a temporary HTTPS service, queries it from Node, renders React on the server and checks shutdown.
+    body: `New here? Read [Architecture](#architecture) or follow [PostgreSQL to React](#postgresql-to-react). For a local first request, start below.
+
+## Run Board
+
+Run the Board example locally to see a complete request without a database. The smoke test starts a temporary HTTPS service, queries it from Node, renders React on the server and checks shutdown.
 
 \`\`\`sh
 git clone https://github.com/watscho/pqe-pro.git
@@ -120,7 +227,22 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
       }
       if (term) {
         for (const item of e.items) {
-          if (item.name.toLowerCase().includes(term)) {
+          for (const method of item.calls) {
+            if (
+              method.name !== item.name &&
+              method.name !== "constructor" &&
+              (item.name + "." + method.name).toLowerCase().includes(term) &&
+              !item.name.toLowerCase().includes(term)
+            ) {
+              api.push(
+                link(
+                  "api/" + e.name + "/" + item.name + "~" + slug(method.name),
+                  item.name + "." + method.name + " · " + e.name,
+                ),
+              );
+            }
+          }
+          if (item.name.toLowerCase().includes(term) || item.summary.toLowerCase().includes(term)) {
             api.push(link("api/" + e.name + "/" + item.name, item.name + " · " + e.name));
           }
         }
@@ -132,8 +254,321 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
           (api.length ? "<small>" + link("api", "API REFERENCE") + "</small>" + api.join("") : "")
         : "<p>No results. Try a package or symbol name.</p>";
   }
+  function typeText(type) {
+    const normalized = type.replace(/import\("\.[^"]+"\)\./g, "");
+    const html = '<span class="signature">' + highlight(normalized, "ts", true) + "</span>";
+    return normalized.length > 240
+      ? "<details><summary>Expand type</summary>" + html + "</details>"
+      : html;
+  }
+  function table(fields, owner) {
+    if (!fields.length) {
+      return "";
+    }
+    return (
+      '<div class="field-table"><table><thead><tr><th>Name</th><th>Type and purpose</th></tr></thead><tbody>' +
+      fields
+        .map((p) => {
+          let description = p.doc || meanings[p.name] || "";
+          if (
+            p.name === "groups" &&
+            ["QueryDefinition", "PublicContract", "defineContract"].includes(owner)
+          ) {
+            description =
+              owner === "QueryDefinition"
+                ? "One loader for each declared group."
+                : meanings.groupsSchema;
+          }
+          if (p.name === "input" && ["PublicContract", "defineContract"].includes(owner)) {
+            description = "Validator for the request input.";
+          }
+          if (p.name === "key" && owner === "RedisLookup") {
+            description = "Server-registered key segment under the tenant namespace.";
+          }
+          if (p.name === "token" && owner === "HttpSourceConfig") {
+            description = "Private service credential for the fixed upstream.";
+          }
+          if (p.name === "transport" && owner === "TerminalRecord") {
+            description = "Whether HTTP delivery finished or was interrupted.";
+          }
+          if (p.name === "identity" && /TaskContext/.test(owner)) {
+            description = "Verified claims passed to the task.";
+          }
+          if (p.name === "endpoint" && owner === "DockerRuntimeTarget") {
+            description = "Trusted local Docker Unix socket URL.";
+          }
+          if (p.name === "generation" && owner === "PostgresSourceConfig") {
+            description = "UUID of the generation owning the source.";
+          }
+          if (p.name === "identity" && owner === "EngineOptions") {
+            description = "Server-side identity resolver.";
+          }
+          if (p.name === "generation" && /Store|Client/.test(owner)) {
+            description = "Monotonic client run number.";
+          }
+          if (p.name === "context" && owner === "VerifiedIdentity") {
+            description = "Schema-validated claims for the selected query.";
+          }
+          return (
+            '<tr><th scope="row">' +
+            escape(p.name) +
+            "<span>" +
+            (p.optional ? "Optional" : "Required") +
+            "</span>" +
+            (p.initial ? "<span>Default · " + escape(p.initial) + "</span>" : "") +
+            "</th><td>" +
+            typeText(p.type) +
+            (description ? "<div>" + escape(description) + "</div>" : "") +
+            "</td></tr>"
+          );
+        })
+        .join("") +
+      "</tbody></table></div>"
+    );
+  }
+  function minimal(item, entry) {
+    const name = item.name;
+    if (name === "PqeProvider" && entry.name === "vue") {
+      return "h(PqeProvider, { client }, { default: () => h(Board) });";
+    }
+    if (examples[name]) {
+      return examples[name];
+    }
+    if (name.endsWith("Schema")) {
+      return (
+        "const result = " +
+        name +
+        '.safeParse(raw);\nif (!result.success) throw new Error("Invalid input");\nconst validated = result.data;'
+      );
+    }
+    if (name.endsWith("Digest")) {
+      return "if (installed.digest !== " + name + ') throw new Error("Digest mismatch");';
+    }
+    if (name.endsWith("Version")) {
+      return "const installed = manifest.find(step => step.version === " + name + ");";
+    }
+    if (name.endsWith("Definitions")) {
+      return "const signatures = " + name + ".map(fn => fn.signature);";
+    }
+    if (name.endsWith("Sql")) {
+      return "const bytes = Buffer.byteLength(" + name + ', "utf8");';
+    }
+    if (name.endsWith("Names")) {
+      return "const supported = new Set(" + name + ");";
+    }
+    if (name === "registeredSessionBorrowV1Query") {
+      return "const { name, text } = registeredSessionBorrowV1Query;";
+    }
+    if (name === "openTelemetryInstruments") {
+      return "const instruments = Object.keys(openTelemetryInstruments);";
+    }
+    if (name === "referenceLimits") {
+      return "const limits = referenceLimits;\nconst maximumRows = limits.maxPageSize;";
+    }
+    if (name === "referenceEngineLimits") {
+      return "const memoryBudget = referenceEngineLimits.memoryBytes;";
+    }
+    if (name === "referencePolicy") {
+      return "const deadlineMs = referencePolicy.requiredDeadlineMs;";
+    }
+    if (name === "publicValueStructure") {
+      return "const maxDepth = publicValueStructure.maxDepth;";
+    }
+    return "";
+  }
+  function methodExample(owner, method) {
+    const receiver =
+      {
+        QueryStore: "store",
+        GenericQueryEngine: "engine",
+        QueryServer: "server",
+        ProgressiveReducer: "reducer",
+        BoundedTelemetry: "telemetry",
+        TaskContext: "context",
+        ExecutionHandle: "handle",
+      }[owner] ?? owner[0].toLowerCase() + owner.slice(1);
+    const args = method.params.filter((p) => !p.optional).map((p) => p.name);
+    const call =
+      receiver + "." + method.name + (method.optional ? "?." : "") + "(" + args.join(", ") + ");";
+    return (method.result.startsWith("Promise<") ? "await " : "") + call;
+  }
+  function reference(entry, item) {
+    const name = item.name;
+    const pkg = "@pqe-pro/" + entry.name;
+    const methods = item.calls.filter((c) => c.name !== name && c.name !== "constructor");
+    const main = item.calls.find((c) => !methods.includes(c));
+    const [failure, caution] =
+      risks[entry.name] ?? risks[entry.name.split("/")[0]] ?? risks.framework;
+    let html =
+      link("api/" + entry.name, pkg) +
+      prose(item.summary) +
+      "<h2>Import</h2>" +
+      block("import " + (item.type ? "type " : "") + "{ " + name + ' } from "' + pkg + '";');
+    const signature = block(item.code, "ts", true);
+    html +=
+      "<h2>Signature</h2>" +
+      (item.code.length > 950
+        ? "<details><summary>Full TypeScript declaration</summary>" + signature + "</details>"
+        : signature);
+    const parameters = (c) =>
+      table(c.params, name) +
+      c.params
+        .filter((p) => p.fields.length)
+        .map((p) => "<h3>" + escape(p.name) + " fields</h3>" + table(p.fields, name))
+        .join("");
+    if (main) {
+      html +=
+        "<h2>" +
+        (main.name === "constructor" ? "Constructor" : "Parameters") +
+        "</h2>" +
+        (parameters(main) || "<p>No arguments.</p>") +
+        "<h2>Returns</h2>" +
+        typeText(main.result);
+      const returned = entries
+        .flatMap((e) => e.items)
+        .find(
+          (o) =>
+            o.name !== name && main.result.replace(/^Promise</, "").split(/[<>]/)[0] === o.name,
+        );
+      if (returned) {
+        html += prose(returned.summary);
+      }
+    }
+    if (item.properties.length) {
+      html += "<h2>Properties</h2>" + table(item.properties, name);
+    }
+    if (item.choices.length) {
+      html +=
+        "<h2>Allowed values</h2>" +
+        item.choices.map((value) => "<code>" + escape(value) + "</code>").join(" ");
+    }
+    if (item.variants.length) {
+      html +=
+        "<h2>Variants</h2>" +
+        item.variants
+          .map((fields, index) => {
+            const tag = fields.find((p) =>
+              ["capacityScope", "status", "mode", "type", "command"].includes(p.name),
+            );
+            return (
+              "<h3>" +
+              (tag ? escape(tag.type) : "Variant " + (index + 1)) +
+              "</h3>" +
+              table(fields, name)
+            );
+          })
+          .join("");
+    }
+    const sample = minimal(item, entry);
+    const route =
+      {
+        parseNdjson: "http-and-ndjson",
+        PublicProblemCode: "http-and-ndjson",
+        validateEnrichment: "http-and-ndjson",
+        openTelemetryTracing: "traces-with-opentelemetry",
+        MemoryPlanInput: "planning-memory",
+        QueryMemoryPlan: "planning-memory",
+        executeSsr: "recipes",
+        ClientRejection: "http-and-ndjson",
+        QueryServerOptions: "http-terminal-observations",
+        QueryServer: "a-query",
+      }[name] ?? routes[entry.name];
+    const guide = guides.find((g) => slug(g.title) === route);
+    const references = guides.filter((g) => g.body.split(/\W+/).includes(name));
+    const matches = [...new Set([guide, ...references])].flatMap((g) =>
+      [...g.body.matchAll(fence)]
+        .filter((m) => m[2].split(/\W+/).includes(name) && m[2].includes(pkg))
+        .map((m) => ({ g, m })),
+    );
+    html += "<h2>Examples</h2>";
+    if (sample) {
+      html +=
+        "<p>Usage inside your host application</p>" +
+        block(sample, /^</.test(sample) ? "tsx" : "ts", true);
+    }
+    if (matches.length) {
+      const { g, m } = matches[0];
+      html +=
+        '<details class="example"><summary>In context · ' +
+        escape(g.title) +
+        "</summary>" +
+        block(m[2], m[1], true) +
+        "</details>";
+    }
+    html += "<p>Walkthrough · " + link(route, guide.title) + "</p>";
+    if (methods.length) {
+      html +=
+        "<h2>Methods</h2>" +
+        methods
+          .map(
+            (c) =>
+              '<section class="method"><h3>' +
+              escape(c.name) +
+              "</h3>" +
+              prose((c.optional ? "Optional. " : "") + c.doc) +
+              block(methodExample(name, c), "ts", true) +
+              parameters(c) +
+              "<p><strong>Returns</strong> " +
+              typeText(c.result) +
+              "</p></section>",
+          )
+          .join("");
+    }
+    html +=
+      "<h2>Errors</h2>" + prose(failures[name] ?? failure) + "<h2>Caveats</h2>" + prose(caution);
+    const related = new Set(item.code.split(/\W+/).filter((w) => w !== name && typeLinks.has(w)));
+    for (const other of entry.items) {
+      if (other.name !== name && other.code.split(/\W+/).includes(name)) {
+        related.add(other.name);
+      }
+    }
+    html +=
+      "<h2>Related API</h2>" +
+      [...related]
+        .map((n) => link(typeLinks.get(n), n))
+        .concat(link("api/" + entry.name, pkg))
+        .join(" · ");
+    html +=
+      '<p><a href="https://github.com/watscho/pqe-pro/blob/main/' +
+      item.source +
+      '">View source ↗</a></p>';
+    if (references.length) {
+      html +=
+        "<h2>In the guides</h2>" +
+        references.map((g) => "<p>" + link(slug(g.title), g.title) + "</p>").join("");
+    }
+    return html;
+  }
+  function outline(id) {
+    const headings = [...article.querySelectorAll("h2,.method h3")];
+    const target = location.hash.split("~")[1];
+    let section;
+    const items = headings.map((h) => {
+      const key = slug(h.textContent);
+      if (key === target) {
+        section = h;
+      }
+      return (
+        '<a class="' +
+        h.localName +
+        '" href="#' +
+        escape(id) +
+        "~" +
+        key +
+        '">' +
+        escape(h.textContent) +
+        "</a>"
+      );
+    });
+    $("#outline").innerHTML = items.length ? "<small>ON THIS PAGE</small>" + items.join("") : "";
+    if (section) {
+      section.scrollIntoView();
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }
   function render() {
-    const id = location.hash.slice(1) || "quick-start";
+    const id = current();
     const guide = guides.find((g) => slug(g.title) === id);
     const entry = entries.find(
       (e) =>
@@ -145,29 +580,14 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
     let body;
     if (guide) {
       title = guide.title;
-      body = guide.body
-        .split(/^## (.+)$/m)
-        .map((part, i) => (i % 2 ? "<h2>" + escape(part) + "</h2>" : markdown(part)))
-        .join("");
+      body = markdown(guide.body);
     } else if (entry) {
       const path = "api/" + entry.name;
       const item = entry.items.find((s) => id === path + "/" + s.name);
       const pkg = "@pqe-pro/" + entry.name;
       title = item?.name ?? pkg;
       if (item) {
-        body =
-          link(path, pkg) +
-          "<h2>Import</h2>" +
-          block(`import ${item.type ? "type " : ""}{ ${item.name} } from "${pkg}";`) +
-          "<h2>Declaration</h2>" +
-          block(item.code) +
-          `<a href="https://github.com/watscho/pqe-pro/blob/main/${item.source}">View source ↗</a>`;
-        const references = guides.filter((g) => g.body.split(/\W+/).includes(item.name));
-        if (references.length) {
-          body +=
-            "<h2>In the guides</h2>" +
-            references.map((g) => "<p>" + link(slug(g.title), g.title) + "</p>").join("");
-        }
+        body = reference(entry, item);
       } else {
         const peers = Object.entries(entry.peers ?? {})
           .map(([name, v]) => escape(name + " " + v))
@@ -176,7 +596,8 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
           "<p>" +
           escape(entry.description) +
           "</p>" +
-          block("npm install @pqe-pro/" + entry.name.split("/")[0]) +
+          block("npm install @pqe-pro/" + entry.name.split("/")[0], "sh") +
+          link(routes[entry.name], "Integration guide →") +
           (peers ? "<p>Peer dependencies · " + peers + "</p>" : "") +
           "<h2>Exports</h2>" +
           entry.items
@@ -207,7 +628,7 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
     document.title = title + " · PQE";
     search.value = "";
     nav();
-    window.scrollTo(0, 0);
+    outline(id);
   }
   search.oninput = nav;
   compact.onchange = nav;
