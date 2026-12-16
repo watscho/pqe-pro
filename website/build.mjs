@@ -109,7 +109,26 @@ const original = read("packages/README.md")
     const [title, ...lines] = section.split("\n");
     return { title, body: lines.join("\n").trim() };
   });
-const cookbook = read("website/guides.md");
+// Embed the executable files directly so Copy always returns the tested program.
+const cookbook = read("website/guides.md").replace(
+  /\[Run this example\]\(\.\.\/examples\/docs\/(stream|telemetry|budget)\.mjs\)/g,
+  (_, name) => {
+    const pkg = name === "budget" ? "coordination" : "core";
+    const schema =
+      name === "stream"
+        ? " zod@" + JSON.parse(read("packages/core/package.json")).dependencies.zod
+        : "";
+    return [
+      "```sh",
+      "npm init -y &&",
+      "npm install --ignore-scripts @pqe-pro/" + pkg + "@" + root.version + schema + " &&",
+      "node --input-type=module <<'JS'",
+      read("examples/docs/" + name + ".mjs").trim(),
+      "JS",
+      "```",
+    ].join("\n");
+  },
+);
 const extra = cookbook
   .split(/^# (?=[A-Z][^\n]+\n\n)/m)
   .slice(1)

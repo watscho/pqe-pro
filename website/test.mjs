@@ -83,13 +83,22 @@ for (const engine of [chromium, webkit]) {
         const { entries, guides } = JSON.parse(await page.locator("#data").textContent());
         const routes = entries.flatMap((e) => [
           [e.name, "@pqe-pro/" + e.name],
-          ...e.items.map((s) => [e.name + "/" + s.name, s.name]),
+          ...e.items.map((s) => [
+            e.name + "/" + s.name,
+            s.name,
+            s.calls.filter((c) => c.name !== s.name && c.name !== "constructor").length,
+          ]),
         ]);
-        for (const [path, name] of routes) {
+        for (const [path, name, methods] of routes) {
           await page.goto(docsUrl + "#api/" + path);
           await page.getByRole("heading", { name, exact: true }).waitFor({ timeout: 2000 });
           await fits();
           if (!name.startsWith("@")) {
+            assert.equal(await page.locator(".method h4 + p").count(), methods, path);
+            assert.match(
+              await page.locator(".run-example pre").first().textContent(),
+              /npm (ci|install)/,
+            );
             const headings = await page.locator("article h2").allTextContents();
             assert.ok(
               await page
