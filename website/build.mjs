@@ -7,6 +7,25 @@ import { describe, checkExamples } from "./compiler.mjs";
 
 const read = (file) => readFileSync(file, "utf8");
 const root = JSON.parse(read("package.json"));
+// npm 10 can omit sibling packages when consuming a published shrinkwrap.
+// List the full PQE dependency tree explicitly, including transitive siblings.
+function installList(folder) {
+  const names = new Set();
+  function visit(directory) {
+    const pkg = JSON.parse(read("packages/" + directory + "/package.json"));
+    if (names.has(pkg.name)) {
+      return;
+    }
+    names.add(pkg.name);
+    for (const dep of Object.keys(pkg.dependencies ?? {})) {
+      if (dep.startsWith("@pqe-pro/")) {
+        visit(dep.slice("@pqe-pro/".length));
+      }
+    }
+  }
+  visit(folder);
+  return Array.from(names, (name) => name + "@" + root.version).join(" ");
+}
 const entries = [];
 for (const folder of readdirSync("packages", { withFileTypes: true })) {
   if (!folder.isDirectory()) {
@@ -21,6 +40,7 @@ for (const folder of readdirSync("packages", { withFileTypes: true })) {
     entries.push({
       name,
       description: pkg.description,
+      install: installList(folder.name),
       peers: pkg.peerDependencies,
       file: "src/exports/" + basename(target.types).replace(".d.ts", ".ts"),
     });
@@ -121,7 +141,10 @@ const cookbook = read("website/guides.md").replace(
     return [
       "```sh",
       "npm init -y &&",
-      "npm install --ignore-scripts @pqe-pro/" + pkg + "@" + root.version + schema + " &&",
+      "npm install --prefer-online --registry=https://registry.npmjs.org --ignore-scripts " +
+        installList(pkg) +
+        schema +
+        " &&",
       "node --input-type=module <<'JS'",
       read("examples/docs/" + name + ".mjs").trim(),
       "JS",

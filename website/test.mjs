@@ -82,6 +82,17 @@ for (const engine of [chromium, webkit]) {
         );
         await page.screenshot({ path: `artifacts/${engine.name()}-constructor.png` });
         const { entries, guides } = JSON.parse(await page.locator("#data").textContent());
+        const provider = entries.find((e) => e.name === "provider-http");
+        for (const name of [
+          "provider-http",
+          "coordination",
+          "core",
+          "node",
+          "source-http",
+          "source-postgres",
+        ]) {
+          assert.ok(provider.install.includes("@pqe-pro/" + name + "@"));
+        }
         const routes = entries.flatMap((e) => [
           [e.name, "@pqe-pro/" + e.name],
           ...e.items.map((s) => [

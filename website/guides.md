@@ -14,7 +14,7 @@ Record one registered and one unknown query. Expect one request with outcome `fu
 
 ## Check physical capacity
 
-Compile the two reference budgets without opening connections. Expect 36 remaining control connections and one remaining source connection. Use your own server limits in production.
+Keep all five PQE packages in this command. With npm 10, installing coordination alone can leave sibling packages missing and cause ERR_MODULE_NOT_FOUND. Compile the two reference budgets without opening connections. Expect 36 remaining control connections and one remaining source connection. Use your own server limits in production.
 
 [Run this example](../examples/docs/budget.mjs)
 
@@ -181,7 +181,7 @@ This walkthrough replaces Board's fixture upstream with PostgreSQL for the requi
 
 ```sh
 npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres @pqe-pro/oidc zod
-npm install @pqe-pro/browser @pqe-pro/react react react-dom
+npm install @pqe-pro/core @pqe-pro/browser @pqe-pro/react react react-dom
 ```
 
 Use a direct TLS connection to PostgreSQL 17 or 18. Have the database owner provision the [identity marker and tenant policies](https://github.com/watscho/pqe-pro/blob/main/docs/domains/data-model.md). This example expects app.items with text id, title, board and tenant_id. Use a unique ID per tenant. Include app.items in rlsRelations and force RLS using the transaction-local pqe.tenant_id. Use a read-only non-owner role with no superuser or BYPASSRLS privileges. Verify isolation using two authorized test tenants before rollout.
@@ -523,7 +523,7 @@ Add redis to exhaustive switches over SourceAdapter.kind. Test tenant-specific A
 ## From 0.6 to 0.7
 
 ```sh
-npm install --save-exact @pqe-pro/core@0.7.0 @pqe-pro/node@0.7.0 @pqe-pro/source-postgres@0.7.0 @pqe-pro/browser@0.7.0 @pqe-pro/react@0.7.0
+npm install --save-exact @pqe-pro/core@0.7.1 @pqe-pro/node@0.7.1 @pqe-pro/source-postgres@0.7.1 @pqe-pro/browser@0.7.1 @pqe-pro/react@0.7.1
 ```
 
 Check [memory estimates](#planning-memory) for both stream and aggregate delivery. Opt into [previous data](#keeping-the-previous-page-visible) only when appropriate. Review terminal metrics because an explicit onTerminal replaces automatic forwarding.
