@@ -501,3 +501,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - The owner authorized fixing release issues first, updating `main`, publishing all 15 packages to npm with `latest` after the dry run, pushing `v0.7.0` and publishing the GitHub Release.
 - Review the classification of `GENERATION_TRANSITION_REJECTED` after the release. Any change to the outcome classification still needs an explicit decision.
+
+### 16 December 2026 — public documentation
+
+- The owner requested a landing page and full public API documentation, automatic GitHub Pages publication on pushes to main and a push to main limited to the site, automation and related documentation.

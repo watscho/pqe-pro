@@ -1,5 +1,7 @@
 # Progressive Query Engine
 
+[Website](https://watscho.github.io/pqe-pro/) · [Quick start](https://watscho.github.io/pqe-pro/docs.html) · [API reference](https://watscho.github.io/pqe-pro/docs.html#api)
+
 Progressive Query Engine (PQE) is a TypeScript library, with a reference deployment, that executes registered queries under strict deadlines and publishes their results progressively.
 
 A page often needs one required result quickly and several optional, slower ones (PQE calls them groups): for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. Waiting for everything delays the page. Giving up on the slow part by timeout leaves SQL statements and HTTP calls running with nobody accounting for them. PQE answers both problems.
@@ -101,6 +103,12 @@ This runs four checks in order, and none of them starts a service:
 `npm run lint:fix` and `npm run format` rewrite the whole repository even when given a path. To work on a few files, use the scoped commands in [docs/development-quality.md](docs/development-quality.md).
 
 ## Documentation
+
+The [Documentation workflow](.github/workflows/pages.yml) builds and publishes the site to GitHub Pages on every push to `main`. To republish the latest version manually, run the workflow from `main` in GitHub Actions.
+
+Run `npm run build:docs` after installing the repository dependencies. Open `artifacts/site/index.html` for the landing page or `artifacts/site/docs.html` for the Board quick start, guides and searchable API reference. Both work from disk with JavaScript enabled. Rebuild after editing package exports, declarations or guides. The reference describes the current checkout.
+
+With the repository Playwright browsers installed, run `PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/playwright" node website/test.mjs` after the build to check desktop and mobile layouts, navigation and API routes in Chromium and WebKit.
 
 - [docs/README.md](docs/README.md) is the index of all documentation.
 - [AGENTS.md](AGENTS.md) holds the rules for coding agents. An agent reads it before anything else: it limits which commands may run and when.

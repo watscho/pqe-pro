@@ -1,0 +1,220 @@
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="eyebrow"><i></i> Progressive Query Engine</div>
+      <h1>Stream results<br />as they arrive<span>.</span></h1>
+      <p>
+        Show the first rows while slower data loads. PQE runs TypeScript queries under strict
+        deadlines and streams updates over a single HTTP response.
+      </p>
+      <div class="actions">
+        <a
+          class="primary"
+          href="docs.html"
+          >Get started <b>→</b></a
+        ><button data-copy="npm install @pqe-pro/core">
+          <span>$</span> npm install @pqe-pro/core
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
+            <rect
+              x="6"
+              y="6"
+              width="10"
+              height="10"
+              rx="2"
+            />
+            <path d="M3 12H2V2H12V3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+    <svg
+      class="stack"
+      viewBox="0 0 550 460"
+      role="img"
+      aria-label="Three layers of a progressive response, initial, patch and complete"
+    >
+      <defs>
+        <pattern
+          id="grid"
+          width="36"
+          height="36"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M36 0H0V36"
+            stroke="#181813"
+            stroke-opacity=".44"
+            fill="none"
+            stroke-width="1.6"
+          />
+        </pattern>
+        <g
+          id="layer"
+          stroke="#22221e"
+          stroke-width="1.6"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M-180 0v15L0 105l180-90V0Z"
+            fill="currentColor"
+          />
+          <path
+            d="M0 90V105l180-90V0Z"
+            fill="#171712"
+            fill-opacity=".19"
+          />
+          <path
+            d="M-180 0 0-90 180 0 0 90Z"
+            fill="currentColor"
+          />
+          <path
+            d="M0 0H180V180H0Z"
+            transform="matrix(1 .5 -1 .5 0 -90)"
+            fill="url(#grid)"
+            stroke="none"
+          />
+        </g>
+      </defs>
+      <g transform="translate(222 122)">
+        <path
+          d="M-180 0V198M180 0V198M0-90V110"
+          stroke="currentColor"
+          stroke-dasharray="4 5"
+        />
+        <use
+          href="#layer"
+          y="196"
+          color="#393936"
+        />
+        <path
+          d="M-180 196 0 106 180 196 0 286Z"
+          fill="none"
+          stroke="#eee"
+          stroke-dasharray="2 7"
+        />
+        <use
+          href="#layer"
+          y="98"
+          color="#fffef9"
+        />
+        <use
+          href="#layer"
+          color="#ff602c"
+        />
+        <path
+          d="M-72-18 0-54 72-18 0 18Z"
+          fill="#ffb293"
+          stroke="#222"
+        />
+        <path
+          d="M0 18 36 0 72 18 36 36Z"
+          fill="#ffe1ce"
+          stroke="#222"
+        />
+        <path
+          d="M0 90V286"
+          stroke="currentColor"
+          stroke-dasharray="4 5"
+        />
+        <g
+          stroke="#252520"
+          fill="#faf9f5"
+        >
+          <path
+            d="M126-26h63l20-20h16M126 72h63l20-20h16M126 170h63l20-20h16"
+            fill="none"
+          />
+          <circle
+            cx="126"
+            cy="-26"
+            r="4"
+          />
+          <circle
+            cx="126"
+            cy="72"
+            r="4"
+          />
+          <circle
+            cx="126"
+            cy="170"
+            r="4"
+          />
+        </g>
+        <g
+          font-family="monospace"
+          font-size="16"
+        >
+          <text
+            x="234"
+            y="-41"
+          >
+            initial
+          </text>
+          <text
+            x="234"
+            y="57"
+          >
+            patch
+          </text>
+          <text
+            x="234"
+            y="155"
+          >
+            complete
+          </text>
+        </g>
+      </g>
+    </svg>
+  </section>
+  <section class="demo">
+    <div class="bar">
+      <strong><i></i> Stream preview</strong><button id="replay">↻ &nbsp; Replay</button>
+    </div>
+    <div class="columns">
+      <div>
+        <small>REQUEST</small>
+        <pre><em>POST</em> /v1/query/ndjson
+
+{
+  "protocolVersion": <em>1</em>,
+  "query": <mark>"boards.items.v1"</mark>,
+  "input": { "board": <mark>"main"</mark>, "size": <em>20</em> },
+  "defer": [<mark>"activity"</mark>]
+}</pre>
+      </div>
+      <div>
+        <small>EVENTS · SIMULATED</small>
+        <ol aria-live="polite">
+          <li><code>initial</code> Board items appear</li>
+          <li><code>patch</code> Activity counts arrive</li>
+          <li><code>complete</code> The stream ends</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+  <section class="more">
+    <h2>One query, end to end.</h2>
+    <div>
+      <a href="docs.html#a-query"
+        >Define the query ↗
+        <p>Share a typed contract. Keep authorization and loaders on the server.</p></a
+      >
+      <a href="docs.html#api/source-postgres"
+        >Connect a source ↗
+        <p>Track capacity until work is proven to have stopped, even after a timeout.</p></a
+      >
+      <a href="docs.html#a-react-client"
+        >Render updates ↗
+        <p>Use the browser store directly or bind it to React, Next.js, Vue or Angular.</p></a
+      >
+    </div>
+  </section>
+</main>
