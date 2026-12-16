@@ -1,3 +1,4 @@
+/* global window, document */
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,7 +35,51 @@ for (const engine of [chromium, webkit]) {
         await page.locator("pre").first().innerText(),
         /import \{ defineQuery \} from "@pqe-pro\/core"/,
       );
+      await page
+        .locator("article .snippet a")
+        .filter({ hasText: "QueryDefinition" })
+        .first()
+        .click();
+      await page.getByRole("heading", { name: "QueryDefinition", exact: true }).waitFor();
+      await page.goto(docsUrl + "#metrics-with-opentelemetry");
+      await page.locator(".snippet .tok-comment").first().waitFor();
+      const colors = await page
+        .locator("pre span")
+        .evaluateAll((nodes) => nodes.map((node) => window.getComputedStyle(node).color));
+      assert.ok(new Set(colors).size >= 4);
+      assert.match(await page.locator("pre").first().textContent(), /metrics.getMeter\("pqe"\)/);
+      await page.locator("#theme").click();
+      const dark = await page.locator("body").evaluate((el) => el.classList.contains("dark"));
+      await page.reload();
+      await page.locator("pre").first().waitFor();
+      assert.equal(
+        await page.locator("body").evaluate((el) => el.classList.contains("dark")),
+        dark,
+      );
+      await fits();
+      await page.screenshot({ path: `artifacts/${engine.name()}-syntax-${width}.png` });
+      await page.locator("#theme").click();
+      await page.goto(docsUrl + "#postgresql-to-react");
+      await page.getByRole("heading", { name: "PostgreSQL to React", exact: true }).waitFor();
+      await fits();
+      await page.goto(docsUrl + "#api/source-postgres/PostgresSourceConfig");
+      await page.getByRole("heading", { name: "PostgresSourceConfig", exact: true }).waitFor();
+      assert.match(await page.locator("article table").first().innerText(), /Default · 50/);
+      await fits();
+      await page.locator("#search").fill("QueryStore.run");
+      await page.getByText("QueryStore.run · browser", { exact: true }).click();
+      await page.getByRole("heading", { name: "run", exact: true }).waitFor();
+      await fits();
       if (width === 1366) {
+        await page.locator("#outline a").filter({ hasText: "Constructor" }).first().click();
+        await page.waitForURL(/~constructor$/);
+        await page.waitForFunction(() =>
+          [...document.querySelectorAll("article h2")].some(
+            (h) =>
+              h.textContent === "Constructor" && Math.abs(h.getBoundingClientRect().top - 24) < 3,
+          ),
+        );
+        await page.screenshot({ path: `artifacts/${engine.name()}-constructor.png` });
         const { entries, guides } = JSON.parse(await page.locator("#data").textContent());
         const routes = entries.flatMap((e) => [
           [e.name, "@pqe-pro/" + e.name],
@@ -44,9 +89,23 @@ for (const engine of [chromium, webkit]) {
           await page.goto(docsUrl + "#api/" + path);
           await page.getByRole("heading", { name, exact: true }).waitFor({ timeout: 2000 });
           await fits();
+          if (!name.startsWith("@")) {
+            const headings = await page.locator("article h2").allTextContents();
+            assert.ok(
+              await page
+                .locator("article h2")
+                .filter({ hasText: "Examples" })
+                .evaluate((h) => h.nextElementSibling.nextElementSibling.matches(".snippet")),
+              name + " missing usage example",
+            );
+            for (const title of ["Signature", "Examples", "Errors", "Caveats", "Related API"]) {
+              assert.ok(headings.includes(title), name + " missing " + title);
+            }
+          }
         }
         const links = await page.locator("#links a").evaluateAll((els) => els.map((el) => el.hash));
         assert.equal(links.length, guides.length + entries.length + 2);
+        const valid = new Set([...links, "#api", ...routes.map(([path]) => "#api/" + path)]);
         for (const [i, hash] of links.slice(0, guides.length + 1).entries()) {
           await page.goto(docsUrl + hash);
           await page
@@ -56,6 +115,12 @@ for (const engine of [chromium, webkit]) {
             })
             .waitFor({ timeout: 2000 });
           await fits();
+          const anchors = await page
+            .locator('article a[href^="#"]')
+            .evaluateAll((nodes) => nodes.map((node) => node.hash));
+          for (const anchor of anchors) {
+            assert.ok(valid.has(anchor), hash + " -> " + anchor);
+          }
         }
         console.log(routes.length, "API pages,", guides.length + 1, "guides");
       }

@@ -505,3 +505,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 16 December 2026 — public documentation
 
 - The owner requested a landing page and full public API documentation, automatic GitHub Pages publication on pushes to main and a push to main limited to the site, automation and related documentation.
+
+### 16 December 2026 — expanded integration reference
+
+- The owner requested practical API documentation, examples, integration and operations guides, syntax highlighting, themes and linked navigation. The owner approved pushing the checked documentation changes to main and publishing through GitHub Pages.
