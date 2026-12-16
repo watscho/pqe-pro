@@ -40,10 +40,10 @@ describe(
 );
 describe(
   "createPqeClient",
-  "Invalid transport settings can throw INVALID_QUERY_ENDPOINT. Check the route before mounting. Store validation happens when creating a store.",
+  "This copies options without opening a connection. Endpoint validation runs later in createStore. Handle INVALID_QUERY_ENDPOINT there.",
 );
 describe(
-  "createQueryStore PqeClient.createStore",
+  "createQueryStore",
   "Construction can throw INVALID_STORE_OPTIONS or fail snapshot validation. Check group names, budgets and the seed against the same contract.",
 );
 describe(
@@ -125,7 +125,7 @@ describe(
 );
 describe(
   "validatePublicSnapshot serializePublicSnapshot",
-  "A malformed snapshot or incompatible group set throws during validation. Discard the seed and resolve a fresh authorized request before hydration.",
+  "SNAPSHOT_BYTE_LIMIT rejects oversized seeds. Schema and reducer errors reject incomplete events, incompatible groups or inconsistent summaries. Discard the seed and resolve a fresh authorized request before hydration.",
 );
 describe(
   "publicEnvelopeStructure",
@@ -166,7 +166,7 @@ describe(
 );
 describe(
   "QueryRegistry.constructor",
-  "DUPLICATE_QUERY_ID rejects collisions. Register between 1 and 64 distinct query definitions.",
+  "INVALID_QUERY_REGISTRY_SIZE rejects an empty or oversized registry. DUPLICATE_QUERY_ID rejects collisions. Register between 1 and 64 distinct query definitions.",
 );
 describe(
   "get",
@@ -178,7 +178,7 @@ describe(
 );
 describe(
   "prepare",
-  "Invalid input, identity or authorization stops preparation. Handle QueryRejection before writing any initial event.",
+  "INVALID_REQUEST, INVALID_IDENTITY_RESULT, INVALID_AUTHORIZATION_RESULT and INVALID_PAGE_SIZE stop preparation. Check group names for DUPLICATE_GROUP or UNKNOWN_GROUP. Handle QueryRejection before writing any initial event.",
 );
 describe(
   "authorize",
@@ -190,7 +190,7 @@ describe(
 );
 describe(
   "loadRoot",
-  "An invalid page, duplicate ID or failed call prevents initial publication. Reject the page as a unit.",
+  "INVALID_ROOT_RESULT can indicate an invalid page or duplicate ID. A rejected loader also prevents initial publication. Reject the page as a unit.",
 );
 describe(
   "load loadGroup",
@@ -258,11 +258,11 @@ describe(
 );
 describe(
   "reserve",
-  "An unavailable slot or unverified source prevents reservation. Skip dispatch and keep any unresolved prior ownership intact.",
+  "An expired context or unavailable slot prevents reservation. PostgresSource rejects with POSTGRES_NOT_READY when unhealthy. Skip dispatch and keep any unresolved prior ownership intact.",
 );
 describe(
   "intentIdentity",
-  "Unknown tenant or operation mappings prevent intent creation. Check the registered target before contacting the authority.",
+  "A failing adapter identity callback prevents a safe intent. Validate the mapping before dispatch.",
 );
 describe(
   "SourceOperation.cancel",
@@ -278,7 +278,7 @@ describe(
 );
 describe(
   "GrpcSource.start",
-  "Method selection, encoding or RPC failure can prevent a result. Inspect the operation outcome and retain ownership until settlement.",
+  "SOURCE_DEBT or OVERLOADED blocks dispatch. Unknown methods and codec failures throw INVALID_RESULT. Check encoded length and byte type for RESPONSE_LIMIT. Inspect the operation outcome and retain ownership until settlement.",
 );
 describe(
   "GrpcMethod.encode",
@@ -298,7 +298,7 @@ describe(
 );
 describe(
   "HttpSource.start",
-  "Transport failure can leave the remote operation unresolved. Check its receipt and settlement before releasing the slot.",
+  "OVERLOADED covers an unverified, closing, indebted or full source. INTERNAL_ERROR can indicate oversized input. Transport failure can leave the remote operation unresolved. Check its receipt and settlement before releasing the slot.",
 );
 describe(
   "HttpSource.close",
@@ -310,7 +310,7 @@ describe(
 );
 describe(
   "MysqlSource.start",
-  "An unregistered tenant or variant, identity mismatch or failed statement prevents a usable result. Check the tenant database and registered statement, then inspect cleanup.",
+  "SOURCE_DEBT or OVERLOADED blocks admission. Unknown tenants, variants and invalid parameters throw INVALID_RESULT. Check the tenant database and registered statement, then inspect cleanup.",
 );
 describe(
   "PostgresSource",
@@ -326,7 +326,7 @@ describe(
 );
 describe(
   "PostgresSource.close",
-  "Pool shutdown may fail while sessions remain owned. Stop dispatch, observe outstanding cleanup and keep unconfirmed sessions charged.",
+  "Repeated calls share one promise. Close cancels operations and waits for settlement observations. Check debt separately even after successful shutdown.",
 );
 describe(
   "RedisSource",
@@ -334,7 +334,7 @@ describe(
 );
 describe(
   "RedisSource.start",
-  "A lookup, ACL or connection failure prevents a valid batch. Inspect the operation result. A null field in a successful read is a missing value.",
+  "SOURCE_DEBT or OVERLOADED blocks dispatch. UPSTREAM_ERROR can indicate an unknown tenant. Check lookup input for INVALID_RESULT. Inspect the operation result. A null field in a successful read is a missing value.",
 );
 describe(
   "OidcIdentityPort",
@@ -627,6 +627,18 @@ describe(
   "If pool shutdown fails, stop issuing control commands and preserve outstanding command IDs for reconciliation.",
 );
 
+describe(
+  "PqeClient.createStore",
+  "INVALID_QUERY_ENDPOINT rejects an unsafe route. INVALID_STORE_OPTIONS or snapshot validation errors require checking groups, budgets and the seed before mounting.",
+);
+describe(
+  "MysqlSource.intentIdentity",
+  "Returns the configured server ID without I/O. A successful read cannot verify the live database. Check the server identity during operation startup.",
+);
+describe(
+  "HttpSource.intentIdentity",
+  "Derives a provider operation ID locally. No network failure is reported here. Use the same generation and operation ID for dispatch.",
+);
 export function errorGuide(owner, method) {
   const key = owner + "." + method;
   const note = notes.get(key) ?? notes.get(method === "constructor" ? owner : method);

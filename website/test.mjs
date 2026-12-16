@@ -1,5 +1,6 @@
 /* global window, document */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium, webkit } from "playwright";
@@ -124,6 +125,18 @@ for (const engine of [chromium, webkit]) {
             })
             .waitFor({ timeout: 2000 });
           await fits();
+          if (hash === "#runnable-examples") {
+            const blocks = page.locator("article pre");
+            assert.equal(await blocks.count(), 5);
+            for (const [index, file] of ["stream", "telemetry", "budget"].entries()) {
+              const block = blocks.nth(index);
+              assert.ok(await block.locator(".tok-keyword").filter({ hasText: "import" }).count());
+              assert.equal(
+                (await block.textContent()).split("<<'JS'\n")[1].split("\nJS")[0],
+                readFileSync("examples/docs/" + file + ".mjs", "utf8").trim(),
+              );
+            }
+          }
           const anchors = await page
             .locator('article a[href^="#"]')
             .evaluateAll((nodes) => nodes.map((node) => node.hash));
