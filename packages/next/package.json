@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/next",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Request-scoped server rendering and hydration for the Progressive Query Engine in the Next.js App Router.",
   "license": "MIT",
   "keywords": [
@@ -14,7 +14,7 @@
     "nextjs",
     "ssr"
   ],
-  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "homepage": "https://watscho.github.io/pqe-pro",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/watscho/pqe-pro.git",
@@ -48,9 +48,9 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/browser": "0.7.0",
-    "@pqe-pro/core": "0.7.0",
-    "@pqe-pro/react": "0.7.0"
+    "@pqe-pro/browser": "0.7.1",
+    "@pqe-pro/core": "0.7.1",
+    "@pqe-pro/react": "0.7.1"
   },
   "peerDependencies": {
     "next": ">=16.5.1 <17",

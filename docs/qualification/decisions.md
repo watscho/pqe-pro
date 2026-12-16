@@ -509,3 +509,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 16 December 2026 — expanded integration reference
 
 - The owner requested practical API documentation, examples, integration and operations guides, syntax highlighting, themes and linked navigation. The owner approved pushing the checked documentation changes to main and publishing through GitHub Pages.
+
+## 16 December 2026 — Documentation and package homepage
+
+The owner approved pushing the documentation, examples and homepage changes to main, deploying Pages and publishing all 15 packages together at 0.7.1. Database setup is restricted to disposable project-owned PostgreSQL, MySQL and Redis instances.

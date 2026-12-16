@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/node",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Node query server (NDJSON, JSON, enrichment), monotonic clock and NDJSON encoder for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -13,7 +13,7 @@
     "http",
     "server"
   ],
-  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "homepage": "https://watscho.github.io/pqe-pro",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/watscho/pqe-pro.git",
@@ -48,7 +48,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.7.0"
+    "@pqe-pro/core": "0.7.1"
   },
   "publishConfig": {
     "access": "public",

@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/angular",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Angular signals, providers and query ownership for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -13,7 +13,7 @@
     "angular",
     "composables"
   ],
-  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "homepage": "https://watscho.github.io/pqe-pro",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/watscho/pqe-pro.git",
@@ -43,8 +43,8 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/browser": "0.7.0",
-    "@pqe-pro/core": "0.7.0"
+    "@pqe-pro/browser": "0.7.1",
+    "@pqe-pro/core": "0.7.1"
   },
   "peerDependencies": {
     "@angular/core": ">=22.3.2 <23"

@@ -4,6 +4,8 @@ This is the only current-state document of the PRO qualification. Rewrite it in 
 
 Last rewritten: 16 December 2026 (Asia/Tbilisi).
 
+**0.7.1 preparation.** The repository homepage points to GitHub Pages. All package manifests are aligned. Disposable PostgreSQL, MySQL and Redis guide checks and publication are pending.
+
 **Integration documentation.** The [reference](https://watscho.github.io/pqe-pro/docs.html#api) covers 244 exports counted across 18 entry points. The [guides](../../website/guides.md) include PostgreSQL to React, HTTP, adapter registration, deployment, recovery, troubleshooting and migration. The build checks 28 guide modules and 120 type examples. Short contextual usage fragments on value and method pages are separate from that type check.
 
 **Documentation checks.** Chromium and WebKit covered 262 API routes and 24 guide pages at desktop width, plus mobile search, linked types, themes, syntax highlighting and PostgreSQL configuration. The Board HTTPS smoke test passed using the local package build. The example stream passed the package parser and reducer. Type checking and architecture checks passed. Of 1,366 fast tests, 1,363 passed in the sandbox and three passed separately with loopback access. No database migration, live database or external provider was used for the new guide examples.

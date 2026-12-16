@@ -1,5 +1,7 @@
 # Progressive Query Engine
 
+[Homepage](https://watscho.github.io/pqe-pro) · [Quick start](https://watscho.github.io/pqe-pro/docs.html) · [Runnable examples](https://watscho.github.io/pqe-pro/docs.html#runnable-examples) · [API reference](https://watscho.github.io/pqe-pro/docs.html#api)
+
 Progressive Query Engine (PQE) runs registered queries under strict deadlines and streams their results progressively as newline-delimited JSON (NDJSON) to browsers, including React, Next.js, Vue and Angular clients. It never loses track of the physical work it starts: a timeout or a cancellation does not count as proof that a database statement or an HTTP call stopped.
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
