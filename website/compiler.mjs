@@ -1,3 +1,4 @@
+import { errorGuide } from "./errors.mjs";
 import ts from "typescript";
 import { typeExamples } from "./type-examples.mjs";
 import { resolve } from "node:path";
@@ -163,6 +164,7 @@ export function describe(checker, target) {
         };
       });
     calls.push({
+      errors: errorGuide(id, name),
       name,
       doc,
       params,

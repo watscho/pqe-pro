@@ -1,5 +1,36 @@
 # Runnable examples
 
+## Read a complete and a broken stream
+
+Use a fresh directory for each shell block and Node 24.13.0 with npm. The first program feeds bytes to the parser and reducer. It checks a ready count of zero, then removes the last event, then skips a sequence number. Expect `full interrupted INVALID_SEQUENCE`.
+
+[Run this example](../examples/docs/stream.mjs)
+
+## Check metrics
+
+Record one registered and one unknown query. Expect one request with outcome `full` and one rejected measurement.
+
+[Run this example](../examples/docs/telemetry.mjs)
+
+## Check physical capacity
+
+Compile the two reference budgets without opening connections. Expect 36 remaining control connections and one remaining source connection. Use your own server limits in production.
+
+[Run this example](../examples/docs/budget.mjs)
+
+## Run an HTTPS server, client and React render
+
+Install Git and OpenSSL. This command builds the packages from a clean checkout. The smoke test starts a local service, reads three rows, checks the React markup and drains the server. Expect `example board smoke passed` and the Node version.
+
+```sh
+git clone --depth 1 https://github.com/watscho/pqe-pro.git pqe-board &&
+cd pqe-board &&
+npm ci --ignore-scripts &&
+npm run build:library &&
+node_modules/.bin/tsc -p examples/board/tsconfig.json &&
+node examples/board/scripts/smoke.mjs
+```
+
 ## Read from three real databases
 
 Use Node 24.13.0, npm, Git, OpenSSL and a running local Docker Engine on Linux. The first run downloads the pinned server images. Run this in a directory where you can create a new checkout.

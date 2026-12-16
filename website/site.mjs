@@ -496,6 +496,35 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
         "</details>";
     }
     html += "<p>Walkthrough · " + link(route, guide.title) + "</p>";
+    const adapter = entry.name.match(/^source-(postgres|mysql|redis)$/)?.[1];
+    const topic =
+      adapter || entry.name === "core"
+        ? "Read from three real databases"
+        : entry.name === "coordination"
+          ? "Check physical capacity"
+          : entry.name === "core/telemetry"
+            ? "Check metrics"
+            : entry.name === "core/protocol"
+              ? "Read a complete and a broken stream"
+              : "Run an HTTPS server, client and React render";
+    const runnable = guides
+      .find((g) => g.title === "Runnable examples")
+      .body.split("## " + topic + "\n")[1]
+      .split("\n## ")[0];
+    html +=
+      '<details class="run-example"><summary>Copy and run · ' +
+      topic +
+      "</summary>" +
+      markdown(
+        adapter
+          ? runnable.replace(
+              "node examples/databases/run.mjs\n",
+              "node examples/databases/run.mjs " + adapter + "\n",
+            )
+          : runnable,
+      ) +
+      link("runnable-examples", "All runnable examples") +
+      "</details>";
     if (methods.length) {
       html +=
         "<h2>Methods</h2>" +
@@ -510,12 +539,17 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
               parameters(c) +
               "<p><strong>Returns</strong> " +
               typeText(c.result) +
-              "</p></section>",
+              "</p><h4>Errors and recovery</h4>" +
+              prose(c.errors) +
+              "</section>",
           )
           .join("");
     }
     html +=
-      "<h2>Errors</h2>" + prose(failures[name] ?? failure) + "<h2>Caveats</h2>" + prose(caution);
+      "<h2>Errors</h2>" +
+      prose(main?.errors ?? failures[name] ?? failure) +
+      "<h2>Caveats</h2>" +
+      prose(caution);
     const related = new Set(item.code.split(/\W+/).filter((w) => w !== name && typeLinks.has(w)));
     for (const other of entry.items) {
       if (other.name !== name && other.code.split(/\W+/).includes(name)) {

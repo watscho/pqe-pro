@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - "examples/databases/**"
+      - "examples/docs/**"
+      - "src/**"
+      - "packages/*/package.json"
       - "website/**"
       - "packages/README.md"
       - ".github/workflows/documentation-examples.yml"
@@ -26,5 +29,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build:library
       - run: npm run build:docs
+      - run: node examples/docs/stream.mjs
+      - run: node examples/docs/telemetry.mjs
+      - run: node examples/docs/budget.mjs
       - name: Run public examples with isolated TLS databases
         run: node examples/databases/run.mjs
