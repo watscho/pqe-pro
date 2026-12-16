@@ -636,7 +636,7 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
           "<p>" +
           escape(entry.description) +
           "</p>" +
-          block("npm install @pqe-pro/" + entry.name.split("/")[0], "sh") +
+          block("npm install " + entry.install, "sh") +
           link(routes[entry.name], "Integration guide →") +
           (peers ? "<p>Peer dependencies · " + peers + "</p>" : "") +
           "<h2>Exports</h2>" +
