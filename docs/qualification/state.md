@@ -2,7 +2,9 @@
 
 This is the only current-state document of the PRO qualification. Rewrite it in place whenever the state changes; do not append history here. Human decisions go to [decisions.md](decisions.md), run results to their own evidence directories.
 
-Last rewritten: 15 December 2026 (Asia/Tbilisi).
+Last rewritten: 16 December 2026 (Asia/Tbilisi).
+
+**Package documentation.** The [site](https://watscho.github.io/pqe-pro/) includes a simulated stream and [integration guides and a public API reference](https://watscho.github.io/pqe-pro/docs.html). The [Pages workflow](../../.github/workflows/pages.yml) builds the two HTML files from the checkout on each push to main. Deployment permissions are limited to the publish job. See the [local build instructions](../../README.md#documentation).
 
 **PQE 0.7.0.** [Branch CI](https://github.com/watscho/pqe-pro/actions/runs/49504083271) and [main CI](https://github.com/watscho/pqe-pro/actions/runs/49504835856) each passed all 13 jobs on [`8062119`](https://github.com/watscho/pqe-pro/commit/8062119a6315d85edde380b23a8232617cace13b). The [dry run](https://github.com/watscho/pqe-pro/actions/runs/49504835696) simulated all 15 publications. The [publication workflow](https://github.com/watscho/pqe-pro/actions/runs/49505513706) published all 15 packages to npm with `latest`. Both runs passed 1,366 fast tests and matched every local archive hash. CI passed 20 specification tests, 12 runtime resource tests and 1,068 tooling tests. Eight tooling tests require historical reference-host evidence and were skipped.
 

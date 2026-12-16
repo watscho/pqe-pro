@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1"
+    />
+    <title>{{title}}</title>
+    <style>
+      {{style}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap">
+        <a
+          class="brand"
+          href="index.html"
+          aria-label="PQE home"
+          ><svg
+            width="35"
+            height="36"
+            viewBox="0 0 36 36"
+            aria-hidden="true"
+          >
+            <path
+              d="M1 24l17 9 17-9M1 17l17 9 17-9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              fill="#fa5523"
+              d="M0 10 18 0 36 10 18 20Z"
+            /></svg
+          >PQE</a
+        >
+        <span class="version">v{{version}}</span>
+        <a href="docs.html">Docs</a><a href="docs.html#api">API reference</a>
+        <a
+          class="github"
+          href="https://github.com/watscho/pqe-pro"
+          ><svg
+            width="20"
+            height="20"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.93-.89-1.17-.89-1.17-.72-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.71 1.23 1.87.87 2.33.67.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.96 0-.88.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.43 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.08-1.87 3.75-3.65 3.95.29.25.54.74.54 1.5v2.18c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"
+            /></svg
+          >GitHub</a
+        >
+      </nav>
+    </header>
+    {{content}}
+    <footer class="wrap">
+      Progressive Query Engine · MIT
+      <a href="https://github.com/watscho/pqe-pro/blob/main/CHANGELOG.md">Changelog ↗</a>
+    </footer>
+    <script
+      type="application/json"
+      id="data"
+    >
+      {{data}}
+    </script>
+    <script type="module">
+      {{script}}
+    </script>
+  </body>
+</html>
