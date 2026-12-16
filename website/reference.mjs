@@ -730,11 +730,11 @@ export const failures = {
   defineContract:
     "TOO_MANY_GROUPS means the declared map exceeds maxGroups. Validate IDs, schemas and publication byte reservations before registering.",
   defineQuery:
-    "Check MISSING_GROUP_DEFINITION, INVALID_GROUP_DEFINITION and INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size.",
+    "Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size.",
   QueryRegistry:
     "Register 1–64 unique definitions. Duplicate IDs throw DUPLICATE_QUERY_ID. An unknown lookup raises QUERY_NOT_FOUND.",
   executeSsr:
-    "On SSR_CLEANUP_UNCONFIRMED do not hydrate. Keep the failed execution under observation and inspect its cleanup disposition.",
+    "Handle execution rejection or SSR_EXECUTION_FAILED before rendering. On SSR_CLEANUP_UNCONFIRMED do not hydrate. Keep the failed execution under observation and inspect its cleanup disposition.",
   compilePhysicalBudget:
     "DUPLICATE_PHYSICAL_ALLOCATION rejects repeated names. PHYSICAL_SERVER_BUDGET_EXHAUSTED means the plan exceeds available connections.",
   AuthorityClient:

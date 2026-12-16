@@ -84,6 +84,12 @@ if ($("#replay")) {
   );
   // Tokenize before escaping. Markup, comments and string contents are always text.
   function highlight(source, lang, links) {
+    if (lang === "sh") {
+      const script = source.match(/^([\s\S]*?<<'JS'\n)([\s\S]+)\nJS$/);
+      if (script) {
+        return highlight(script[1], "sh", false) + highlight(script[2], "js", false) + "\nJS";
+      }
+    }
     const ts =
       /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\b|[a-zA-Z_$][\w$]*|[^]/g;
     const shell = /#.*|"(?:\\.|[^"\\])*"|'[^']*'|[\w-]+|[^]/g;
