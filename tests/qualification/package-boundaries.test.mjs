@@ -91,6 +91,7 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
     const manifest = entry.manifest;
     assert.equal(manifest.name, `@pqe-pro/${entry.directory}`);
     assert.equal(manifest.version, workspace.version);
+    assert.equal(manifest.homepage, "https://watscho.github.io/pqe-pro");
     assert.equal(manifest.private, undefined);
     assert.deepEqual(manifest.publishConfig, {
       access: "public",

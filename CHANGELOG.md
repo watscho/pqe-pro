@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## 0.7.1
+
+- Link all package homepages and the npm README to the [documentation site](https://watscho.github.io/pqe-pro), including runnable examples and method-level error guidance. No runtime or protocol changes.
+
 ## 0.7.0
 
 - Add `engine.memoryPlan()` for per-query admission estimates and `engine.memory.snapshot()` for logical usage, peak and rejection counts. The reference limits are unchanged.

@@ -1,0 +1,30 @@
+name: Documentation examples
+on:
+  push:
+    paths:
+      - "examples/databases/**"
+      - "website/**"
+      - "packages/README.md"
+      - ".github/workflows/documentation-examples.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  databases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:library
+      - run: npm run build:docs
+      - name: Run public examples with isolated TLS databases
+        run: node examples/databases/run.mjs

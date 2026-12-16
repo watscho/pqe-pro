@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/core",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Query engine, protocol v1 contracts, query definitions and bounded telemetry for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -13,7 +13,7 @@
     "engine",
     "protocol"
   ],
-  "homepage": "https://github.com/watscho/pqe-pro#readme",
+  "homepage": "https://watscho.github.io/pqe-pro",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/watscho/pqe-pro.git",

@@ -1,3 +1,25 @@
+# Runnable examples
+
+## Read from three real databases
+
+Use Node 24.13.0, npm, Git, OpenSSL and a running local Docker Engine on Linux. The first run downloads the pinned server images. Run this in a directory where you can create a new checkout.
+
+```sh
+git clone --depth 1 https://github.com/watscho/pqe-pro.git pqe-examples &&
+cd pqe-examples &&
+npm ci --ignore-scripts &&
+npm run build:library &&
+node examples/databases/run.mjs
+```
+
+To run just one adapter from that checkout, pass `postgres`, `mysql` or `redis` as the final argument. The [runner](https://github.com/watscho/pqe-pro/blob/main/examples/databases/run.mjs) imports the TypeScript printed in the guides, starts a fresh TLS server per adapter and removes it after the checks. It uses random loopback ports. You do not need an existing database or credentials.
+
+- PostgreSQL 17 uses forced row-level security. Editors see their own tenant's row 1. The blue viewer sees only row 2, titled `public`.
+- MySQL 8.4 uses separate accounts and databases. Both editors read row 1. Its title must match their tenant.
+- Redis 7.4 uses separate ACLs. Expect strings `"0"` and `"8"` for field 1 and `null` for the missing field in both tenants.
+
+Each editor line ends in `full / released`. The runner checks stream completion and physical cleanup separately. If Docker fails, check the local Unix socket and image access. If a data assertion fails, inspect the corresponding tenant mapping before changing the expected rows. The in-memory authority illustrates one process only.
+
 # Architecture
 
 PQE serves registered queries. The browser asks for a query ID, input and named groups. Only the host chooses SQL, credentials, data sources and authorization. Follow the [Board query](#a-query) in another tab.
