@@ -4,7 +4,7 @@ import { createInterface } from "node:readline";
 import { resolve, relative, sep } from "node:path";
 
 const directory = resolve(process.argv[2] ?? "");
-const base = resolve("docs/evidence/soak");
+const base = resolve("artifacts/delivery/soak");
 if (!directory.startsWith(base + sep)) {
   throw new Error("REPORT_REQUIRES_OWNED_SOAK_RUN");
 }
@@ -309,7 +309,7 @@ Five-second sampled maxima: observed application PostgreSQL connections ${result
 
 Final child reply/resources: ${JSON.stringify(result.closed)}. Independently observed owned soak backends after all pools close: ${result.remainingBackends}. Parent unhandled rejections: ${result.parentUnhandled.length}; parent listener warnings: ${result.parentWarnings.length}. Application warnings/rejections are recorded in each sample and final reply. The application exits naturally after server/pool closure; a forced exit fails teardown. Owned run lock and listeners are released. Database remains running.
 
-Read [result.json](${prefix}result.json), [analysis.json](${prefix}analysis.json), [checkpoints.json](${prefix}checkpoints.json), [phases.json](${prefix}phases.json), [raw per-request observations](${prefix}requests.jsonl), and [manifest/source hashes](${prefix}manifest.json). Append-only run folders preserve failed/smoke evidence. Smoke is always preflight and never qualifies as the long soak. Current production gates remain in [implementation status](${prefix ? "../../" : "../../../"}implementation-status.md).
+Read [result.json](${prefix}result.json), [analysis.json](${prefix}analysis.json), [checkpoints.json](${prefix}checkpoints.json), [phases.json](${prefix}phases.json), [raw per-request observations](${prefix}requests.jsonl), and [manifest/source hashes](${prefix}manifest.json). Append-only run folders preserve failed/smoke evidence. Smoke is always preflight and never qualifies as the long soak. See the [local soak procedure](${prefix ? "../../../" : "../../../../"}docs/engineering/testing.md#local-soak).
 
 ${auditExists ? `For this reviewed full run, [audit.json](${prefix}audit.json) records the post-run reporting revision: sampled maxima are labeled explicitly and the event-owned provider peak is reported separately. Traffic, telemetry, thresholds, execution result and manifest-listed runtime/harness source did not change. The original renderer and as-produced report are preserved beside the reviewed exports.` : ""}
 

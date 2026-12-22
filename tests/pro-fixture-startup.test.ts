@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { applicationFixture } from "./pro/application-fixture.ts";
+import { verifiedControlRelayGateway } from "./pro/control-fault-relay.ts";
 import {
   attemptFixtureReleases,
   FixtureStartupCleanupError,
@@ -16,6 +17,34 @@ const applicationStages = [
   "agent_close",
   "admin_close",
 ] satisfies readonly FixtureReleaseStage[];
+
+void test("the component control relay binds only to the runner's default Docker bridge gateway", () => {
+  const gateway = "172.17.0.1";
+  const bridge = {
+    Name: "bridge",
+    Driver: "bridge",
+    Options: { "com.docker.network.bridge.name": "docker0" },
+    IPAM: { Config: [{ Gateway: gateway }] },
+  };
+  assert.equal(verifiedControlRelayGateway([bridge], [gateway]), gateway);
+  for (const raw of [
+    [],
+    [bridge, bridge],
+    [{ ...bridge, Name: "other" }],
+    [{ ...bridge, Driver: "host" }],
+    [{ ...bridge, Options: { "com.docker.network.bridge.name": "eth0" } }],
+    [{ ...bridge, IPAM: { Config: [{ Gateway: gateway }, { Gateway: "10.0.0.1" }] } }],
+  ]) {
+    assert.throws(() => verifiedControlRelayGateway(raw, [gateway]));
+  }
+  for (const local of [[], ["172.17.0.2"]]) {
+    assert.throws(() => verifiedControlRelayGateway([bridge], local));
+  }
+  for (const address of ["0.0.0.0", "127.0.0.1", "192.0.2.1", "172.32.0.1", "10.0.0.256"]) {
+    const invalid = { ...bridge, IPAM: { Config: [{ Gateway: address }] } };
+    assert.throws(() => verifiedControlRelayGateway([invalid], [address]));
+  }
+});
 
 void test("owned controller bridge rejects noncompiled and fault-relay compositions before acquiring resources", async () => {
   for (const options of [

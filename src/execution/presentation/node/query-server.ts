@@ -208,6 +208,7 @@ export class QueryServer {
     }
     this.#engine = engine;
     this.#options = Object.freeze({ ...options });
+    const requests = new QueryRequestHandler(engine, this.#options);
     this.server = createServer(
       {
         ...options.tls,
@@ -218,7 +219,7 @@ export class QueryServer {
         connectionsCheckingInterval: 250,
       },
       (request, response) => {
-        const handler = this.#handle(request, response);
+        const handler = requests.handle(request, response, this.#draining);
         this.#handlers.add(handler);
         void handler.then(
           () => {
@@ -262,6 +263,66 @@ export class QueryServer {
       /* An observer cannot acknowledge or release shutdown ownership. */
     }
   }
+  async listen(host: string, port: number): Promise<void> {
+    await new Promise<void>((resolve, reject) => {
+      this.server.once("error", reject);
+      this.server.listen(port, host, () => {
+        this.server.off("error", reject);
+        resolve();
+      });
+    });
+  }
+  close(): Promise<void> {
+    return (this.#closing ??= (async () => {
+      this.#draining = true;
+      this.#engine.drain(false);
+      this.#drainRecord("started");
+      const closed = new Promise<void>((resolve, reject) =>
+        this.server.close((error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        }),
+      );
+      this.server.closeIdleConnections();
+      const clock = this.#engine.options.clock;
+      const cutoff = clock.schedule(() => {
+        this.#engine.drain();
+        this.#drainRecord("grace_expired");
+      }, this.#options.drainMs);
+      const hard = clock.schedule(() => {
+        this.#hardCutoff = true;
+        this.#engine.drain();
+        this.server.closeAllConnections();
+        this.#drainRecord("hard_cutoff");
+      }, this.#options.hardCutoffMs);
+      try {
+        await closed;
+        await Promise.all([...this.#handlers]);
+        if (this.#engine.owned) {
+          this.#drainRecord("quarantined");
+          throw new Error("DRAIN_OWNERSHIP_UNCONFIRMED");
+        }
+        this.#drainRecord("released");
+      } finally {
+        cutoff();
+        hard();
+      }
+    })());
+  }
+}
+
+type RequestOptions = Omit<QueryServerOptions, "tls" | "drainMs" | "hardCutoffMs" | "onDrain">;
+/** Internal v1 dispatch shared by the TLS listener and isolated integration tests. */
+export class QueryRequestHandler {
+  readonly #engine: GenericQueryEngine;
+  readonly #options: RequestOptions;
+  constructor(engine: GenericQueryEngine, options: RequestOptions = {}) {
+    this.#engine = engine;
+    this.#options = options;
+  }
   #phase(record: TelemetryPhase): void {
     if (!this.#options.onPhase) {
       this.#engine.phase(record);
@@ -287,7 +348,11 @@ export class QueryServer {
       /* Transport observation cannot change ownership or trigger a second delivery. */
     }
   }
-  async #handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  async handle(
+    request: IncomingMessage,
+    response: ServerResponse,
+    draining: boolean,
+  ): Promise<void> {
     const requestId = uuidV7();
     const started = performance.now();
     const clock = this.#engine.options.clock;
@@ -381,7 +446,7 @@ export class QueryServer {
         return;
       }
       if (request.method === "GET" && request.url === "/health/ready") {
-        const ready = !this.#draining && this.#engine.ready;
+        const ready = !draining && this.#engine.ready;
         await json({ ready }, ready ? 200 : 503);
         return;
       }
@@ -419,7 +484,7 @@ export class QueryServer {
         await finish(response, referencePolicy.terminalWriteGraceMs, clock);
         return;
       }
-      if (this.#draining) {
+      if (draining) {
         response.setHeader("connection", "close");
         await json(problemDocument("OVERLOADED", requestId), 503, problemMediaType);
         return;
@@ -546,54 +611,5 @@ export class QueryServer {
         });
       }
     }
-  }
-  async listen(host: string, port: number): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      this.server.once("error", reject);
-      this.server.listen(port, host, () => {
-        this.server.off("error", reject);
-        resolve();
-      });
-    });
-  }
-  close(): Promise<void> {
-    return (this.#closing ??= (async () => {
-      this.#draining = true;
-      this.#engine.drain(false);
-      this.#drainRecord("started");
-      const closed = new Promise<void>((resolve, reject) =>
-        this.server.close((error) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        }),
-      );
-      this.server.closeIdleConnections();
-      const clock = this.#engine.options.clock;
-      const cutoff = clock.schedule(() => {
-        this.#engine.drain();
-        this.#drainRecord("grace_expired");
-      }, this.#options.drainMs);
-      const hard = clock.schedule(() => {
-        this.#hardCutoff = true;
-        this.#engine.drain();
-        this.server.closeAllConnections();
-        this.#drainRecord("hard_cutoff");
-      }, this.#options.hardCutoffMs);
-      try {
-        await closed;
-        await Promise.all([...this.#handlers]);
-        if (this.#engine.owned) {
-          this.#drainRecord("quarantined");
-          throw new Error("DRAIN_OWNERSHIP_UNCONFIRMED");
-        }
-        this.#drainRecord("released");
-      } finally {
-        cutoff();
-        hard();
-      }
-    })());
   }
 }

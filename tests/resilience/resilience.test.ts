@@ -5,11 +5,11 @@ import { performance } from "node:perf_hooks";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { Client } from "pg";
-import { labScopeA, labScopeB } from "../../src/catalog/domain/lab-identities.ts";
-import { OperationError } from "../../src/execution/application/ports.ts";
+import { fixtureScopeA, fixtureScopeB } from "../delivery/identities.ts";
+import { FixtureError } from "../delivery/fixtures.ts";
 import { assertNoForeignClients, context } from "../postgres/helpers.ts";
 import { driverVersion } from "../../scripts/observed-versions.mjs";
-import { initialSchema } from "../../src/protocol/catalog.ts";
+import { deliveryReducer } from "../delivery/protocol.ts";
 import {
   activity,
   baseUrl,
@@ -25,18 +25,18 @@ import {
   requestBody,
   runQuery,
   settled,
-  startLab,
+  startComparison,
   status,
   until,
 } from "./harness.ts";
 import { pausedQuery, writerPressure } from "./slow-clients.ts";
 
 let admin: Client;
-let lab: Awaited<ReturnType<typeof startLab>>;
+let comparison: Awaited<ReturnType<typeof startComparison>>;
 let locked = false;
 let databaseStopped = false;
 const evidenceDirectory = join(
-  "docs/evidence/resilience",
+  "artifacts/delivery/resilience",
   `${new Date().toISOString().replaceAll(":", "-")}-${randomUUID()}`,
 );
 const checks: {
@@ -75,7 +75,7 @@ before(async () => {
     /* Expected only during the owned cluster outage. */
   });
   await assertNoForeignClients(admin, "pqe.resilience.");
-  lab = await startLab();
+  comparison = await startComparison();
   await settled();
 });
 
@@ -97,10 +97,10 @@ after(async () => {
       await command(["scripts/postgres.mjs", "up"]);
       databaseStopped = false;
     }
-    if (lab) {
-      await lab.app.reconcile();
+    if (comparison) {
+      await comparison.app.reconcile();
       finalBeforeClose = await settled();
-      await lab.close();
+      await comparison.close();
     }
     if (admin) {
       const remaining = await until(
@@ -150,7 +150,7 @@ after(async () => {
         generatedAt: new Date().toISOString(),
         environment: {
           node: process.version,
-          postgres: lab?.executor.snapshot().serverVersion ?? "unverified",
+          postgres: comparison?.executor.snapshot().serverVersion ?? "unverified",
           driver: await driverVersion(),
           os: `${process.platform}/${process.arch}`,
           route: baseUrl,
@@ -223,7 +223,7 @@ qualify(
     await admin.query("SELECT pg_advisory_lock(782103,200)");
     const first = Array.from({ length: 20 }, () =>
       observe(
-        source.instance.read(labScopeA, context(1400), "root", {
+        source.instance.read(fixtureScopeA, context(1400), "root", {
           text: "SELECT pg_advisory_xact_lock_shared(782103,200)",
         }),
       ),
@@ -248,7 +248,7 @@ qualify(
       assert.equal(source.gate.active, 20);
       const excess = await Promise.all(
         Array.from({ length: 44 }, () =>
-          observe(source.instance.read(labScopeA, context(), "root", { text: "SELECT 1" })),
+          observe(source.instance.read(fixtureScopeA, context(), "root", { text: "SELECT 1" })),
         ),
       );
       assert.ok(excess.every((value) => !value.ok && value.code === "OVERLOADED"));
@@ -288,7 +288,7 @@ qualify("120 observed running SQL cancellations clean up across ten waves", asyn
       const controllers = Array.from({ length: 12 }, () => new AbortController());
       const operations = controllers.map((controller) =>
         observe(
-          source.instance.read(labScopeA, context(2000, controller.signal), "root", {
+          source.instance.read(fixtureScopeA, context(2000, controller.signal), "root", {
             text: "SELECT pg_sleep(10)",
           }),
         ),
@@ -299,7 +299,7 @@ qualify("120 observed running SQL cancellations clean up across ten waves", asyn
       );
       assert.equal(source.gate.active, 12);
       const start = performance.now();
-      controllers.forEach((controller) => controller.abort(new OperationError("CANCELLED", 499)));
+      controllers.forEach((controller) => controller.abort(new FixtureError("CANCELLED", 499)));
       const results = await Promise.all(operations);
       latencies.push(performance.now() - start);
       assert.ok(results.every((value) => !value.ok && value.code === "CANCELLED"));
@@ -309,7 +309,7 @@ qualify("120 observed running SQL cancellations clean up across ten waves", asyn
       );
       assert.equal(source.gate.active, 0);
       assert.equal(source.instance.snapshot().debt, 0);
-      const next = await source.instance.read(labScopeB, context(), "root", {
+      const next = await source.instance.read(fixtureScopeB, context(), "root", {
         text: "SELECT name FROM pqe.catalog_product_cards WHERE id='00000000-0000-4000-8000-000000000001'",
       });
       assert.equal(next[0]?.name, "Tenant B Aeris chair");
@@ -333,7 +333,7 @@ qualify("120 observed running SQL cancellations clean up across ten waves", asyn
 qualify(
   "open-loop B C D traffic records offered load and bounded admission through Nginx",
   async () => {
-    lab.simulator.scenario("fast");
+    comparison.simulator.scenario("fast");
     const cohorts = [];
     for (const variant of ["B", "C", "D"] as const) {
       const cohort = await openLoop(variant);
@@ -362,7 +362,7 @@ qualify(
 qualify(
   "slow optional source overload stays explicit and recovers without queued fan-out",
   async () => {
-    lab.simulator.scenario("slow");
+    comparison.simulator.scenario("slow");
     const before = await status();
     const cohort = await openLoop("C");
     assert.equal(cohort.counts.transport_error, 0);
@@ -380,7 +380,7 @@ qualify(
     );
     const final = await settled();
     assert.ok(final.simulator.peakActive <= 16);
-    lab.simulator.scenario("fast");
+    comparison.simulator.scenario("fast");
     assert.equal((await runQuery("C")).status, "full");
     await settled();
     return {
@@ -398,11 +398,11 @@ qualify(
     const before = await status();
     const waves = [];
     for (let wave = 0; wave < 8; wave++) {
-      lab.simulator.scenario("blocked");
+      comparison.simulator.scenario("blocked");
       const controllers = Array.from({ length: 16 }, () => new AbortController());
       const readers = await Promise.all(
         controllers.map(async (controller) => {
-          const response = await fetch(`${baseUrl}/api/pqe/v1/query`, {
+          const response = await fetch(`${baseUrl}/v1/query/ndjson`, {
             method: "POST",
             headers: { accept: "application/x-ndjson", "content-type": "application/json" },
             body: JSON.stringify(requestBody),
@@ -413,7 +413,11 @@ qualify(
           assert.ok(reader);
           const first = await reader.read();
           assert.ok(first.value instanceof Uint8Array);
-          initialSchema.parse(JSON.parse(new TextDecoder().decode(first.value).trimEnd()));
+          const reducer = deliveryReducer(true, response.headers.get("x-pqe-request-id"));
+          assert.equal(
+            reducer.accept(JSON.parse(new TextDecoder().decode(first.value).trimEnd())).type,
+            "initial",
+          );
           return reader;
         }),
       );
@@ -434,7 +438,7 @@ qualify(
       if (local.catalog.kind === "postgres") {
         assert.equal(local.catalog.debt, 0);
       }
-      lab.simulator.release();
+      comparison.simulator.release();
       await settled();
       waves.push({
         wave: wave + 1,
@@ -449,7 +453,7 @@ qualify(
 );
 
 qualify("paused and disconnected real query clients hold no database transaction", async () => {
-  lab.simulator.scenario("slow");
+  comparison.simulator.scenario("slow");
   const readers = await Promise.all(Array.from({ length: 8 }, () => pausedQuery()));
   try {
     const whilePaused = await settled();
@@ -457,13 +461,13 @@ qualify("paused and disconnected real query clients hold no database transaction
     const remote = await activity(admin, httpApplicationName);
     assert.ok(remote.every((row) => row.state === "idle"));
     const resumed = await Promise.all(readers.map((reader) => reader.resume()));
-    lab.simulator.scenario("blocked");
+    comparison.simulator.scenario("blocked");
     const dropped = await Promise.all(Array.from({ length: 8 }, () => pausedQuery()));
     await until(status, (value) => value.simulator.active === 8);
     await Promise.all(dropped.map((reader) => reader.disconnect()));
     const afterDisconnect = await settled(false);
     assert.equal(afterDisconnect.simulator.active, 8);
-    lab.simulator.release();
+    comparison.simulator.release();
     await settled();
     return {
       pausedClients: 8,
@@ -478,7 +482,7 @@ qualify("paused and disconnected real query clients hold no database transaction
     };
   } finally {
     readers.forEach((reader) => reader.response.destroy());
-    lab.simulator.release();
+    comparison.simulator.release();
   }
 });
 
@@ -499,7 +503,7 @@ qualify(
     const source = await native(4);
     const nativeWork = Array.from({ length: 4 }, () =>
       observe(
-        source.instance.read(labScopeA, context(2000), "root", { text: "SELECT pg_sleep(10)" }),
+        source.instance.read(fixtureScopeA, context(2000), "root", { text: "SELECT pg_sleep(10)" }),
       ),
     );
     const httpWork: Promise<{ ok: true; value: number } | { ok: false; code: string }>[] = [];
@@ -515,7 +519,7 @@ qualify(
         httpWork.push(
           observe(
             (async () => {
-              const response = await fetch(`${baseUrl}/api/pqe/v1/query`, {
+              const response = await fetch(`${baseUrl}/v1/query/ndjson`, {
                 method: "POST",
                 headers: { accept: "application/x-ndjson", "content-type": "application/json" },
                 body: JSON.stringify({ ...requestBody, defer: [] }),
@@ -548,12 +552,13 @@ qualify(
         /* Explicit no-op: this callback has no owned work. */
       });
       observerClosed = true;
+      // The reader's debt also keeps the engine's execution leases quarantined.
       const outage = await until(
         status,
         (value) =>
           value.active.preparations === 0 &&
-          value.active.executions === 0 &&
-          value.active.quarantine === 0 &&
+          value.active.executions === 16 &&
+          value.active.quarantine === 16 &&
           value.active.catalogOperations === 0,
       );
       assert.equal(source.instance.snapshot().debt, 4);
@@ -568,12 +573,12 @@ qualify(
       assert.equal((await fetch(`${baseUrl}/health`)).status, 503);
       const businessBefore = source.instance.snapshot().counters.businessStatements;
       const rejected = await observe(
-        source.instance.read(labScopeA, context(), "root", { text: "SELECT 1" }),
+        source.instance.read(fixtureScopeA, context(), "root", { text: "SELECT 1" }),
       );
       assert.ok(!rejected.ok && rejected.code === "OVERLOADED");
       assert.equal(source.instance.snapshot().counters.businessStatements, businessBefore);
       assert.equal(await source.instance.reconcile(), false);
-      assert.equal(await lab.app.reconcile(), false);
+      assert.equal(await comparison.app.reconcile(), false);
       assert.equal(source.gate.active, 4);
       assert.equal((await status()).active.catalog, 16);
       await command(["scripts/postgres.mjs", "up"]);
@@ -590,12 +595,20 @@ qualify(
       const first = source.instance.reconcile();
       const second = source.instance.reconcile();
       assert.equal(first, second);
-      assert.deepEqual(await Promise.all([first, second, lab.app.reconcile()]), [true, true, true]);
+      assert.deepEqual(await Promise.all([first, second, comparison.app.reconcile()]), [
+        true,
+        true,
+        true,
+      ]);
       assert.equal(source.gate.active, 0);
       assert.equal(source.instance.snapshot().debt, 0);
       assert.equal(source.instance.healthy, true);
+      const reconciled = await settled();
+      assert.equal(reconciled.active.executions, 0);
+      assert.equal(reconciled.active.quarantine, 0);
+      assert.equal(reconciled.active.catalog, 0);
       assert.equal((await fetch(`${baseUrl}/health`)).status, 200);
-      lab.simulator.scenario("fast");
+      comparison.simulator.scenario("fast");
       const recovery = await Promise.all(
         (["B", "C", "D"] as const).map((variant) => runQuery(variant)),
       );

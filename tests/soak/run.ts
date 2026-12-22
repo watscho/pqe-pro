@@ -7,11 +7,11 @@ import { profile, schedule, slope, type RequestResult, type Telemetry } from "./
 import { request } from "./client.ts";
 import { JsonLines, startApplication, startProxy, stop } from "./owners.ts";
 import { assertNoForeignClients, observer, until, context } from "../postgres/helpers.ts";
-import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import { BoundedGate } from "../../src/execution/infrastructure/resources.ts";
-import { labScopeA, labScopeB } from "../../src/catalog/domain/lab-identities.ts";
-import { OperationError } from "../../src/execution/application/ports.ts";
+import { PostgresExecutor } from "../postgres/reader.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import { BoundedGate } from "../delivery/resources.ts";
+import { fixtureScopeA, fixtureScopeB } from "../delivery/identities.ts";
+import { FixtureError } from "../delivery/fixtures.ts";
 import { command } from "../resilience/harness.ts";
 
 const args = process.argv.slice(2);
@@ -27,7 +27,7 @@ const configuration = {
   cycleSeconds: smoke ? 20 : profile.cycleSeconds,
 };
 const runId = `${new Date().toISOString().replaceAll(":", "-")}-${smoke ? "smoke" : "soak"}`;
-const directory = `docs/evidence/soak/${runId}`;
+const directory = `artifacts/delivery/soak/${runId}`;
 let app: Awaited<ReturnType<typeof startApplication>> | undefined;
 let proxy: Awaited<ReturnType<typeof startProxy>> | undefined;
 let admin: Client | undefined;
@@ -70,12 +70,16 @@ const check = () => {
   }
 };
 const sourceFiles = [
-  "src/server/app.ts",
-  "src/server/writer.ts",
-  "src/catalog/infrastructure/http-delivery.ts",
-  "src/catalog/infrastructure/postgres-executor.ts",
-  "src/execution/application/session.ts",
-  "src/execution/application/event-channel.ts",
+  "tests/delivery/engine.ts",
+  "tests/delivery/protocol.ts",
+  "src/execution/application/generic-engine.ts",
+  "src/execution/application/source-facade.ts",
+  "tests/delivery/server.ts",
+  "src/execution/presentation/node/query-server.ts",
+  "tests/delivery/batch-client.ts",
+  "tests/postgres/reader.ts",
+  "src/execution/application/execution-owner.ts",
+  "src/execution/application/bounded-event-channel.ts",
   "scripts/report-soak.mjs",
   "package.json",
   "package-lock.json",
@@ -182,10 +186,12 @@ async function nativeCancellations(index: number) {
   const controllers = Array.from({ length: 4 }, () => new AbortController());
   const operations = controllers.map((controller) =>
     source
-      .read(labScopeA, context(2000, controller.signal), "root", { text: "SELECT pg_sleep(10)" })
+      .read(fixtureScopeA, context(2000, controller.signal), "root", {
+        text: "SELECT pg_sleep(10)",
+      })
       .then(
         () => "unexpected_success",
-        (error: unknown) => (error instanceof OperationError ? error.code : "unexpected_error"),
+        (error: unknown) => (error instanceof FixtureError ? error.code : "unexpected_error"),
       ),
   );
   try {
@@ -200,7 +206,7 @@ async function nativeCancellations(index: number) {
       (value) => value === 4,
     );
     const now = performance.now();
-    controllers.forEach((controller) => controller.abort(new OperationError("CANCELLED", 499)));
+    controllers.forEach((controller) => controller.abort(new FixtureError("CANCELLED", 499)));
     assert.deepEqual(await Promise.all(operations), [
       "CANCELLED",
       "CANCELLED",
@@ -211,13 +217,13 @@ async function nativeCancellations(index: number) {
     assert.equal(gate.active, 0);
     assert.equal(source.snapshot().debt, 0);
     assert.equal(source.snapshot().counters.cancelledStatements, 4);
-    const rows = await source.read(labScopeB, context(), "root", {
+    const rows = await source.read(fixtureScopeB, context(), "root", {
       text: "SELECT name FROM pqe.catalog_product_cards WHERE id='00000000-0000-4000-8000-000000000001'",
     });
     assert.equal(rows[0]?.name, "Tenant B Aeris chair");
     return { cancellations: 4, settlementMs, final: source.snapshot() };
   } finally {
-    controllers.forEach((controller) => controller.abort(new OperationError("CANCELLED", 499)));
+    controllers.forEach((controller) => controller.abort(new FixtureError("CANCELLED", 499)));
     await Promise.all(operations);
     await source.close();
     await until(
@@ -595,7 +601,7 @@ try {
             nginx: "Local Nginx through owned config",
           },
           scope:
-            "Single-host 30-minute lab envelope; no fleet/production SLO or leak-free-for-all-time claim; delivery local_io remains separate from PostgreSQL debt",
+            "Single-host 30-minute comparison envelope; no fleet/production SLO or leak-free-for-all-time claim; delivery local_io remains separate from PostgreSQL debt",
         },
         null,
         2,

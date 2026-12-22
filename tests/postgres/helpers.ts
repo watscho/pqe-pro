@@ -2,17 +2,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Client, Pool } from "pg";
 import { z } from "zod";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import {
-  localPostgresTarget,
-  guardLocalPostgresPath,
-} from "../../src/catalog/infrastructure/local-postgres-target.ts";
-import {
-  PostgresExecutor,
-  type PostgresOptions,
-} from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { BoundedGate, systemClock } from "../../src/execution/infrastructure/resources.ts";
-import type { LabTaskContext } from "../../src/execution/application/ports.ts";
+import { loadPostgresConfig } from "./config.ts";
+import { localPostgresTarget, guardLocalPostgresPath } from "./target.ts";
+import { PostgresExecutor, type PostgresOptions } from "./reader.ts";
+import { BoundedGate, systemClock } from "../delivery/resources.ts";
+import type { FixtureContext } from "../delivery/fixtures.ts";
 
 /** Statement that counts client backends of the current database outside an owned prefix. */
 export const foreignClientsSql =
@@ -113,7 +107,7 @@ export async function executor(options: PostgresOptions = {}) {
 export function context(
   ms = 1000,
   signal: AbortSignal = new AbortController().signal,
-): LabTaskContext<null> {
+): FixtureContext<null> {
   return { signal, clock: systemClock, deadlineAtMs: systemClock.now() + ms, authorized: null };
 }
 export async function until<T>(

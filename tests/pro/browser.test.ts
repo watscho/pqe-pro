@@ -3,14 +3,17 @@ import {
   closeQualificationBrowser,
 } from "../../scripts/qualification/reference-browser.ts";
 import { browserArtifactFor } from "../../scripts/qualification/reference-browser-contract.ts";
+import { isCiComponentMode } from "../../scripts/qualification/docker-host.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdir, readdir, writeFile, unlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { chromium, webkit, expect, type Page, type APIResponse } from "@playwright/test";
+import { chromium, webkit, expect, type Page } from "@playwright/test";
 import { z } from "zod";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
+import { rawHttps } from "./http-client.ts";
 import { proxyFixture } from "./proxy-fixture.ts";
+import { trustedProxyBrowser } from "./trusted-browser.ts";
 
 const metricsSchema = z.object({
   resources: z.object({
@@ -42,18 +45,49 @@ async function rowIds(page: Page): Promise<(string | null)[]> {
   );
 }
 
+async function openBrowser(name: "chrome" | "chromium" | "webkit") {
+  if (name === "chrome") {
+    return await trustedProxyBrowser();
+  }
+  const browser = await launchQualificationBrowser(name === "chromium" ? chromium : webkit);
+  try {
+    // The existing reference B/C/D run uses an isolated context with local TLS bypass.
+    const context = await browser.newContext({ ignoreHTTPSErrors: true, reducedMotion: "reduce" });
+    const version = browser.version();
+    return {
+      version,
+      artifact: browserArtifactFor(name, version),
+      context,
+      async close() {
+        try {
+          await context.close();
+        } finally {
+          await closeQualificationBrowser(browser);
+        }
+      },
+    };
+  } catch (error) {
+    await closeQualificationBrowser(browser);
+    throw error;
+  }
+}
+
 void test(
   "compiled reference UI: real HTTPS Nginx B/C/D, cancellation and four-group tenant isolation",
   { timeout: 90000 },
   async () => {
-    const fixture = await applicationFixture("pg17", { deliveryBarrier: true });
+    const hosted = isCiComponentMode();
+    const fixture = await applicationFixture("pg17", {
+      ...applicationCoreOptions,
+      deliveryBarrier: true,
+    });
     let proxy: Awaited<ReturnType<typeof proxyFixture>> | undefined;
 
     try {
       const worker = await fixture.launch();
       proxy = await proxyFixture(worker.origin, fixture.ca);
       const directory = resolve(
-        "artifacts/pro-browser",
+        hosted ? "artifacts/ci-proxy-browser" : "artifacts/pro-browser",
         new Date().toISOString().replaceAll(":", "-"),
       );
       await mkdir(directory, { recursive: true });
@@ -68,30 +102,24 @@ void test(
           ),
         );
 
-      for (const [name, type] of [
-        ["chromium", chromium],
-        ["webkit", webkit],
-      ] as const) {
-        const browser = await launchQualificationBrowser(type);
-        // The isolated browser bypasses its local certificate check; upstream/PG verification stays on.
-        const context = await browser.newContext({
-          ignoreHTTPSErrors: true,
-          reducedMotion: "reduce",
-        });
+      const targets = hosted ? (["chrome"] as const) : (["chromium", "webkit"] as const);
+      for (const name of targets) {
+        const authorization = await fixture.token(1);
+        const browser = await openBrowser(name);
+        const { context } = browser;
         const pages = new Map<string, Page>();
         const errors: string[] = [];
         const requests: string[] = [];
         const proxyHeaders: string[] = [];
-        const authorization = await fixture.token(1);
 
         try {
           for (const variant of ["B", "C", "D"]) {
             const page = await context.newPage();
             pages.set(variant, page);
-            page.on("pageerror", (error) => errors.push(error.message));
+            page.on("pageerror", () => errors.push("PAGE_ERROR"));
             page.on("console", (message) => {
               if (message.type() === "error") {
-                errors.push(message.text());
+                errors.push("CONSOLE_ERROR");
               }
             });
             page.on("request", (request) => {
@@ -165,10 +193,17 @@ void test(
           );
 
           // A new run is cancelled while its real remote operation owns the private barrier.
+          // The split view was the last tab opened. Activate the progressive view before
+          // starting the timed request so its pointer action gets foreground animation frames.
+          await progressive.bringToFront();
+          assert.equal(await progressive.evaluate(() => document.visibilityState), "visible");
           await unlink(join(fixture.provider.signals, "release"));
           await progressive.locator("#run").click();
           await waitForBarrier(fixture.provider.signals, previousMarkers + 4);
-          await progressive.locator("#cancel").click();
+          const cancel = progressive.locator("#cancel");
+          assert.equal(await progressive.locator("#status").textContent(), "running");
+          assert.equal(await cancel.isEnabled(), true);
+          await cancel.click();
           await expect(progressive.locator("#status")).toHaveText("cancelled");
           await expect.poll(async () => (await metrics()).resources.owned).toBe(0);
 
@@ -193,6 +228,7 @@ void test(
           }
           await progressive.screenshot({
             path: join(directory, `${name}-desktop.png`),
+            mask: [progressive.locator("#authorization")],
             fullPage: true,
           });
           await progressive.setViewportSize({ width: 390, height: 844 });
@@ -200,29 +236,27 @@ void test(
           assert.ok(body && body.width <= 390);
           await progressive.screenshot({
             path: join(directory, `${name}-mobile.png`),
+            mask: [progressive.locator("#authorization")],
             fullPage: true,
           });
 
           const isolated = await metrics();
-          const denied: APIResponse<unknown> = await context.request.post(
-            `${proxy.origin}/v1/query/json`,
-            {
-              headers: { authorization: secondTenant, "x-tenant-id": "tenant-1" },
-              maxRetries: 0,
-              maxRedirects: 0,
-              timeout: 2000,
-              data: {
-                protocolVersion: 1,
-                query: "work-items.list.v1",
-                input: { boardId: "board-1", pageSize: 18 },
-                defer: [],
-              },
-            },
-          );
-          assert.equal(denied.status(), 403);
-          assert.equal(denied.headers()["content-type"], "application/problem+json");
+          // The API client is independent of the browser profile and verifies the proxy CA.
+          const denied = await rawHttps(proxy.origin, "/v1/query/json", proxy.ca, {
+            headers: { authorization: secondTenant, "x-tenant-id": "tenant-1" },
+            deadlineMs: 2000,
+            body: JSON.stringify({
+              protocolVersion: 1,
+              query: "work-items.list.v1",
+              input: { boardId: "board-1", pageSize: 18 },
+              defer: [],
+            }),
+          });
+          assert.equal(denied.status, 403);
+          assert.equal(denied.headers["x-pqe-proxy"], "nginx");
+          assert.equal(denied.headers["content-type"], "application/problem+json");
           assert.equal(
-            z.object({ code: z.literal("FORBIDDEN") }).parse(await denied.json()).code,
+            z.object({ code: z.literal("FORBIDDEN") }).parse(denied.body).code,
             "FORBIDDEN",
           );
           const rejected = await metrics();
@@ -242,8 +276,8 @@ void test(
           assert.deepEqual(errors, []);
           outcomes.push({
             browser: name,
-            browserVersion: browser.version(),
-            artifact: browserArtifactFor(name, browser.version()),
+            browserVersion: browser.version,
+            artifact: browser.artifact,
             passed: true,
             bcdRequests: 4,
             rootCalls: 3,
@@ -252,9 +286,13 @@ void test(
             cleanup: final.resources,
           });
         } finally {
-          await writeFile(join(fixture.provider.signals, "release"), "release\n", { mode: 0o600 });
-          await context.close();
-          await closeQualificationBrowser(browser);
+          try {
+            await writeFile(join(fixture.provider.signals, "release"), "release\n", {
+              mode: 0o600,
+            });
+          } finally {
+            await browser.close();
+          }
         }
         await unlink(join(fixture.provider.signals, "release"));
       }
@@ -263,14 +301,15 @@ void test(
         JSON.stringify(
           {
             outcomes,
-            scope:
-              "Real compiled worker, PostgreSQL17/TLS, durable provider and Nginx HTTPS; private qualification barrier replaces simulated latency. Certificate verification is bypassed in the isolated browser context for this loopback profile; upstream and PostgreSQL verify the project CA.",
+            scope: hosted
+              ? "Hosted Chrome with isolated leaf trust, Nginx HTTPS, compiled worker, PostgreSQL 17 and a private delivery barrier."
+              : "Real compiled worker, PostgreSQL17/TLS, durable provider and Nginx HTTPS; private qualification barrier replaces simulated latency. Certificate verification is bypassed in the isolated browser context for this loopback profile; upstream and PostgreSQL verify the project CA.",
           },
           null,
           2,
         ) + "\n",
       );
-      process.stdout.write(`[pqe] reference HTTPS browser evidence: ${directory}\n`);
+      process.stdout.write(`[pqe] HTTPS browser evidence: ${directory}\n`);
     } finally {
       try {
         await proxy?.close();

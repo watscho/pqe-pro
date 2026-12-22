@@ -502,6 +502,40 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 - The owner authorized fixing release issues first, updating `main`, publishing all 15 packages to npm with `latest` after the dry run, pushing `v0.7.0` and publishing the GitHub Release.
 - Review the classification of `GENERATION_TRANSITION_REJECTED` after the release. Any change to the outcome classification still needs an explicit decision.
 
+### 15 December 2026 — generation transition classification
+
+- For the next release, the owner approved changing only `GENERATION_TRANSITION_REJECTED` to `CONTROL_REJECTED`, keeping `not_started` after a successful rollback. The generation guard continues to return `GENERATION_FENCED`. An unconfirmed rollback remains `uncertain / CONTROL_UNAVAILABLE`.
+
+### 15 December 2026 — delivery comparison
+
+- Remove Legacy Lab completely. Preserve the active checks on the main engine, including PostgreSQL, browsers and load scenarios. Local commands may change.
+- Use the standard PQE v1 query and enrichment routes, bodies, response codes and headers. Keep the public protocol unchanged.
+- Derive the local application's logical memory budget from the memory plan for 32 preparations and 128 executions with 16 concurrent delivery calls, up to 1.8 GiB. Keep the package default at 128 MiB.
+
+### 15 December 2026 — continue after the delivery comparison
+
+- The owner asked to take the next roadmap item and keep all changes for a later joint release.
+
+### 15 December 2026 — response limits
+
+- The owner requested alignment of the specification and engine for `resource_limit` and `RESPONSE_LIMIT`. Keep the joint release for later.
+
+### 15 December 2026 — continue after response limits
+
+- The owner asked to continue with the next roadmap item and keep the changes for a later joint release.
+
+### 15 December 2026 — Nginx in CI
+
+- The owner requested integration tests through Nginx in CI and deferred the joint release.
+
+### 15 December 2026 — continue after Nginx integration
+
+- The owner asked to continue with the next CI coverage item. Keep the changes for the joint release.
+
+### 15 December 2026 — release review and planning
+
+- The owner requested verification of the published 0.7.0 packages and GitHub CI, and a written plan with estimates and proposed release groups. Leave task selection, implementation and any new release for a later decision.
+
 ### 16 December 2026 — public documentation
 
 - The owner requested a landing page and full public API documentation, automatic GitHub Pages publication on pushes to main and a push to main limited to the site, automation and related documentation.
@@ -513,3 +547,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ## 16 December 2026 — Documentation and package homepage
 
 The owner approved pushing the documentation, examples and homepage changes to main, deploying Pages and publishing all 15 packages together at 0.7.1. Database setup is restricted to disposable project-owned PostgreSQL, MySQL and Redis instances.
+
+### 23 December 2026 — merge the unreleased work
+
+- The owner approved combining `codex/release-plan` with `main` on a new working branch, pushing that branch and running CI. This does not cover pushing to `main` or a release.

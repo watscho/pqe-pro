@@ -1,15 +1,15 @@
 import { once } from "node:events";
 import { z } from "zod";
-import { createApplication } from "../../src/server/app.ts";
-import { createSimulator } from "../../src/server/simulator.ts";
-import { installGracefulShutdown } from "../../src/server/lifecycle.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { PostgresCatalog } from "../../src/catalog/infrastructure/postgres-catalog.ts";
-import { labScopeA, labScopeB } from "../../src/catalog/domain/lab-identities.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
-import { OperationError } from "../../src/execution/application/ports.ts";
-import { scenarioSchema } from "../../src/protocol/lab.ts";
+import { createApplication } from "../delivery/server.ts";
+import { createSimulator } from "../delivery/simulator.ts";
+import { installGracefulShutdown } from "../delivery/shutdown.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import { PostgresExecutor } from "../postgres/reader.ts";
+import { PostgresCatalog } from "../postgres/catalog.ts";
+import { fixtureScopeA, fixtureScopeB } from "../delivery/identities.ts";
+import { systemClock } from "../delivery/resources.ts";
+import { FixtureError } from "../delivery/fixtures.ts";
+import { scenarioSchema } from "../delivery/status.ts";
 import { workerBootSchema, requestSchema, workerSnapshotSchema } from "./contracts.ts";
 
 if (!process.send) {
@@ -92,7 +92,7 @@ process.on("message", (raw) => {
           controllers.map((controller) =>
             executor
               .read(
-                labScopeA,
+                fixtureScopeA,
                 {
                   signal: controller.signal,
                   clock: systemClock,
@@ -110,14 +110,14 @@ process.on("message", (raw) => {
               .then(
                 () => "ready",
                 (error: unknown) =>
-                  error instanceof OperationError ? error.code : "UNEXPECTED_SQL_ERROR",
+                  error instanceof FixtureError ? error.code : "UNEXPECTED_SQL_ERROR",
               ),
           ),
         ).finally(() => {
           waveActive = false;
         });
       } else if (action === "sqlAbort") {
-        controllers.forEach((controller) => controller.abort(new OperationError("CANCELLED", 499)));
+        controllers.forEach((controller) => controller.abort(new FixtureError("CANCELLED", 499)));
       } else if (action === "sqlResults") {
         if (!wave) {
           throw new Error("SQL_WAVE_MISSING");
@@ -125,7 +125,7 @@ process.on("message", (raw) => {
         value = await wave;
       } else if (action === "tenantCheck") {
         const rows = await executor.read(
-          labScopeB,
+          fixtureScopeB,
           {
             signal: new AbortController().signal,
             clock: systemClock,

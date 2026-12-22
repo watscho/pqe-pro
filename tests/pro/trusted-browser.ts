@@ -1,5 +1,6 @@
 import { referenceChromiumLaunchOptions } from "../../scripts/qualification/reference-browser.ts";
 import { browserArtifactFor } from "../../scripts/qualification/reference-browser-contract.ts";
+import { isCiComponentMode } from "../../scripts/qualification/docker-host.mjs";
 import assert from "node:assert/strict";
 import { createHash, randomUUID, X509Certificate } from "node:crypto";
 import { mkdir, readFile, rm } from "node:fs/promises";
@@ -8,8 +9,18 @@ import { DatabaseSync } from "node:sqlite";
 import { chromium, type BrowserContext } from "@playwright/test";
 import { guardProfile } from "./profiles.mjs";
 
-/** Trust one owned proxy leaf in a fresh Chromium profile; never modify a system/user trust store. */
+/** Performance and image checks always require the reference binary. */
 export async function trustedChromium() {
+  return await launchTrustedBrowser(false);
+}
+
+/** Only the disposable proxy suites can select the runner's installed Chrome. */
+export async function trustedProxyBrowser() {
+  return await launchTrustedBrowser(isCiComponentMode());
+}
+
+/** Trust one owned proxy leaf in a fresh Chromium profile; never modify a system/user trust store. */
+async function launchTrustedBrowser(hosted: boolean) {
   const profile = await guardProfile("pg17");
   const leaf = new X509Certificate(await readFile(join(profile.directory, "server.crt")));
   const root = new X509Certificate(await readFile(join(profile.directory, "ca.crt")));
@@ -46,7 +57,7 @@ export async function trustedChromium() {
   try {
     const context = await chromium.launchPersistentContext(directory, {
       headless: true,
-      ...referenceChromiumLaunchOptions,
+      ...(hosted ? { channel: "chrome" } : referenceChromiumLaunchOptions),
       ignoreHTTPSErrors: false,
       serviceWorkers: "block",
     });
@@ -54,13 +65,14 @@ export async function trustedChromium() {
     const browser = context.browser();
     assert.ok(browser, "The isolated browser owner must be observable");
     const version = browser.version();
-    const artifact = browserArtifactFor("chromium", version);
+    const artifact = hosted ? null : browserArtifactFor("chromium", version);
     let closed = false;
     return {
       context,
       version,
       artifact,
       trust: Object.freeze({
+        ...(hosted ? { browserMode: "hosted-chrome" } : {}),
         type: "isolated_chromium_user_certificate_database",
         certificateSha256,
         clusterId: profile.id,

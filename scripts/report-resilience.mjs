@@ -1,7 +1,7 @@
 import { readFile, writeFile, realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 
-const root = resolve("docs/evidence/resilience");
+const root = resolve("artifacts/delivery/resilience");
 const directory = resolve(process.argv[2] ?? root);
 
 if (
@@ -14,7 +14,7 @@ if (
   throw new Error("INVALID_RESILIENCE_EVIDENCE_DIRECTORY");
 }
 
-const historicalPrefix = directory === root ? "" : "../";
+const repository = directory === root ? "../../../" : "../../../../";
 const data = JSON.parse(await readFile(`${directory}/results.json`, "utf8"));
 const find = (text) => data.checks.find((check) => check.name.startsWith(text))?.details;
 const pool = find("native pool");
@@ -61,15 +61,15 @@ const gcTable = data.checks
   .join("\n");
 const doc = `# Local load and fault-injection report
 
-Generated at ${data.generatedAt}. Result: **${passed}/${data.checks.length} scenarios passed**. Raw observations and every offered request: [results.json](results.json). The first successful development pass is retained in [initial-results.json](${historicalPrefix}initial-results.json); final assertions additionally check the common client budget, protocol reducer, teardown and post-GC observations.
+Generated at ${data.generatedAt}. Result: **${passed}/${data.checks.length} scenarios passed**. Raw observations and every offered request: [results.json](results.json). The current assertions cover the common client budget, protocol reducer, teardown and post-GC observations.
 
 ## Environment and method
 
 Node ${data.environment.node}, PostgreSQL ${data.environment.postgres}, ${data.environment.driver}, ${data.environment.os}. Application/source on 9481/9482, real Nginx on 9480 with buffering, compression and retries off. Only the guarded project-owned database at ${data.environment.database} was stopped/restarted; no existing service/data was targeted. The lock file prevents concurrent resilience runs. The normal preview was stopped for the outage and is restored separately.
 
-Default catalog source gate and pool: 20. Delivery source gate: 16. Separate native pool-saturation probe: four connections, source gate 20. All B/C/D traffic uses the same PostgreSQL repository, HTTP simulator profile and shared ${data.environment.sharedClientBudgetMs} ms budget from the first fetch; D includes its second authorization/HTTP boundary. Driver/server versions remain pinned. Test names and assertions are in [resilience.test.ts](${historicalPrefix}../../../tests/resilience/resilience.test.ts).
+Default catalog source gate and pool: 20. Delivery source gate: 16. Separate native pool-saturation probe: four connections, source gate 20. All B/C/D traffic uses the same PostgreSQL repository, HTTP simulator profile and shared ${data.environment.sharedClientBudgetMs} ms budget from the first fetch; D includes its second authorization/HTTP boundary. Driver/server versions remain pinned. Test names and assertions are in [resilience.test.ts](${repository}tests/resilience/resilience.test.ts).
 
-Load cohorts use scheduled open-loop arrivals, 360 offered logical queries at 120/s for about three seconds per variant. A generator cap of 128 bounds client in-flight work; scheduler lag and generator drops are recorded rather than silently queued. Durations include response consumption and protocol validation, not paint or browser DOM. B/C/D cohorts run sequentially in fixed B/C/D order, without randomized comparison or confidence intervals; their numbers describe this traffic envelope and do not rank transport performance. The separate earlier [browser timing experiment](${historicalPrefix}../postgres/benchmark.md) remains unchanged.
+Load cohorts use scheduled open-loop arrivals, 360 offered logical queries at 120/s for about three seconds per variant. A generator cap of 128 bounds client in-flight work; scheduler lag and generator drops are recorded rather than silently queued. Durations include response consumption and protocol validation, not paint or browser DOM. B/C/D cohorts run sequentially in fixed B/C/D order, without randomized comparison or confidence intervals; their numbers describe this traffic envelope and do not rank transport performance.
 
 ## Load outcomes: fast 5 ms delivery simulator
 
@@ -88,7 +88,7 @@ Transport errors: ${cohorts.reduce((sum, c) => sum + c.counts.transport_error, 0
 | Slow optional source | 360 arrivals at 120/s, 600 ms delivery; ${slow?.cohort?.counts?.full ?? "n/a"} full, ${slow?.cohort?.counts?.partial ?? "n/a"} partial, ${slow?.cohort?.counts?.rejected ?? "n/a"} rejected. Partial results resolve all 18 delivery cells as skipped/overloaded, with zero error cells. Independently observed provider peak ${slow?.independentRemotePeak ?? "n/a"}; no hidden queue/fan-out; fast profile recovers. |
 | HTTP cancellation storm | ${abort?.cancellations ?? "n/a"} streams in eight waves of 16, aborted after initial and observed provider entry. Local resources return to zero while 16 remote simulator operations remain per wave; release of its latch settles those operations. Exactly 128 local_io unknown remote outcomes are explicit, without converting them into PostgreSQL debt. |
 | Paused query readers | ${paused?.pausedClients ?? "n/a"} real Nginx clients paused before body consumption; local server resources settle, zero database transactions retained, ${paused?.completedOnResume ?? "n/a"} streams validate full on resume. Another eight paused clients disconnect; local cleanup precedes explicitly observed remote simulator settlement. Small query bodies fit network buffers, so this alone is not proof of a drain stall. |
-| Actual writer backpressure | Separate real TCP/ServerResponse component probe reuses the production writeChunk. A nonreading socket stalls a write; WRITE_FAILED after ${f(writer?.timeout?.elapsedMs)} ms (write-idle policy 250 ms). A client reset during stalled drain fails after ${f(writer?.disconnect?.elapsedMs)} ms. Peak writable length ${writer?.timeout?.peakWritableLength ?? "n/a"} bytes; drain/close/error listener counts all zero after settlement. |
+| Actual writer backpressure | Separate real TCP/ServerResponse component probe reuses the production writeBounded. A nonreading socket stalls a write; WRITE_FAILED after ${f(writer?.timeout?.elapsedMs)} ms (write-idle policy 250 ms). A client reset during stalled drain fails after ${f(writer?.disconnect?.elapsedMs)} ms. Peak writable length ${writer?.timeout?.peakWritableLength ?? "n/a"} bytes; drain/close/error listener counts all zero after settlement. |
 | PostgreSQL outage | Independently observe four native PgSleep operations and 16 real HTTP root SELECTs blocked on a test-owned table lock. Guarded pg_ctl fast stop interrupts the owned cluster. Retain ${outage?.retainedNativeDebt ?? "n/a"} native + ${outage?.retainedHttpDebt ?? "n/a"} HTTP SQL leases as debt; readiness 503 and new work rejected before SQL. Explicit reconciliation while unavailable releases nothing. |
 | Recovery | Start the same owned cluster without reset; independently confirm no old application backends. Concurrent explicit reconciliation joins one owner, revalidates database/role/RLS/version and confirms backend disappearance before release. Debt becomes zero, readiness 200, B/C/D all full. Repeated reconciliation leaves occupancy zero. |
 
@@ -110,9 +110,9 @@ Post-teardown heap after yielding/GC: ${f((data.quiescent?.postCloseHeapUsedByte
 
 ## Recovery change and repeatability
 
-The previous adapter retained debt safely but had no in-place recovery after its ten initial settlement attempts failed. Added explicit owner-driven reconciliation at the infrastructure/composition boundary. It runs only with no active source operations, coalesces concurrent calls, revalidates the owned database and role, then makes one bounded server check per retained identity within a monotonic two-second probe budget (plus at most one in-flight bounded probe and initial verification). Failed verification/probes keep the affected leases and readiness closed. It never retries business SQL and has no public HTTP action or background retry loop. See [ADR 001](${historicalPrefix}../../adr/001-local-postgres-adapter.md).
+The reader keeps its physical lease and the engine holds the corresponding execution until the original backend is confirmed absent. Owner-driven reconciliation runs only with no active source operations, coalesces concurrent calls, revalidates the owned database and role, then makes one bounded server check per retained identity within a monotonic two-second probe budget (plus at most one in-flight bounded probe and initial verification). Failed verification/probes keep the affected leases and readiness closed. It never retries business SQL and has no public HTTP action or background retry loop. See [ADR 001](${repository}docs/adr/001-local-postgres-adapter.md).
 
-Run npm run db:up, then npm run test:resilience with no other database/browser suite or preview using this test cluster. The suite owns Nginx 9480, app 9481, simulator 9482 and writer probe 9491; it refuses occupied listeners, uses a private run lock, and restores the stopped cluster in teardown. npm run db:check independently checks checkpoint/integrity after the final run. The pre-change native evidence is preserved in [baseline-qualification.json](${historicalPrefix}baseline-qualification.json); current regression commands are recorded in the [stage status](${historicalPrefix}../../implementation-status.md).
+Run npm run db:up, then npm run test:resilience with no other database/browser suite or preview using this test cluster. The suite owns Nginx 9480, app 9481, simulator 9482 and writer probe 9491; it refuses occupied listeners, uses a private run lock, and restores the stopped cluster in teardown. npm run db:check independently checks checkpoint/integrity after the final run. The [suite reference](${repository}docs/engineering/testing.md#test-resilience) lists the required tools and commands.
 
 ## Limits
 

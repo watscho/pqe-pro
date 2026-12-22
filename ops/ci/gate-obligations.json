@@ -165,7 +165,7 @@
           "id": "PRO-03/wire-publication-3",
           "stepId": "units",
           "producer": "tests/core.test.ts",
-          "assertionId": "invalid batch produces no patch and resolves every cell as INVALID_RESULT",
+          "assertionId": "invalid batch publishes one atomic error patch with no ready cells",
           "proofKind": "node-test"
         },
         {

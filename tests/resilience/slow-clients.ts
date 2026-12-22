@@ -3,16 +3,17 @@ import { createServer, request, type IncomingMessage } from "node:http";
 import { createConnection } from "node:net";
 import { performance } from "node:perf_hooks";
 import { once } from "node:events";
-import { writeChunk } from "../../src/server/writer.ts";
-import { OperationError, policy } from "../../src/execution/application/ports.ts";
-import { eventSchema } from "../../src/protocol/catalog.ts";
+import { writeBounded } from "../../src/execution/presentation/node/query-server.ts";
+import { TaskFailure } from "../../src/execution/application/task-boundary.ts";
+import { referencePolicy } from "../../src/execution/domain/query-model.ts";
+import { deliveryReducer } from "../delivery/protocol.ts";
 import { baseUrl, requestBody, closeServer, until } from "./harness.ts";
 
 export async function pausedQuery() {
   const body = JSON.stringify(requestBody);
   const response = await new Promise<IncomingMessage>((resolveResponse, reject) => {
     const req = request(
-      `${baseUrl}/api/pqe/v1/query`,
+      `${baseUrl}/v1/query/ndjson`,
       {
         method: "POST",
         agent: false,
@@ -55,10 +56,14 @@ export async function pausedQuery() {
         response.once("error", reject);
         response.resume();
       });
+      const id = response.headers["x-pqe-request-id"];
+      assert.ok(typeof id === "string");
+      const reducer = deliveryReducer(true, id);
       const events = text
         .trimEnd()
         .split("\n")
-        .map((line) => eventSchema.parse(JSON.parse(line)));
+        .map((line) => reducer.accept(JSON.parse(line)));
+      reducer.end();
       const last = events.at(-1);
       assert.ok(last?.type === "complete" && last.status === "full");
       return { bytes, events: events.map((event) => event.type) };
@@ -106,13 +111,13 @@ export async function writerPressure(disconnect: boolean) {
           writes++;
           pendingAt = performance.now();
           pending = true;
-          const write = writeChunk(res, chunk);
+          const write = writeBounded(res, chunk, referencePolicy.writeIdleTimeoutMs);
           peakWritableLength = Math.max(peakWritableLength, res.writableLength);
           await write;
           pending = false;
         }
       } catch (error) {
-        code = error instanceof OperationError ? error.code : "UNEXPECTED_ERROR";
+        code = error instanceof TaskFailure ? error.code : "UNEXPECTED_ERROR";
       } finally {
         pending = false;
         const listenerCounts = [
@@ -158,16 +163,15 @@ export async function writerPressure(disconnect: boolean) {
     assert.deepEqual(outcome.listenerCounts, [0, 0, 0]);
     assert.ok(outcome.elapsedMs < 1500);
     if (!disconnect) {
-      assert.ok(outcome.elapsedMs >= policy.writeIdleMs);
+      assert.ok(outcome.elapsedMs >= referencePolicy.writeIdleTimeoutMs);
     }
     return {
       mode: disconnect ? "disconnect_during_drain" : "nonreading_tcp_client",
       observedStalledWrite,
-      writeIdleMs: policy.writeIdleMs,
+      writeIdleMs: referencePolicy.writeIdleTimeoutMs,
       probeMaximumBytes: maximumChunks * chunk.byteLength,
       ...outcome,
-      scope:
-        "Actual Node TCP/ServerResponse and production writeChunk; padded component probe, not an accepted query payload or proxy throughput claim",
+      scope: "Real TCP backpressure on production writeBounded with a padded test payload",
     };
   } finally {
     socket.destroy();

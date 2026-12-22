@@ -6,7 +6,7 @@ import { connectionConfig, guardProfile, qualificationSet } from "./profiles.mjs
 // Fixed SQL literals for otherwise valid rows. Never copy a delivery context into an error.
 const relations = [
   ["catalog.memberships", "'principal', 'v1'"],
-  ["catalog.products", "gen_random_uuid(), 'Product', 100, 'GEL', 1"],
+  ["catalog.products", "gen_random_uuid(), 'Product', 100, 'GEL', 1, NULL"],
   ["catalog.reviews", "gen_random_uuid(), NULL, 0"],
   ["catalog.delivery_contexts", "'principal', 'context', 'v1', 'unused'"],
   ["work_items.memberships", "'principal', 'v1', 'board'"],
@@ -25,6 +25,31 @@ async function checkVisibility(reader: Client, tenant: string | null): Promise<v
 }
 
 for (const profile of ["pg17", "pg18"] as const) {
+  void test(`${profile}: the catalog stores 512 UTF-8 bytes of image URL and rejects 513`, async () => {
+    assert.equal(qualificationSet, "component");
+    await guardProfile(profile);
+    const owner = new Client(await connectionConfig(profile, "pqe_pro_owner"));
+    const prefix = "https://images.pqe.example/";
+    const url = prefix + "x".repeat(512 - Buffer.byteLength(prefix + "青")) + "青";
+    const insert = `INSERT INTO catalog.products (tenant_id, id, name, price_minor, currency, created_us, image_url)
+      VALUES ('tenant-1', gen_random_uuid(), 'Product', 100, 'GEL', 1, $1) RETURNING image_url`;
+    try {
+      await owner.connect();
+      await owner.query("BEGIN");
+      try {
+        assert.deepEqual((await owner.query(insert, [url])).rows, [{ image_url: url }]);
+        await assert.rejects(owner.query(insert, [url + "x"]), {
+          code: "23514",
+          constraint: "product_image_bytes",
+        });
+      } finally {
+        await owner.query("ROLLBACK");
+      }
+    } finally {
+      await owner.end();
+    }
+  });
+
   void test(`${profile}: all source tables reject an empty tenant ID`, async () => {
     assert.equal(qualificationSet, "component");
     await guardProfile(profile);

@@ -26,7 +26,7 @@ import {
   isHttpsNotDispatchedFailure,
 } from "../../src/execution/infrastructure/http/bounded-https.ts";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { callContext, TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import { SourceFailure } from "../../src/execution/application/source-failure.ts";
 import { deferred, ManualClock } from "../helpers.ts";

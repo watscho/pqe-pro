@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
 import { parseNdjson } from "../../src/protocol/byte-parser.ts";
-import { ProtocolReducer } from "../../src/protocol/reducer.ts";
-import { aggregatedSchema, enrichmentSchema, validateBatch } from "../../src/protocol/catalog.ts";
+import {
+  deliveryReducer,
+  readSnapshot,
+  readEnrichment,
+  enrichmentRequest,
+} from "../delivery/protocol.ts";
 import { parseBoundedJson } from "../../src/shared/application/bounded-json.ts";
 import { profile, type RequestResult, type Variant } from "./contracts.ts";
 
@@ -104,7 +108,7 @@ export async function request(
   };
   try {
     const response = await send(
-      variant === "C" ? "/api/pqe/v1/query" : "/api/pqe/v1/query-json",
+      variant === "C" ? "/v1/query/ndjson" : "/v1/query/json",
       variant === "D" ? { ...body, defer: [] } : body,
       variant === "C" ? "application/x-ndjson" : "application/json",
     );
@@ -112,9 +116,9 @@ export async function request(
       await json(response);
       return result("rejected", `HTTP_${response.status}`);
     }
-    const id = response.headers.get("x-request-id");
+    const id = response.headers.get("x-pqe-request-id");
     assert.ok(id);
-    const reducer = new ProtocolReducer(variant !== "D", id);
+    const reducer = deliveryReducer(variant !== "D", id);
     if (variant === "C") {
       for await (const event of parseNdjson(chunks(response), {
         maxEventBytes: 65_536,
@@ -124,10 +128,10 @@ export async function request(
         reducer.accept(event);
       }
     } else {
-      const value = aggregatedSchema.parse(await json(response));
+      const value = readSnapshot(await json(response), variant !== "D", id);
       reducer.accept(value.initial);
       value.patches.forEach((patch) => reducer.accept(patch));
-      reducer.accept(value.complete);
+      reducer.accept(value.completion);
     }
     reducer.end();
     const completion = reducer.snapshot.completion;
@@ -145,17 +149,12 @@ export async function request(
     }
     const ids = reducer.snapshot.initial?.page.items.map((item) => item.id);
     assert.ok(ids);
-    const extra = await send(
-      "/api/lab/enrich",
-      { ids, deliveryContextId: "demo-home" },
-      "application/json",
-    );
+    const extra = await send("/v1/enrichment", enrichmentRequest(ids), "application/json");
     if (!extra.ok) {
       await json(extra);
       return result("rejected", `HTTP_${extra.status}`);
     }
-    const value = enrichmentSchema.parse(await json(extra));
-    validateBatch(value.items, ids);
+    const value = readEnrichment(await json(extra), ids, extra.headers.get("x-pqe-request-id"));
     assert.ok(value.items.every((item) => item.result.status !== "error"));
     if (performance.now() - start >= profile.clientBudgetMs) {
       return result("unexpected_error", "LATE_COMPLETION");

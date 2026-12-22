@@ -4,7 +4,7 @@ import { resolve, relative } from "node:path";
 import { renderVersions } from "./observed-versions.mjs";
 
 const directory = resolve(process.argv[2] ?? "");
-if (!directory.startsWith(resolve("docs/evidence/fleet") + "/")) {
+if (!directory.startsWith(resolve("artifacts/delivery/fleet") + "/")) {
   throw new Error("FLEET_REPORT_PATH_REQUIRED");
 }
 const result = JSON.parse(await readFile(`${directory}/result.json`, "utf8"));
@@ -39,9 +39,9 @@ const peakCancel = Math.max(
   ...samples.flatMap((value) => value.workers.map((item) => item.value.cancelTransports.peak)),
 );
 const history = [];
-for (const name of (await readdir("docs/evidence/fleet")).sort()) {
+for (const name of (await readdir("artifacts/delivery/fleet")).sort()) {
   try {
-    const run = JSON.parse(await readFile(`docs/evidence/fleet/${name}/result.json`, "utf8"));
+    const run = JSON.parse(await readFile(`artifacts/delivery/fleet/${name}/result.json`, "utf8"));
     history.push({
       runId: run.runId,
       passed: run.checks.length === 6 && run.checks.every((value) => value.status === "passed"),
@@ -65,10 +65,10 @@ const audit = {
   sourceVerification: matching,
   history,
   notes: [
-    "The executable profile and listed source hashes were recorded before traffic; this renderer and narrative review were authored after execution.",
+    "The manifest records the executable profile and source hashes before traffic.",
     "Source verification covers exactly the manifest-listed files; it is not a full dependency-tree or signed release attestation.",
     "Earlier failed runs are retained. Proxy reload acknowledgement was strengthened to observe old owned Nginx worker exit; simulator profiles are restored between scenarios and drain ordering uses a latch.",
-    "No failed assertion or bound was relaxed, no run journal was reset, and all recorded attempts ended with zero reader backends and successful cleanup.",
+    "Each recorded attempt has its own cleanup result and remaining reader count in the history.",
   ],
 };
 await writeFile(`${directory}/audit.json`, JSON.stringify(audit, null, 2) + "\n");
@@ -81,15 +81,19 @@ const rowLabels = [
   "Explicit short drain cutoff",
   "Worker SIGKILL, coordinator reload and orphan recovery",
 ];
+const date = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tbilisi",
+  dateStyle: "long",
+}).format(new Date(result.finishedAt));
 const render = (prefix) => `# Local multi-instance PostgreSQL qualification
 
-Date: 26 October 2026 (Asia/Tbilisi). Run: **${result.runId}**. Outcome: **${passed ? "PASSED" : "FAILED"}**, ${result.checks.filter((value) => value.status === "passed").length}/6 scenarios. Listed source hashes still match: **${audit.listedSourceHashesMatch}**.
+Date: ${date} (Asia/Tbilisi). Run: **${result.runId}**. Outcome: **${passed ? "PASSED" : "FAILED"}**, ${result.checks.filter((value) => value.status === "passed").length}/6 scenarios. Listed source hashes still match: **${audit.listedSourceHashesMatch}**.
 
 ## Scope and method
 
 Two, then three separate Node application/simulator processes use the real Catalog and Query Execution composition and Nginx, with the versions recorded in the manifest: ${renderVersions(manifest.versions)}. The only database is the guarded project-owned 127.0.0.1:55432/pqe_local_test cluster. Proxy port 9680 routes to applications 9681/9691/9701; each owns its adjacent simulator port. The normal preview and other DB suites are stopped. No seed/schema reset, cluster stop or external service fault occurs.
 
-The [manifest](${prefix}manifest.json) records the executable profile and scoped source hashes before traffic. A separate coordinator process owns one canonical cluster-bound journal under ignored .runtime/fleet/, not a fresh per-run ledger. A private owner directory and PostgreSQL session advisory lock reject duplicate local ownership. Mutations validate strict generation identities and persist with file fsync, atomic rename and directory fsync before acknowledging admission. Each worker is bound once to an OS PID before it may connect. Diagnostics/faults use trusted parent IPC, with no public coordination or fault endpoint. See the [decision](${prefix ? "../../" : "../../../"}adr/002-local-fleet-reservations.md).
+The [manifest](${prefix}manifest.json) records the executable profile and scoped source hashes before traffic. A separate coordinator process owns one canonical cluster-bound journal under ignored .runtime/fleet/, not a fresh per-run ledger. A private owner directory and PostgreSQL session advisory lock reject duplicate local ownership. Mutations validate strict generation identities and persist with file fsync, atomic rename and directory fsync before acknowledging admission. Each worker is bound once to an OS PID before it may connect. Diagnostics/faults use trusted parent IPC, with no public coordination or fault endpoint. See the [decision](${prefix ? "../../../" : "../../../../"}docs/adr/002-local-fleet-reservations.md).
 
 ## Connection envelope
 
@@ -125,7 +129,7 @@ Normal/recovery B/C/D cohorts: **${cohorts.reduce((sum, value) => sum + value.of
 
 ${samples.length} observations/checkpoint witnesses are in [samples.json](${prefix}samples.json), with a one-in-flight 100 ms monitor after initial topology qualification; this is sampled evidence, not every transition. It is explicitly paused while the coordinator is absent. Final journal reservations: **${final.reservations.length}**; independently observed reader backends after all processes close: **${result.remainingReaderBackends}**. Cleanup error: ${result.cleanupFailure ?? "none"}; monitor error: ${result.monitorError ?? "none"}; runtime warnings/unhandled failures: ${result.runtimeFailures.length}; proxy errors: ${result.proxyErrors.length}. All worker processes exit before final independent PostgreSQL observation. The owned cluster is left running.
 
-The [raw result](${prefix}result.json), [final journal](${prefix}journal-final.json), process logs, [source/history audit](${prefix}audit.json) and subsequent regression evidence are retained. Earlier failed attempts are preserved in sibling folders; their cleanup also reached zero reader backends. The audit records the corrected simulator reset/latch ordering and the genuine old-proxy-worker handoff gap. No ledger reset, hidden retry, relaxed assertion or discarded failed run is part of qualification. Reproduce serially with npm run test:fleet, with the preview and other DB suites stopped, then npm run dev to restore the preview.
+The [raw result](${prefix}result.json), [final journal](${prefix}journal-final.json), process logs, [source/history audit](${prefix}audit.json) and subsequent regression evidence are retained. The audit lists earlier attempts and their cleanup outcomes when present. The audit records the corrected simulator reset/latch ordering and the genuine old-proxy-worker handoff gap. No ledger reset, hidden retry, relaxed assertion or discarded failed run is part of qualification. Reproduce serially with npm run test:fleet, with the preview and other DB suites stopped, then npm run dev to restore the preview.
 
 ## Limits
 
@@ -135,8 +139,8 @@ Unmanaged processes, altered pool maxima, production auth/providers/telemetry, r
 `;
 await writeFile(`${directory}/report.md`, render(""));
 await writeFile(
-  "docs/evidence/fleet/report.md",
-  render(relative(resolve("docs/evidence/fleet"), directory) + "/"),
+  "artifacts/delivery/fleet/report.md",
+  render(relative(resolve("artifacts/delivery/fleet"), directory) + "/"),
 );
 console.log(
   JSON.stringify({

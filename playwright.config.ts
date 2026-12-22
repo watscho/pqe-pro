@@ -1,9 +1,11 @@
 import { referenceChromiumLaunchOptions } from "./scripts/qualification/reference-browser.ts";
 import { referenceBrowser } from "./scripts/qualification/reference-browser-contract.ts";
+import { stockBrowser, useStockBrowsers } from "./tests/e2e/ci.ts";
 import { defineConfig } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
+const stock = useStockBrowsers();
 const evidenceDirectory = join(
   "artifacts/e2e",
   `${new Date().toISOString().replaceAll(":", "-")}-${randomUUID()}`,
@@ -11,18 +13,27 @@ const evidenceDirectory = join(
 
 export default defineConfig({
   testDir: "tests/e2e",
-  globalSetup: "./scripts/qualification/browser-global-setup.ts",
-  metadata: {
-    referenceBrowser,
-    referenceBrowserReceiptPath: join(evidenceDirectory, "reference-browser.json"),
-  },
+  globalSetup: stock
+    ? "./tests/e2e/ci-setup.ts"
+    : "./scripts/qualification/browser-global-setup.ts",
+  metadata: stock
+    ? { ...stockBrowser }
+    : {
+        referenceBrowser,
+        referenceBrowserReceiptPath: join(evidenceDirectory, "reference-browser.json"),
+      },
+  forbidOnly: stock,
   fullyParallel: false,
   workers: 1,
   retries: 0,
   timeout: 15_000,
   expect: { timeout: 4000 },
   reporter: [
-    ["./scripts/qualification/reference-browser-reporter.ts"],
+    [
+      stock
+        ? "./tests/e2e/ci-reporter.ts"
+        : "./scripts/qualification/reference-browser-reporter.ts",
+    ],
     ["list"],
     ["json", { outputFile: join(evidenceDirectory, "results.json") }],
   ],
@@ -35,7 +46,10 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { browserName: "chromium", launchOptions: referenceChromiumLaunchOptions },
+      use: {
+        browserName: "chromium",
+        ...(stock ? {} : { launchOptions: referenceChromiumLaunchOptions }),
+      },
     },
     { name: "webkit", use: { browserName: "webkit" } },
   ],

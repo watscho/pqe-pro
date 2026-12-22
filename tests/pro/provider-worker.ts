@@ -8,7 +8,7 @@ import { CooperativeProvider } from "../../src/provider/application/provider.ts"
 import { deliveryBusiness } from "../../src/reference-provider/application/delivery-business.ts";
 import { ProviderServer } from "../../src/provider/presentation/node/server.ts";
 import { PublicRuntimeReceiptVerifier } from "../../src/execution/infrastructure/coordination/runtime-receipt.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { commandHash } from "../../src/execution/infrastructure/coordination/command-hash.ts";
 import { providerStartupDiagnostic } from "../../src/shared/infrastructure/startup-diagnostic.ts";
 const profile = z
