@@ -55,6 +55,9 @@ http {
     access_log off;
     client_body_temp_path "${directory}/body";
     proxy_temp_path "${directory}/proxy";
+    fastcgi_temp_path "${directory}/fastcgi";
+    uwsgi_temp_path "${directory}/uwsgi";
+    scgi_temp_path "${directory}/scgi";
     client_max_body_size 16k;
     client_header_timeout 2s;
     client_body_timeout 2s;
@@ -96,7 +99,16 @@ http {
   await writeFile(join(directory, "nginx.conf"), config, { flag: "wx", mode: 0o600 });
   const child = spawn(
     process.env.PQE_NGINX_BIN ?? "nginx",
-    ["-p", `${directory}/`, "-c", join(directory, "nginx.conf"), "-g", "daemon off;"],
+    [
+      "-e",
+      "stderr",
+      "-p",
+      `${directory}/`,
+      "-c",
+      join(directory, "nginx.conf"),
+      "-g",
+      "daemon off;",
+    ],
     { stdio: ["ignore", "ignore", "pipe"] },
   );
   let processError: Error | undefined;

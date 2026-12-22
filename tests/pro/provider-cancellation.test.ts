@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { callContext } from "../../src/execution/application/task-boundary.ts";
 import { catalogDeliveryCodec } from "../../src/catalog/infrastructure/delivery-codec.ts";
 import { providerFixture } from "./provider-fixture.ts";

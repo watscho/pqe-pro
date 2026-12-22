@@ -10,7 +10,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [PQE-PRO-Implementation-Plan.md](PQE-PRO-Implementation-Plan.md)                               | Approved scope of the PRO programme.                                             |
 | [PRO-Acceptance-Matrix.md](PRO-Acceptance-Matrix.md)                                           | The 25 release gates, then a dated checkpoint journal.                           |
 | [PRO-Quality-Target.md](PRO-Quality-Target.md)                                                 | What "10/10" means for this programme.                                           |
-| [roadmap.md](roadmap.md)                                                                       | Everything still to do, in order, with what needs an owner decision.             |
+| [roadmap.md](roadmap.md)                                                                       | Release options, numbered tasks, estimates, dependencies and owner decisions.    |
 | [implementation-status.md](implementation-status.md)                                           | Journal of dated implementation checkpoints. Search it; do not read it whole.    |
 | [adr/](adr/)                                                                                   | Architecture decision records.                                                   |
 
@@ -25,7 +25,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [engineering/security.md](engineering/security.md)                     | Identity, SQL, database targets, upstreams, secrets.           |
 | [engineering/releasing.md](engineering/releasing.md)                   | Publishing the packages to npm.                                |
 | [engineering/testing.md](engineering/testing.md)                       | What each test suite proves, needs and locks.                  |
-| [engineering/ui.md](engineering/ui.md)                                 | Browser lab rules.                                             |
+| [engineering/ui.md](engineering/ui.md)                                 | Browser comparison rules.                                      |
 | [soak-plan.md](soak-plan.md)                                           | Predeclared gates of the local thirty-minute soak.             |
 
 ## Qualification and operations

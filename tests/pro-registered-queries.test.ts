@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import test from "node:test";
 import { z } from "zod";
 import { defineCatalogQuery } from "../src/catalog/application/registered-query.ts";
+import { catalogContract } from "../src/catalog/application/public-contract.ts";
 import { catalogCursor } from "../src/catalog/domain/registered-model.ts";
 import { catalogSqlVariants } from "../src/catalog/infrastructure/registered-sql.ts";
 import type {
@@ -120,6 +121,78 @@ function catalogRow(n: number, hasNext: boolean) {
     has_next: hasNext,
   };
 }
+
+void test("catalog roots preserve approved image URLs and null through the public contract", async () => {
+  const imageUrl = "https://images.pqe.example/chairs/青.webp?width=240";
+  for (const sort of ["newest", "priceAsc"] as const) {
+    const task = context({
+      identity: catalogIdentity,
+      authorized: catalogAuthorized,
+      calls: [],
+      answer: () => [{ ...catalogRow(1, false), imageUrl }, catalogRow(2, false)],
+    });
+    const page = await catalog.loadRoot({ categoryId: "chairs", sort, pageSize: 2 }, task);
+    assert.deepEqual(
+      page.items.map((row) => catalogContract.base.parse(row).imageUrl),
+      [imageUrl, null],
+    );
+  }
+});
+
+void test("catalog image URLs use the original UTF-8 byte length and reject invalid authorities", () => {
+  const prefix = "https://images.pqe.example/";
+  const exact = prefix + "x".repeat(512 - Buffer.byteLength(prefix + "青")) + "青";
+  const { id, name, priceMinor, currency } = catalogRow(1, false);
+  const base = { id, name, priceMinor, currency };
+  assert.equal(catalogContract.base.parse({ ...base, imageUrl: exact }).imageUrl, exact);
+  const standardPort = "https://images.pqe.example:443/a.webp";
+  assert.equal(
+    catalogContract.base.parse({ ...base, imageUrl: standardPort }).imageUrl,
+    standardPort,
+  );
+  assert.throws(() => catalogContract.base.parse(base), z.ZodError);
+  for (const imageUrl of [
+    exact + "x",
+    "",
+    123,
+    "/chairs/1",
+    "http://images.pqe.example/1",
+    "https://images.pqe.example.invalid/1",
+    "https://other.images.pqe.example/1",
+    "https://images.pqe.example@other.example/1",
+    "https://user@images.pqe.example/1",
+    "https://@images.pqe.example/1",
+    "https://images.pqe.example:8443/1",
+    "https:///images.pqe.example/1",
+    "https://images.pqe.example\\other.example/1",
+    "https://images.pqe.example/\t1",
+    "https://images.pqe.example/one two",
+    "https://images.pqe.example/a\\b",
+    prefix + "\ud800",
+  ]) {
+    assert.throws(() => catalogContract.base.parse({ ...base, imageUrl }), z.ZodError);
+  }
+});
+
+void test("a disallowed image URL rejects the entire catalog root in either sort order", async () => {
+  for (const sort of ["newest", "priceAsc"] as const) {
+    const rows = [
+      catalogRow(1, false),
+      { ...catalogRow(2, false), imageUrl: "https://other.example/2" },
+    ];
+    const task = context({
+      identity: catalogIdentity,
+      authorized: catalogAuthorized,
+      calls: [],
+      answer: () => rows,
+    });
+    await assert.rejects(
+      catalog.loadRoot({ categoryId: "chairs", sort, pageSize: 2 }, task),
+      z.ZodError,
+    );
+  }
+});
+
 function workRow(n: number, hasNext: boolean) {
   return {
     id: workItem(n),

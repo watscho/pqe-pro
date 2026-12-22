@@ -5,7 +5,7 @@ import {
   journalSchema,
   localFleetPlan,
   reservedCapacity,
-} from "../src/execution/domain/fleet.ts";
+} from "./fleet/budget.ts";
 
 void test("three-generation connection budget counts business probes cancel transports and reserves", () => {
   assert.deepEqual(connectionEnvelope(), {

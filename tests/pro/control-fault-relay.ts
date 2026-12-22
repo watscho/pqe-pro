@@ -1,15 +1,69 @@
 import assert from "node:assert/strict";
 import { Agent, createServer } from "node:https";
 import type { IncomingMessage } from "node:http";
+import { networkInterfaces } from "node:os";
+import { z } from "zod";
+import {
+  executeQualificationFile as execute,
+  isCiComponentMode,
+} from "../../scripts/qualification/docker-host.mjs";
+import type { Clock } from "../../src/execution/application/ports.ts";
 import {
   controlCommandSchema,
   type ControlCommand,
 } from "../../src/execution/domain/control-contracts.ts";
 import { boundedHttps } from "../../src/execution/infrastructure/http/bounded-https.ts";
+import {
+  controlTaskBudgetHeader,
+  encodeControlTaskBudget,
+  parseControlTaskBudget,
+} from "../../src/execution/infrastructure/http/control-budget.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { parseBoundedJson } from "../../src/shared/application/bounded-json.ts";
 
 type CommandKind = ControlCommand["kind"];
+
+const privateAddress = z.ipv4().regex(/^(?:10\.|172\.(?:1[6-9]|2[0-9]|3[01])\.|192\.168\.)/u);
+const defaultBridge = z.tuple([
+  z.object({
+    Name: z.literal("bridge"),
+    Driver: z.literal("bridge"),
+    Options: z.object({ "com.docker.network.bridge.name": z.literal("docker0") }),
+    IPAM: z.object({ Config: z.tuple([z.object({ Gateway: privateAddress })]) }),
+  }),
+]);
+
+export function verifiedControlRelayGateway(
+  raw: unknown,
+  localAddresses: readonly string[],
+): string {
+  const gateway = defaultBridge.parse(raw)[0].IPAM.Config[0].Gateway;
+  assert.ok(localAddresses.includes(gateway), "CONTROL_RELAY_GATEWAY_NOT_LOCAL");
+  return gateway;
+}
+
+async function componentGateway() {
+  if (!isCiComponentMode()) {
+    return undefined;
+  }
+  const { stdout } = await execute("docker", ["network", "inspect", "bridge"]);
+  const addresses = networkInterfaces().docker0?.map(({ address }) => address) ?? [];
+  return verifiedControlRelayGateway(JSON.parse(stdout), addresses);
+}
+
+/** Charge body reads, socket admission and TLS to the original relative budget. */
+export function relayBudgetHeaders(
+  raw: unknown,
+  clock: Clock,
+): () => Readonly<Record<string, string>> {
+  const receivedAt = clock.now();
+  const remaining = parseControlTaskBudget(raw);
+  if (remaining === undefined) {
+    return () => ({});
+  }
+  const deadline = receivedAt + remaining;
+  return () => ({ [controlTaskBudgetHeader]: encodeControlTaskBudget(deadline, clock.now()) });
+}
 
 async function body(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
@@ -35,6 +89,7 @@ export async function controlFaultRelay(options: {
   readonly tls: { readonly cert: string; readonly key: string };
 }) {
   assert.match(options.origin, /^https:\/\/127\.0\.0\.1:[0-9]+$/u);
+  const gateway = await componentGateway();
   const agent = new Agent({ keepAlive: true, maxSockets: 2, maxTotalSockets: 2 });
   const handlers = new Set<Promise<void>>();
   const drops = new Set<CommandKind>();
@@ -64,6 +119,10 @@ export async function controlFaultRelay(options: {
         ) {
           throw new Error("CONTROL_FAULT_RELAY_REQUEST_REJECTED");
         }
+        const headersAtDispatch = relayBudgetHeaders(
+          request.headers[controlTaskBudgetHeader],
+          systemClock,
+        );
         const input = await body(request);
         const command = request.url === "/v1/control" ? controlCommandSchema.parse(input) : null;
         const kind = command?.kind ?? "lookup";
@@ -87,6 +146,7 @@ export async function controlFaultRelay(options: {
           clock: systemClock,
           agent,
           headers: { "x-pqe-command-id": commandId },
+          headersAtDispatch,
         });
         if (drop && command) {
           assert.equal(
@@ -126,7 +186,7 @@ export async function controlFaultRelay(options: {
   server.on("clientError", (_error, socket) => socket.destroy());
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "0.0.0.0", () => {
+    server.listen(0, gateway ?? "0.0.0.0", () => {
       server.off("error", reject);
       resolve();
     });
@@ -135,6 +195,7 @@ export async function controlFaultRelay(options: {
   assert.ok(address && typeof address === "object");
   return {
     port: address.port,
+    gateway,
     dropNext(kind: CommandKind) {
       assert.equal(drops.has(kind), false, "Each injected loss must be consumed before rearming");
       drops.add(kind);

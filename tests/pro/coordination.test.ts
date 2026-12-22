@@ -59,6 +59,41 @@ function rejectedControlCommand(reason: string) {
     error.cause instanceof Error &&
     error.cause.message === reason;
 }
+
+async function assertFencedTransition(
+  store: PostgresCoordinationStore,
+  token: AuthorityToken,
+  generation: string,
+  expectedState: "fenced" | "retired" | undefined,
+) {
+  const commandId = randomUUID();
+  const state = "draining";
+  const observe = async () => {
+    const snapshot = snapshotSchema.parse(await store.snapshot());
+    return {
+      state: snapshot.generations.find((entry) => entry.id === generation)?.state,
+      reservations: new Map(snapshot.budgets.map((budget) => [budget.server_id, budget.reserved])),
+    };
+  };
+
+  await store.renew(token);
+  const before = await observe();
+  assert.equal(before.state, expectedState);
+  await assert.rejects(store.transition(token, commandId, generation, state), (error: unknown) => {
+    assert.ok(error instanceof AuthorityError);
+    assert.equal(error.disposition, "not_started");
+    assert.equal(error.code, "GENERATION_FENCED");
+    assert.ok(error.cause instanceof Error);
+    assert.equal(error.cause.message, "GENERATION_FENCED");
+    return true;
+  });
+  assert.equal(
+    await store.outcome(commandId, commandHash("transition", { generation, state })),
+    null,
+  );
+  assert.deepEqual(await observe(), before);
+}
+
 void test("native shared authority, epochs, idempotency, four-slot budget and trusted Docker receipts", async (t) => {
   const config = await controlConfig();
   const secondConfig = await controlConfig(2);
@@ -188,6 +223,7 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
     assert.ok(first);
     assert.ok(second);
     assert.ok(third);
+    await assertFencedTransition(store, token, randomUUID(), undefined);
 
     // Exercise command atomicity on an active generation before the orphan/fencing campaign.
     await store.renew(token);
@@ -1238,6 +1274,7 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
       ).rowCount,
       1,
     );
+    await assertFencedTransition(store, token, fencedGeneration, "fenced");
     for (const binding of containers) {
       await store.renew(token);
       const receipt = receipts.get(binding.generation) ?? (await fencer.fence(binding));
@@ -1245,6 +1282,7 @@ void test("native shared authority, epochs, idempotency, four-slot budget and tr
       await store.retire(token, randomUUID(), receipt);
     }
     const final = snapshotSchema.parse(await store.snapshot());
+    await assertFencedTransition(store, token, fencedGeneration, "retired");
     assert.equal(sourceReservation(await store.snapshot(), source.serverId), 0);
     assert.ok(final.generations.every((generation) => generation.state === "retired"));
     assert.ok(final.operations.every((operation) => operation.phase === "settled"));

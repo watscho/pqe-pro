@@ -3,10 +3,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { observer } from "../tests/postgres/helpers.ts";
-import {
-  localPostgresTarget,
-  guardLocalPostgresPath,
-} from "../src/catalog/infrastructure/local-postgres-target.ts";
+import { localPostgresTarget, guardLocalPostgresPath } from "../tests/postgres/target.ts";
 const target = localPostgresTarget();
 const ownerFile = join(target.directory, "owner.json");
 await guardLocalPostgresPath(target, ownerFile);
@@ -43,7 +40,7 @@ const result = spawnSync(
 );
 const evidence =
   target.clusterId === undefined
-    ? "docs/evidence/postgres"
+    ? "artifacts/delivery/postgres"
     : `docs/evidence/pro/${new Date().toISOString().replaceAll(":", "-")}-m5-legacy-integrity`;
 await mkdir(evidence, { recursive: true });
 await writeFile(join(evidence, "integrity.log"), (result.stdout ?? "") + (result.stderr ?? ""));

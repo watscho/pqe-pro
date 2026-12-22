@@ -7,8 +7,9 @@ import type { ServerResponse } from "node:http";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { guardProfile } from "./profiles.mjs";
-import { trustedChromium } from "./trusted-browser.ts";
+import { trustedProxyBrowser } from "./trusted-browser.ts";
 import { proxyFixture, referenceProxyProtocol } from "./proxy-fixture.ts";
+import { rawHttps } from "./http-client.ts";
 import {
   BrowserHttpObservations,
   browserObservationSnapshot,
@@ -31,7 +32,7 @@ async function within<T>(pending: Promise<T>, timeoutMs: number): Promise<T> {
 
 void test("isolated Chromium trusts the exact owned proxy certificate and rejects a different owned profile without TLS bypass", async () => {
   const servers: Server[] = [];
-  let browser: Awaited<ReturnType<typeof trustedChromium>> | undefined;
+  let browser: Awaited<ReturnType<typeof trustedProxyBrowser>> | undefined;
   async function serve(profileName: "pg17" | "pg18") {
     const profile = await guardProfile(profileName);
     const server = createServer(
@@ -63,7 +64,7 @@ void test("isolated Chromium trusts the exact owned proxy certificate and reject
   try {
     const trusted = await serve("pg17");
     const foreign = await serve("pg18");
-    browser = await trustedChromium();
+    browser = await trustedProxyBrowser();
     const page = await browser.context.newPage();
     const result = await page.goto(trusted, { timeout: 5000 });
     assert.equal(result?.status(), 200);
@@ -125,7 +126,7 @@ void test(
     });
     const upstreamProtocols = new Set<string>();
     let seventhArrivals = 0;
-    let browser: Awaited<ReturnType<typeof trustedChromium>> | undefined;
+    let browser: Awaited<ReturnType<typeof trustedProxyBrowser>> | undefined;
     let proxy: Awaited<ReturnType<typeof proxyFixture>> | undefined;
     const server = createServer(
       {
@@ -171,7 +172,23 @@ void test(
         flag: "wx",
         mode: 0o600,
       });
-      proxy = await proxyFixture(`https://127.0.0.1:${address.port}`, ca, assets);
+      const upstream = `https://127.0.0.1:${address.port}`;
+      const foreign = await guardProfile("pg18");
+      const wrongCa = await readFile(join(foreign.directory, "ca.crt"), "utf8");
+      const untrusted = await proxyFixture(upstream, wrongCa, assets);
+      try {
+        const rejected = await rawHttps(untrusted.origin, "/v1/seventh", untrusted.ca, {
+          body: "{}",
+          format: "text",
+        });
+        assert.equal(rejected.status, 502);
+        assert.equal(rejected.headers["x-pqe-proxy"], "nginx");
+        assert.equal(seventhArrivals, 0, "A foreign upstream certificate must prevent dispatch");
+      } finally {
+        await untrusted.close();
+      }
+
+      proxy = await proxyFixture(upstream, ca, assets);
       const origin = proxy.origin;
 
       const fallback = await new Promise<string>((resolveResponse, reject) => {
@@ -197,7 +214,7 @@ void test(
       });
       assert.equal(fallback, "1.1");
 
-      browser = await trustedChromium();
+      browser = await trustedProxyBrowser();
       const page = await browser.context.newPage();
       await page.goto(proxy.origin, { waitUntil: "load", timeout: 5000 });
       const firstSix = page
@@ -311,7 +328,7 @@ void test(
       key: await readFile(join(profile.directory, "server.key")),
       minVersion: "TLSv1.2",
     });
-    let browser: Awaited<ReturnType<typeof trustedChromium>> | undefined;
+    let browser: Awaited<ReturnType<typeof trustedProxyBrowser>> | undefined;
     let dispatches = 0;
 
     server.on("session", (session) => {
@@ -350,7 +367,7 @@ void test(
       const origin = `https://127.0.0.1:${address.port}`;
       const observed = new BrowserHttpObservations(origin);
       const errors: "BROWSER_CONSOLE_ERROR"[] = [];
-      browser = await trustedChromium();
+      browser = await trustedProxyBrowser();
       const page = await browser.context.newPage();
       page.on("requestfailed", (request) => {
         observed.requestFailed(request.url(), request.failure()?.errorText, performance.now());

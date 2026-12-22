@@ -215,10 +215,7 @@ const operationRejectionCodes: Readonly<
   REGISTERED_RESOURCE_UNSUPPORTED: "CONTROL_REJECTED",
   REGISTERED_RESOURCE_NOT_REGISTERED: "CONTROL_REJECTED",
 });
-/**
- * Owner-command failures by exact message. It keeps the classification of every message the
- * former substring rules matched; any other message is CONTROL_REJECTED.
- */
+/** Owner-command failures by exact message. Unknown failures default to CONTROL_REJECTED. */
 const ownerRejectionCodes: Readonly<Record<string, AuthorityError["code"]>> = Object.freeze({
   STALE_AUTHORITY_EPOCH: "STALE_AUTHORITY_EPOCH",
   FENCER_ADMISSION_EXHAUSTED: "OVERLOADED",
@@ -237,7 +234,8 @@ const ownerRejectionCodes: Readonly<Record<string, AuthorityError["code"]>> = Ob
   FOREIGN_PROVIDER_GENERATION: "GENERATION_FENCED",
   FOREIGN_RESOURCE_GENERATION: "GENERATION_FENCED",
   GENERATION_FENCED: "GENERATION_FENCED",
-  GENERATION_TRANSITION_REJECTED: "GENERATION_FENCED",
+  // The generation already passed the locked state check. An unexpected row count cannot prove fencing.
+  GENERATION_TRANSITION_REJECTED: "CONTROL_REJECTED",
   RESOURCE_OUTSIDE_GENERATION_BUDGET: "GENERATION_FENCED",
   WORKER_BOOT_BINDING_CONFLICT: "GENERATION_FENCED",
 });

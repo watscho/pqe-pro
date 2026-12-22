@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { reservationSchema } from "../../src/execution/domain/fleet.ts";
-import { labStatusSchema } from "../../src/protocol/lab.ts";
+import { reservationSchema } from "./budget.ts";
+import { deliveryStatusSchema } from "../delivery/status.ts";
 
 export const requestSchema = z.strictObject({
   id: z.number().int().nonnegative(),
@@ -21,7 +21,7 @@ export const workerBootSchema = z.strictObject({
   drainMs: z.number().int().min(0).max(1500),
 });
 export const workerSnapshotSchema = z.strictObject({
-  status: labStatusSchema,
+  status: deliveryStatusSchema,
   ownedRequests: z.number().int().nonnegative(),
   draining: z.boolean(),
   cancelTransports: z.strictObject({

@@ -9,7 +9,7 @@ This page describes wire protocol v1 as the code implements it, the runtime sche
 - `src/react`, `src/vue` and `src/angular` bind stores and scoped clients to each framework.
 - `src/exports` is the package surface: one barrel file per package entry, with no logic.
 
-Not covered here: how the server produces events (the `QueryPublication` aggregate and the event channel are in [query execution](query-execution.md)); HTTP routes, headers and status mapping ([execution adapters](execution-adapters.md)); the reference browser workspace ([reference runtime](reference-runtime.md)); and the three historical files `src/protocol/catalog.ts`, `reducer.ts` and `lab.ts` ([legacy lab](legacy-lab.md)).
+See [query execution](query-execution.md) for publication and the event channel, [execution adapters](execution-adapters.md) for the HTTP boundary and [the delivery comparison](delivery-comparison.md) for the local use of the shared browser transports.
 
 ## Where the code is
 
@@ -76,6 +76,8 @@ A cell (`result`) is one of four outcomes.
 `complete.status` is `full`, `partial` or `failed`; `complete.reason` is `finished`, `deadline`, `resource_limit`, `server_shutdown` or `internal_error`. `pendingResolution` closes every group that received no patch with one `error` or `skipped` cell that applies to all its items. `summary` counts `entities`, `requestedCells` (entities times the pending groups of the initial event), `ready`, `unavailable`, `error` and `skipped`.
 
 ### Sequence, completion and interruption
+
+The v1 reducer accepts `resource_limit` only with a valid `partial` completion. The [generic engine](query-execution.md#response-limits) uses `finished` when a group hits `RESPONSE_LIMIT` and the execution otherwise finishes normally. Read the patch and `pendingResolution` entries for individual errors. An encoded patch that exceeds its reservation triggers the engine defect path. The [reducer tests](../../tests/pro-progressive-reducer.test.ts) cover both accepted and rejected completion reasons.
 
 `ProgressiveReducer.accept` validates one event against the contract and everything accepted before it. The state is replaced only after the whole event passes, and every accepted event is deeply frozen, so a rejected event leaves the previous snapshot intact.
 
@@ -216,7 +218,7 @@ The library is split into public, ESM-only `@pqe-pro` packages on npm. Each pack
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are in no package: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
-The build guards that keep lab code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
+The build guards that keep test code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
 
 | Guard                                                                                                                                                                       | Enforced by                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |

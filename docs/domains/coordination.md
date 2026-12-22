@@ -11,7 +11,7 @@ Coordination owns four decisions:
 3. What happened to each control command: committed, certainly not started, or uncertain.
 4. When a generation's reservation may be released (retirement).
 
-It does not own query execution or a worker's process-local leases and debt counters ([Query Execution](query-execution.md)), the PostgreSQL and HTTP source adapters ([execution adapters](execution-adapters.md)), the provider's own ledger ([delivery provider](delivery-provider.md)), or the tables and roles of the control database ([data model](data-model.md)). The local fleet profile (`src/execution/domain/fleet.ts`, `src/catalog/infrastructure/local-postgres-fleet.ts`) also speaks of generations, a journal and fencing, but it is a different, single-host mechanism and is not described here; see the [context map](README.md).
+It does not own query execution or a worker's process-local leases and debt counters ([Query Execution](query-execution.md)), the PostgreSQL and HTTP source adapters ([execution adapters](execution-adapters.md)), the provider's own ledger ([delivery provider](delivery-provider.md)), or the tables and roles of the control database ([data model](data-model.md)). The local fleet profile (`tests/fleet/budget.ts`, `tests/fleet/journal.ts`) also speaks of generations, a journal and fencing, but it is a different, single-host mechanism and is not described here; see the [context map](README.md).
 
 ## Where the code is
 
@@ -70,6 +70,12 @@ Three things are easy to miss. The operation functions are PL/pgSQL text held in
 | `retired`  | `retire`     | no                             | no                  | released    |
 
 `transition` sets a generation that is `active`, `draining` or `orphan` to `draining` or `orphan`; nothing returns a generation to `active`. `retire` accepts a generation in any of those three states or `fenced`, so the order "draining, fence, orphan, retire" is the convention of the qualification fixture (`retire` in `tests/pro/application-fixture.ts`), not a rule the store enforces. No store method writes `fenced`; an operator may set it, and `retire` with a verified receipt is its only way out (specification §10.7). Credentials of `fenced` and `retired` generations fail authentication.
+
+For a fresh `transition` command, the store locks the generation row with `SELECT … FOR UPDATE`. A missing, `fenced` or `retired` generation raises `GENERATION_FENCED` before the update. The three remaining states in the table all satisfy the update predicate. The primary key and row lock mean the update should affect exactly one row.
+
+If the driver reports any other row count, the store raises `GENERATION_TRANSITION_REJECTED`. This alone proves nothing about the generation's state. After a successful rollback, the caller receives `not_started / CONTROL_REJECTED` for the update count and `not_started / GENERATION_FENCED` for a failed generation check. A failed rollback takes precedence and yields `uncertain / CONTROL_UNAVAILABLE`. None of these errors permits releasing a reservation.
+
+The [driver tests](../../tests/pro-control-command-lock.test.ts) inject counts of zero, two and null. The [PostgreSQL suite](../../tests/pro/coordination.test.ts) checks that a refused transition leaves reservations unchanged and records no command outcome.
 
 ### Admission of whole generations
 
@@ -257,8 +263,8 @@ Installed function versions are immutable. A behaviour change is a new version b
 
 ## Specification sections
 
-In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 10.7 (the owner path: budgets, admission, transitions, fencing, retirement and late settlement), 14.10 (scoped to the lab adapter; packaged debt leaves only by retirement), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
+In `docs/Progressive-Query-Engine-Production-Design.md`: 7.5 (the coordination package), 8.2 (task deadlines, bookkeeping, command IDs), 9.5 (physical capacity, lookup window), 10.5 (metadata redispatch), 10.6 (ownership), 10.7 (the owner path: budgets, admission, transitions, fencing, retirement and late settlement), 14.10 (scoped to the comparison adapter; packaged debt leaves only by retirement), 15.1 and 15.3 (capacity scope and provider settlement), 24.2 (fleet budget arithmetic), the subsection "Owner-installed coordination operation functions" of section 28, and Appendix A. Admission, the three-plus-one slot model and the retirement rule are stated in `docs/PQE-PRO-Implementation-Plan.md`, section C.
 
 ## Known divergences and open questions
 
-- **Classification of a refused transition.** `GENERATION_TRANSITION_REJECTED` is classified as `GENERATION_FENCED` in the closed owner-command map (`ownerRejectionCodes`). Changing it is an outcome-classification decision and is not made.
+The [owner's decision](../qualification/decisions.md#15-december-2026--generation-transition-classification) resolves the last open question about transition failures. The new mapping is listed in the [changelog](../../CHANGELOG.md).

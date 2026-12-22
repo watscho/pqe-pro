@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { entityIdSchema, moneySchema, currencySchema } from "../domain/model.ts";
+import { entityIdSchema, moneySchema, currencySchema } from "../domain/public-model.ts";
 import { exactIds } from "../../execution/domain/query-model.ts";
 const command = z.strictObject({
   ids: z.array(entityIdSchema).max(50),

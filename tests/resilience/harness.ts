@@ -7,17 +7,21 @@ import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { createServer as portProbe } from "node:net";
 import type { Server } from "node:http";
 import type { Client } from "pg";
-import { createApplication } from "../../src/server/app.ts";
-import { createSimulator } from "../../src/server/simulator.ts";
-import { PostgresExecutor } from "../../src/catalog/infrastructure/postgres-executor.ts";
-import { PostgresCatalog } from "../../src/catalog/infrastructure/postgres-catalog.ts";
-import { loadPostgresConfig } from "../../src/catalog/infrastructure/postgres-config.ts";
-import { localPostgresTarget } from "../../src/catalog/infrastructure/local-postgres-target.ts";
-import { BoundedGate } from "../../src/execution/infrastructure/resources.ts";
-import { OperationError } from "../../src/execution/application/ports.ts";
-import { labStatusSchema } from "../../src/protocol/lab.ts";
-import { aggregatedSchema, enrichmentSchema, validateBatch } from "../../src/protocol/catalog.ts";
-import { ProtocolReducer } from "../../src/protocol/reducer.ts";
+import { createApplication } from "../delivery/server.ts";
+import { createSimulator } from "../delivery/simulator.ts";
+import { PostgresExecutor } from "../postgres/reader.ts";
+import { PostgresCatalog } from "../postgres/catalog.ts";
+import { loadPostgresConfig } from "../postgres/config.ts";
+import { localPostgresTarget } from "../postgres/target.ts";
+import { BoundedGate } from "../delivery/resources.ts";
+import { FixtureError } from "../delivery/fixtures.ts";
+import { deliveryStatusSchema } from "../delivery/status.ts";
+import {
+  deliveryReducer,
+  readSnapshot,
+  readEnrichment,
+  enrichmentRequest,
+} from "../delivery/protocol.ts";
 import { observer, until } from "../postgres/helpers.ts";
 
 export { observer, until };
@@ -83,7 +87,7 @@ async function stopChild(child: ChildProcess): Promise<void> {
   }
 }
 
-export async function startLab() {
+export async function startComparison() {
   await new Promise<void>((resolveFree, reject) => {
     const probe = portProbe();
     probe.once("error", reject);
@@ -171,9 +175,9 @@ export async function startLab() {
 }
 
 export async function status() {
-  const response = await fetch(`${baseUrl}/__lab/status`);
+  const response = await fetch(`${baseUrl}/__test/status`);
   assert.equal(response.status, 200);
-  return labStatusSchema.parse(await response.json());
+  return deliveryStatusSchema.parse(await response.json());
 }
 export async function settled(remote = true) {
   return until(
@@ -214,7 +218,7 @@ export function observe<T>(
     (error: unknown) => ({
       ok: false,
       code:
-        error instanceof OperationError
+        error instanceof FixtureError
           ? error.code
           : error instanceof Error
             ? error.name
@@ -262,7 +266,7 @@ export async function runQuery(variant: Variant): Promise<Omit<RequestResult, "s
   });
   try {
     const response = await send(
-      variant === "C" ? "/api/pqe/v1/query" : "/api/pqe/v1/query-json",
+      variant === "C" ? "/v1/query/ndjson" : "/v1/query/json",
       variant === "D" ? { ...requestBody, defer: [] } : requestBody,
       variant === "C" ? "application/x-ndjson" : "application/json",
     );
@@ -270,9 +274,9 @@ export async function runQuery(variant: Variant): Promise<Omit<RequestResult, "s
       await response.arrayBuffer();
       return result("rejected", response.status);
     }
-    const requestId = response.headers.get("x-request-id");
+    const requestId = response.headers.get("x-pqe-request-id");
     assert.ok(requestId);
-    const reducer = new ProtocolReducer(variant !== "D", requestId);
+    const reducer = deliveryReducer(variant !== "D", requestId);
     if (variant === "C") {
       const text = await response.text();
       text
@@ -285,29 +289,22 @@ export async function runQuery(variant: Variant): Promise<Omit<RequestResult, "s
       assert.ok(terminal.status === "full" || terminal.status === "partial");
       return result(terminal.status, response.status, terminal.summary);
     }
-    const root = aggregatedSchema.parse(await response.json());
+    const root = readSnapshot(await response.json(), variant !== "D", requestId);
     reducer.accept(root.initial);
     root.patches.forEach((patch) => reducer.accept(patch));
-    reducer.accept(root.complete);
+    reducer.accept(root.completion);
     reducer.end();
     if (variant === "B") {
-      assert.ok(root.complete.status === "full" || root.complete.status === "partial");
-      return result(root.complete.status, response.status, root.complete.summary);
+      assert.ok(root.completion.status === "full" || root.completion.status === "partial");
+      return result(root.completion.status, response.status, root.completion.summary);
     }
-    const extra = await send(
-      "/api/lab/enrich",
-      { ids: root.initial.page.items.map((item) => item.id), deliveryContextId: "demo-home" },
-      "application/json",
-    );
+    const ids = root.initial.page.items.map((item) => item.id);
+    const extra = await send("/v1/enrichment", enrichmentRequest(ids), "application/json");
     if (!extra.ok) {
       await extra.arrayBuffer();
       return result("rejected", extra.status);
     }
-    const value = enrichmentSchema.parse(await extra.json());
-    validateBatch(
-      value.items,
-      root.initial.page.items.map((item) => item.id),
-    );
+    const value = readEnrichment(await extra.json(), ids, extra.headers.get("x-pqe-request-id"));
     return result(value.status, extra.status, {
       skipped: value.items.filter((item) => item.result.status === "skipped").length,
       error: value.items.filter((item) => item.result.status === "error").length,

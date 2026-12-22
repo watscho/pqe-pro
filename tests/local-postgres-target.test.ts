@@ -8,7 +8,7 @@ import {
   guardLocalPostgresPath,
   localProjectRoot,
   selectLocalPostgresTarget,
-} from "../src/catalog/infrastructure/local-postgres-target.ts";
+} from "./postgres/target.ts";
 
 const activeSet = "candidate-20261112-m5-rc12";
 const ambient = [
@@ -36,10 +36,7 @@ async function checkout(sets: readonly string[] | null) {
 
 void test("the project root is derived from the module location, and no host path is in source", async () => {
   assert.equal(localProjectRoot, resolve(fileURLToPath(new URL("../", import.meta.url))));
-  const source = await readFile(
-    join(localProjectRoot, "src/catalog/infrastructure/local-postgres-target.ts"),
-    "utf8",
-  );
+  const source = await readFile(join(localProjectRoot, "tests/postgres/target.ts"), "utf8");
   assert.equal(/\/Users\/|\/home\/|Documents\//u.test(source), false);
 });
 

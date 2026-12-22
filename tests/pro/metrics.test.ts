@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { connect } from "node:net";
-import { applicationFixture } from "./application-fixture.ts";
+import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { rawHttps } from "./http-client.ts";
 import { proxyFixture } from "./proxy-fixture.ts";
 import { workItemsContract } from "../../src/work-items/application/registered-query.ts";
@@ -149,7 +149,10 @@ void test("a disconnected private scraper retains its original sample and concur
 });
 
 void test("compiled private metrics verify bearer/TLS, expose bounded aggregates and are denied by the public proxy", async () => {
-  const fixture = await applicationFixture("pg17", { compiledControl: true });
+  const fixture = await applicationFixture("pg17", {
+    ...applicationCoreOptions,
+    compiledControl: true,
+  });
   let proxy: Awaited<ReturnType<typeof proxyFixture>> | undefined;
   try {
     const worker = await fixture.launch();
@@ -336,12 +339,13 @@ void test("compiled private metrics verify bearer/TLS, expose bounded aggregates
       assert.ok(secret && !text.includes(secret));
     }
     proxy = await proxyFixture(worker.origin, fixture.ca);
-    for (const path of ["/metrics", "/metrics/prometheus"]) {
-      const denied = await rawHttps(proxy.origin, path, fixture.ca, {
+    for (const path of ["/metrics", "/metrics/prometheus", "/metrics/summary"]) {
+      const denied = await rawHttps(proxy.origin, path, proxy.ca, {
         headers: { authorization: `Bearer ${worker.metricsCredential}` },
         format: "text",
       });
       assert.equal(denied.status, 404);
+      assert.equal(denied.headers["x-pqe-proxy"], undefined);
     }
     const directory = process.env.PQE_EVIDENCE_DIR;
     if (directory) {

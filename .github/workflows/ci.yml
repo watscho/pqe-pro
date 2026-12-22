@@ -32,6 +32,8 @@ jobs:
         run: npm run check
       - name: Fast tests
         run: npm test
+      - name: Delivery comparison over loopback HTTP
+        run: node --test tests/delivery/http.test.ts
       - name: Specification appendices
         run: npm run check:spec
       # Contracts that bind git-ignored reference-host evidence are reported as skipped, naming the
@@ -65,7 +67,7 @@ jobs:
         run: npm run test:consumers
       - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test tests/consumers/next/component.test.mjs
-      - name: Reference workspace and delivery lab accessibility in stock Chromium and WebKit
+      - name: Reference workspace and delivery comparison accessibility in stock Chromium and WebKit
         run: npm run test:accessibility
       - name: Keep consumer evidence
         if: always()
@@ -115,8 +117,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # This suite drives the legacy catalog adapter, whose safety guard accepts only major 17
-        # (src/catalog/infrastructure/postgres-executor.ts verify), so 18 would fail by design; PG18
+        # This suite drives the local PostgreSQL reader, whose safety guard accepts only major 17
+        # (tests/postgres/reader.ts verify), so 18 would fail by design; PG18
         # belongs to the PRO source adapter, covered by the adapters job. PostgreSQL 16
         # is not supported: every adapter sets transaction_timeout, which 16 does not know.
         postgres: ["17"]
@@ -148,6 +150,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends "postgresql-${POSTGRES_MAJOR}"
           "${PQE_PG_BIN}/postgres" --version | grep -E "\(PostgreSQL\) ${POSTGRES_MAJOR}\."
+      - name: Check Nginx and prepare stock Chromium and WebKit for the delivery comparison
+        run: |
+          nginx -v
+          PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
       # A checkout without qualification sets under .runtime selects .runtime/postgres on
       # 127.0.0.1:55432; the reference checkout's explicit set and 17.6 pin do not apply here.
       - name: Start the project-owned loopback cluster
@@ -160,22 +166,28 @@ jobs:
         run: |
           node --input-type=module -e '
             import { readFile } from "node:fs/promises";
-            const { postgres } = JSON.parse(await readFile("docs/evidence/postgres/qualification.json", "utf8"));
+            const { postgres } = JSON.parse(await readFile("artifacts/delivery/postgres/qualification.json", "utf8"));
             if (typeof postgres !== "string" || !postgres.startsWith(`${process.env.POSTGRES_MAJOR}.`)) {
               throw new Error(`Observed PostgreSQL ${postgres}, expected ${process.env.POSTGRES_MAJOR}`);
             }
             console.log(`Observed PostgreSQL ${postgres}`);
           '
+      - name: Delivery comparison through Nginx in Chromium and WebKit
+        env:
+          PQE_E2E_BROWSER: playwright
+        run: npm run test:e2e
       - name: Stop the cluster
         if: always() && hashFiles('.runtime/postgres/owner.json') != ''
         run: npm run db:down
-      - name: Keep database evidence
+      - name: Keep database and delivery comparison results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: postgres-${{ matrix.postgres }}
           path: |
-            docs/evidence/postgres/qualification.json
+            artifacts/delivery/postgres/qualification.json
+            artifacts/delivery/e2e/stock-browser.json
+            artifacts/e2e/*/output/*/delivery-*.png
             .runtime/postgres/server.log
           include-hidden-files: true
           if-no-files-found: ignore
@@ -369,6 +381,27 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/mass-cancellation.tap" \
             tests/pro/mass-cancellation.test.ts
+      - name: Fleet takeover, lost acknowledgements and destructive transport cutoff
+        run: |
+          set -euo pipefail
+          # Keep only TAP for these tests. The reference reports include authority and fencing data.
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-faults.tap" \
+            tests/pro/fleet-control.test.ts tests/pro/control-acknowledgement.test.ts \
+            tests/pro/destructive-cutoff.test.ts
+      - name: Nginx HTTPS streaming, HTTP/2, cancellation and private metrics
+        run: |
+          set -euo pipefail
+          # The hosted image provides both binaries. Never start the system Nginx service.
+          nginx -v
+          google-chrome --version
+          # Only the TAP report goes into the coordination artifact.
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/nginx.tap" \
+            tests/pro/backpressure.test.ts tests/pro/metrics.test.ts \
+            tests/pro/browser-trust.test.ts tests/pro/browser.test.ts
       - name: Annotate failed coordination job tests
         if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
         run: |
@@ -397,6 +430,12 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/mass-cancellation.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/mass-cancellation.tap" "mass cancellation on PostgreSQL 17 and 18"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/control-faults.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/control-faults.tap" "fleet takeover, lost acknowledgements and transport cutoff"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/nginx.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/nginx.tap" "Nginx HTTPS streaming, HTTP/2, cancellation and private metrics"
           fi
       - name: Stop the profiles
         if: always()
@@ -485,7 +524,3 @@ jobs:
         run: node --test tests/mysql/component.test.mjs
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
-
-  # TODO(pro-database-suites): cover fleet takeover and the control fault relay once workers
-  # can reach a stable endpoint across controller replacement on hosted Linux.
-  # See docs/engineering/testing.md#continuous-integration.

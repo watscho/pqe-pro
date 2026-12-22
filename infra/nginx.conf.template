@@ -6,6 +6,9 @@ http {
     access_log off;
     client_body_temp_path "__RUNTIME__/body";
     proxy_temp_path "__RUNTIME__/proxy";
+    fastcgi_temp_path "__RUNTIME__/fastcgi";
+    uwsgi_temp_path "__RUNTIME__/uwsgi";
+    scgi_temp_path "__RUNTIME__/scgi";
     client_max_body_size 16k;
     client_header_timeout 5s;
     client_body_timeout 5s;

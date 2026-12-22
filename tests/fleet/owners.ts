@@ -6,13 +6,9 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { envelopeSchema, workerSnapshotSchema, type Envelope } from "./contracts.ts";
-import {
-  journalSchema,
-  reservationSchema,
-  type FleetReservation,
-} from "../../src/execution/domain/fleet.ts";
+import { journalSchema, reservationSchema, type FleetReservation } from "./budget.ts";
 import { freePort, stop } from "../soak/owners.ts";
-import { localPostgresTarget } from "../../src/catalog/infrastructure/local-postgres-target.ts";
+import { localPostgresTarget } from "../postgres/target.ts";
 import { until } from "../postgres/helpers.ts";
 import { command } from "../resilience/harness.ts";
 

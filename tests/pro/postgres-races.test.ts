@@ -23,7 +23,7 @@ import type {
   OperationAuthority,
   SourceContext,
 } from "../../src/execution/application/generic-contracts.ts";
-import { systemClock } from "../../src/execution/infrastructure/resources.ts";
+import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { connectionConfig, guardProfile } from "./profiles.mjs";
 import { sourceActivity, validateSourceActivity } from "./performance/observer.ts";
 

@@ -616,7 +616,7 @@ describe(
 );
 describe(
   "transition",
-  "GENERATION_TRANSITION_REJECTED means the expected state is stale or incompatible. Read the current generation before deciding.",
+  "GENERATION_FENCED means the generation is missing, fenced or retired. CONTROL_REJECTED means the command was refused and rolled back without proving the generation's state. Read the current generation before deciding. Neither permits releasing a reservation.",
 );
 describe(
   "retire",

@@ -19,10 +19,7 @@ import {
   guardM5ProfilePath,
   parseM5ProfileSeal,
 } from "../../scripts/qualification/m5-profile-seal.mjs";
-import {
-  localPostgresTarget,
-  guardLocalPostgresPath,
-} from "../../src/catalog/infrastructure/local-postgres-target.ts";
+import { localPostgresTarget, guardLocalPostgresPath } from "../postgres/target.ts";
 
 const environment = Object.freeze({ PQE_PRO_QUALIFICATION_SET: m5QualificationSet });
 const projectRoot = resolve(fileURLToPath(new URL("../../", import.meta.url)));

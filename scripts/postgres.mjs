@@ -3,12 +3,9 @@ import { mkdir, readFile, writeFile, access, statfs, realpath } from "node:fs/pr
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import { resolve, join, isAbsolute } from "node:path";
 import { Client } from "pg";
-import { fixtureProducts } from "../src/catalog/infrastructure/fixture-catalog.ts";
-import { labScopeA, labScopeB } from "../src/catalog/domain/lab-identities.ts";
-import {
-  localPostgresTarget,
-  guardLocalPostgresPath,
-} from "../src/catalog/infrastructure/local-postgres-target.ts";
+import { fixtureProducts } from "../tests/delivery/fixture-catalog.ts";
+import { fixtureScopeA, fixtureScopeB } from "../tests/delivery/identities.ts";
+import { localPostgresTarget, guardLocalPostgresPath } from "../tests/postgres/target.ts";
 
 const target = localPostgresTarget();
 const directory = target.directory;
@@ -292,7 +289,7 @@ try {
   await seed.query("INSERT INTO pqe.ownership VALUES (true,$1,1) ON CONFLICT DO NOTHING", [
     owner.clusterId,
   ]);
-  for (const scope of [labScopeA, labScopeB]) {
+  for (const scope of [fixtureScopeA, fixtureScopeB]) {
     for (const [index, product] of fixtureProducts.entries()) {
       await seed.query(
         "INSERT INTO pqe.catalog_product_cards (tenant_id,price_list_id,id,category_id,name,price_minor,currency,image_url,created_at,published) VALUES ($1,$2,$3,'chairs',$4,$5,$6,NULL,'2026-10-25T12:00:00Z'::timestamptz - $7::integer * interval '1 second',true) ON CONFLICT DO NOTHING",
@@ -300,8 +297,10 @@ try {
           scope.tenantId,
           scope.priceListId,
           product.id,
-          scope === labScopeB ? `Tenant B ${product.name}` : product.name,
-          scope === labScopeB ? String(BigInt(product.priceMinor) + 10_000n) : product.priceMinor,
+          scope === fixtureScopeB ? `Tenant B ${product.name}` : product.name,
+          scope === fixtureScopeB
+            ? String(BigInt(product.priceMinor) + 10_000n)
+            : product.priceMinor,
           scope.currency,
           index,
         ],
@@ -314,25 +313,25 @@ try {
         scope.principalId,
         scope.priceListId,
         scope.currency,
-        scope === labScopeB ? "fixture-destination-b-private" : "fixture-destination-private",
+        scope === fixtureScopeB ? "fixture-destination-b-private" : "fixture-destination-private",
       ],
     );
   }
   await seed.query(
     "INSERT INTO pqe.catalog_product_cards SELECT tenant_id,'wholesale',id,category_id,'Wholesale ' || name,price_minor-1000,currency,image_url,created_at,published FROM pqe.catalog_product_cards WHERE tenant_id=$1 AND price_list_id='retail' ON CONFLICT DO NOTHING",
-    [labScopeA.tenantId],
+    [fixtureScopeA.tenantId],
   );
   await seed.query(
     "INSERT INTO pqe.catalog_product_cards VALUES ($1,'retail','00000000-0000-4000-8000-000000000019','private-chairs','Tenant B exclusive',33000,'GEL',NULL,now(),true) ON CONFLICT DO NOTHING",
-    [labScopeB.tenantId],
+    [fixtureScopeB.tenantId],
   );
   await seed.query(
     "INSERT INTO pqe.catalog_product_cards VALUES ($1,'retail','00000000-0000-4000-8000-000000000099','chairs','Unpublished card',11000,'GEL',NULL,now(),false) ON CONFLICT DO NOTHING",
-    [labScopeA.tenantId],
+    [fixtureScopeA.tenantId],
   );
   await seed.query(
     "INSERT INTO pqe.catalog_product_cards VALUES ($1,'retail','00000000-0000-4000-8000-000000000066','chairs','USD-only card',9900,'USD',NULL,now(),true) ON CONFLICT DO NOTHING",
-    [labScopeA.tenantId],
+    [fixtureScopeA.tenantId],
   );
   await seed.query("COMMIT");
   const version = await seed.query("SELECT version() AS version");

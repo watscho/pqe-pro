@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { localPostgresTarget } from "../../src/catalog/infrastructure/local-postgres-target.ts";
+import { localPostgresTarget } from "../postgres/target.ts";
 
 const runtime = resolve(process.argv[2] ?? "");
 const expectedRuntime = resolve(localPostgresTarget().directory, "..", "nginx-9680");
