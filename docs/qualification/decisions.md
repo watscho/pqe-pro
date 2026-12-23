@@ -563,3 +563,7 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — browser installation in CI
 
 - The owner asked to investigate the browser installation that hung in the `postgres` job, and approved pushing the fix to the working branch after the test with slow servers.
+
+### 23 December 2026 — 0.7.2 release
+
+- The owner approved pushing all work of `codex/coordination-stability` to `main`, preparing the release and publishing it in full: all 15 packages on npm with `latest`, the `v0.7.2` tag and the GitHub Release.

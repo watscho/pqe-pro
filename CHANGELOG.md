@@ -2,15 +2,16 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
-## Unreleased
+## 0.7.2
 
-- Run all eight delivery comparison journeys in Chromium and WebKit through Nginx against PostgreSQL 17 in CI. Keep the delivery selector and schema validation compatible with the page’s content security policy.
-- Exercise progressive delivery, cancellation, HTTP/2 multiplexing, upstream TLS verification and private metrics through a real loopback Nginx in CI.
-- Run the existing fleet takeover, lost acknowledgement and destructive transport cutoff tests on disposable PostgreSQL and worker containers in CI.
+- In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback instead of `GENERATION_FENCED`. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`. If you branch on `GENERATION_FENCED` after a transition, handle `CONTROL_REJECTED` too and read the current generation before deciding.
+- The public exports, protocol v1, default limits and all other outcome codes are unchanged.
 - Clarify when a group reports `RESPONSE_LIMIT` and when an oversized encoded patch fails the execution. Protocol v1 accepts `resource_limit` for partial completions. The generic engine continues to use `finished` for ordinary group errors.
-- Return optional HTTPS `imageUrl` values for reference catalog products. The server and browser validate the same allowed host and 512-byte limit. The example pages make no image requests.
-- In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`.
-- Retire the separate local catalog engine and client. The delivery comparison and integration suites now use the registered engine, PQE v1 routes and browser transports. Standalone reports go under `artifacts/delivery/`. Package memory defaults and public routes are unchanged.
+- Reference catalog: return optional HTTPS `imageUrl` values. The server and browser validate the same allowed host and 512-byte limit. The example pages make no image requests.
+- Repository: retire the separate local catalog engine and client. The delivery comparison and integration suites now use the registered engine, PQE v1 routes and browser transports. Standalone reports go under `artifacts/delivery/`.
+- CI: run all eight delivery comparison journeys in Chromium and WebKit through Nginx against PostgreSQL 17. Exercise progressive delivery, cancellation, HTTP/2 multiplexing, upstream TLS verification and private metrics through a real loopback Nginx.
+- CI: run the fleet takeover, lost acknowledgement and destructive transport cutoff tests on disposable PostgreSQL and worker containers.
+- CI: fix the causes of the intermittent coordination, reference UI and Next.js test failures, and limit the time of every package and browser installation. Assertions on product behaviour, deadlines and limits are unchanged.
 
 ## 0.7.1
 
