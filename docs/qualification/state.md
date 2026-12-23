@@ -8,12 +8,12 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.7.2, all 15 `@pqe-pro` packages with `latest`, from commit `483eeea`, tag `v0.7.2`. The registry contents, provenance and a clean installation were verified.
 - **`main`:** contains all finished work. Not released yet: the leaner documentation, which changes no product code, and two approved core changes, [memory charge by declared size](../adr/005-memory-charge-by-declared-size.md) and [containment of an optional source](../adr/004-optional-source-containment.md). The [changelog](../../CHANGELOG.md) lists them under "Unreleased". All 13 CI jobs passed on the branch before the merge.
-- **In progress:** nothing.
+- **Waiting for the owner:** the design of a [limit of active requests per tenant](../adr/006-active-request-limit-per-tenant.md) on branch `codex/tenant-limit`. Nothing of it is implemented.
 - **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. Its first two prerequisites are done. The next step is roadmap item 28, which needs a design and the owner's approval first, as do the items after it.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. Its first two prerequisites are done. The next step is roadmap item 28: implement ADR 006 after the owner approves it, following the plan in the record. The items after it need a design and approval first.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 
