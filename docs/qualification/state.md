@@ -7,8 +7,8 @@ Last rewritten: 23 December 2026 (Asia/Tbilisi).
 ## Now
 
 - **Published:** 0.7.2, all 15 `@pqe-pro` packages with `latest`, from commit `483eeea`, tag `v0.7.2`. The registry contents, provenance and a clean installation were verified.
-- **`main`:** contains all finished work up to that release. CI passed on it.
-- **In progress:** `codex/docs-lean` reduces what a coding agent has to read. It changes documentation, search settings and one test, not the product.
+- **`main`:** contains all finished work: the release and, after it, the leaner documentation of `codex/docs-lean`, which changes no product code. All 13 CI jobs passed on that branch.
+- **In progress:** nothing.
 - **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
