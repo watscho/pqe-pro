@@ -247,7 +247,11 @@ The writer timeouts `writeIdleTimeoutMs` and `terminalWriteGraceMs` are part of 
 
 Call [`engine.memoryPlan`](../../packages/README.md#planning-memory) with the registered query ID, the requested page size and the selected groups. Use `aggregate` for JSON, enrichment and direct SSR. The engine uses the same allowances for planning and admission. A short result does not retroactively lower the reservation.
 
-The JSON charge in `application/memory-plan.ts` is `copies × (2 × bytes + 128 × nodes + 64 × keys)`. Execution adds `maxBufferedBytes + 2 × maxEventBytes + 32768` and, for aggregate delivery, `copies × maxResponseBytes`. Each request replaces its reservation atomically. The reference envelope and authorization phases cost 2.5 and 10 MiB respectively.
+The JSON charge in `application/memory-plan.ts` is `copies × (2 × bytes + 128 × nodes + 64 × keys)`. Execution adds `maxBufferedBytes + 2 × maxEventBytes + 32768` and, for aggregate delivery, `copies × maxResponseBytes`. `nodes` and `keys` are the snapshot allowance of the requested page and groups, reduced to what the declared `maxBaseItemBytes` and `maxGroupValueBytes` can hold: `valueStructureWithin` in `domain/json-structure.ts` allows a value of `b` bytes `min(256, ceil((b + 1) / 2))` nodes and `min(64, ceil(b / 5))` keys. Validation still applies the full value profile. The reasoning is in [ADR 005](../adr/005-memory-charge-by-declared-size.md).
+
+Each request replaces its reservation atomically. The reference envelope and authorization phases cost 2.5 and 10 MiB respectively.
+
+With the reference value sizes, 1,024 bytes per base item and 768 per group value:
 
 | Requested rows | Groups | Stream bytes | Stream ceiling | Aggregate bytes | Aggregate ceiling |
 | -------------: | -----: | -----------: | -------------: | --------------: | ----------------: |
@@ -256,6 +260,14 @@ The JSON charge in `application/memory-plan.ts` is `copies × (2 × bytes + 128 
 |             50 |      0 |   12,445,696 |             10 |      14,542,848 |                 9 |
 |             50 |      2 |   27,703,296 |              4 |      29,800,448 |                 4 |
 |             50 |      4 |   42,960,896 |              3 |      45,058,048 |                 2 |
+
+Smaller declared values admit more. For four groups:
+
+| Requested rows | Base / group bytes | Stream bytes | Stream ceiling | Aggregate bytes | Aggregate ceiling |
+| -------------: | -----------------: | -----------: | -------------: | --------------: | ----------------: |
+|             50 |          512 / 256 |   29,341,696 |              4 |      31,438,848 |                 4 |
+|             50 |          256 / 128 |   18,052,096 |              7 |      20,149,248 |                 6 |
+|             18 |          256 / 128 |    9,581,568 |             13 |      11,678,720 |                11 |
 
 These ceilings assume an idle engine with the reference settings and identical requests admitted one by one while earlier executions remain held. The last entrant needs enough room for its largest phase. For a single row with no groups, dividing 128 MiB by the stream charge gives 27, but the 26th entrant cannot reserve 10 MiB for authorization alongside 25 held executions. Bursts and mixed workloads can reject earlier. The [memory profile](../engineering/testing.md#npm-run-profilememory) measures process usage separately.
 

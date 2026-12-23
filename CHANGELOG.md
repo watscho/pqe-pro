@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- Charge memory by the value sizes a contract declares. Admission used to reserve room for 256 JSON nodes and 64 keys per value whatever `maxBaseItemBytes` and `maxGroupValueBytes` said. A stream of 50 rows and four groups that declares 256 and 128 bytes now reserves 17.2 MiB instead of 41 MiB, so seven fit in the default 128 MiB instead of three. Contracts with the reference sizes reserve exactly what they did. Validation and the limits themselves are unchanged.
+
 ## 0.7.2
 
 - In `@pqe-pro/coordination`, an unexpected update count during a generation transition now yields `not_started / CONTROL_REJECTED` after rollback instead of `GENERATION_FENCED`. Missing, fenced and retired generations still yield `not_started / GENERATION_FENCED`. A failed rollback still yields `uncertain / CONTROL_UNAVAILABLE`. If you branch on `GENERATION_FENCED` after a transition, handle `CONTROL_REJECTED` too and read the current generation before deciding.

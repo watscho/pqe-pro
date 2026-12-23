@@ -13,6 +13,16 @@ export const publicValueStructure: Readonly<JsonStructureLimits> = Object.freeze
   maxNodes: 256,
 });
 
+/** Compact JSON spends two bytes per node and five per object key at least, so a byte limit bounds both. */
+export function valueStructureWithin(
+  bytes: number,
+): Pick<JsonStructureLimits, "maxNodes" | "maxKeys"> {
+  return {
+    maxNodes: Math.min(publicValueStructure.maxNodes, Math.ceil((bytes + 1) / 2)),
+    maxKeys: Math.min(publicValueStructure.maxKeys, Math.ceil(bytes / 5)),
+  };
+}
+
 export const internalDtoStructure: Readonly<JsonStructureLimits> = Object.freeze({
   maxDepth: 12,
   maxKeys: 32768,

@@ -857,6 +857,86 @@ void test("memory planning uses a query's own page and materialization limits", 
   assert.equal(local.memory.used, 0);
 });
 
+/** An engine whose only query declares its own byte limits per base item and per group value. */
+function declaring(maxBaseItemBytes: number, maxGroupValueBytes: number) {
+  const declared = defineContract({
+    ...contract,
+    limits: { ...contract.limits, maxBaseItemBytes, maxGroupValueBytes },
+  });
+  const { engine } = harness({ limits: { ...referenceEngineLimits } });
+  return new GenericQueryEngine({
+    ...engine.options,
+    registry: new QueryRegistry([query(undefined, declared)]),
+  });
+}
+
+void test("memory planning charges each value by its declared byte limit", () => {
+  for (const [base, group, pageSize, stream, streams, aggregate, aggregates] of [
+    [1024, 768, 50, 42_960_896, 3, 45_058_048, 2],
+    [512, 256, 50, 29_341_696, 4, 31_438_848, 4],
+    [256, 128, 50, 18_052_096, 7, 20_149_248, 6],
+    [1024, 768, 18, 18_548_736, 7, 20_645_888, 6],
+    [256, 128, 18, 9_581_568, 13, 11_678_720, 11],
+  ] as const) {
+    const engine = declaring(base, group);
+    const plan = engine.memoryPlan({ ...largest, pageSize });
+    assert.equal(plan.executionBytes, stream);
+    assert.equal(plan.maxExecutions, streams);
+    const whole = engine.memoryPlan({ ...largest, pageSize, deliveryMode: "aggregate" });
+    assert.equal(whole.executionBytes, aggregate);
+    assert.equal(whole.maxExecutions, aggregates);
+  }
+});
+
+void test("the charge grows with the declared bytes and never exceeds the full value profile", () => {
+  const charge = (base: number, group: number) =>
+    declaring(base, group).memoryPlan(largest).executionBytes;
+  const full = charge(1024, 768);
+  let previous = 0;
+  for (const bytes of [1, 2, 5, 32, 64, 127, 128, 256, 509, 510, 511, 512, 640, 768]) {
+    const current = charge(bytes, bytes);
+    assert.ok(current >= previous && current <= full);
+    assert.ok(charge(bytes, 768) <= full && charge(1024, bytes) <= full);
+    previous = current;
+  }
+  // 511 bytes can already hold 256 nodes and 64 keys, so larger limits add nothing.
+  assert.equal(charge(511, 511), full);
+  assert.ok(charge(509, 509) < full);
+});
+
+void test("admission holds as many requests with small declared values as planned", async () => {
+  const engine = declaring(256, 128);
+  const plan = engine.memoryPlan(largest);
+  const start = (requestId: string) =>
+    engine.execute({
+      requestId,
+      async readRequest() {
+        return {
+          protocolVersion: 1,
+          query: contract.id,
+          input: { size: largest.pageSize },
+          defer: largest.defer,
+        };
+      },
+    });
+  const held: ExecutionHandle[] = [];
+  for (let i = 0; i < plan.maxExecutions; i++) {
+    const handle = start(`declared-${i}`);
+    held.push(handle);
+    assert.equal((await handle.finished).status, "full");
+    assert.equal(engine.memory.used, held.length * plan.executionBytes);
+  }
+  assert.equal(held.length, 7);
+  const excess = start("declared-excess");
+  await assert.rejects(collect(excess), /OVERLOADED/u);
+  for (const handle of [...held, excess]) {
+    handle.transportClosed();
+    assert.equal((await handle.cleanupDone).disposition, "released");
+  }
+  assert.equal(engine.memory.used, 0);
+  assert.equal(engine.owned, 0);
+});
+
 for (const [deliveryMode, size, defer, capacity] of [
   ["stream", 50, largest.defer, 3],
   ["aggregate", 50, largest.defer, 2],

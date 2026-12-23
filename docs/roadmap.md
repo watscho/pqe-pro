@@ -2,7 +2,7 @@
 
 The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordination rejection fix, retirement of Legacy Lab, catalog image validation, response limit clarifications, the control, Nginx and browser checks, and the fixes for intermittent CI failures.
 
-**In design.** On 24 December 2026 the owner asked for the design of the first two items of the [high-level API work](#high-level-api). Starting the code needs approval of [ADR 004](adr/004-optional-source-containment.md) and [ADR 005](adr/005-memory-charge-by-declared-size.md).
+**In progress.** On 24 December 2026 the owner approved the first two items of the [high-level API work](#high-level-api), [ADR 005](adr/005-memory-charge-by-declared-size.md) and [ADR 004](adr/004-optional-source-containment.md). They are not released.
 
 **Release scope.** Choose a scope below. The recommended starting point is item 1, [Resilience](#reliability-and-ci). For the first change, run the existing `npm run test:resilience` suite on an isolated PostgreSQL 17 runner with Nginx. Keep its cluster restart separate from the browser and fleet checks. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
@@ -70,14 +70,14 @@ Allow **7–15 hours** for measurement and analysis. Item 14 is the open memory 
 
 The goal, the use cases and the draft modes are in [the proposal](high-level-api.md). Items 26 to 30 repair behaviour that the modes would otherwise expose. **Ask first** before starting an item that changes documented behaviour or a limit.
 
-|  ID | Work                                                                              | Status                      | Completion check                                                                                                    |
-| --: | --------------------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-|  26 | [Memory charge by declared size](adr/005-memory-charge-by-declared-size.md)       | Designed, awaiting approval | Reference numbers unchanged, admission equals the plan, heap growth stays below the reservation.                    |
-|  27 | [Containment of an optional source](adr/004-optional-source-containment.md)       | Designed, awaiting approval | Six unproven calls close one source and nothing else; uncertain ownership still closes the engine; PostgreSQL case. |
-|  28 | Active request limit per tenant                                                   | Needs design                | One busy tenant cannot hold every lease of a source.                                                                |
-|  29 | Group start order chosen by the server                                            | Needs design                | A fast group is not delayed by slow ones because of the client's order.                                             |
-|  30 | Latest input only in the browser store                                            | Needs design                | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
-|  31 | `createPqe()`, a mountable request handler and the modes `page`, `card`, `enrich` | Needs design after 26–30    | The Board example loses its manual wiring and keeps its behaviour.                                                  |
+|  ID | Work                                                                              | Status                   | Completion check                                                                                                    |
+| --: | --------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+|  26 | [Memory charge by declared size](adr/005-memory-charge-by-declared-size.md)       | Done, not released       | Reference numbers unchanged, admission equals the plan, heap growth stays below the reservation.                    |
+|  27 | [Containment of an optional source](adr/004-optional-source-containment.md)       | In progress              | Six unproven calls close one source and nothing else; uncertain ownership still closes the engine; PostgreSQL case. |
+|  28 | Active request limit per tenant                                                   | Needs design             | One busy tenant cannot hold every lease of a source.                                                                |
+|  29 | Group start order chosen by the server                                            | Needs design             | A fast group is not delayed by slow ones because of the client's order.                                             |
+|  30 | Latest input only in the browser store                                            | Needs design             | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
+|  31 | `createPqe()`, a mountable request handler and the modes `page`, `card`, `enrich` | Needs design after 26–30 | The Board example loses its manual wiring and keeps its behaviour.                                                  |
 
 ## Source adapters
 

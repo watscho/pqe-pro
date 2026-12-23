@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   preparationStructure,
   publicEnvelopeStructure,
+  publicValueStructure,
+  valueStructureWithin,
   type JsonStructureLimits,
 } from "../domain/json-structure.ts";
 import { groupIdentifier, identifier, type QueryLimits } from "../domain/query-model.ts";
@@ -34,6 +36,24 @@ export function preparationMemoryAllowance(
   return phase === "envelope" ? envelope : envelope * 4;
 }
 
+/** The snapshot allowance without the nodes and keys that the declared value sizes rule out. */
+function declaredSnapshotStructure(
+  limits: Readonly<QueryLimits>,
+  pageSize: number,
+  groupCount: number,
+): Readonly<JsonStructureLimits> {
+  const full = publicEnvelopeStructure(pageSize, groupCount, "snapshot");
+  const base = valueStructureWithin(limits.maxBaseItemBytes);
+  const group = valueStructureWithin(limits.maxGroupValueBytes);
+  const without = (key: "maxNodes" | "maxKeys") =>
+    full[key] -
+    pageSize *
+      (publicValueStructure[key] -
+        base[key] +
+        groupCount * (publicValueStructure[key] - group[key]));
+  return { ...full, maxNodes: without("maxNodes"), maxKeys: without("maxKeys") };
+}
+
 export function executionMemoryAllowance(
   limits: Readonly<QueryLimits>,
   pageSize: number,
@@ -43,7 +63,7 @@ export function executionMemoryAllowance(
 ): number {
   const materialized = jsonMemoryAllowance(
     limits.maxMaterializedBytes,
-    publicEnvelopeStructure(pageSize, groupCount, "snapshot"),
+    declaredSnapshotStructure(limits, pageSize, groupCount),
     copies,
   );
   return (

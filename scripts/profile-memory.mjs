@@ -1,6 +1,6 @@
 // A bounded in-process workload for the generic engine. No network or database I/O.
 import assert from "node:assert/strict";
-import { setImmediate } from "node:timers/promises";
+import { setImmediate, setTimeout } from "node:timers/promises";
 import { z } from "zod";
 import {
   defineContract,
@@ -14,6 +14,8 @@ import {
 import { ndjsonEncoder, systemClock } from "../src/exports/node.ts";
 
 const mode = z.enum(["stream", "ssr"]).parse(process.argv[2]);
+// "dense": small declared values that the loader extracts from much larger source rows.
+const dense = z.enum(["maximal", "dense"]).default("maximal").parse(process.argv[3]) === "dense";
 const pageSize = 50;
 const defer = ["one", "two", "three", "four"];
 const fields = {
@@ -21,16 +23,22 @@ const fields = {
   b: z.array(z.number()).length(50),
   padding: z.string(),
 };
-const value = z.strictObject(fields);
+const row = z.strictObject(fields);
+const extracted = z.strictObject({ text: z.string() });
+const value = dense ? extracted : row;
 const base = value.extend({ id: z.string() });
+const limits = dense
+  ? { ...referenceLimits, maxBaseItemBytes: 256, maxGroupValueBytes: 128 }
+  : referenceLimits;
 const contract = defineContract({
+  limits,
   id: "memory.profile.v1",
   input: z.null(),
   base,
   groups: Object.fromEntries(defer.map((name) => [name, value])),
 });
 
-// Fill the public byte allowances with distinct, high-cardinality values.
+// Rows with many small nodes. Fifty dense ones nearly fill the 64 KiB source response limit.
 function payload(bytes, id) {
   const row = {
     ...(id === undefined ? {} : { id }),
@@ -42,14 +50,23 @@ function payload(bytes, id) {
   return row;
 }
 
+/** What the loader publishes of one source row: all of it, or text that fits the declared limit. */
+function publish({ id, ...fields }, bytes) {
+  const result = dense ? { text: fields.padding.padEnd(bytes, "x").slice(0, bytes) } : fields;
+  return id === undefined ? result : { id, ...result };
+}
+
 const group = {
   source: "local",
   maxBatchSize: pageSize,
   maxBusinessCalls: 1,
   timeoutMs: 900,
   async load({ ids }, context) {
-    const values = await context.call("local", { kind: "group" }, z.array(value));
-    return ids.map((id, index) => ({ id, result: { status: "ready", value: values[index] } }));
+    const values = await context.call("local", { kind: "group" }, z.array(row));
+    return ids.map((id, index) => ({
+      id,
+      result: { status: "ready", value: publish(values[index], 100) },
+    }));
   },
 };
 const query = defineQuery({
@@ -68,8 +85,12 @@ const query = defineQuery({
     maxBusinessCalls: 1,
     timeoutMs: 700,
     async load(_input, context) {
-      const items = await context.call("local", { kind: "root" }, z.array(base));
-      return { items, pageInfo: { endCursor: null, hasNextPage: false } };
+      const schema = z.array(row.extend({ id: z.string() }));
+      const rows = await context.call("local", { kind: "root" }, schema);
+      return {
+        items: rows.map((item) => publish(item, 200)),
+        pageInfo: { endCursor: null, hasNextPage: false },
+      };
     },
   },
   groups: Object.fromEntries(defer.map((name) => [name, group])),
@@ -120,22 +141,24 @@ const engine = new GenericQueryEngine({
       id: "local",
       kind: "http",
       capacityScope: "local_io",
-      capacity: 6,
+      // Dense mode holds the source responses of every admitted request at the same time.
+      capacity: dense ? 64 : 6,
       rootReserve: 2,
-      maxQueuedTasks: 16,
+      maxQueuedTasks: dense ? 64 : 16,
       maxBatchSize: pageSize,
       maxDurationMs: referencePolicy.maxDurationMs,
       start({ kind }) {
         const rows = Array.from({ length: pageSize }, (_, i) =>
           kind === "root"
-            ? payload(referenceLimits.maxBaseItemBytes, String(i))
-            : payload(referenceLimits.maxGroupValueBytes),
+            ? payload(dense ? 1200 : limits.maxBaseItemBytes, String(i))
+            : payload(dense ? 1200 : limits.maxGroupValueBytes),
         );
         sample();
-        // Array creation is synchronous. No external operation remains outstanding.
+        // Array creation is synchronous. Only the local hold of dense mode remains outstanding.
+        const held = dense ? setTimeout(40).then(sample) : Promise.resolve();
         return {
-          result: Promise.resolve(rows),
-          settled: Promise.resolve({ state: "settled", unknownRemoteOutcomes: 0 }),
+          result: held.then(() => rows),
+          settled: held.then(() => ({ state: "settled", unknownRemoteOutcomes: 0 })),
           cancel() {},
         };
       },
@@ -210,6 +233,7 @@ console.log(
   JSON.stringify({
     node: process.version,
     mode,
+    values: dense ? "dense" : "maximal",
     pageSize,
     groups: defer.length,
     requests: results.length,
@@ -226,3 +250,5 @@ if (failures.length) {
   );
 }
 assert.equal(logical.peakBytes, plan.executionBytes * plan.maxExecutions);
+// Samples can miss a peak, so this can refute the reservation but never prove it.
+assert.ok(sampled.heapUsed - baseline.heapUsed <= logical.peakBytes, "HEAP_ABOVE_RESERVATION");
