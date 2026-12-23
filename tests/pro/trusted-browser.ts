@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { chromium, type BrowserContext } from "@playwright/test";
 import { guardProfile } from "./profiles.mjs";
+import { hostNetworkSettled } from "./host-network.ts";
 
 /** Performance and image checks always require the reference binary. */
 export async function trustedChromium() {
@@ -55,6 +56,9 @@ async function launchTrustedBrowser(hosted: boolean) {
   }
   let launched: BrowserContext | undefined;
   try {
+    if (hosted) {
+      await hostNetworkSettled();
+    }
     const context = await chromium.launchPersistentContext(directory, {
       headless: true,
       ...(hosted ? { channel: "chrome" } : referenceChromiumLaunchOptions),
