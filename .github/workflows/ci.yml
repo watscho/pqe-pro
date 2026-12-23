@@ -306,6 +306,17 @@ jobs:
           docker pull "$PQE_CI_NODE_REFERENCE"
           test "$(docker run --rm --network none "$PQE_CI_NODE_REFERENCE" node --version)" = v24.16.0
           echo "PQE_PRO_CI_NODE_IMAGE=$(docker image inspect --format '{{.Id}}' "$PQE_CI_NODE_REFERENCE")" >> "$GITHUB_ENV"
+      # On some hosted runners a durable commit takes 150 to 350 ms, longer than the 200 ms a request
+      # has for authorization. The servers keep fsync and synchronous_commit on; only the disposable
+      # volumes move to memory. They survive a container restart, but not the job.
+      - name: Keep the disposable PostgreSQL volumes in memory
+        run: |
+          set -euo pipefail
+          volumes="$(docker info --format '{{.DockerRootDir}}')/volumes"
+          sudo systemctl stop docker.socket docker.service
+          sudo mount -t tmpfs -o size=4g,mode=0701 tmpfs "$volumes"
+          sudo systemctl start docker.service
+          test "$(findmnt --noheadings --output FSTYPE --target "$volumes")" = tmpfs
       - name: Start the TLS PostgreSQL 17, 18 and control component profiles
         run: |
           set -euo pipefail
