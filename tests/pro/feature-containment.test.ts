@@ -7,6 +7,12 @@ import { applicationCoreOptions, applicationFixture } from "./application-fixtur
 import { runtimeArtifacts } from "./runtime-artifacts.ts";
 import { guardProfile } from "./profiles.mjs";
 import { rawHttps } from "./http-client.ts";
+import {
+  failureDiagnosticPrefix,
+  observeHttpFailures,
+  requestPhases,
+  type HttpFailure,
+} from "./failure-diagnostic.ts";
 import { workItemsContract } from "../../src/work-items/application/public-contract.ts";
 import { catalogContract } from "../../src/catalog/application/public-contract.ts";
 import { validatePublicSnapshot } from "../../src/protocol/snapshot.ts";
@@ -79,16 +85,30 @@ function assertCost(
 await test(
   "trusted SIGUSR2 contains future optional grants while required and independent D authorization remain eligible",
   { timeout: 30000 },
-  async () => {
+  async (t) => {
     const artifacts = await runtimeArtifacts();
     const profile = await guardProfile("pg17");
     const fixture = await applicationFixture("pg17", {
       ...applicationCoreOptions,
       compiledControl: true,
     });
+    const httpFailures: (HttpFailure & { readonly phase: string })[] = [];
+    let phase = "startup";
+    let failureMetrics: (() => Promise<unknown>) | undefined;
+    const observed = observeHttpFailures((failure) => httpFailures.push({ phase, ...failure }));
     try {
       assert.equal(fixture.sourceServerId, profile.id);
       const worker = await fixture.launch();
+      observed.watch(worker);
+      failureMetrics = () =>
+        fixture.call(
+          worker.origin,
+          "/metrics",
+          undefined,
+          `Bearer ${worker.metricsCredential}`,
+          1000,
+        );
+      phase = "initial_quiet";
       assert.equal(worker.binding.artifactHash, artifacts.worker.artifactHash);
       const authorization = await fixture.token(1);
       const readMetrics = async () =>
@@ -140,6 +160,7 @@ await test(
         true,
         "Omitted startup setting defaults to enabled",
       );
+      phase = "baseline_work";
       const baselineWork = validatePublicSnapshot(
         workItemsContract,
         workGroups,
@@ -147,6 +168,7 @@ await test(
       );
       assert.equal(baselineWork.completion?.status, "full");
       assert.equal(baselineWork.completion.summary.ready, 72);
+      phase = "baseline_catalog";
       const baselineCatalog = validatePublicSnapshot(
         catalogContract,
         catalogGroups,
@@ -155,6 +177,7 @@ await test(
       assert.equal(baselineCatalog.completion?.status, "full");
       assert.equal(baselineCatalog.completion.summary.error, 0);
       assert.equal(baselineCatalog.completion.summary.skipped, 0);
+      phase = "baseline_quiet";
       const enabled = await quiet();
       assertCost(calls(initial), calls(enabled), {
         authorization: 2,
@@ -239,6 +262,7 @@ await test(
         assert.equal(inspected.Config.Entrypoint[0], "node");
         return inspected.State;
       }
+      phase = "signal";
       const original = await inspectTarget();
       async function signal() {
         const current = await inspectTarget();
@@ -267,6 +291,7 @@ await test(
       await signal();
       assert.equal((await quiet()).features.optionalGroupsEnabled, false);
 
+      phase = "contained_work";
       const containedWork = validatePublicSnapshot(
         workItemsContract,
         workGroups,
@@ -284,6 +309,7 @@ await test(
             (row) => row.result.status === "skipped" && row.result.reason === "feature_disabled",
           ),
       );
+      phase = "contained_catalog";
       const containedCatalog = validatePublicSnapshot(
         catalogContract,
         catalogGroups,
@@ -302,6 +328,7 @@ await test(
       );
 
       // D retains the first fetch's original client budget; both boundaries execute authorization.
+      phase = "independent_root";
       const dStarted = performance.now();
       const root = validatePublicSnapshot(
         workItemsContract,
@@ -321,6 +348,7 @@ await test(
       assert.ok(ids);
       const remaining = 1500 - (performance.now() - dStarted);
       assert.ok(remaining > 0);
+      phase = "independent_enrichment";
       const rawEnrichment = await fixture.call(
         worker.origin,
         "/v1/enrichment",
@@ -347,6 +375,7 @@ await test(
             (row) => row.result.status === "skipped" && row.result.reason === "feature_disabled",
           ),
       );
+      phase = "contained_quiet";
       const positive = await quiet();
       assertCost(calls(enabled), calls(positive), {
         authorization: 4,
@@ -356,6 +385,7 @@ await test(
         provider: 0,
       });
 
+      phase = "forbidden_enrichment";
       const forbidden = await rawHttps(worker.origin, "/v1/enrichment", fixture.ca, {
         body: JSON.stringify({ ...workEnvelope, ids }),
         headers: { authorization: await fixture.token(2) },
@@ -366,6 +396,7 @@ await test(
         "Containment must not bypass independent tenant/board authorization on D's second request",
       );
       z.object({ code: z.literal("FORBIDDEN") }).parse(forbidden.body);
+      phase = "final_quiet";
       const final = await quiet();
       assertCost(calls(positive), calls(final), {
         authorization: 1,
@@ -405,6 +436,7 @@ await test(
         "Repeated accepted SIGUSR2 is one-way and emits one containment transition",
       );
 
+      phase = "retirement";
       await fixture.retire(worker);
       const absent = await fixture.admin.query<Record<string, unknown>>({
         text: "SELECT count(*)::integer AS count FROM pg_stat_activity WHERE datname=current_database() AND usename='pqe_pro_reader' AND application_name=ANY($1::text[])",
@@ -433,7 +465,22 @@ await test(
           finalGenerationBudget: 0,
         }) + "\n",
       );
+    } catch (error) {
+      // The forbidden enrichment is an expected 403; every other entry names an unexpected response.
+      const metrics = await failureMetrics?.().catch(() => null);
+      t.diagnostic(
+        failureDiagnosticPrefix +
+          JSON.stringify({
+            phase,
+            httpFailures: httpFailures.map(({ requestId, ...failure }) => ({
+              ...failure,
+              phases: requestPhases(metrics, requestId),
+            })),
+          }),
+      );
+      throw error;
     } finally {
+      observed.stop();
       await fixture.close();
     }
   },

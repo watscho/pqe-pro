@@ -14,6 +14,7 @@ import { applicationCoreOptions, applicationFixture } from "./application-fixtur
 import { rawHttps } from "./http-client.ts";
 import { proxyFixture } from "./proxy-fixture.ts";
 import { trustedProxyBrowser } from "./trusted-browser.ts";
+import { failureDiagnosticPrefix } from "./failure-diagnostic.ts";
 
 const metricsSchema = z.object({
   resources: z.object({
@@ -43,6 +44,51 @@ async function rowIds(page: Page): Promise<(string | null)[]> {
   return await Promise.all(
     (await page.locator("#rows tr").all()).map((row) => row.getAttribute("data-entity-id")),
   );
+}
+
+/** Asset loading and page errors of one view, before it receives the bearer token. */
+function observeView(page: Page, variant: string) {
+  const started = performance.now();
+  const events: string[] = [];
+  let open = true;
+  const record = (event: string) => {
+    if (open && events.length < 24) {
+      events.push(`${(performance.now() - started).toFixed(0)}ms ${event}`);
+    }
+  };
+  const path = (url: string) => new URL(url).pathname.slice(0, 80);
+  page.on("response", (response) => {
+    record(`${response.status()} ${path(response.url())}`);
+  });
+  page.on("requestfinished", (request) => {
+    record(`finished ${path(request.url())}`);
+  });
+  page.on("requestfailed", (request) => {
+    record(`failed ${path(request.url())} ${request.failure()?.errorText ?? "unknown"}`);
+  });
+  page.on("pageerror", (error) => {
+    record(`page error ${error.message.slice(0, 200)}`);
+  });
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      record(`console error ${message.text().slice(0, 200)}`);
+    }
+  });
+  page.on("crash", () => {
+    record("page crashed");
+  });
+  return {
+    variant,
+    events,
+    loaded() {
+      record("load event");
+    },
+    /** From here on a message could repeat the token, so nothing more is recorded. */
+    stop() {
+      record("rendered");
+      open = false;
+    },
+  };
 }
 
 async function openBrowser(name: "chrome" | "chromium" | "webkit") {
@@ -75,13 +121,14 @@ async function openBrowser(name: "chrome" | "chromium" | "webkit") {
 void test(
   "compiled reference UI: real HTTPS Nginx B/C/D, cancellation and four-group tenant isolation",
   { timeout: 90000 },
-  async () => {
+  async (t) => {
     const hosted = isCiComponentMode();
     const fixture = await applicationFixture("pg17", {
       ...applicationCoreOptions,
       deliveryBarrier: true,
     });
     let proxy: Awaited<ReturnType<typeof proxyFixture>> | undefined;
+    const views: ReturnType<typeof observeView>[] = [];
 
     try {
       const worker = await fixture.launch();
@@ -133,8 +180,12 @@ void test(
                 proxyHeaders.push(response.headers()["x-pqe-proxy"] ?? "");
               }
             });
+            const view = observeView(page, variant);
+            views.push(view);
             await page.goto(proxy.origin);
+            view.loaded();
             await page.locator("#variant").selectOption(variant);
+            view.stop();
             await page.locator("#authorization").fill(authorization);
             await page.locator("#context-id").fill("destination-1");
             await expect(page.locator("#run")).toBeEnabled();
@@ -310,6 +361,15 @@ void test(
         ) + "\n",
       );
       process.stdout.write(`[pqe] HTTPS browser evidence: ${directory}\n`);
+    } catch (error) {
+      t.diagnostic(
+        failureDiagnosticPrefix +
+          JSON.stringify({
+            views: views.map(({ variant, events }) => ({ variant, events })),
+            proxy: await proxy?.errorLog(),
+          }),
+      );
+      throw error;
     } finally {
       try {
         await proxy?.close();
