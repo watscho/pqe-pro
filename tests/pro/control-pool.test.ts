@@ -154,11 +154,22 @@ for (const [name, major] of [
       }
 
       await pool.close();
-      const absent = await observer.query({
-        text: "SELECT pid FROM pg_stat_activity WHERE datname=$1 AND application_name=$2",
-        values: [profile.database, application],
-      });
-      assert.equal(absent.rowCount, 0, "The independent observer must prove final source absence");
+      // PostgreSQL removes a session from pg_stat_activity only when its process has exited, a few
+      // milliseconds after the client-side close. Only an observed absence passes.
+      let remaining = 2;
+      const absenceDeadline = performance.now() + 750;
+      while (remaining && performance.now() < absenceDeadline) {
+        remaining = (
+          await observer.query({
+            text: "SELECT pid FROM pg_stat_activity WHERE datname=$1 AND application_name=$2",
+            values: [profile.database, application],
+          })
+        ).rows.length;
+        if (remaining) {
+          await setTimeout(5);
+        }
+      }
+      assert.equal(remaining, 0, "The independent observer must prove final source absence");
 
       const directory = process.env.PQE_EVIDENCE_DIR;
 
