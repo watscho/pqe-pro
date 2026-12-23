@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/next",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Request-scoped server rendering and hydration for the Progressive Query Engine in the Next.js App Router.",
   "license": "MIT",
   "keywords": [
@@ -48,9 +48,9 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/browser": "0.7.1",
-    "@pqe-pro/core": "0.7.1",
-    "@pqe-pro/react": "0.7.1"
+    "@pqe-pro/browser": "0.7.2",
+    "@pqe-pro/core": "0.7.2",
+    "@pqe-pro/react": "0.7.2"
   },
   "peerDependencies": {
     "next": ">=16.5.1 <17",

@@ -1,28 +1,27 @@
 # Roadmap
 
-The current baseline is [0.7.1](../CHANGELOG.md#071), a documentation release with the same runtime code as [0.7.0](https://github.com/watscho/pqe-pro/releases/tag/v0.7.0). The [unreleased changes](../CHANGELOG.md#unreleased) include the coordination rejection fix, retirement of Legacy Lab, catalog image validation, response limit clarifications and the new control, Nginx and browser checks. They are the starting point for the next release.
+The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordination rejection fix, retirement of Legacy Lab, catalog image validation, response limit clarifications, the control, Nginx and browser checks, and the fixes for intermittent CI failures.
 
-**Next decision.** Choose a scope below. The recommended starting point is item 1, [Resilience](#reliability-and-ci). For the first change, run the existing `npm run test:resilience` suite on an isolated PostgreSQL 17 runner with Nginx. Keep its cluster restart separate from the browser and fleet checks. No next item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Next decision.** Choose a scope below. The recommended starting point is item 1, [Resilience](#reliability-and-ci). For the first change, run the existing `npm run test:resilience` suite on an isolated PostgreSQL 17 runner with Nginx. Keep its cluster restart separate from the browser and fleet checks. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                   |    Hours |
-| ------ | ----------------------------------------------------------------------- | -------: |
-| A      | Release the existing changes after compatibility and publication checks |      1–2 |
-| **B**  | **Recommended.** Finish items 1–4, then release the reliability fixes   | **7–14** |
-| C      | Finish items 1–7 including the full soak and benchmark, then release    |    11–22 |
-| D      | Finish items 1–13 including the architecture work, then release         |    18–37 |
-| E      | Start with MongoDB (17), with publication planned separately            |     8–16 |
-| F      | Start with GraphQL (18), with publication planned separately            |     5–10 |
+| Choice | Scope                                                                 |    Hours |
+| ------ | --------------------------------------------------------------------- | -------: |
+| **B**  | **Recommended.** Finish items 1–4, then release the reliability fixes | **7–14** |
+| C      | Finish items 1–7 including the full soak and benchmark, then release  |    11–22 |
+| D      | Finish items 1–13 including the architecture work, then release       |    18–37 |
+| E      | Start with MongoDB (17), with publication planned separately          |     8–16 |
+| F      | Start with GraphQL (18), with publication planned separately          |     5–10 |
 
 ### Proposed sequence for option B
 
-| Candidate | Bundle                                                                                      | When to release                                                                                                                                                               | Hours |
-| --------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.7.2     | Existing changes and [1–5](#reliability-and-ci)                                             | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility. Highlight the change to `CONTROL_REJECTED` in the release notes. |  7–14 |
-| 0.8.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                                              | 20–41 |
-| 0.9.0     | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests.                      | 21–43 |
-| 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                                      |   TBD |
+| Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
+| --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
+| 0.7.3     | [1–4](#reliability-and-ci)                                                                  | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |  7–14 |
+| 0.8.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 20–41 |
+| 0.9.0     | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
+| 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
 
 The versions are proposals. Each of the first three estimates includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. Architecture changes can be reviewed and merged independently. **Ask first** before updating `main` or publishing.
 
@@ -97,6 +96,8 @@ The host paths are in `scripts/qualification/m5-profile-seal.mjs`, `scripts/qual
 Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/testing.md#continuous-integration) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
 
 ## Published milestones
+
+[Version 0.7.2](../CHANGELOG.md#072) corrects the outcome code of an unexpected generation transition and extends CI through Nginx, both browsers and the control fault scenarios.
 
 [Version 0.7.1](../CHANGELOG.md#071) links all package homepages to the [documentation site](https://watscho.github.io/pqe-pro) with runnable examples and error guidance.
 

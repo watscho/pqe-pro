@@ -523,10 +523,12 @@ Add redis to exhaustive switches over SourceAdapter.kind. Test tenant-specific A
 ## From 0.6 to 0.7
 
 ```sh
-npm install --save-exact @pqe-pro/core@0.7.1 @pqe-pro/node@0.7.1 @pqe-pro/source-postgres@0.7.1 @pqe-pro/browser@0.7.1 @pqe-pro/react@0.7.1
+npm install --save-exact @pqe-pro/core@0.7.2 @pqe-pro/node@0.7.2 @pqe-pro/source-postgres@0.7.2 @pqe-pro/browser@0.7.2 @pqe-pro/react@0.7.2
 ```
 
 Check [memory estimates](#planning-memory) for both stream and aggregate delivery. Opt into [previous data](#keeping-the-previous-page-visible) only when appropriate. Review terminal metrics because an explicit onTerminal replaces automatic forwarding.
+
+From 0.7.2, a generation transition with an unexpected update count returns CONTROL_REJECTED instead of GENERATION_FENCED. Handle both codes and read the current generation before deciding. Neither permits releasing a reservation.
 
 ## Verify both sides
 
