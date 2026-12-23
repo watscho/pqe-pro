@@ -62,7 +62,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install stock Chromium and WebKit for the locked Playwright version
-        run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
+        run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright scripts/ci-install.sh browsers chromium webkit
       - name: Packed React 18, React 19 and Vue 3.5 consumers
         run: npm run test:consumers
       - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
@@ -156,13 +156,12 @@ jobs:
           . /etc/os-release
           echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
             | sudo tee /etc/apt/sources.list.d/pgdg.list
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends "postgresql-${POSTGRES_MAJOR}"
+          scripts/ci-install.sh packages "postgresql-${POSTGRES_MAJOR}"
           "${PQE_PG_BIN}/postgres" --version | grep -E "\(PostgreSQL\) ${POSTGRES_MAJOR}\."
       - name: Check Nginx and prepare stock Chromium and WebKit for the delivery comparison
         run: |
           nginx -v
-          PLAYWRIGHT_BROWSERS_PATH=.cache/playwright npx --no-install playwright install --with-deps chromium webkit
+          PLAYWRIGHT_BROWSERS_PATH=.cache/playwright scripts/ci-install.sh browsers chromium webkit
       # A checkout without qualification sets under .runtime selects .runtime/postgres on
       # 127.0.0.1:55432; the reference checkout's explicit set and 17.6 pin do not apply here.
       - name: Start the project-owned loopback cluster
@@ -500,7 +499,7 @@ jobs:
       - run: npm ci
       - run: npm run build:library
       - name: Install stock Chromium and WebKit
-        run: npx --no-install playwright install --with-deps chromium webkit
+        run: scripts/ci-install.sh browsers chromium webkit
       - name: Verify Angular SSR, hydration and ownership
         run: node --test tests/consumers/angular22/component.test.mjs
 
