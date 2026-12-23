@@ -631,6 +631,7 @@ export const meanings = {
   capacity: "Concurrent physical work slots for this source.",
   rootReserve: "Capacity protected for required work.",
   maxQueuedTasks: "Maximum tasks waiting for admission.",
+  failureScope: "Whether unproven work closes the engine or only this optional source.",
   maxDurationMs: "Maximum duration in milliseconds.",
   maxRows: "Maximum result rows accepted from this statement.",
   maxBytes: "Maximum encoded result size in bytes.",

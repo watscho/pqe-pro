@@ -204,6 +204,28 @@ A value above its declared limit is rejected, so leave room for growth.
 
 The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `peakBytes`. `reserveRejections` counts refused initial reservations and `transferRejections` counts failed resizes. Reading the counters leaves them intact. A quarantined request keeps its charge until cleanup is proven. These diagnostics describe logical reservations. Measure process memory separately.
 
+## Keeping an optional source from closing the page
+
+Sometimes PQE cannot prove that a cancelled or failed call has ended, for example when a database cannot be reached to confirm it. The capacity of that call then stays occupied, and by default the engine refuses all new requests until the process is replaced. For a source that only optional groups use, close just the source instead:
+
+```ts
+// reviews.ts
+import { HttpSource, type HttpSourceConfig } from "@pqe-pro/source-http";
+import { systemClock } from "@pqe-pro/node";
+
+export function reviews(config: HttpSourceConfig) {
+  return new HttpSource({ ...config, id: "reviews", failureScope: "source" }, systemClock);
+}
+```
+
+After such a failure the groups of `reviews` are `skipped` with the reason `circuit_open`, and pages and other groups continue. The setting works for every packaged source and for your own `SourceAdapter`.
+
+- Give the optional source its own registration and capacity. The engine refuses to start when identity, authorization or the page loader uses a source with this setting.
+- Give a contained `PostgresSource` its own `PhysicalOperations`. Sources that share one instance also close together.
+- `/health/ready` stays 200. Watch `closed` and `debt` in `engine.sources.snapshot()`, and replace the process at a convenient time to reopen the source.
+- Lost proof of ownership still closes the engine: an invalid settlement report, or an authority that does not acknowledge an operation.
+- A call that never settles still holds its request in quarantine. Bound the duration of the work behind your own adapter.
+
 ## Redis reads
 
 Register lookups on the server. Supply a direct Redis IP address, certificate hostname, CA and a distinct read-only ACL account and namespace per tenant. Use `context.call("inventory", { lookup: "stock", ids }, rows)` after authorizing the IDs. Missing fields retain `null`. Cancellation covers local I/O only.

@@ -605,6 +605,8 @@ Start only when task/request concurrency, source capacity, and memory reservatio
 
 The trusted source registration may select `optionalAdmission: "reject_if_busy"`; the default is `"queue"`. Immediate optional work receives the existing OVERLOADED refusal when capacity is occupied or a fair waiter already exists, before queue ownership, authority intent, adapter reservation or dispatch. It cannot bypass root reserve or an existing queue. Required work retains bounded queueing, and cancellation/deadline/draining checks remain authoritative. The PRO reference delivery adapter selects immediate admission for its six physical slots; reference PostgreSQL retains queueing. No numeric source/queue limit or deadline changes, and no started or expired operation is relabelled as an overload skip.
 
+The registration may also select `failureScope: "source"`; the default is `"engine"`, where any debt or unhealthy adapter closes readiness for the whole engine. A source with scope `"source"` closes alone. Engine construction MUST reject it for a root, identity or authorization call. Containment applies only when ownership is certain: a valid report, not naming another resource, that the authority acknowledged, or an adapter that reports itself unhealthy. A missing, invalid or conflicting report, an unacknowledged `begin` or `settle`, an unhealthy authority and a reservation that could not be released close the engine in either scope. A contained debt closes its source for the life of the process: it keeps its lease, drains the source queue and starts no intent or I/O afterwards. An adapter that reports itself unhealthy closes the source while it says so. Group calls refused by a closed source are `skipped / circuit_open`.
+
 ### 10.4. Batches and call budgets
 
 One root business SELECT, at most one reviews SELECT, and one delivery HTTP call. BEGIN/SET/COMMIT/ROLLBACK count separately in time and physical cost. Authorizer has an explicit independent 0/1 business-call budget. Reference context lookup is one batch when needed, zero otherwise. Include calls even if execution admission later rejects.
@@ -630,7 +632,7 @@ This exception excludes administrative boot, local admission failure, transport 
 | Serialized bytes    | Builder→channel→writer | No longer retained by the current owner; transfer is not disappearance                        |
 | Materialized DTO    | Task/validator/builder | Objects and temporary representations are no longer retained                                  |
 
-complete does not automatically release an execution slot. Without free quarantine capacity, stop admission instead of creating a hidden unbounded channel. Release is idempotent with one owner. running→debt transfer is atomic and never briefly frees capacity. Track logical executions separately from occupied slots.
+complete does not automatically release an execution slot. Without free quarantine capacity, stop admission instead of creating a hidden unbounded channel. Release is idempotent with one owner. running→debt transfer is atomic and never briefly frees capacity. A contained debt (§10.3) belongs to its closed source alone, so an execution whose remaining unsettled items are all contained debts is released; the source lease is not. Track logical executions separately from occupied slots.
 
 PostgreSQL uses local_and_remote; HTTP default is local_io (§15.1). Counters, dashboards, and release evidence name the tested scope. Count queue bytes and retained writer/socket copies. write(false) does not free its buffer. Runtime/kernel overhead needs measured headroom.
 
@@ -1047,7 +1049,7 @@ See [ADR 001](adr/001-local-postgres-adapter.md), [native qualification](evidenc
 
 ### 14.10. Explicit debt recovery and tested outage boundary
 
-This section describes the process-local recovery of the loopback test reader (`tests/postgres/reader.ts`). The packaged `PostgresSource` and `HttpSource` have no `reconcile()`: their per-process debt keeps readiness closed until the process is replaced, and durable debt in a coordinated fleet is cleared only by owner retirement with a verified runtime receipt and positive settlement proof (§10.7).
+This section describes the process-local recovery of the loopback test reader (`tests/postgres/reader.ts`). The packaged `PostgresSource` and `HttpSource` have no `reconcile()`: their per-process debt keeps readiness closed, or only the source with `failureScope: "source"` (§10.3), until the process is replaced, and durable debt in a coordinated fleet is cleared only by owner retirement with a verified runtime receipt and positive settlement proof (§10.7).
 
 Retained PostgreSQL debt requires an infrastructure owner to reconcile it. Recovery MUST NOT release a lease because a timer elapsed or a socket/pool is locally empty. The local adapter exposes explicit reconcile() to its source/composition owner, with no public HTTP endpoint, background retry or business-SQL retry. It accepts recovery only when no source operations remain active, joins concurrent recovery calls, holds readiness/admission closed, and revalidates the owned database/role/RLS/version before any debt release. A failed verification client is destroyed.
 
@@ -1108,7 +1110,7 @@ The immutable first provider settlement violation also captures a fixed-size job
 
 Cancellation sources: disconnect, consumer return, root/total deadlines, write failure, draining, and defects. Group timeout cancels that group, not siblings or valid root. One execution controller owns child task controllers. signal.reason is internal. Clean timers/listeners/readers/leases in finally; observe all promises.
 
-Logical finish starts cleanup immediately without waiting forever to construct partial complete. cleanupDone returns released/quarantined; quarantine is not successful source release and has separate telemetry/alerts. Never reuse quarantined resources. Strict scope retains remote debt; local_io records unknown outcomes after local cleanup. Unrecoverable local ownership stops admission, destroys owned damaged connections, and drains/restarts under bounded policy. Restart neither disables DB timeout nor clears strict HTTP debt.
+Logical finish starts cleanup immediately without waiting forever to construct partial complete. cleanupDone returns released/quarantined; quarantine is not successful source release and has separate telemetry/alerts. Released with a non-zero cancellationDebt means that closed sources own the remaining debt (§10.3). Never reuse quarantined resources. Strict scope retains remote debt; local_io records unknown outcomes after local cleanup. Unrecoverable local ownership stops admission, destroys owned damaged connections, and drains/restarts under bounded policy. Restart neither disables DB timeout nor clears strict HTTP debt.
 
 Supervisor work belongs to the current process lifecycle; it does not enrich data or publish after complete.
 
@@ -1307,7 +1309,7 @@ Qualification observations retain bounded fixed network-failure categories for t
 
 ### 21.3. Health/scaling
 
-Liveness tests process viability, not optional provider health; avoid restart storms. Readiness reflects valid config, draining, and critical local ownership failures. Optional outage must not remove every replica. Scale with CPU/event-loop pressure, active streams, rejection/queue delay while respecting source fleet budgets. More replicas without pool-budget review can make saturation worse. Record application/image/config/protocol versions.
+Liveness tests process viability, not optional provider health; avoid restart storms. Readiness reflects valid config, draining, and critical local ownership failures. Optional outage must not remove every replica: register an optional source with its own capacity and `failureScope: "source"` (§10.3), and alert on source debt, because readiness stays open. Scale with CPU/event-loop pressure, active streams, rejection/queue delay while respecting source fleet budgets. More replicas without pool-budget review can make saturation worse. Record application/image/config/protocol versions.
 
 <a id="section-22"></a>
 
@@ -2270,6 +2272,8 @@ export interface SourceLimits {
   /** Concurrent identity/authorization leases, 1..capacity; default max(1, capacity - rootReserve). */
   readonly preparationCapacity?: number;
   readonly maxQueuedTasks: number;
+  /** What unproven work closes; "source" is for optional sources only. Default "engine". */
+  readonly failureScope?: "engine" | "source";
 }
 
 export interface ProductsInput {

@@ -106,6 +106,12 @@ const defaults = {
   "PostgresSourceConfig.cleanupReserveMs": "50",
   "PostgresSourceConfig.preparationCapacity": "max(1, capacity − rootReserve)",
   "HttpSourceConfig.preparationCapacity": "max(1, capacity − rootReserve)",
+  "SourceAdapter.failureScope": "engine",
+  "PostgresSourceConfig.failureScope": "engine",
+  "MysqlSourceConfig.failureScope": "engine",
+  "HttpSourceConfig.failureScope": "engine",
+  "GrpcSourceConfig.failureScope": "engine",
+  "RedisSourceConfig.failureScope": "engine",
 };
 
 export function describe(checker, target) {

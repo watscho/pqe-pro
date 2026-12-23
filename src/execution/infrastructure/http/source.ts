@@ -22,6 +22,8 @@ const common = {
   token: z.string().min(32).max(256),
   capacity: z.number().int().min(1).max(32),
   rootReserve: z.number().int().min(0).max(31),
+  /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
+  failureScope: z.enum(["engine", "source"]).optional(),
   /** Concurrent identity/authorization leases; defaults to `max(1, capacity - rootReserve)`. */
   preparationCapacity: z.number().int().min(1).max(32).optional(),
   maxQueuedTasks: z.number().int().nonnegative().max(128),
@@ -75,6 +77,7 @@ export class HttpSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly failureScope: "engine" | "source";
   readonly preparationCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
@@ -125,6 +128,7 @@ export class HttpSource implements SourceAdapter {
     this.id = config.id;
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
+    this.failureScope = config.failureScope ?? "engine";
     this.preparationCapacity =
       config.preparationCapacity ?? defaultPreparationCapacity(config.capacity, config.rootReserve);
     this.maxQueuedTasks = config.maxQueuedTasks;

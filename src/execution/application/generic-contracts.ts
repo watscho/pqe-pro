@@ -84,6 +84,12 @@ export interface SourceAdapter {
     readonly maxDurationMs: number;
     readonly guardMs: number;
   };
+  /**
+   * What an unproven settlement of this source closes: the whole engine (the default), or only the
+   * source. "source" requires that no root, identity or authorization call uses it. The debt keeps
+   * its lease either way.
+   */
+  readonly failureScope?: "engine" | "source";
   readonly featureEnabled?: (kind: CallContext["kind"]) => boolean;
   readonly healthy?: () => boolean;
   readonly intentIdentity?: (context: CallContext) => Readonly<Record<string, string | number>>;
@@ -350,6 +356,9 @@ export function telemetryFailure(error: unknown): Pick<TelemetryPhase, "outcome"
     }
     if (code === "SOURCE_DEBT") {
       return { outcome: "failed", reason: "physical_debt" };
+    }
+    if (code === "SOURCE_CLOSED") {
+      return { outcome: "rejected", reason: "physical_debt" };
     }
     if (code === "CONTROL_UNAVAILABLE") {
       return { outcome: "failed", reason: "control_unavailable" };

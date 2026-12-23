@@ -8,12 +8,12 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.7.2, all 15 `@pqe-pro` packages with `latest`, from commit `483eeea`, tag `v0.7.2`. The registry contents, provenance and a clean installation were verified.
 - **`main`:** contains all finished work: the release and, after it, the leaner documentation of `codex/docs-lean`, which changes no product code. All 13 CI jobs passed on that branch.
-- **In progress:** two core fixes on branch `codex/failure-containment`, approved by the owner. [Memory charge by declared size](../adr/005-memory-charge-by-declared-size.md) is done. [Containment of an optional source](../adr/004-optional-source-containment.md) is being implemented.
+- **Waiting for a merge decision:** two core fixes on branch `codex/failure-containment`, approved by the owner and implemented: [memory charge by declared size](../adr/005-memory-charge-by-declared-size.md) and [containment of an optional source](../adr/004-optional-source-containment.md). They are not in `main` and not released.
 - **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. The next step is to finish ADR 004 on the same branch, following the plan in the record.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. Its two prerequisites are done on the branch above. The next step is roadmap item 28, which needs a design and the owner's approval first, as do the items after it.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 

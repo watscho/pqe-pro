@@ -161,7 +161,7 @@ Steps 1 to 3 run before the transaction and write nothing; a refusal there leave
 
 ### Debt and its recovery path
 
-Debt has two faces. In the worker, `PhysicalOperations` and `SourceFacades` count it per process; those counters only grow, and a worker with debt reports itself not ready (see [Query Execution](query-execution.md)). In the ledger, debt is an unsettled operation row inside a generation whose whole reservation is still charged. A debt row also keeps occupying one of the generation's per-source operation slots.
+Debt has two faces. In the worker, `PhysicalOperations` and `SourceFacades` count it per process; those counters only grow, and a worker with debt reports itself not ready unless the debt is contained in one optional source (see [Query Execution](query-execution.md)). In the ledger, debt is an unsettled operation row inside a generation whose whole reservation is still charged. A debt row also keeps occupying one of the generation's per-source operation slots.
 
 There is one way out, and an infrastructure owner takes it explicitly: fence the generation's runtime and call `retire` with the receipt. The qualification fixture wraps this as mark `draining`, stop, fence, mark `orphan`, retire. The operator procedure is the [recovery runbook](../operations/recovery.md). Retirement requires the proofs listed above and refuses when the receipt is untrusted or belongs to another runtime, an acquisition is unidentified, the proof would exceed its bounds, a probe is unhealthy or negative, the ledger changed during the proof, or the authority token is stale.
 

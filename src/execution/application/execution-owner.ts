@@ -17,12 +17,7 @@ import {
 } from "../../protocol/progressive.ts";
 import { validateEnrichment, type EnrichmentResponse } from "../../protocol/enrichment.ts";
 import type { Lease } from "./ports.ts";
-import type {
-  CallContext,
-  RuntimeQuery,
-  SourceSettlement,
-  LoaderResult,
-} from "./generic-contracts.ts";
+import type { CallContext, RuntimeQuery, LoaderResult } from "./generic-contracts.ts";
 import type {
   GenericQueryEngine,
   ExecutionInput,
@@ -45,7 +40,7 @@ import {
   untilAborted,
 } from "./task-boundary.ts";
 import { QueryRejection } from "./query-rejection.ts";
-import type { SourceObservation } from "./source-facade.ts";
+import type { ObservedSettlement, SourceObservation } from "./source-facade.ts";
 import { observeTrace, type ExecutionTrace } from "./execution-tracing.ts";
 
 const envelopeSchema = z.strictObject({
@@ -80,7 +75,7 @@ export class ExecutionOwner {
   #requestedGroups = 0;
   #query: RuntimeQuery | undefined;
   #physical: SourceObservation[] = [];
-  #settlements = new Map<string, SourceSettlement>();
+  #settlements = new Map<string, ObservedSettlement>();
   #terminalFailure: (() => void) | undefined;
   #work: Promise<unknown>[] = [];
   #cleanupStarted = false;
@@ -314,7 +309,7 @@ export class ExecutionOwner {
       },
     });
   }
-  async #settleWork(): Promise<SourceSettlement[]> {
+  async #settleWork(): Promise<ObservedSettlement[]> {
     // A queued call can acquire a physical observation while we wait for its logical owner.
     await Promise.allSettled(this.#work);
     return await Promise.all(this.#physical.map((item) => item.settlement));
@@ -1044,7 +1039,7 @@ export class ExecutionOwner {
     let unquarantine: (() => void) | undefined;
     try {
       const values = await untilAborted(allOwnership, timeout.signal);
-      if (values[0].some((report) => report.state === "debt")) {
+      if (values[0].some(holdsExecution)) {
         unquarantine = this.quarantine();
       } else {
         this.#release();
@@ -1092,7 +1087,7 @@ export class ExecutionOwner {
     if (!this.#released) {
       void allOwnership.then(
         ([settlements]) => {
-          if (settlements.every((report) => report.state === "settled")) {
+          if (!settlements.some(holdsExecution)) {
             this.#release();
             this.#phase("late_cleanup", "cleanup", this.#cleanupAt ?? clock.now(), {
               outcome: "released",
@@ -1118,6 +1113,10 @@ export class ExecutionOwner {
     this.retire();
   }
 }
+/** A contained debt already belongs to its closed source alone (§10.6). */
+function holdsExecution(report: ObservedSettlement): boolean {
+  return report.state === "debt" && report.contained !== true;
+}
 function failureFor(error: unknown): Failure {
   if (error instanceof AuthorityError && error.code === "OVERLOADED") {
     return { status: "skipped", reason: "overloaded" };
@@ -1131,7 +1130,10 @@ function failureFor(error: unknown): Failure {
   if (error instanceof TaskFailure && error.code === "FEATURE_DISABLED") {
     return { status: "skipped", reason: "feature_disabled" };
   }
-  if (error instanceof TaskFailure && error.code === "CIRCUIT_OPEN") {
+  if (
+    error instanceof TaskFailure &&
+    (error.code === "CIRCUIT_OPEN" || error.code === "SOURCE_CLOSED")
+  ) {
     return { status: "skipped", reason: "circuit_open" };
   }
   const code = error instanceof TaskFailure ? error.code : "INVALID_RESULT";
