@@ -579,3 +579,8 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — merge the leaner documentation
 
 - The owner approved merging `codex/docs-lean` into `main` and pushing it after CI passed ("Влить в main"). This does not cover a release.
+
+### 24 December 2026 — easier integration
+
+- The owner asked how to make integration easier. Of the options presented, the owner excluded redesigning the core ("E исключаем") and supported a facade ("Фасад хорошая идеа") with several preconfigured modes, each open to overrides, while the raw API remains the Pro level.
+- After the use-case analysis, for which the owner allowed consulting GPT-6.3 Astra, the owner approved preparing the design of the first two core fixes, memory admission and containment of a failed source ("Хорошо, подготовь дизайн"). This does not yet approve the change of documented behaviour that the designs describe, a push to `main` or a release.

@@ -2,21 +2,24 @@
 
 What is true now and what comes next. Every session reads this page, so it stays under 6,000 bytes; `tests/documentation.test.ts` checks that. Replace statements that are no longer true instead of adding below them. Results belong in the [changelog](../../CHANGELOG.md), the [roadmap](../roadmap.md), the page of the suite or module they concern, and the commit message. Owner decisions belong in [decisions.md](decisions.md).
 
-Last rewritten: 23 December 2026 (Asia/Tbilisi).
+Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Now
 
 - **Published:** 0.7.2, all 15 `@pqe-pro` packages with `latest`, from commit `483eeea`, tag `v0.7.2`. The registry contents, provenance and a clean installation were verified.
 - **`main`:** contains all finished work: the release and, after it, the leaner documentation of `codex/docs-lean`, which changes no product code. All 13 CI jobs passed on that branch.
-- **In progress:** nothing.
+- **In progress:** design of two core fixes on branch `codex/failure-containment`, documents only: [memory charge by declared size](../adr/005-memory-charge-by-declared-size.md) and [containment of an optional source](../adr/004-optional-source-containment.md). Both are proposed. No product code has changed.
 - **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
-No next item or release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. The next step is the owner's answer on the two designs; then implement ADR 005 and ADR 004 on the same branch, following the plan in each record.
+
+No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 
 Open owner decisions:
 
+- approval of ADR 004 and ADR 005;
 - the scope of the next release: [options B to F](../roadmap.md#release-options);
 - the reference memory budget: [roadmap item 14](../roadmap.md#performance-and-memory).
 
