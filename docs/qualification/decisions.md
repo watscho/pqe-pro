@@ -567,3 +567,11 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — 0.7.2 release
 
 - The owner approved pushing all work of `codex/coordination-stability` to `main`, preparing the release and publishing it in full: all 15 packages on npm with `latest`, the `v0.7.2` tag and the GitHub Release.
+
+### 23 December 2026 — next item postponed
+
+- The owner declined to start Resilience in CI for now ("Не сейчас"). No other item is approved.
+
+### 23 December 2026 — leaner documentation
+
+- The owner asked whether the documentation is too heavy for coding agents and approved all four proposed steps ("Делай все четыре"): a short `state.md` with its history in the archive, a replace-not-append rule with a size test, an `.rgignore` for the records, and splitting the large references. The work goes to a separate branch. This does not cover pushing to `main`.

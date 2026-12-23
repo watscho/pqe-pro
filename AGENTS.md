@@ -8,7 +8,8 @@ This file holds what every session needs. Details live in `docs/`; the [document
 
 1. Use Node 24.13.0 (`.nvmrc`). The default shell Node on the main development Mac is older and cannot run this project, so check `node --version` first.
 2. Read [the current state](docs/qualification/state.md) to see where the work stands and what comes next.
-3. Keep status as text in the repository: after every change of direction or state, update `docs/qualification/state.md` and append owner decisions to `docs/qualification/decisions.md`, so the work can continue on another machine after a pull.
+3. Keep status as text in the repository, so the work can continue on another machine after a pull. After every change of direction or state, rewrite `docs/qualification/state.md` in place: replace what is no longer true, never append a log, and stay within the size a test enforces. Put results in the changelog, the roadmap or the page they concern, and append owner decisions to `docs/qualification/decisions.md`.
+4. Search with `rg`. `.rgignore` hides records such as `docs/evidence/` and `docs/archive/`; name the directory to search one. Read long pages by section, not whole.
 
 ## Commands
 

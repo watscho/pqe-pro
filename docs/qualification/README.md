@@ -6,7 +6,7 @@ The PRO programme qualifies the engine, its packages and its reference deploymen
 
 Read in this order:
 
-1. [state.md](state.md): where things stand now. The only current-state document.
+1. [state.md](state.md): where things stand now, in one short page. The only current-state document; its earlier text is in [the archive](../archive/2026-12-23-state.md).
 2. [process.md](process.md): what the operator decides alone, what needs the human's word, and the chain to a release candidate.
 3. [decisions.md](decisions.md): the log of human decisions.
 4. [v9-plan.md](v9-plan.md): the active plan for the next freeze, drawn from [divergences-v8.md](divergences-v8.md).
