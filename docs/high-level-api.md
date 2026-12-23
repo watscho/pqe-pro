@@ -1,0 +1,76 @@
+# High-level API: proposal
+
+Status: **direction agreed, details open**. No code exists. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
+
+## Problem
+
+The public API is the raw level. A host wires seven engine ports, about ten fields per query and 11 to 18 per source, runs a separate HTTPS server, writes its own process-local authority and orders startup and shutdown by hand. An Express, Fastify or Next.js application cannot mount the engine, and the HTTP source only sends `POST` with JSON to one address.
+
+## Direction
+
+- **`createPqe()`** supplies the clock, encoder, telemetry default, generation, a named process-local authority, verification at startup and one `close()`. Identity is always explicit; there is no silent default.
+- **A request handler** that an existing Node server can mount.
+- **Modes** describe the shape of the screen, not a level of quality. Every mode keeps all guarantees.
+- **`override`** changes single fields through the same validation as the raw API. It cannot disable identity checks, bounds or proof of settlement.
+- **`explain()`** shows the effective settings, where each came from, the real group parallelism and how many requests fit in memory.
+- **The raw API stays** as the Pro level.
+
+```ts
+const pqe = createPqe({
+  memoryBytes: 1024 * 1024 * 1024,
+  deployment: "single",
+  identity: (request) => currentUser(request),
+  sources: { catalog, legacy: { adapter: legacySource, profile: "scarce" } },
+  queries: { products: { mode: "page", definition: products, override: { maxPageSize: 24 } } },
+});
+app.use("/v1", pqe.handler);
+```
+
+## Modes
+
+All numbers are drafts except the `page` deadlines, which are the reference policy. None was measured under load.
+
+| Mode     | Screen                                                   | Rows | Groups / parallel | Required / total | Order              |
+| -------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ------------------ |
+| `page`   | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | First              |
+| `card`   | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | First              |
+| `enrich` | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | First              |
+| `search` | A request per keystroke, most of them cancelled          |   10 |             2 / 2 |     300 / 600 ms | After steps 1 to 5 |
+
+A `card` value may use up to 24 KiB. At 32 KiB the event buffer lets only three groups run at once, and at 50 rows of the reference size only one. The facade must reject or report such settings.
+
+These are options, not modes:
+
+- **`scarce` source profile** for a weak dependency: small queue, circuit breaker, optional work skipped when busy.
+- **`single` or `fleet` deployment.** `fleet` needs a configured coordination service.
+- **`patient`** for results after 10 to 20 seconds, such as AI summaries. Blocked by the 1,500 ms cap in all five adapters, the 3-second idle timeout of server sockets and the 10-second budget of the browser store. Needs an owner decision.
+
+## Use cases
+
+Collected in two rounds with GPT-6.3 Astra and checked against the code where marked. "Works" means the engine supports it, not that it was tested in such an application.
+
+| Case                                                         | What makes it hard                                     | Today                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------- |
+| Marketplace page, customer 360 card                          | One slow system holds the whole screen                 | Works                                                    |
+| Field service on a bad mobile network                        | A cut stream must not look complete                    | Works                                                    |
+| Machine telemetry                                            | Missing, zero and failed are different facts           | Works                                                    |
+| Documents selected in another system                         | Rights must be checked again                           | Engine works, no public browser API                      |
+| Home screen without a main entity                            | An empty root drops every group                        | Works with the user as the single root row               |
+| Microsoft Graph or GitHub batches                            | A successful response contains failed rows             | Needs a mapping in the loader                            |
+| AI assistant sending 20 reads and dropping half              | One user takes the whole capacity                      | Needs a limit in the host                                |
+| Salary visible to HR only                                    | The group must not exist for others                    | Needs a separate contract                                |
+| Large customer crowding out small ones                       | Fairness orders the queue, not running work (measured) | Not solved                                               |
+| One PostgreSQL database per customer                         | A query names one static source                        | Not possible; MySQL maps up to 128 databases on one host |
+| Search index returns IDs, the database authorizes            | Rows vanish after pagination                           | Not possible; authorize inside the search                |
+| Stock minus reservations                                     | A group has one source call                            | Not possible; prepare a combined read model              |
+| Sorting by a price whose fees arrive later                   | The order changes after publication                    | Not possible; compute the price first                    |
+| Live maps, large exports, one consistent cross-system moment | A stream, a job or a transaction                       | Out of scope                                             |
+
+## Order of work
+
+1. [ADR 005](adr/005-memory-charge-by-declared-size.md): charge memory by the declared value sizes. Designed.
+2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. Designed.
+3. A limit of active requests per tenant.
+4. Group start order chosen by the server. A 10 ms group requested after two slow ones arrived after 869 ms, and after 18 ms when requested first (measured).
+5. Browser store: send only the latest input. A third quick `run()` can throw `STORE_RUN_LIMIT` while two earlier runs are closing (from the code).
+6. `createPqe()`, the handler and the first modes.

@@ -4,15 +4,16 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 ## Specification and programme
 
-| Document                                                                                       | Role                                                                             |
-| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| [Progressive-Query-Engine-Production-Design.md](Progressive-Query-Engine-Production-Design.md) | Canonical behaviour specification. `npm run check:spec` executes its appendices. |
-| [PQE-PRO-Implementation-Plan.md](PQE-PRO-Implementation-Plan.md)                               | Approved scope of the PRO programme.                                             |
-| [PRO-Acceptance-Matrix.md](PRO-Acceptance-Matrix.md)                                           | The 25 release gates, then a dated checkpoint journal.                           |
-| [PRO-Quality-Target.md](PRO-Quality-Target.md)                                                 | What "10/10" means for this programme.                                           |
-| [roadmap.md](roadmap.md)                                                                       | Release options, numbered tasks, estimates, dependencies and owner decisions.    |
-| [implementation-status.md](implementation-status.md)                                           | Journal of dated implementation checkpoints. Search it; do not read it whole.    |
-| [adr/](adr/)                                                                                   | Architecture decision records.                                                   |
+| Document                                                                                       | Role                                                                                         |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Progressive-Query-Engine-Production-Design.md](Progressive-Query-Engine-Production-Design.md) | Canonical behaviour specification. `npm run check:spec` executes its appendices.             |
+| [PQE-PRO-Implementation-Plan.md](PQE-PRO-Implementation-Plan.md)                               | Approved scope of the PRO programme.                                                         |
+| [PRO-Acceptance-Matrix.md](PRO-Acceptance-Matrix.md)                                           | The 25 release gates, then a dated checkpoint journal.                                       |
+| [PRO-Quality-Target.md](PRO-Quality-Target.md)                                                 | What "10/10" means for this programme.                                                       |
+| [roadmap.md](roadmap.md)                                                                       | Release options, numbered tasks, estimates, dependencies and owner decisions.                |
+| [implementation-status.md](implementation-status.md)                                           | Journal of dated implementation checkpoints. Search it; do not read it whole.                |
+| [high-level-api.md](high-level-api.md)                                                         | Proposal for easier integration: the facade, its modes, the use cases and the order of work. |
+| [adr/](adr/)                                                                                   | Architecture decision records.                                                               |
 
 ## Working on the code
 
