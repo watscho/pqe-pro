@@ -190,6 +190,18 @@ export function boardMemory(engine: GenericQueryEngine) {
 
 `plan.peakBytes` is the largest of one request's envelope, authorization and execution charges. `maxEnvelopes`, `maxAuthorizations` and `maxExecutions` are separate ceilings for an otherwise idle engine. The execution estimate allows the last request to pass through preparation while earlier executions are still held. Planning takes no leases and calls no loaders.
 
+The charge follows the page size, the groups and the value sizes that the contract declares. Lower `maxBaseItemBytes` and `maxGroupValueBytes` to what your values need, then set `memoryBytes` to what the process can spare. The table shows how many identical streams with four groups fit at once.
+
+| Rows | Base / group bytes       | One stream | In 128 MiB | In 512 MiB | In 1 GiB |
+| ---: | ------------------------ | ---------: | ---------: | ---------: | -------: |
+|   50 | 1024 / 768 (the default) |   41.0 MiB |          3 |         12 |       24 |
+|   50 | 512 / 256                |   28.0 MiB |          4 |         18 |       36 |
+|   50 | 256 / 128                |   17.2 MiB |          7 |         29 |       59 |
+|   18 | 1024 / 768 (the default) |   17.7 MiB |          7 |         28 |       57 |
+|   18 | 256 / 128                |    9.1 MiB |         13 |         55 |      111 |
+
+A value above its declared limit is rejected, so leave room for growth.
+
 The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `peakBytes`. `reserveRejections` counts refused initial reservations and `transferRejections` counts failed resizes. Reading the counters leaves them intact. A quarantined request keeps its charge until cleanup is proven. These diagnostics describe logical reservations. Measure process memory separately.
 
 ## Redis reads

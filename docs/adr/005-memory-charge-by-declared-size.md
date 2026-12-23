@@ -1,6 +1,6 @@
 # ADR 005: charge memory by the declared value sizes
 
-Date: 24 December 2026. Status: **proposed**. Nothing is implemented; the owner's approval is needed because the change alters how a resource limit is accounted.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
@@ -33,15 +33,16 @@ Contracts with the reference sizes keep their exact numbers, including those pin
 
 ## Is the lower charge still safe?
 
-The risk is a source that returns large rows from which the loader keeps little. `scripts/profile-memory.mjs`, adapted so that every source call returns about 60 KB of dense arrays and the public values stay within 256 / 128 bytes:
+The risk is a source that returns large rows from which the loader keeps little. The `dense` mode of `npm run profile:memory` measures it: every source call returns about 60 KB full of small numbers, all admitted requests hold those responses at the same time, and the public values stay within 256 / 128 bytes.
 
 | Load, 50 rows × 4 groups           | Reserved per request | Heap growth per request | RSS growth per request |
 | ---------------------------------- | -------------------: | ----------------------: | ---------------------: |
-| Stream, reference sizes (today)    |             41.0 MiB |                12.1 MiB |               12.8 MiB |
-| Stream, dense source, small values |             17.2 MiB |                 6.1 MiB |                8.6 MiB |
-| SSR, dense source, small values    |             19.2 MiB |                 6.9 MiB |                9.8 MiB |
+| Stream, reference sizes            |             41.0 MiB |                12.7 MiB |               12.8 MiB |
+| SSR, reference sizes               |             43.0 MiB |                16.9 MiB |                7.9 MiB |
+| Stream, dense source, small values |             17.2 MiB |                 8.9 MiB |               11.9 MiB |
+| SSR, dense source, small values    |             19.2 MiB |                10.1 MiB |               13.9 MiB |
 
-The reservation stays at about twice the observed use. The samples are taken at checkpoints and can miss peaks.
+The reservation stays at about 1.9 times the observed heap growth. A one-off run with 64 / 32 bytes kept a factor of 2.3. The samples come from one Mac, are taken at checkpoints and can miss peaks; the command fails when heap growth exceeds the reservation.
 
 ## Rejected: wait for memory instead of refusing
 
@@ -53,17 +54,8 @@ The first idea was a queue for memory within the 25 ms that §10.2 allows. A pro
 
 The queue also added states between preparation and execution. It can be reconsidered if a real workload shows refusals below the planned ceiling.
 
-## Implementation plan
+## Verification
 
-One commit.
-
-1. **Tests first** in `tests/pro-engine.test.ts`: the table above, monotonic growth with the declared bytes, never more than today's charge, unchanged reference numbers, admission equal to the plan for small sizes; a generated-value test of the two bounds.
-2. **Code**: one function in `memory-plan.ts`.
-3. **Profile**: a dense-source mode in `scripts/profile-memory.mjs` that fails when heap growth exceeds the reservation.
-4. **Documents**: [memory planning](../domains/query-execution.md#memory-planning), specification §12, the sizing table in the package readme, the changelog.
-
-Checks: `npm run check`, `npm test`, `npm run check:spec`, `npm run profile:memory`.
-
-## Evidence so far
-
-A prototype outside the repository, on commit `4b6ebaa`, with the change of [ADR 004](004-optional-source-containment.md) applied as well: the 243 existing engine and source tests pass unchanged. 400,000 generated JSON values gave no violation of the two bounds.
+- `tests/pro-engine.test.ts`: exact charges and ceilings for the sizes above, unchanged reference numbers, a charge that only grows with the declared bytes and never exceeds the full profile, and admission that holds exactly the planned number of requests.
+- `tests/pro-public-structure.test.ts`: 20,000 generated values and the densest hand-written ones stay within the two bounds.
+- `npm run profile:memory`: the table above.

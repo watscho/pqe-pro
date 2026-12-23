@@ -10,7 +10,11 @@ import { fetchTransport } from "../src/browser/fetch-transport.ts";
 import { twoRequestTransport } from "../src/browser/comparison-transport.ts";
 import { parseCell, snapshot } from "../src/execution/domain/query-model.ts";
 import { parseBoundedJson } from "../src/shared/application/bounded-json.ts";
-import { publicEnvelopeStructure } from "../src/execution/domain/json-structure.ts";
+import {
+  publicEnvelopeStructure,
+  publicValueStructure,
+  valueStructureWithin,
+} from "../src/execution/domain/json-structure.ts";
 import type { BrowserTransport } from "../src/browser/store.ts";
 
 const valueSchema = z.strictObject({ data: z.json() });
@@ -304,4 +308,59 @@ void test("public cell key and node ceilings include every nested property and s
       assert.equal(Object.isFrozen(result.value), true);
     }
   }
+});
+
+function countStructure(value: unknown): { nodes: number; keys: number } {
+  const count = { nodes: 1, keys: 0 };
+  if (typeof value !== "object" || value === null) {
+    return count;
+  }
+  const children: unknown[] = Object.values(value);
+  count.keys = Array.isArray(value) ? 0 : children.length;
+  for (const child of children) {
+    const nested = countStructure(child);
+    count.nodes += nested.nodes;
+    count.keys += nested.keys;
+  }
+  return count;
+}
+
+void test("a byte limit bounds the nodes and keys of every compact JSON value", () => {
+  // A fixed seed keeps a failure reproducible.
+  let state = 0x2f6e2b1;
+  const next = (bound: number) => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return (state >>> 8) % bound;
+  };
+  const scalars = [0, 1, "", "a", null, true];
+  const generate = (depth: number): unknown => {
+    const kind = next(3);
+    if (depth === 0 || kind === 0) {
+      return scalars[next(scalars.length)];
+    }
+    const values = Array.from({ length: next(8) }, () => generate(depth - 1));
+    // The empty key is the shortest one JSON allows.
+    return kind === 1
+      ? values
+      : Object.fromEntries(values.map((value, i) => [i ? String.fromCharCode(96 + i) : "", value]));
+  };
+  const densest = [
+    0,
+    [],
+    {},
+    { "": 0 },
+    { "": { "": { "": { "": 0 } } } },
+    Array(200).fill(0),
+    [Array(200).fill(0), Array(54).fill(0)],
+    Array(64).fill({ "": 0 }),
+  ];
+  for (const value of [...densest, ...Array.from({ length: 20_000 }, () => generate(5))]) {
+    const { nodes, keys } = countStructure(value);
+    const bound = valueStructureWithin(Buffer.byteLength(JSON.stringify(value)));
+    assert.ok(nodes <= bound.maxNodes || nodes > publicValueStructure.maxNodes);
+    assert.ok(keys <= bound.maxKeys || keys > publicValueStructure.maxKeys);
+  }
+  assert.deepEqual(valueStructureWithin(768), { maxNodes: 256, maxKeys: 64 });
+  assert.deepEqual(valueStructureWithin(128), { maxNodes: 65, maxKeys: 26 });
+  assert.deepEqual(valueStructureWithin(1), { maxNodes: 1, maxKeys: 1 });
 });
