@@ -308,9 +308,20 @@ jobs:
           echo "PQE_PRO_CI_NODE_IMAGE=$(docker image inspect --format '{{.Id}}' "$PQE_CI_NODE_REFERENCE")" >> "$GITHUB_ENV"
       - name: Start the TLS PostgreSQL 17, 18 and control component profiles
         run: |
-          node tests/pro/profiles.mjs up pg17
-          node tests/pro/profiles.mjs up pg18
-          node tests/pro/profiles.mjs up control
+          set -euo pipefail
+          # Job logs need a signed-in reader; a failing step's last lines also become an annotation.
+          step() {
+            local output
+            if ! output="$("$@" 2>&1)"; then
+              printf '%s\n' "$output"
+              echo "::error title=$2 failed::$(printf '%s' "$output" | tail -n 8 | tr '\n' ' ' | cut -c1-1500)"
+              return 1
+            fi
+            printf '%s\n' "$output"
+          }
+          step node tests/pro/profiles.mjs up pg17
+          step node tests/pro/profiles.mjs up pg18
+          step node tests/pro/profiles.mjs up control
       # v2 to v5 support the component set as they are; bootstrap-control-ci.mjs installs the v6 to
       # v8 operation, lookup and registered-session functions with the qualification installers'
       # own guards, attestations and seals, and refuses to run outside this CI mode.
@@ -332,14 +343,15 @@ jobs:
           step node tests/pro/bootstrap-provider-v4.mjs
           step node tests/pro/bootstrap-control-v5.mjs
           step node tests/pro/bootstrap-control-ci.mjs
-      # Coordination creates the fencer key before domains and provider use it.
+      # Coordination creates the fencer key before domains and provider use it. In every suite below
+      # --test-timeout ends a test file that hangs, so that the job still reports the failure by name.
       - name: Coordination, domains and delivery provider suites
         run: |
           set -euo pipefail
           evidence="docs/evidence/pro/$(date -u +%Y-%m-%dT%H-%M-%SZ)-ci-coordination"
           mkdir -p "$evidence"
           echo "PQE_EVIDENCE_DIR=$evidence" >> "$GITHUB_ENV"
-          PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 \
+          PQE_EVIDENCE_DIR="$evidence" node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
             tests/pro/coordination.test.ts tests/pro/domains.test.ts \
@@ -349,35 +361,35 @@ jobs:
       - name: Control and provider PostgreSQL pool suites
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 \
+          node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-pool.tap" \
             tests/pro/control-pool.test.ts
       - name: Application core suites
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 \
+          node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/application-core.tap" \
             tests/pro/application.test.ts tests/pro/optional-admission-native.test.ts
       - name: PostgreSQL cursor rollback and coordinator recovery
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 \
+          node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-recovery.tap" \
             tests/pro/native-fingerprint-window.test.ts tests/pro/control-runtime.test.ts
       - name: Worker startup failures, HTTPS admission and optional work containment
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 \
+          node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/worker-safety.tap" \
             tests/pro/startup.test.ts tests/pro/boundary.test.ts tests/pro/feature-containment.test.ts
       - name: Mass cancellation with independent session observation on PostgreSQL 17 and 18
         run: |
           set -euo pipefail
-          node --test --test-concurrency=1 \
+          node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/mass-cancellation.tap" \
             tests/pro/mass-cancellation.test.ts
@@ -385,7 +397,7 @@ jobs:
         run: |
           set -euo pipefail
           # Keep only TAP for these tests. The reference reports include authority and fencing data.
-          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/control-faults.tap" \
             tests/pro/fleet-control.test.ts tests/pro/control-acknowledgement.test.ts \
@@ -397,7 +409,7 @@ jobs:
           nginx -v
           google-chrome --version
           # Only the TAP report goes into the coordination artifact.
-          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 \
+          env -u PQE_EVIDENCE_DIR node --test --test-concurrency=1 --test-timeout=240000 \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/nginx.tap" \
             tests/pro/backpressure.test.ts tests/pro/metrics.test.ts \
