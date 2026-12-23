@@ -559,3 +559,7 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — Next.js test failure
 
 - The owner asked to investigate the intermittent Next.js test failure.
+
+### 23 December 2026 — browser installation in CI
+
+- The owner asked to investigate the browser installation that hung in the `postgres` job, and approved pushing the fix to the working branch after the test with slow servers.

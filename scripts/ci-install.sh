@@ -3,11 +3,12 @@
 #   scripts/ci-install.sh packages <apt package>...
 #   scripts/ci-install.sh browsers <chromium|webkit>...   (of the locked Playwright version)
 #
-# apt and the Playwright download give up on a silent server, but a server that keeps sending a few
-# bytes holds them until the job limit. Each network phase therefore has three attempts of two
-# minutes and keeps the files that earlier attempts completed. Only an attempt that ran out of time
-# is repeated; any other failure ends the step at once. Packages are unpacked from the downloaded
-# files without a limit, because a stopped apt leaves dpkg running and its database locked.
+# Neither apt nor the Playwright download limits its total time: a silent server holds apt for many
+# minutes, and one that keeps sending a few bytes holds the browser download without end. Each
+# network phase therefore has three attempts of two minutes and keeps the files that earlier attempts
+# completed. Only an attempt that ran out of time is repeated; any other failure ends the step at
+# once. Packages are unpacked from the downloaded files without a limit, because a stopped apt leaves
+# dpkg running and its database locked.
 set -euo pipefail
 
 limit_seconds=120
