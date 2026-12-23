@@ -138,7 +138,7 @@ The generic adapter and the consumer schemas agree on a transaction-local settin
 
 Only the tenant is in a packaged policy. Principal, scope version, board and delivery context are enforced by the registered SQL and by the consumer's `authorize` step ([catalog.md](catalog.md), [work-items.md](work-items.md)). A value that a client sends is never written into a setting; [security.md](../engineering/security.md) states the rule.
 
-All seven Catalog and Work Items tables in new source fixtures require a non-null `tenant_id` and reject the empty string with the `tenant_id_nonempty` check. On a reused connection PostgreSQL can report a reset transaction-local setting as an empty string. The `tenant_scope` policy converts that value to SQL null, so a missing, empty or reset setting exposes no rows. The [component tests](../engineering/testing.md#continuous-integration) check both defences on PostgreSQL 17 and 18. Existing databases retain their original definitions until separately migrated.
+All seven Catalog and Work Items tables in new source fixtures require a non-null `tenant_id` and reject the empty string with the `tenant_id_nonempty` check. On a reused connection PostgreSQL can report a reset transaction-local setting as an empty string. The `tenant_scope` policy converts that value to SQL null, so a missing, empty or reset setting exposes no rows. The [component tests](../engineering/continuous-integration.md) check both defences on PostgreSQL 17 and 18. Existing databases retain their original definitions until separately migrated.
 
 <a id="budgets"></a>
 

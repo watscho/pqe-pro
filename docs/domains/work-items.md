@@ -77,7 +77,7 @@ Work Items is a read model made of strict schemas. It has no aggregate and no st
 | 5   | A group batch contains exactly the requested identifiers, with no duplicate and no omission                                                                            | `exactIds(rows, ids)` in each group loader, repeated by the engine         | `tests/pro/domains.test.ts` (72 ready cells for 18 items and four groups)                    |
 | 6   | A viewer receives `not_applicable` for `audit` without an audit source call                                                                                            | `audit.load` in `application/registered-query.ts`                          | `tests/pro/domains.test.ts` (viewer query and independent enrichment after an editor query)  |
 
-The [coordination and domains CI job](../engineering/testing.md#continuous-integration) runs the domain checks against disposable PostgreSQL 17 and 18 profiles. The source adapter job checks the uniqueness of each board membership and the item counts in `tests/pro/source-tenant-scope.test.ts`. Fast tests cover authorization in `tests/pro-registered-queries.test.ts` and the shared cursor codec in `tests/pro-identity-cursor.test.ts`.
+The [coordination and domains CI job](../engineering/continuous-integration.md) runs the domain checks against disposable PostgreSQL 17 and 18 profiles. The source adapter job checks the uniqueness of each board membership and the item counts in `tests/pro/source-tenant-scope.test.ts`. Fast tests cover authorization in `tests/pro-registered-queries.test.ts` and the shared cursor codec in `tests/pro-identity-cursor.test.ts`.
 
 ## Ports and adapters
 

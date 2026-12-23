@@ -76,7 +76,7 @@ Catalog is a read model. The registered query holds no pool, lease or journal.
 | 8   | The delivery loader uses only the frozen delivery context, never the raw `deliveryContextId`                                             | `delivery.load` in `application/registered-query.ts`                          | `tests/pro/domains.test.ts` (accepted path only)                             |
 | 9   | Provider quotes are unique per product and are translated into catalog names before any other code sees them                             | `catalogDeliveryCodec.decode`                                                 | `tests/pro/provider.test.ts`                                                 |
 
-The [coordination and domains CI job](../engineering/testing.md#continuous-integration) runs `tests/pro/domains.test.ts` against disposable PostgreSQL 17 and 18 profiles. Both sort orders return the [fixture image metadata](data-model.md#the-source-database) for the authorized tenant. The fast cursor tests exercise the shared codec.
+The [coordination and domains CI job](../engineering/continuous-integration.md) runs `tests/pro/domains.test.ts` against disposable PostgreSQL 17 and 18 profiles. Both sort orders return the [fixture image metadata](data-model.md#the-source-database) for the authorized tenant. The fast cursor tests exercise the shared codec.
 
 ## Ports and adapters
 

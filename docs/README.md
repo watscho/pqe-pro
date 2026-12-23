@@ -16,17 +16,19 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 ## Working on the code
 
-| Document                                                               | Role                                                           |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [domains/](domains/README.md)                                          | Bounded contexts, their language, model, invariants and ports. |
-| [development-workflow.md](development-workflow.md)                     | How a change is agreed, made, checked and finished.            |
-| [development-quality.md](development-quality.md)                       | Toolchain, code-quality rules, command reference.              |
-| [engineering/resource-ownership.md](engineering/resource-ownership.md) | Ownership, bounds, cancellation and backpressure rules.        |
-| [engineering/security.md](engineering/security.md)                     | Identity, SQL, database targets, upstreams, secrets.           |
-| [engineering/releasing.md](engineering/releasing.md)                   | Publishing the packages to npm.                                |
-| [engineering/testing.md](engineering/testing.md)                       | What each test suite proves, needs and locks.                  |
-| [engineering/ui.md](engineering/ui.md)                                 | Browser comparison rules.                                      |
-| [soak-plan.md](soak-plan.md)                                           | Predeclared gates of the local thirty-minute soak.             |
+| Document                                                                       | Role                                                           |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| [domains/](domains/README.md)                                                  | Bounded contexts, their language, model, invariants and ports. |
+| [development-workflow.md](development-workflow.md)                             | How a change is agreed, made, checked and finished.            |
+| [development-quality.md](development-quality.md)                               | Toolchain and code-quality rules.                              |
+| [engineering/resource-ownership.md](engineering/resource-ownership.md)         | Ownership, bounds, cancellation and backpressure rules.        |
+| [engineering/security.md](engineering/security.md)                             | Identity, SQL, database targets, upstreams, secrets.           |
+| [engineering/releasing.md](engineering/releasing.md)                           | Publishing the packages to npm.                                |
+| [engineering/testing.md](engineering/testing.md)                               | What each test suite proves, needs and locks.                  |
+| [engineering/continuous-integration.md](engineering/continuous-integration.md) | The CI jobs, how to reproduce them, how to read a failure.     |
+| [engineering/commands.md](engineering/commands.md)                             | What every npm script runs, needs, locks and writes.           |
+| [engineering/ui.md](engineering/ui.md)                                         | Browser comparison rules.                                      |
+| [soak-plan.md](soak-plan.md)                                                   | Predeclared gates of the local thirty-minute soak.             |
 
 ## Qualification and operations
 
@@ -55,6 +57,7 @@ Scripts and tests depend on these. Moving or renaming one breaks the pipeline, a
 - `README.md`, `NOTICE.md`, `Progressive-Query-Engine-Production-Design.md`: hashed by `sourceManifest()` in `scripts/qualification/plan.mjs`, which throws if one is missing. The specification's anchors are also checked by `scripts/check-spec.mjs`.
 - `PQE-PRO-Implementation-Plan.md`, `PRO-Acceptance-Matrix.md`, `implementation-status.md`: no longer hashed, but many documents, generated reports and `AGENTS.md` link to them. `scripts/report-resilience.mjs` and `scripts/report-soak.mjs` write links to `implementation-status.md`.
 - `development-quality.md`, `development-workflow.md`, `soak-plan.md`, `PRO-Quality-Target.md`, everything under `adr/`: linked from generated reports and from the specification. Keep the heading "Failures, diagnostics and reruns" in the workflow document.
+- `engineering/testing.md#continuous-integration` and `development-quality.md#command-reference`: short sections kept because the CI workflow, the readme and older documents link to them.
 - `operations/recovery.md`, `telemetry.md`, `drain-and-rollback.md`, `observability-qualification.md`, `reference-alert-adoption.md`: alert rules under `ops/observability*` link to ten of their headings, and tests check that those headings exist. See the [operations index](operations/README.md).
 - `release/` must stay a real directory; `evidence/` and `handoff/` must stay where they are.
 
