@@ -51,7 +51,9 @@ void test(
     let idle:
       | { generation: string; runtimeId: string; containerId: string; artifactHash: string }
       | undefined;
+    let idleStarted = false;
     let idleFenced = false;
+    const failures: unknown[] = [];
     try {
       await store.verify();
       const first = await controllers.launch(1);
@@ -98,6 +100,7 @@ void test(
         tokenHash: createHash("sha256").update(credential).digest("hex"),
         allocations: [{ serverId: source.serverId, units: 13 }],
       });
+      idleStarted = true;
       await execute("docker", ["start", containerId]);
       client = new AuthorityClient({
         endpoint: first.origin,
@@ -213,18 +216,43 @@ void test(
             "Compiled control processes and durable metadata ownership; no business-source operation was dispatched",
         }) + "\n",
       );
-    } finally {
+    } catch (error) {
+      failures.push(error);
+    }
+    try {
+      client?.close();
+    } catch {
+      /* An unsettled caller remains represented in the durable journal. */
+    }
+    // Every owner closes even after an earlier failure; an open pool would keep the process alive.
+    for (const close of [
+      async () => {
+        if (!idle || idleFenced) {
+          return;
+        }
+        if (idleStarted) {
+          await fencer.fence(idle);
+        } else {
+          // Never started, so there is no exit to fence. Docker refuses to remove a running
+          // container without force, and an uncertain admission keeps its reservation.
+          await execute("docker", ["rm", idle.containerId]);
+        }
+      },
+      () => controllers.close(),
+      () => store.close(),
+      () => probe.close(),
+    ]) {
       try {
-        client?.close();
-      } catch {
-        /* An unsettled caller remains represented in the durable journal. */
+        await close();
+      } catch (error) {
+        failures.push(error);
       }
-      if (idle && !idleFenced) {
-        await fencer.fence(idle);
-      }
-      await controllers.close();
-      await store.close();
-      await probe.close();
+    }
+    if (failures.length) {
+      const reasons = failures.map((failure) =>
+        failure instanceof Error ? failure.message : "UNKNOWN",
+      );
+      throw new AggregateError(failures, `COORDINATOR_RECOVERY_FAILED: ${reasons.join("; ")}`);
     }
   },
 );
