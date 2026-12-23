@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 
 const summary = process.argv[2] === "--summary";
 const lines = (await readFile(process.argv[summary ? 3 : 2], "utf8")).split("\n");
-const escape = (text) =>
-  text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A").slice(0, 1800);
+const escape = (text, limit = 1800) =>
+  text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A").slice(0, limit);
 if (summary) {
   // The final plan comments of node:test, for example "# tests 3" and "# pass 3".
   const counts = Object.fromEntries(
@@ -31,9 +31,16 @@ for (let index = 0; index < lines.length && emitted < 10; index++) {
   // stack frames in repository code, which the line cap would otherwise cut off.
   const detail = [];
   const frames = [];
+  // tests/pro/failure-diagnostic.ts defines the prefix; such a line follows its test's YAML block.
+  const diagnostics = [];
   for (let next = index + 1; next < lines.length; next++) {
-    if (/^\s*(not )?ok \d+ /u.test(lines[next])) {
+    if (/^\s*((not )?ok \d+ |# Subtest: )/u.test(lines[next])) {
       break;
+    }
+    const diagnostic = /^\s*# failure diagnostic: (.+)$/u.exec(lines[next]);
+    if (diagnostic) {
+      diagnostics.push(diagnostic[1].replaceAll("\\\\", "\\"));
+      continue;
     }
     if (
       detail.length < 12 &&
@@ -66,5 +73,11 @@ for (let index = 0; index < lines.length && emitted < 10; index++) {
     `::error title=${escape(match[1].slice(0, 200))}::${escape(detail.join("\n"))}\n`,
   );
   emitted++;
+  for (const diagnostic of diagnostics.slice(0, 2)) {
+    process.stdout.write(
+      `::error title=${escape(`diagnostic: ${match[1]}`.slice(0, 200))}::${escape(diagnostic, 6000)}\n`,
+    );
+    emitted++;
+  }
 }
-process.stdout.write(`[pqe] annotated ${emitted} failed test(s)\n`);
+process.stdout.write(`[pqe] wrote ${emitted} annotation(s)\n`);

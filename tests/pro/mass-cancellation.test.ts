@@ -3,12 +3,16 @@ import test from "node:test";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import { channel } from "node:diagnostics_channel";
-import { ClientRequest, IncomingMessage } from "node:http";
 import { Client } from "pg";
 import { z } from "zod";
 import { applicationCoreOptions, applicationFixture } from "./application-fixture.ts";
 import { connectionConfig } from "./profiles.mjs";
+import {
+  failureDiagnosticPrefix,
+  observeHttpFailures,
+  requestPhases,
+  type HttpFailure,
+} from "./failure-diagnostic.ts";
 import { workItemsContract } from "../../src/work-items/application/registered-query.ts";
 import { validatePublicSnapshot } from "../../src/protocol/snapshot.ts";
 import { phaseRecordSchema } from "../../src/telemetry/phase.ts";
@@ -54,7 +58,7 @@ for (const profile of ["pg17", "pg18"] as const) {
   void test(
     `three compiled workers cancel six independently observed physical statements per wave on ${profile}`,
     { timeout: 90000 },
-    async () => {
+    async (t) => {
       const fixture = await applicationFixture(profile, {
         ...applicationCoreOptions,
         compiledControl: true,
@@ -66,42 +70,19 @@ for (const profile of ["pg17", "pg18"] as const) {
       let pending: Promise<PromiseSettledResult<unknown>[]> | undefined;
       let aborts: AbortController[] = [];
       const workers: Awaited<ReturnType<typeof fixture.launch>>[] = [];
-      const workerHosts = new Map<string, string>();
-      const httpFailures: unknown[] = [];
+      const httpFailures: (HttpFailure & { readonly phase: string; readonly wave: number })[] = [];
       let phase = "startup";
       let wave = -1;
       let warmupDispositions: string[] = [];
-      const responseChannel = channel("http.client.response.finish");
-      const observeResponse = (message: unknown) => {
-        if (
-          httpFailures.length >= 16 ||
-          typeof message !== "object" ||
-          message === null ||
-          !("request" in message) ||
-          !(message.request instanceof ClientRequest) ||
-          !("response" in message) ||
-          !(message.response instanceof IncomingMessage)
-        ) {
-          return;
-        }
-        const host = message.request.getHeader("host");
-        const status = message.response.statusCode;
-        const generation = typeof host === "string" ? workerHosts.get(host) : undefined;
-        if (!generation || status === undefined || status === 200) {
-          return;
-        }
-        const route = ["/v1/query/json", "/metrics", "/health/ready"].includes(message.request.path)
-          ? message.request.path
-          : "other";
-        httpFailures.push({ generation, phase, wave, route, status });
-      };
-      responseChannel.subscribe(observeResponse);
+      const observed = observeHttpFailures((failure) =>
+        httpFailures.push({ phase, wave, ...failure }),
+      );
       try {
         await observer.connect();
         for (let index = 0; index < 3; index++) {
           const worker = await fixture.launch();
           workers.push(worker);
-          workerHosts.set(new URL(worker.origin).host, worker.binding.generation);
+          observed.watch(worker);
         }
         const tokens = await Promise.all([1, 2, 3, 4].map((tenant) => fixture.token(tenant)));
         for (const [index, worker] of workers.entries()) {
@@ -361,7 +342,7 @@ for (const profile of ["pg17", "pg18"] as const) {
           }
         }
         await pending;
-        const failureWorkers: unknown[] = [];
+        const failureWorkers: { readonly generation: string; readonly metrics: unknown }[] = [];
         if (failures.length) {
           for (const worker of workers) {
             try {
@@ -376,14 +357,30 @@ for (const profile of ["pg17", "pg18"] as const) {
               );
               failureWorkers.push({ generation: worker.binding.generation, metrics });
             } catch {
-              failureWorkers.push({
-                generation: worker.binding.generation,
-                metricsUnavailable: true,
-              });
+              failureWorkers.push({ generation: worker.binding.generation, metrics: null });
             }
           }
+          t.diagnostic(
+            failureDiagnosticPrefix +
+              JSON.stringify({
+                phase,
+                wave,
+                errors: failures.map((failure) =>
+                  failure instanceof Error ? failure.message.slice(0, 200) : "UNKNOWN",
+                ),
+                warmupDispositions,
+                httpFailures: httpFailures.map(({ requestId, ...failure }) => ({
+                  ...failure,
+                  phases: requestPhases(
+                    failureWorkers.find((worker) => worker.generation === failure.generation)
+                      ?.metrics,
+                    requestId,
+                  ),
+                })),
+              }),
+          );
         }
-        responseChannel.unsubscribe(observeResponse);
+        observed.stop();
         for (const close of [() => observer.end(), () => fixture.close()]) {
           try {
             await close();

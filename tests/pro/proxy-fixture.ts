@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { join, resolve, sep } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { Agent } from "node:https";
+import { isCiComponentMode } from "../../scripts/qualification/docker-host.mjs";
 import { boundedHttps } from "../../src/execution/infrastructure/http/bounded-https.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { guardProfile } from "./profiles.mjs";
@@ -49,7 +50,7 @@ export async function proxyFixture(upstream: string, ca: string, assetsDirectory
   const port = await unusedPort();
   const config = `worker_processes 1;
 pid "${directory}/nginx.pid";
-error_log "${directory}/error.log" warn;
+error_log "${directory}/error.log" ${isCiComponentMode() ? "info" : "warn"};
 events { worker_connections 256; }
 http {
     access_log off;
@@ -165,6 +166,11 @@ http {
     origin,
     ca: proxyCa,
     directory,
+    /** The last connection-level messages; hosted CI records them at the info level. */
+    async errorLog() {
+      const log = await readFile(join(directory, "error.log"), "utf8").catch(() => "");
+      return log.split("\n").filter(Boolean).slice(-12);
+    },
     async close() {
       child.kill("SIGQUIT");
       await exited;
