@@ -1,0 +1,8 @@
+# Records, not guidance: about 85% of the bytes under docs/. They would bury every search.
+# To search them on purpose, name the directory: rg <pattern> docs/evidence
+/docs/archive/
+/docs/evidence/
+/docs/handoff/
+/docs/operations/evidence/
+/docs/performance/evidence/
+/docs/security/

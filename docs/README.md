@@ -40,11 +40,13 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 ## Records
 
-| Location             | Content                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `evidence/`          | Results of runs and reviews. Permanent: never edit, move or delete. Mostly ignored by git.  |
-| [archive/](archive/) | Superseded documents kept verbatim, including the former `AGENTS.md` and completed plans.   |
-| `handoff/`           | The 27 November 2026 transfer bundle and its verifier. A fixed snapshot; do not regenerate. |
+| Location             | Content                                                                                                                                       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `evidence/`          | Results of runs and reviews. Permanent: never edit, move or delete. Mostly ignored by git.                                                    |
+| [archive/](archive/) | Superseded documents kept verbatim: the former `AGENTS.md`, completed plans and the [state history](archive/2026-12-23-state.md) up to 0.7.2. |
+| `handoff/`           | The 27 November 2026 transfer bundle and its verifier. A fixed snapshot; do not regenerate.                                                   |
+
+`.rgignore` keeps the records, the security reviews and the evidence logs under `operations/` and `performance/` out of `rg` searches. Name a directory to search it.
 
 ## Paths that must not change
 
