@@ -30,16 +30,19 @@ The suites that start databases, browsers or services (`db:*`, `test:postgres`, 
 
 ## Where to look
 
-| Before you…                                                                 | Read                                                                             |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| change code in a bounded context                                            | [docs/domains/README.md](docs/domains/README.md), then the page of that context  |
-| plan a change or choose which tests to run                                  | [docs/development-workflow.md](docs/development-workflow.md)                     |
-| write or review TypeScript                                                  | [docs/development-quality.md](docs/development-quality.md)                       |
-| touch timers, leases, pools, buffers, queues or cancellation                | [docs/engineering/resource-ownership.md](docs/engineering/resource-ownership.md) |
-| touch identity, SQL, row-level security, upstreams, secrets or dependencies | [docs/engineering/security.md](docs/engineering/security.md)                     |
-| run any test suite                                                          | [docs/engineering/testing.md](docs/engineering/testing.md)                       |
-| change the browser lab                                                      | [docs/engineering/ui.md](docs/engineering/ui.md)                                 |
-| move, rename or restructure a document                                      | [docs/README.md](docs/README.md): scripts and tests pin several paths            |
+| Before you…                                                                 | Read                                                                                     |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| change code in a bounded context                                            | [docs/domains/README.md](docs/domains/README.md), then the page of that context          |
+| plan a change or choose which tests to run                                  | [docs/development-workflow.md](docs/development-workflow.md)                             |
+| write or review TypeScript                                                  | [docs/development-quality.md](docs/development-quality.md)                               |
+| touch timers, leases, pools, buffers, queues or cancellation                | [docs/engineering/resource-ownership.md](docs/engineering/resource-ownership.md)         |
+| touch identity, SQL, row-level security, upstreams, secrets or dependencies | [docs/engineering/security.md](docs/engineering/security.md)                             |
+| run any test suite                                                          | [docs/engineering/testing.md](docs/engineering/testing.md)                               |
+| change CI or investigate a failed job                                       | [docs/engineering/continuous-integration.md](docs/engineering/continuous-integration.md) |
+| need what an npm script runs, locks or writes                               | [docs/engineering/commands.md](docs/engineering/commands.md), the row of that script     |
+| change the public entries or a package manifest                             | [docs/domains/package-surface.md](docs/domains/package-surface.md)                       |
+| change the browser lab                                                      | [docs/engineering/ui.md](docs/engineering/ui.md)                                         |
+| move, rename or restructure a document                                      | [docs/README.md](docs/README.md): scripts and tests pin several paths                    |
 
 The behaviour specification is `docs/Progressive-Query-Engine-Production-Design.md`. A requirement there is not evidence that the feature exists. Read the relevant domain page, use case, schema and tests before editing them.
 

@@ -93,7 +93,7 @@ The host paths are in `scripts/qualification/m5-profile-seal.mjs`, `scripts/qual
 
 ## Maintaining the plan
 
-Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results here or in the page they concern, the new position in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/testing.md#continuous-integration) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
+Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results here or in the page they concern, the new position in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/continuous-integration.md) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
 
 ## Published milestones
 

@@ -201,7 +201,7 @@ Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer 
 
 ## Package entries
 
-The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](README.md#public-package-surface); this page owns the client entries and the entry mechanism.
+The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](package-surface.md); this page owns the client entries and the entry mechanism.
 
 | Entry                                                                                                                                                          | Contents described in                           |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -218,7 +218,7 @@ The library is split into public, ESM-only `@pqe-pro` packages on npm. Each pack
 - `twoRequestTransport` is in no package. The reference workspace (`src/reference/presentation/query-panel.tsx`) and the performance harness import it from source.
 - The package program (`tsconfig.package.json`) also compiles three process entries that are in no package: `src/reference/main.ts`, `src/reference-control/main.ts` and `src/reference-provider/main.ts`.
 
-The build guards that keep test code out of the package and server code out of browser bundles are listed in [the domain map](README.md#enforced-by-tooling). The packed consumer suite adds checks of its own:
+The build guards that keep test code out of the package and server code out of browser bundles are listed in [the domain map](layering.md). The packed consumer suite adds checks of its own:
 
 | Guard                                                                                                                                                                       | Enforced by                                     |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
