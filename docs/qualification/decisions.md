@@ -575,3 +575,7 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — leaner documentation
 
 - The owner asked whether the documentation is too heavy for coding agents and approved all four proposed steps ("Делай все четыре"): a short `state.md` with its history in the archive, a replace-not-append rule with a size test, an `.rgignore` for the records, and splitting the large references. The work goes to a separate branch. This does not cover pushing to `main`.
+
+### 23 December 2026 — merge the leaner documentation
+
+- The owner approved merging `codex/docs-lean` into `main` and pushing it after CI passed ("Влить в main"). This does not cover a release.
