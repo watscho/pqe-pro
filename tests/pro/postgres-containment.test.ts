@@ -77,7 +77,7 @@ const query = defineQuery({
     reviews: {
       source: "reviews",
       timeoutMs: 900,
-      maxBatchSize: 1,
+      maxBatchSize: 50,
       maxBusinessCalls: 1,
       async load({ ids, input }, context) {
         const call = { variant: "sleep", parameters: [input.sleep] };
