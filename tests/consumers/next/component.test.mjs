@@ -24,6 +24,67 @@ async function forwardResponse(route, capture) {
   }
 }
 
+// Runs in the page before its scripts. Records how the page's own code consumed each fetch: the
+// bytes it read and whether it reached the end of the body or gave it up. A body consumed in any
+// other way stays "open" and fails the test.
+function recordFetches() {
+  const send = globalThis.fetch;
+  globalThis.pageFetches = [];
+  globalThis.fetch = async (input, init) => {
+    const entry = {
+      method: init?.method ?? input.method ?? "GET",
+      path: "",
+      bytes: 0,
+      end: "open",
+    };
+    const settle = (end) => {
+      if (entry.end === "open") {
+        entry.end = end;
+      }
+    };
+    globalThis.pageFetches.push(entry);
+    entry.path = new URL(input.url ?? input, globalThis.location.href).pathname;
+    (init?.signal ?? input.signal)?.addEventListener("abort", () => settle("aborted"));
+    const response = await send(input, init).catch((error) => {
+      settle("failed");
+      throw error;
+    });
+    const { body } = response;
+    if (!body) {
+      return response;
+    }
+    const onCancel = (target) => {
+      const cancel = target.cancel.bind(target);
+      target.cancel = (reason) => {
+        settle("cancelled");
+        return cancel(reason);
+      };
+    };
+    const getReader = body.getReader.bind(body);
+    onCancel(body);
+    body.getReader = (options) => {
+      const reader = getReader(options);
+      const read = reader.read.bind(reader);
+      onCancel(reader);
+      reader.read = (...args) => {
+        const result = read(...args);
+        result.then(
+          ({ done, value }) => {
+            entry.bytes += value?.byteLength ?? 0;
+            if (done) {
+              settle("read to end");
+            }
+          },
+          () => settle("failed"),
+        );
+        return result;
+      };
+      return reader;
+    };
+    return response;
+  };
+}
+
 test(
   "Next App Router serves isolated public snapshots and hydrates each once",
   { timeout: 180000 },
@@ -85,11 +146,9 @@ test(
                   errors.push(message.text());
                 }
               });
-              page.on("requestfailed", (req) => {
-                errors.push(
-                  `${req.method()} ${new URL(req.url()).pathname} ${req.failure().errorText}`,
-                );
-              });
+              const failedRequests = [];
+              page.on("requestfailed", (req) => failedRequests.push(req));
+              await page.addInitScript(recordFetches);
               const reads = [];
               page.on("request", (req) => {
                 if (req.method() === "POST" && req.url() === origin + "/query") {
@@ -185,6 +244,37 @@ test(
               assert.ok(nextId && navigation.body.includes(nextId) && !seen.has(nextId));
               seen.add(nextId);
               assert.equal(reads.length, 1);
+              await page.waitForFunction(() =>
+                globalThis.pageFetches.every((entry) => entry.end !== "open"),
+              );
+              // The page made these two fetches only, and read each body whole without cancelling it.
+              assert.deepEqual(await page.evaluate(() => globalThis.pageFetches), [
+                {
+                  method: "POST",
+                  path: "/query",
+                  bytes: Buffer.byteLength(refresh.body),
+                  end: "read to end",
+                },
+                {
+                  method: "GET",
+                  path: "/",
+                  bytes: Buffer.byteLength(navigation.body),
+                  end: "read to end",
+                },
+              ]);
+              // Chromium sometimes reports ERR_ABORTED for a fetch that its network service completed
+              // and the page read to the end; a plain fetch loop shows the same. The check above has
+              // already ruled out a cancellation by the page. Every other failure still counts.
+              for (const req of failedRequests) {
+                const { errorText } = req.failure();
+                const reportedAfterEnd =
+                  browserType === chromium &&
+                  req.resourceType() === "fetch" &&
+                  errorText === "net::ERR_ABORTED";
+                if (!reportedAfterEnd) {
+                  errors.push(`${req.method()} ${new URL(req.url()).pathname} ${errorText}`);
+                }
+              }
               assert.deepEqual(errors, []);
             } finally {
               await browser.close();

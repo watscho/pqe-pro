@@ -66,7 +66,16 @@ jobs:
       - name: Packed React 18, React 19 and Vue 3.5 consumers
         run: npm run test:consumers
       - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
-        run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test tests/consumers/next/component.test.mjs
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/consumers
+          PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination=artifacts/consumers/next.tap \
+            tests/consumers/next/component.test.mjs || {
+              node scripts/ci-annotate-tap.mjs artifacts/consumers/next.tap
+              exit 1
+            }
       - name: Reference workspace and delivery comparison accessibility in stock Chromium and WebKit
         run: npm run test:accessibility
       - name: Keep consumer evidence

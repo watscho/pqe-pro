@@ -555,3 +555,7 @@ The owner approved pushing the documentation, examples and homepage changes to m
 ### 23 December 2026 — stabilise the coordination job
 
 - The owner approved starting the investigation of the unstable coordination job with diagnostics and repeated runs on a separate branch. This does not cover pushing to `main` or a release.
+
+### 23 December 2026 — Next.js test failure
+
+- The owner asked to investigate the intermittent Next.js test failure.
