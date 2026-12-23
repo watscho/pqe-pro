@@ -41,6 +41,11 @@ export const postgresSourceConfigSchema = z
     generation: z.uuid(),
     capacity: z.number().int().min(1).max(6),
     rootReserve: z.number().int().min(0).max(5),
+    /**
+     * "source" keeps an unproven settlement from closing the engine; optional groups only. Such a
+     * source needs its own `PhysicalOperations`, whose debt would otherwise close its other users.
+     */
+    failureScope: z.enum(["engine", "source"]).optional(),
     /** Concurrent identity/authorization leases; defaults to `max(1, capacity - rootReserve)`. */
     preparationCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
@@ -325,6 +330,7 @@ export class PostgresSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly failureScope: "engine" | "source";
   readonly preparationCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
@@ -374,6 +380,7 @@ export class PostgresSource implements SourceAdapter {
     this.id = config.id;
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
+    this.failureScope = config.failureScope ?? "engine";
     this.preparationCapacity =
       config.preparationCapacity ?? defaultPreparationCapacity(config.capacity, config.rootReserve);
     this.maxQueuedTasks = config.maxQueuedTasks;

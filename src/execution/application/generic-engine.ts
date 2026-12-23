@@ -159,13 +159,13 @@ export class GenericQueryEngine {
       throw new Error("INVALID_IDENTITY_PORT");
     }
     for (const source of options.identity.sources) {
-      this.sources.validate(source, 1, this.limits.preparationTimeoutMs);
+      this.sources.validateRequired(source, 1, this.limits.preparationTimeoutMs);
     }
     for (const query of options.registry.values()) {
       if (query.policy.preparationTimeoutMs < this.limits.preparationTimeoutMs) {
         throw new Error("PREPARATION_ENVELOPE_EXCEEDS_QUERY_POLICY");
       }
-      this.sources.validate(
+      this.sources.validateRequired(
         query.root.source,
         query.contract.limits.maxPageSize,
         query.root.timeoutMs,
@@ -174,7 +174,7 @@ export class GenericQueryEngine {
         this.sources.validate(group.source, group.maxBatchSize, group.timeoutMs);
       }
       for (const source of query.authorizationSources) {
-        this.sources.validate(source, 1, query.policy.preparationTimeoutMs);
+        this.sources.validateRequired(source, 1, query.policy.preparationTimeoutMs);
       }
     }
   }

@@ -69,7 +69,7 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 ## Order of work
 
 1. [ADR 005](adr/005-memory-charge-by-declared-size.md): charge memory by the declared value sizes. Done.
-2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. In progress.
+2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. Done.
 3. A limit of active requests per tenant.
 4. Group start order chosen by the server. A 10 ms group requested after two slow ones arrived after 869 ms, and after 18 ms when requested first (measured).
 5. Browser store: send only the latest input. A third quick `run()` can throw `STORE_RUN_LIMIT` while two earlier runs are closing (from the code).

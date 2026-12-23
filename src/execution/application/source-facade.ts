@@ -36,6 +36,7 @@ function snapshotAdapter(source: SourceAdapter): SourceAdapter {
   const {
     preparationCapacity,
     optionalAdmission,
+    failureScope,
     cancellation,
     remoteSettlement,
     breaker,
@@ -54,6 +55,7 @@ function snapshotAdapter(source: SourceAdapter): SourceAdapter {
     capacityScope: source.capacityScope,
     ...(preparationCapacity === undefined ? {} : { preparationCapacity }),
     ...(optionalAdmission === undefined ? {} : { optionalAdmission }),
+    ...(failureScope === undefined ? {} : { failureScope }),
     ...(cancellation === undefined ? {} : { cancellation }),
     ...(remoteSettlement
       ? {
@@ -90,6 +92,10 @@ function validOptionalAdmission(value: unknown): boolean {
   return value === undefined || value === "queue" || value === "reject_if_busy";
 }
 
+function validFailureScope(value: unknown): boolean {
+  return value === undefined || value === "engine" || value === "source";
+}
+
 function validPreparationCapacity(value: unknown, capacity: number): boolean {
   return (
     value === undefined ||
@@ -114,10 +120,14 @@ function samePhysicalIdentity(
   );
 }
 
+/** `contained` marks a debt that the closed source owns alone; its execution holds nothing for it. */
+export interface ObservedSettlement extends SourceSettlement {
+  readonly contained?: true;
+}
 export interface SourceObservation {
   readonly source: string;
   readonly operation: string;
-  readonly settlement: Promise<SourceSettlement>;
+  readonly settlement: Promise<ObservedSettlement>;
 }
 interface RegisteredSource {
   readonly adapter: SourceAdapter;
@@ -126,7 +136,10 @@ interface RegisteredSource {
   openUntil: number;
   breakerEpoch: number;
   probeInFlight: boolean;
+  /** Every unproven settlement. It only grows, and each one keeps its lease. */
   debt: number;
+  /** The part of the debt whose owner is itself unproven, so no single source can contain it. */
+  unattributedDebt: number;
   unknownRemoteOutcomes: number;
 }
 export class SourceFacades {
@@ -158,6 +171,7 @@ export class SourceFacades {
         adapter.maxQueuedTasks < 0 ||
         adapter.maxQueuedTasks > 128 ||
         !validOptionalAdmission(adapter.optionalAdmission) ||
+        !validFailureScope(adapter.failureScope) ||
         !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
         ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
           adapter.capacityScope !== "local_and_remote") ||
@@ -200,6 +214,7 @@ export class SourceFacades {
         breakerEpoch: 0,
         probeInFlight: false,
         debt: 0,
+        unattributedDebt: 0,
         unknownRemoteOutcomes: 0,
       });
     }
@@ -210,13 +225,26 @@ export class SourceFacades {
       throw new Error("SOURCE_PLAN_EXCEEDS_CAPABILITY");
     }
   }
+  /** Required work has no result without its source, so the source cannot contain its failure. */
+  validateRequired(source: string, batch: number, duration: number): void {
+    if (this.#contains(this.#get(source))) {
+      throw new Error("REQUIRED_SOURCE_CANNOT_CONTAIN_FAILURE");
+    }
+    this.validate(source, batch, duration);
+  }
   get healthy() {
     return (
       this.authority.healthy() &&
-      [...this.#sources.values()].every(
-        (entry) => entry.debt === 0 && (!entry.adapter.healthy || entry.adapter.healthy()),
+      [...this.#sources.values()].every((entry) =>
+        this.#contains(entry) ? entry.unattributedDebt === 0 : this.#usable(entry),
       )
     );
+  }
+  #contains(entry: RegisteredSource): boolean {
+    return entry.adapter.failureScope === "source";
+  }
+  #usable(entry: RegisteredSource): boolean {
+    return entry.debt === 0 && (!entry.adapter.healthy || entry.adapter.healthy());
   }
   snapshot() {
     return [...this.#sources].map(([id, entry]) =>
@@ -225,6 +253,8 @@ export class SourceFacades {
         active: entry.admission.active,
         queued: entry.admission.queued,
         debt: entry.debt,
+        /** Only this source refuses work, while the engine stays ready. */
+        closed: this.#contains(entry) && !this.#usable(entry),
         unknownRemoteOutcomes: entry.unknownRemoteOutcomes,
         breaker: {
           state: this.#breakerState(entry),
@@ -421,12 +451,7 @@ export class SourceFacades {
   ): Promise<T> {
     const entry = this.#get(source);
     const adapter = entry.adapter;
-    if (!this.healthy) {
-      throw new TaskFailure("SOURCE_DEBT");
-    }
-    if (adapter.featureEnabled && !adapter.featureEnabled(context.kind)) {
-      throw new TaskFailure("FEATURE_DISABLED");
-    }
+    this.#checkSource(entry, context.kind);
     this.#checkBreaker(entry);
     const input = snapshot({ parse: (value) => value }, raw, 16384, preparationStructure);
     const lease = await this.#timed(context, "source_queue", () =>
@@ -500,7 +525,7 @@ export class SourceFacades {
     let registeredBindingConfirmed = false;
     let registeredBindingMismatch = false;
     let attempted = false;
-    const owned = deferred<SourceSettlement>();
+    const owned = deferred<ObservedSettlement>();
     observe({
       source: entry.adapter.id,
       operation: context.operationId,
@@ -526,7 +551,7 @@ export class SourceFacades {
       owned.resolve({ state: "settled", unknownRemoteOutcomes: 0 });
     };
     const debt = () => {
-      entry.debt++;
+      this.#chargeUnattributed(entry);
       owned.resolve({ state: "debt", unknownRemoteOutcomes: 0 });
     };
 
@@ -701,14 +726,14 @@ export class SourceFacades {
           ? (parsed.data.resourceIdentity ?? acquiredIdentity)
           : undefined;
         const boundIdentity = registeredIdentity ?? acquiredIdentity;
+        const namesAnotherResource =
+          boundIdentity !== undefined &&
+          parsed?.success === true &&
+          parsed.data.resourceIdentity !== undefined &&
+          !samePhysicalIdentity(boundIdentity, parsed.data.resourceIdentity);
         // Existing debt carries the adapter's own evidence to the authority for
         // conflict validation. Only a claim of settlement could release this binding.
-        const conflictingIdentity =
-          boundIdentity &&
-          parsed?.success &&
-          parsed.data.state === "settled" &&
-          parsed.data.resourceIdentity &&
-          !samePhysicalIdentity(boundIdentity, parsed.data.resourceIdentity);
+        const conflictingIdentity = namesAnotherResource && parsed.data.state === "settled";
         const confirmedUnstartedReservation =
           parsed?.success === true &&
           parsed.data.localDispatch !== undefined &&
@@ -728,8 +753,10 @@ export class SourceFacades {
         const validRegisteredBinding =
           !registeredBindingMismatch &&
           (!registeredBegin || registeredBindingConfirmed || confirmedUnstartedReservation);
+        const validReport =
+          parsed?.success === true && validLocalDispatch && validRegisteredBinding;
         const report: SourceSettlement =
-          parsed?.success && validLocalDispatch && validRegisteredBinding && !conflictingIdentity
+          validReport && !conflictingIdentity
             ? {
                 // An unknown remote outcome proves at most local settlement.
                 state:
@@ -770,21 +797,30 @@ export class SourceFacades {
             this.authority.settle(receiptForOperation, report),
           );
         } catch {
-          entry.debt++;
+          this.#chargeUnattributed(entry);
           return { ...report, state: "debt" as const };
         }
         if (report.state === "settled") {
           if (!releaseReservation()) {
-            entry.debt++;
+            this.#chargeUnattributed(entry);
             return { ...report, state: "debt" as const };
           }
 
           this.#outcome(entry, context.signal.aborted ? undefined : healthSample, breakerAttempt);
           lease.release();
-        } else {
-          entry.debt++;
+          return report;
         }
-        return report;
+        if (!validReport || namesAnotherResource) {
+          this.#chargeUnattributed(entry);
+          return report;
+        }
+        entry.debt++;
+        if (!this.#contains(entry)) {
+          return report;
+        }
+        // The lease never returns, so queued calls must not wait for it.
+        entry.admission.drain(new TaskFailure("SOURCE_CLOSED"));
+        return { ...report, contained: true as const };
       },
     );
     void physical.then(
@@ -819,6 +855,10 @@ export class SourceFacades {
       throw error;
     }
   }
+  #chargeUnattributed(entry: RegisteredSource): void {
+    entry.debt++;
+    entry.unattributedDebt++;
+  }
   #checkBreaker(entry: RegisteredSource): void {
     if (entry.openUntil && (this.clock.now() < entry.openUntil || entry.probeInFlight)) {
       throw new TaskFailure("CIRCUIT_OPEN");
@@ -827,6 +867,9 @@ export class SourceFacades {
   #checkSource(entry: RegisteredSource, kind: CallContext["kind"]): void {
     if (!this.healthy) {
       throw new TaskFailure("SOURCE_DEBT");
+    }
+    if (!this.#usable(entry)) {
+      throw new TaskFailure("SOURCE_CLOSED");
     }
     if (entry.adapter.featureEnabled && !entry.adapter.featureEnabled(kind)) {
       throw new TaskFailure("FEATURE_DISABLED");

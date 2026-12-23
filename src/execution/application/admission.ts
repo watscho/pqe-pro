@@ -182,11 +182,11 @@ export class FairAdmission {
       this.#pump();
     });
   }
-  drain(): void {
+  drain(reason: Error = new AdmissionError("DRAINING")): void {
     this.#draining = true;
     for (const entry of this.#queue.splice(0)) {
       entry.dispose();
-      entry.reject(new AdmissionError("DRAINING"));
+      entry.reject(reason);
     }
   }
   #canGrant(taskClass: AdmissionClass): boolean {

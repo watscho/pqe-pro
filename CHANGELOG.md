@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- Add `failureScope: "source"` to `SourceAdapter` and to the configuration of all five packaged sources. When the end of a call to such a source stays unproven, only that source closes: its groups are `skipped / circuit_open`, while pages and other groups continue. Before, one such call made the whole process refuse every request until it was replaced. The unproven work keeps its capacity in both cases. The default, `"engine"`, keeps the old behaviour. A source used for identity, authorization or the page itself cannot select it. Alert on `pqe_source_cancellation_debt`, because `/health/ready` stays 200.
+- `engine.sources.snapshot()` reports `closed` for every source.
 - Charge memory by the value sizes a contract declares. Admission used to reserve room for 256 JSON nodes and 64 keys per value whatever `maxBaseItemBytes` and `maxGroupValueBytes` said. A stream of 50 rows and four groups that declares 256 and 128 bytes now reserves 17.2 MiB instead of 41 MiB, so seven fit in the default 128 MiB instead of three. Contracts with the reference sizes reserve exactly what they did. Validation and the limits themselves are unchanged.
 
 ## 0.7.2

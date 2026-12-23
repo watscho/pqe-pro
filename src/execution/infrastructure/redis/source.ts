@@ -37,6 +37,8 @@ export const redisSourceConfigSchema = z
     tenants: z.array(tenant).min(1).max(128),
     capacity: z.number().int().min(1).max(6),
     rootReserve: z.number().int().min(0).max(5),
+    /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
+    failureScope: z.enum(["engine", "source"]).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
   })
@@ -57,6 +59,7 @@ export class RedisSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly failureScope: "engine" | "source";
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly #config: RedisSourceConfig;
@@ -71,6 +74,7 @@ export class RedisSource implements SourceAdapter {
     this.id = config.id;
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
+    this.failureScope = config.failureScope ?? "engine";
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
     for (const item of z.array(lookup).min(1).max(128).parse(lookups)) {

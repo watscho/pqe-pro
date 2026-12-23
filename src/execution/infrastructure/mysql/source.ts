@@ -29,6 +29,8 @@ export const mysqlSourceConfigSchema = z
     ca: z.string().min(64).max(32768),
     capacity: z.number().int().min(1).max(6),
     rootReserve: z.number().int().min(0).max(5),
+    /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
+    failureScope: z.enum(["engine", "source"]).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
     cleanupMs: z.number().int().min(1).max(1000),
@@ -92,6 +94,7 @@ export class MysqlSource implements SourceAdapter {
   readonly id: string;
   readonly capacity: number;
   readonly rootReserve: number;
+  readonly failureScope: "engine" | "source";
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly #config: MysqlSourceConfig;
@@ -106,6 +109,7 @@ export class MysqlSource implements SourceAdapter {
     this.id = this.#config.id;
     this.capacity = this.#config.capacity;
     this.rootReserve = this.#config.rootReserve;
+    this.failureScope = this.#config.failureScope ?? "engine";
     this.maxQueuedTasks = this.#config.maxQueuedTasks;
     this.maxDurationMs = this.#config.maxDurationMs;
     for (const variant of variants) {

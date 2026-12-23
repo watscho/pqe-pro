@@ -32,6 +32,8 @@ The [delivery tests](delivery-comparison.md) use a dedicated loopback PostgreSQL
 
 Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`. The `src/exports/mysql.ts` and `grpc.ts` entry points serve `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc`. Applications register those sources in their own composition.
 
+Every packaged source accepts `failureScope` in its configuration and defaults to `"engine"`. An adapter with unproven work stays unhealthy; the setting decides whether that closes the engine or only the source ([contained debt](query-execution.md#debt-quarantine-and-why-a-timeout-proves-nothing)). `PostgresSource` takes its `PhysicalOperations` from the composition, so a contained one needs its own instance.
+
 ## Redis
 
 The [Redis example](../../packages/README.md#redis-reads) shows the server registry. Each tenant in `redisSourceConfigSchema` needs a unique namespace and a distinct non-default ACL user. Allow only the registered reads on that namespace, for example `~blue:* +get +hmget` for blue. The trusted context selects the tenant. Authorize each ID before calling the source. Use a direct IP and a DNS name matching the server certificate.
