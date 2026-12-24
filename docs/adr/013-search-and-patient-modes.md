@@ -1,6 +1,6 @@
 # ADR 013: the modes `search` and `patient`
 
-Date: 24 December 2026. Status: **`search` accepted**, implemented on `codex/search-patient`, not released. **`patient` proposed**: it raises documented limits and waits for the owner's decision on [the numbers](#what-patient-would-change).
+Date: 24 December 2026. Status: **`search` accepted**, implemented in `main`, not released. **`patient` proposed**: it raises documented limits and waits for the owner's decision on [the numbers](#what-patient-would-change).
 
 ## Context
 
