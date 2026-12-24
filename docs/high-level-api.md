@@ -41,7 +41,7 @@ A `card` value may use up to 24 KiB. At 32 KiB the event buffer lets only three 
 
 These are options, not modes:
 
-- **`scarce` source profile** for a weak dependency: small queue, circuit breaker, optional work skipped when busy.
+- **`scarce` source profile** for a weak dependency: two slots, no queue, circuit breaker, optional work skipped when busy. Implemented in [ADR 011](adr/011-simpler-sources.md).
 - **`single` or `fleet` deployment.** `fleet` needs a configured coordination service.
 - **`patient`** for results after 10 to 20 seconds, such as AI summaries. Blocked by the 1,500 ms cap in all five adapters, the 3-second idle timeout of server sockets and the 10-second budget of the browser store. Needs an owner decision.
 
@@ -75,5 +75,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 5. [ADR 008](adr/008-latest-input-in-the-browser-store.md): the browser store sends only the latest input, after an optional delay per call. Done.
 6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Done.
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
-8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Proposed.
+8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
 9. What else the first version leaves out: [roadmap items 34 to 36](roadmap.md#high-level-api). Each needs a design.

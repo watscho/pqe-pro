@@ -57,12 +57,14 @@ PostgreSQL cancellation depends on private fields of the `pg` driver: the backen
 
 ## Upstream HTTP calls
 
-Implemented by `boundedHttps` in `src/execution/infrastructure/http/bounded-https.ts` and `HttpSource` in `src/execution/infrastructure/http/source.ts`.
+Implemented by `boundedHttps` in `src/execution/infrastructure/http/bounded-https.ts`, `HttpSource` in `source.ts` and `RestSource` in `rest-source.ts` of the same folder.
 
-- **Upstreams are fixed in configuration.** An HTTP source has one endpoint, set when the process is composed. It must be `https:` with no credentials, query or fragment in the URL. A query task may call only the sources it declared at registration. No request value ever chooses a host or a path. Reason: this removes server-side request forgery as a class.
-- **Redirects are never followed.** Any status other than 200 is a failure. The comparison client and the browser transports pass `redirect: "error"` to `fetch` (`tests/delivery/batch-client.ts`, `src/browser/fetch-transport.ts`, `src/browser/comparison-transport.ts`, `tests/delivery/browser/compare.ts`).
+- **Upstreams are fixed in configuration.** An HTTP source has one address, set when the process is composed. It must be `https:` with no credentials, query or fragment in the URL. A query task may call only the sources it declared at registration. Reason: this removes server-side request forgery as a class.
+- **A request value fills only a registered place.** `HttpSource` has one endpoint and sends values in the body. `RestSource` has a closed list of routes with named places; host, method and route text are fixed at startup. A value is percent-encoded. One with a `.` or `..` segment, also behind a slash or backslash, or with a lone surrogate is refused, and so is a combination that would change the parsed path. Reason: servers and URL parsers resolve such segments, so an ID from the browser could otherwise reach another route.
+- **Redirects are never followed.** Any status other than 200 is a failure, except 404 in `RestSource`, which is the value `null`. The comparison client and the browser transports pass `redirect: "error"` to `fetch` (`tests/delivery/batch-client.ts`, `src/browser/fetch-transport.ts`, `src/browser/comparison-transport.ts`, `tests/delivery/browser/compare.ts`).
 - **Bodies are capped after decoding.** The request asks for an uncompressed body; the response must be JSON with no encoding or gzip. Decoded bytes are counted against the limit, so compression cannot hide size, and the body is parsed with bounded depth, keys and array length.
-- **TLS is verified.** Certificate verification is always on, with an explicit certificate authority.
+- **TLS is verified.** Certificate verification is always on and has no switch. The certificate authority is explicit, or in `RestSource` the public ones of Node when `ca` is left out. Redis, MySQL, PostgreSQL, gRPC and `HttpSource` always need `ca`.
+- **A reason holds no value of the request.** The `cause` of a refused call names the registered route or method, a status, or a code of the server. Only PostgreSQL and MySQL messages about a wrong statement are passed on; they quote the registered text, because statements are sent prepared. MySQL access errors are cut to the code, because their text names the account.
 - **The comparison uses a loopback simulator.** The [test batch client](../../tests/delivery/batch-client.ts) rejects any other host or scheme with `SIMULATOR_MUST_BE_LOOPBACK`.
 
 ## Errors, telemetry and logs

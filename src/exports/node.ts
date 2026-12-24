@@ -14,6 +14,5 @@ export type {
   PqeExplanation,
   PqeOptions,
   RequestIdentity,
-  SourceHost,
 } from "../execution/presentation/node/create-pqe.ts";
 export type { DrainOptions, DrainRecord } from "../execution/presentation/node/request-drain.ts";

@@ -59,6 +59,10 @@ for (const engine of [chromium, webkit]) {
       await page.goto(docsUrl + "#postgresql-to-react");
       await page.getByRole("heading", { name: "PostgreSQL to React", exact: true }).waitFor();
       await fits();
+      // The README on npm links to a section without its guide.
+      await page.goto(docsUrl + "#prepare-the-database");
+      await page.waitForURL(/#postgresql-to-react~prepare-the-database$/);
+      await page.getByRole("heading", { name: "Prepare the database", exact: true }).waitFor();
       await page.goto(docsUrl + "#api/source-postgres/PostgresSourceConfig");
       await page.getByRole("heading", { name: "PostgresSourceConfig", exact: true }).waitFor();
       assert.match(await page.locator("article table").first().innerText(), /Default · 50/);
@@ -144,11 +148,19 @@ for (const engine of [chromium, webkit]) {
               );
             }
           }
+          // Lists, tables and subheadings of the README must not reach a reader as Markdown.
+          const text = await page.locator("article > p, article > ul").allInnerTexts();
+          assert.doesNotMatch(text.join("\n"), /^(?:- |\||#{2,3} )|\*\*/mu, hash);
           const anchors = await page
             .locator('article a[href^="#"]')
             .evaluateAll((nodes) => nodes.map((node) => node.hash));
           for (const anchor of anchors) {
-            assert.ok(valid.has(anchor), hash + " -> " + anchor);
+            const [guide, section] = anchor.split("~");
+            assert.ok(valid.has(guide), hash + " -> " + anchor);
+            if (section !== undefined) {
+              await page.goto(docsUrl + anchor);
+              await page.locator(`#outline a[href="${anchor}"]`).waitFor({ state: "attached" });
+            }
           }
         }
         console.log(routes.length, "API pages,", guides.length + 1, "guides");

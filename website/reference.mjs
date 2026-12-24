@@ -32,7 +32,9 @@ export const overview = {
   RequestIdentity:
     "Return the verified user of a request, or null for 401. Pass context.signal to every call and use a client with a timeout. Not in 0.7.2 or earlier.",
   SourceHost:
-    "Take the clock, the generation and the authority that source constructors need. Not in 0.7.2 or earlier.",
+    "Take the clock, the generation and the authority of the engine. createPqe passes it to sources; hand it on to the source constructors. Not in 0.7.2 or earlier.",
+  SourceProfile:
+    "Choose the defaults of a source. Use scarce for an optional service that is slow, small or often down. Every single setting still wins. Not in 0.7.2 or earlier.",
   OwnedSource:
     "A source adapter that createPqe verifies before the start and closes at the end. All five adapters fit. Not in 0.7.2 or earlier.",
   DrainOptions:
@@ -238,8 +240,18 @@ export const overview = {
     "Pair a fixed unary RPC path with request and response schemas and Protobuf codecs. The adapter handles framing.",
   RedisLookup:
     "Allowlist a tenant-scoped GET or HMGET operation. Keep the key prefix on the server.",
+  RestSource:
+    "Read JSON from an ordinary HTTPS service through routes registered at startup. Values fill places in a route and never change it; 404 gives null. Not in 0.7.2 or earlier.",
+  RestSourceOptions:
+    "Name the service, its routes and its credentials. Sizes, breaker and admission have defaults that a profile or a single field replaces. Not in 0.7.2 or earlier.",
+  RestCall:
+    "Name a registered route and supply the values of its places, its query string and, for POST, its JSON body. Not in 0.7.2 or earlier.",
   HttpSource:
-    "Call a fixed HTTPS endpoint. Select local I/O accounting for ordinary services or verified remote settlement for a cooperative provider.",
+    "Send every call as a POST to one fixed HTTPS endpoint. Select local I/O accounting, or verified remote settlement for a cooperative provider. Use RestSource for an ordinary service with several addresses.",
+  HttpSourceOptions:
+    "Configure HttpSource with the fields of HttpSourceConfig. Only id, endpoint, ca and token are required. Not in 0.7.2 or earlier.",
+  PostgresSourceOptions:
+    "Configure PostgresSource with the fields of PostgresSourceConfig. Port, server name, sizes and generation have defaults. Not in 0.7.2 or earlier.",
   PostgresSource:
     "Run one registered statement per call under tenant RLS in a read-only transaction. Verify every session before serving traffic.",
   MysqlSource:
@@ -869,6 +881,8 @@ export const examples = {
   openTelemetryTracing: "const tracing = openTelemetryTracing({tracer, context, trace});",
   PostgresSource:
     "const source = new PostgresSource(config, [top], physical);\nawait source.verify();",
+  RestSource:
+    'const source = new RestSource(\n  {id: "shop", url, token, routes: {product: "GET /products/{id}"}},\n  host\n);',
   HttpSource: "const source = new HttpSource(config, systemClock);\nawait source.verify();",
   RedisSource:
     'const source = new RedisSource(config, [\n  {id: "stock", command: "HMGET", key: "stock"}\n]);',

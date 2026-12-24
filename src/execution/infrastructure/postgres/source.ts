@@ -10,9 +10,16 @@ import type {
   SourceReservation,
   SourceSettlement,
 } from "../../application/generic-contracts.ts";
-import type { PhysicalOperations, PhysicalResult } from "../../application/physical-operations.ts";
+import { PhysicalOperations, type PhysicalResult } from "../../application/physical-operations.ts";
+import { SourceFailure } from "../../application/source-failure.ts";
 import type { SourceOperationSettlement } from "../../application/source-operation-settlement.ts";
 import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
+import {
+  sourcePolicyShape,
+  withSourceDefaults,
+  type SourceHost,
+  type WithDefaults,
+} from "../../application/source-settings.ts";
 import { deferred, TaskFailure } from "../../application/task-boundary.ts";
 import { PostgresPreparationDiagnostics } from "./preparation-diagnostic.ts";
 import { BoundedPostgresClient } from "./bounded-client.ts";
@@ -55,6 +62,7 @@ export const postgresSourceConfigSchema = z
     cleanupMs: z.number().int().min(1).max(1000),
     /** Subtracted from the remaining task budget to form `statement_timeout` (§14.2). */
     cleanupReserveMs: z.number().int().min(1).max(200).optional(),
+    ...sourcePolicyShape,
   })
   .superRefine((config, issue) => {
     for (const field of ["preparationCapacity", "tenantCapacity"] as const) {
@@ -64,6 +72,11 @@ export const postgresSourceConfigSchema = z
     }
   });
 export type PostgresSourceConfig = z.infer<typeof postgresSourceConfigSchema>;
+/** `generation` comes from the host of `createPqe`; next to a `PhysicalOperations` it is required. */
+export type PostgresSourceOptions = WithDefaults<
+  PostgresSourceConfig,
+  "generation" | "port" | "servername" | "cleanupMs"
+>;
 export interface SqlVariant {
   readonly id: string;
   readonly text: string;
@@ -242,23 +255,65 @@ function ownErrorString(error: unknown, key: "code" | "message" | "name"): strin
     return undefined;
   }
 }
+/** Every SQLSTATE has a digit, which tells it from a Node code such as `EPIPE`. */
+const sqlStatePattern = /^(?=.*[0-9])[0-9A-Z]{5}$/u;
 /**
- * The caller gets a code. A `cause` goes along only when the host's own code is at fault: a refused
- * row, or a statement that the server rejects as wrong (SQLSTATE class 42, such as an unknown
- * column). Such a message names parts of the registered text and never a parameter.
+ * The caller gets a code, and the breaker a category. A `cause` goes along only when the host's own
+ * code is at fault: a refused row, or a statement that the server rejects as wrong (SQLSTATE class
+ * 42, such as an unknown column). Such a message names parts of the registered text and never a
+ * parameter.
  */
-function callerFailure(failure: unknown): TaskFailure {
+export function callerFailure(failure: unknown): TaskFailure {
   if (failure instanceof TaskFailure) {
-    return failure.cause === undefined
-      ? new TaskFailure(failure.code)
-      : new TaskFailure(failure.code, { cause: failure.cause });
+    const options = failure.cause === undefined ? undefined : { cause: failure.cause };
+    return failure.code === "INVALID_RESULT" || failure.code === "RESPONSE_LIMIT"
+      ? new SourceFailure("invalid_response", failure.code, options)
+      : new TaskFailure(failure.code, options);
   }
   const sqlState = ownErrorString(failure, "code");
-  if (failure instanceof Error && sqlState !== undefined && /^42[0-9A-Z]{3}$/u.test(sqlState)) {
-    const cause = new Error(`SQLSTATE ${sqlState}: ${failure.message.slice(0, 512)}`);
-    return new TaskFailure("UPSTREAM_ERROR", { cause });
+  if (sqlState === undefined || !sqlStatePattern.test(sqlState)) {
+    return new SourceFailure("transport", "UPSTREAM_ERROR");
   }
-  return new TaskFailure("UPSTREAM_ERROR");
+  if (sqlState.startsWith("42") && failure instanceof Error) {
+    const cause = new Error(`SQLSTATE ${sqlState}: ${failure.message.slice(0, 512)}`);
+    return new SourceFailure("rejected", "UPSTREAM_ERROR", { cause });
+  }
+  // Connections, resources, operator intervention, system and internal errors speak about the
+  // server; the other classes, such as invalid data, about one statement.
+  const unhealthy = /^(?:08|53|57|58|XX)/u.test(sqlState);
+  return new SourceFailure(unhealthy ? "server" : "rejected", "UPSTREAM_ERROR");
+}
+const startupMessages: ReadonlySet<string> = new Set([
+  "Connection terminated due to connection timeout",
+  "The server does not support SSL connections",
+  "timeout exceeded when trying to connect",
+]);
+/**
+ * Why a session was refused at startup, for the person who starts the process. No request sees it.
+ * It holds an error code, the server's message about the account, database or schema, or the names
+ * of the settings that differ. The server never repeats a password.
+ */
+function startupReason(failure: unknown): Error {
+  const code = ownErrorString(failure, "code");
+  const message = failure instanceof Error ? failure.message.slice(0, 512) : "";
+  if (code !== undefined && sqlStatePattern.test(code)) {
+    return new Error(`SQLSTATE ${code}${/^(?:28|3D|42)/u.test(code) ? `: ${message}` : ""}`);
+  }
+  if (code !== undefined && /^[0-9A-Z_]{5,64}$/u.test(code)) {
+    return new Error(code);
+  }
+  if (/^(?:DIRECT_)?POSTGRES_[A-Z_]{1,64}$/u.test(message)) {
+    const details = failure instanceof Error && failure.cause instanceof Error;
+    return new Error(details ? `${message}: ${(failure.cause as Error).message}` : message);
+  }
+  return new Error(startupMessages.has(message) ? message : "UNKNOWN");
+}
+/** Names every expectation that a session does not meet. */
+function sessionGuard(expected: Readonly<Record<string, boolean>>): void {
+  const names = Object.entries(expected).flatMap(([name, met]) => (met ? [] : [name]));
+  if (names.length) {
+    throw new Error("POSTGRES_IDENTITY_OR_ROLE_GUARD", { cause: new Error(names.join(", ")) });
+  }
 }
 /** Copies only finite server-side facts; arbitrary error properties, messages and causes are never serialized. */
 export function createPostgresAcquisitionFailure(
@@ -354,6 +409,8 @@ export class PostgresSource implements SourceAdapter {
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly cleanupReserveMs: number;
+  readonly optionalAdmission: NonNullable<SourceAdapter["optionalAdmission"]>;
+  readonly breaker?: NonNullable<SourceAdapter["breaker"]>;
   #config: PostgresSourceConfig;
   #pool: Pool;
   #probe: Pool;
@@ -388,13 +445,25 @@ export class PostgresSource implements SourceAdapter {
   };
   #controls = 0;
   constructor(
-    raw: PostgresSourceConfig,
+    raw: PostgresSourceOptions,
     variants: readonly SqlVariant[],
-    physical: PhysicalOperations,
+    host: PhysicalOperations | SourceHost,
   ) {
+    const physical =
+      host instanceof PhysicalOperations
+        ? host
+        : new PhysicalOperations(host.authority, host.clock, host.generation);
     this.#physical = physical;
     this.#probeGate = new FairAdmission(1, 6, 0, physical.clock);
-    const config = postgresSourceConfigSchema.parse(raw);
+    const config = postgresSourceConfigSchema.parse(
+      withSourceDefaults(raw, {
+        capacity: 6,
+        port: 5432,
+        servername: raw.host,
+        cleanupMs: 1000,
+        ...("generation" in host ? { generation: host.generation } : {}),
+      }),
+    );
     this.#config = Object.freeze(config);
     this.id = config.id;
     this.capacity = config.capacity;
@@ -406,6 +475,10 @@ export class PostgresSource implements SourceAdapter {
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
     this.cleanupReserveMs = config.cleanupReserveMs ?? defaultPostgresCleanupReserveMs;
+    this.optionalAdmission = config.optionalAdmission ?? "queue";
+    if (config.breaker) {
+      this.breaker = config.breaker;
+    }
     this.#inventory = new PostgresSessionInventory(
       config.capacity,
       config.maxQueuedTasks,
@@ -668,7 +741,9 @@ export class PostgresSource implements SourceAdapter {
         })
       ).rows[0];
       if (relations?.qualified !== true) {
-        throw new Error("POSTGRES_FORCE_RLS_GUARD");
+        throw new Error("POSTGRES_FORCE_RLS_GUARD", {
+          cause: new Error(`one of ${config.rlsRelations.join(", ")}`),
+        });
       }
       context.throwIfExpired();
       this.#rememberSession(client, binding, identity);
@@ -697,7 +772,10 @@ export class PostgresSource implements SourceAdapter {
         this.#sessions.delete(client);
       }
 
-      return { state: "debt", error: new TaskFailure("POSTGRES_STARTUP_UNCONFIRMED") };
+      return {
+        state: "debt",
+        error: new TaskFailure("POSTGRES_STARTUP_UNCONFIRMED", { cause: startupReason(error) }),
+      };
     } finally {
       stop?.();
       if (client && !safe) {
@@ -757,14 +835,15 @@ export class PostgresSource implements SourceAdapter {
     readonly serverVersion: string;
   } {
     const config = this.#config;
-    if (
-      row?.database !== config.database ||
-      row.role !== config.user ||
-      row.marker !== config.serverId ||
-      typeof row.version !== "number" ||
-      Math.floor(row.version / 10000) !== config.expectedMajor ||
-      typeof row.serverVersion !== "string"
-    ) {
+    sessionGuard({
+      database: row?.database === config.database,
+      user: row?.role === config.user,
+      serverId: row?.marker === config.serverId,
+      expectedMajor:
+        typeof row?.version === "number" &&
+        Math.floor(row.version / 10000) === config.expectedMajor,
+    });
+    if (typeof row?.serverVersion !== "string") {
       throw new Error("POSTGRES_IDENTITY_OR_ROLE_GUARD");
     }
     const metadata = metadataSchema.parse({ pid: row.pid, start: row.backendStart });
@@ -777,15 +856,13 @@ export class PostgresSource implements SourceAdapter {
     return { metadata, serverVersion: row.serverVersion };
   }
   #assertSessionRole(row: Record<string, unknown> | undefined): void {
-    if (
-      row?.readonly !== "on" ||
-      row.rolsuper !== false ||
-      row.rolbypassrls !== false ||
-      row.rolcreatedb !== false ||
-      row.rolcreaterole !== false
-    ) {
-      throw new Error("POSTGRES_IDENTITY_OR_ROLE_GUARD");
-    }
+    sessionGuard({
+      "read-only transactions": row?.readonly === "on",
+      NOSUPERUSER: row?.rolsuper === false,
+      NOBYPASSRLS: row?.rolbypassrls === false,
+      NOCREATEDB: row?.rolcreatedb === false,
+      NOCREATEROLE: row?.rolcreaterole === false,
+    });
   }
   #resourceIdentity(
     metadata: z.infer<typeof metadataSchema>,

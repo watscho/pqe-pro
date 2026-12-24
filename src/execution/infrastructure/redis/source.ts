@@ -7,7 +7,12 @@ import type {
   SourceOperation,
   SourceSettlement,
 } from "../../application/generic-contracts.ts";
-import { SourceFailure } from "../../application/source-failure.ts";
+import { certificateFailure, SourceFailure } from "../../application/source-failure.ts";
+import {
+  sourcePolicyShape,
+  withSourceDefaults,
+  type WithDefaults,
+} from "../../application/source-settings.ts";
 import { boundary, deferred, TaskFailure, untilAborted } from "../../application/task-boundary.ts";
 import { identifier, snapshot } from "../../domain/query-model.ts";
 import { command, RedisReply } from "./resp.ts";
@@ -43,6 +48,7 @@ export const redisSourceConfigSchema = z
     tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
+    ...sourcePolicyShape,
   })
   .refine(
     ({ tenants, capacity, rootReserve, tenantCapacity = capacity }) =>
@@ -66,14 +72,18 @@ export class RedisSource implements SourceAdapter {
   readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
+  readonly optionalAdmission: NonNullable<SourceAdapter["optionalAdmission"]>;
+  readonly breaker?: NonNullable<SourceAdapter["breaker"]>;
   readonly #config: RedisSourceConfig;
   readonly #lookups = new Map<string, RedisLookup>();
   #active = 0;
   #debt = 0;
   #businessRequests = 0;
 
-  constructor(raw: RedisSourceConfig, lookups: readonly RedisLookup[]) {
-    const config = redisSourceConfigSchema.parse(raw);
+  constructor(raw: WithDefaults<RedisSourceConfig, "port">, lookups: readonly RedisLookup[]) {
+    const config = redisSourceConfigSchema.parse(
+      withSourceDefaults(raw, { capacity: 6, port: 6379 }),
+    );
     this.#config = config;
     this.id = config.id;
     this.capacity = config.capacity;
@@ -82,6 +92,10 @@ export class RedisSource implements SourceAdapter {
     this.tenantCapacity = config.tenantCapacity ?? config.capacity;
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
+    this.optionalAdmission = config.optionalAdmission ?? "queue";
+    if (config.breaker) {
+      this.breaker = config.breaker;
+    }
     for (const item of z.array(lookup).min(1).max(128).parse(lookups)) {
       if (this.#lookups.has(item.id)) {
         throw new Error("DUPLICATE_REDIS_LOOKUP");
@@ -166,7 +180,8 @@ export class RedisSource implements SourceAdapter {
                 reject(
                   error instanceof TaskFailure
                     ? error
-                    : new SourceFailure("transport", "UPSTREAM_ERROR"),
+                    : (certificateFailure(error) ??
+                        new SourceFailure("transport", "UPSTREAM_ERROR")),
                 );
               }
             };
@@ -209,7 +224,11 @@ export class RedisSource implements SourceAdapter {
                   terminal = true;
                 }
                 if (decoded.error) {
-                  throw new SourceFailure("server", "UPSTREAM_ERROR");
+                  throw decoded.mistake === undefined
+                    ? new SourceFailure("server", "UPSTREAM_ERROR")
+                    : new SourceFailure("rejected", "UPSTREAM_ERROR", {
+                        cause: new Error(`Redis ${decoded.mistake}`),
+                      });
                 }
                 if (!sent) {
                   reply = new RedisReply(plan.command === "GET" ? "bulk" : ids.length);

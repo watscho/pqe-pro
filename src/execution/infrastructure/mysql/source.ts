@@ -9,6 +9,11 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { delay } from "../../application/ports.ts";
 import { SourceFailure } from "../../application/source-failure.ts";
+import {
+  sourcePolicyShape,
+  withSourceDefaults,
+  type WithDefaults,
+} from "../../application/source-settings.ts";
 import { boundary, deferred, TaskFailure, untilAborted } from "../../application/task-boundary.ts";
 import { identifier, plainBytes, snapshot, type Schema } from "../../domain/query-model.ts";
 import { MysqlConnection, MysqlServerFailure } from "./connection.ts";
@@ -35,6 +40,7 @@ export const mysqlSourceConfigSchema = z
     tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
+    ...sourcePolicyShape,
     cleanupMs: z.number().int().min(1).max(1000),
     tenants: z.array(tenantSchema).min(1).max(128),
   })
@@ -101,14 +107,21 @@ export class MysqlSource implements SourceAdapter {
   readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
+  readonly optionalAdmission: NonNullable<SourceAdapter["optionalAdmission"]>;
+  readonly breaker?: NonNullable<SourceAdapter["breaker"]>;
   readonly #config: MysqlSourceConfig;
   readonly #variants = new Map<string, MysqlVariant>();
   readonly #tenants: ReadonlyMap<string, MysqlTenant>;
   #active = 0;
   #debt = 0;
 
-  constructor(config: MysqlSourceConfig, variants: readonly MysqlVariant[]) {
-    this.#config = mysqlSourceConfigSchema.parse(config);
+  constructor(
+    config: WithDefaults<MysqlSourceConfig, "port" | "cleanupMs">,
+    variants: readonly MysqlVariant[],
+  ) {
+    this.#config = mysqlSourceConfigSchema.parse(
+      withSourceDefaults(config, { capacity: 6, port: 3306, cleanupMs: 1000 }),
+    );
     this.#tenants = new Map(this.#config.tenants.map((tenant) => [tenant.tenantId, tenant]));
     this.id = this.#config.id;
     this.capacity = this.#config.capacity;
@@ -117,6 +130,10 @@ export class MysqlSource implements SourceAdapter {
     this.tenantCapacity = this.#config.tenantCapacity ?? this.#config.capacity;
     this.maxQueuedTasks = this.#config.maxQueuedTasks;
     this.maxDurationMs = this.#config.maxDurationMs;
+    this.optionalAdmission = this.#config.optionalAdmission ?? "queue";
+    if (this.#config.breaker) {
+      this.breaker = this.#config.breaker;
+    }
     for (const variant of variants) {
       identifier.parse(variant.id);
       if (
@@ -318,8 +335,11 @@ export class MysqlSource implements SourceAdapter {
   ): Promise<string> {
     signal.throwIfAborted();
     const [session] = sessionSchema.parse(await untilAborted(connection.query(sessionSql), signal));
+    if (session.serverId !== this.#config.serverId) {
+      const cause = new Error("MYSQL_SERVER_ID_DIFFERS");
+      throw new SourceFailure("rejected", "UPSTREAM_ERROR", { cause });
+    }
     if (
-      session.serverId !== this.#config.serverId ||
       session.id !== String(connection.threadId) ||
       !session.account.startsWith(`${tenant.user}@`) ||
       session.databaseName !== tenant.database

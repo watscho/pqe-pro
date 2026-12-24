@@ -19,6 +19,10 @@ test("TLS interruptions preserve Redis dispatch accounting", { timeout: 15000 },
         socket.end("-WRONGPASS private\r\n");
         return;
       }
+      if (scenario === "loading") {
+        socket.end("-LOADING private\r\n");
+        return;
+      }
       socket.write("+OK\r\n");
       socket.once("data", () => {
         dispatches++;
@@ -41,15 +45,22 @@ test("TLS interruptions preserve Redis dispatch accounting", { timeout: 15000 },
   try {
     const { port } = server.address();
     const source = create(port);
-    for (const [mode, code, unknown] of [
-      ["auth", "UPSTREAM_ERROR", 0],
-      ["truncate", "UPSTREAM_ERROR", 1],
-      ["size", "RESPONSE_LIMIT", 1],
-      ["error", "UPSTREAM_ERROR", 0],
+    for (const [mode, code, unknown, category, reason] of [
+      ["auth", "UPSTREAM_ERROR", 0, "rejected", "Redis WRONGPASS"],
+      ["loading", "UPSTREAM_ERROR", 0, "server", undefined],
+      ["truncate", "UPSTREAM_ERROR", 1, "transport", undefined],
+      ["size", "RESPONSE_LIMIT", 1, "invalid_response", undefined],
+      ["error", "UPSTREAM_ERROR", 0, "rejected", "Redis WRONGTYPE"],
     ]) {
       scenario = mode;
       const op = start(source, "name", ["a"]);
-      await assert.rejects(op.result, { message: code });
+      await assert.rejects(op.result, (error) => {
+        assert.deepEqual(
+          [error.message, error.category, error.cause?.message],
+          [code, category, reason],
+        );
+        return true;
+      });
       assert.deepEqual(await op.settled, { state: "settled", unknownRemoteOutcomes: unknown });
     }
     for (const timeout of [true, false]) {
@@ -67,7 +78,13 @@ test("TLS interruptions preserve Redis dispatch accounting", { timeout: 15000 },
     }
     const untrusted = create(port, { servername: "other.invalid" });
     const op = start(untrusted, "name", ["a"]);
-    await assert.rejects(op.result, /UPSTREAM_ERROR/u);
+    await assert.rejects(op.result, (error) => {
+      assert.deepEqual(
+        [error.message, error.cause?.message],
+        ["UPSTREAM_ERROR", "ERR_TLS_CERT_ALTNAME_INVALID"],
+      );
+      return true;
+    });
     assert.deepEqual(await op.settled, { state: "settled", unknownRemoteOutcomes: 0 });
     assert.deepEqual(source.snapshot(), { active: 0, debt: 0, businessRequests: 5 });
     assert.equal(dispatches, 5);

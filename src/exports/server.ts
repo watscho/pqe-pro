@@ -20,6 +20,7 @@ export { QueryRejection } from "../execution/application/query-rejection.ts";
 export type { QueryRejectionCode } from "../execution/application/query-rejection.ts";
 export type { ErrorObserver, ErrorReport } from "../execution/application/error-report.ts";
 export { SourceFailure } from "../execution/application/source-failure.ts";
+export type { SourceHost, SourceProfile } from "../execution/application/source-settings.ts";
 export type { SourceOperationSettlement } from "../execution/application/source-operation-settlement.ts";
 export type { TerminalRecord } from "../execution/application/terminal-record.ts";
 export { defineContract } from "../protocol/contract.ts";

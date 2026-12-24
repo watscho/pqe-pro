@@ -297,6 +297,22 @@ describe(
   "A malformed response can throw in the decoder. Reject the batch before publishing any rows.",
 );
 describe(
+  "RestSource",
+  "INVALID_REST_URL, INVALID_REST_ROUTE and INVALID_REST_HEADER name the setting that is wrong. An address must be https without credentials, query or fragment; a route is GET or POST with a path.",
+);
+describe(
+  "RestSource.start",
+  "UNREGISTERED_REST_ROUTE, REST_PATH_VALUES_DIFFER, REST_PATH_VALUE_CHANGES_ROUTE, REST_BODY_WITHOUT_POST and REST_URL_TOO_LONG refuse a call before anything is sent. They arrive as the cause of an error reported to onError. OVERLOADED covers a closing or full source.",
+);
+describe(
+  "RestSource.close",
+  "REST_OPERATIONS_STILL_OWNED means the source has pending calls. Close it after the engine owns no execution, as createPqe does.",
+);
+describe(
+  "RestSourceOptions.token",
+  "An exception, or a value that is no valid header, fails the call before anything is sent and is reported to onError. Return the current token at once and renew it elsewhere.",
+);
+describe(
   "HttpSource",
   "INVALID_HTTP_ENDPOINT_OR_RESERVE rejects an invalid endpoint or capacity reservation. Check the configured service and pool.",
 );
@@ -326,7 +342,7 @@ describe(
 );
 describe(
   "PostgresSource.verify",
-  "POSTGRES_FORCE_RLS_GUARD or POSTGRES_IDENTITY_OR_ROLE_GUARD blocks unsafe sessions. Check forced RLS, least privilege and the server marker. Treat POSTGRES_STARTUP_UNCONFIRMED as unresolved ownership.",
+  "POSTGRES_FORCE_RLS_GUARD or POSTGRES_IDENTITY_OR_ROLE_GUARD blocks unsafe sessions. Check forced RLS, least privilege and the server marker. Treat POSTGRES_STARTUP_UNCONFIRMED as unresolved ownership and read its cause: a connection error code, an SQLSTATE with its message, or the names of the settings that differ.",
 );
 describe(
   "PostgresSource.start",

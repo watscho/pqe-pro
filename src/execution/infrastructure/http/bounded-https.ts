@@ -1,18 +1,25 @@
 import { request, type Agent } from "node:https";
-import type { ClientRequest } from "node:http";
+import type { ClientRequest, IncomingMessage } from "node:http";
 import { TLSSocket } from "node:tls";
 import { createGunzip } from "node:zlib";
 import type { Readable } from "node:stream";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
 import type { Clock } from "../../application/ports.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
-import { SourceFailure } from "../../application/source-failure.ts";
+import { certificateFailure, SourceFailure } from "../../application/source-failure.ts";
 import type { HttpsMilestones } from "./https-milestones.ts";
 export interface HttpsCall {
   readonly url: URL;
-  readonly ca: string;
+  /** Defaults to the public certificate authorities of Node. */
+  readonly ca?: string;
   readonly servername?: string;
-  readonly token: string;
+  /** Sent as `Authorization: Bearer`. */
+  readonly token?: string;
+  /**
+   * The registered route of an ordinary REST service, for error reasons. Its 404 is the value
+   * `null`, and its `application/*+json` answers are JSON.
+   */
+  readonly route?: string;
   readonly method: "GET" | "POST";
   readonly input?: unknown;
   readonly headers?: Readonly<Record<string, string>>;
@@ -28,6 +35,18 @@ export interface HttpsCall {
   readonly clock: Clock;
   readonly agent: Agent;
   readonly milestones?: HttpsMilestones;
+}
+
+const plainJson = /^application\/json(?:;|$)/iu;
+const structuredJson = /^application\/(?:[\w.-]+\+)?json(?:;|$)/iu;
+
+/** 408, 429 and 5xx speak about the service; every other status about the request of the host. */
+function statusFailure(status: number, route: string | undefined): SourceFailure {
+  if (status >= 500 || status === 429 || status === 408) {
+    return new SourceFailure("server", "UPSTREAM_ERROR");
+  }
+  const cause = new Error(`HTTP ${String(status)}${route === undefined ? "" : `: ${route}`}`);
+  return new SourceFailure("rejected", "UPSTREAM_ERROR", { cause });
 }
 
 const notDispatchedFailures = new WeakSet<Error>();
@@ -103,7 +122,7 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
     try {
       req = request(options.url, {
         method: options.method,
-        ca: options.ca,
+        ...(options.ca === undefined ? {} : { ca: options.ca }),
         ...(options.servername ? { servername: options.servername } : {}),
         rejectUnauthorized: true,
         minVersion: "TLSv1.2",
@@ -111,7 +130,7 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
         agent: options.agent,
         headers: {
           ...options.headers,
-          authorization: `Bearer ${options.token}`,
+          ...(options.token === undefined ? {} : { authorization: `Bearer ${options.token}` }),
           accept: "application/json",
           "accept-encoding": "identity",
           ...(body
@@ -185,16 +204,19 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
     req.once("response", (res) => {
       options.milestones?.mark("responseHeadersMs");
       response = res;
-      if (res.statusCode !== 200) {
-        failure = new SourceFailure(
-          (res.statusCode ?? 0) >= 500 ? "server" : "rejected",
-          "UPSTREAM_ERROR",
-        );
+      const status = res.statusCode ?? 0;
+      if (status === 404 && options.route !== undefined) {
+        readMissing(res);
+        return;
+      }
+      if (status !== 200) {
+        failure = statusFailure(status, options.route);
         fail();
         return;
       }
+      const json = options.route === undefined ? plainJson : structuredJson;
       if (
-        !/^application\/json(?:;|$)/iu.test(res.headers["content-type"] ?? "") ||
+        !json.test(res.headers["content-type"] ?? "") ||
         ![undefined, "identity", "gzip"].includes(res.headers["content-encoding"])
       ) {
         failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
@@ -224,6 +246,11 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
       res.once("error", fail);
       decoded.once("end", () => {
         options.milestones?.mark("decodedBodyEndedMs");
+        if (failure) {
+          // The last chunk was already refused; what came before it is not the answer.
+          finalize();
+          return;
+        }
         try {
           value = parseBoundedJson(
             new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, bytes)),
@@ -234,10 +261,11 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
             },
           );
           ended = true;
-        } catch {
+        } catch (error) {
           // The parser's own message can quote the body, so only the fact goes on.
+          const limited = error instanceof Error && error.message === "JSON_ARRAY_LIMIT";
           failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
-            cause: new Error("INVALID_JSON"),
+            cause: new Error(limited ? "JSON_ARRAY_LIMIT" : "INVALID_JSON"),
           });
         }
         finalize();
@@ -248,7 +276,10 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
         }
       });
     });
-    req.once("error", fail);
+    req.once("error", (error) => {
+      failure ??= certificateFailure(error);
+      fail();
+    });
     req.once("close", () => {
       options.milestones?.mark("requestClosedMs");
       requestClosed = true;
@@ -257,6 +288,29 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
       }
       finalize();
     });
+
+    /** The body says nothing more, but reading it keeps the connection for the next call. */
+    function readMissing(res: IncomingMessage) {
+      value = null;
+      res.on("data", (chunk: Buffer) => {
+        bytes += chunk.byteLength;
+        if (bytes > options.maxBytes) {
+          ended = true;
+          res.destroy();
+        }
+      });
+      res.once("end", () => {
+        ended = true;
+        finalize();
+      });
+      const interrupted = () => {
+        if (!ended) {
+          fail();
+        }
+      };
+      res.once("error", interrupted);
+      res.once("close", interrupted);
+    }
 
     function dispatchUnavailable(): boolean {
       return dispatchStarted || failure !== undefined || req.destroyed || options.signal.aborted;

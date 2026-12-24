@@ -75,7 +75,7 @@ export function parseBoundedJson(text: string, limits: JsonLimits): unknown {
             fail();
           }
         } else if (++count > limits.maxArrayItems) {
-          fail();
+          throw new Error("JSON_ARRAY_LIMIT");
         }
         value(depth + 1);
         whitespace();

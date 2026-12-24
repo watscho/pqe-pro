@@ -20,7 +20,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | [`createPqe()`](#less-wiring-with-createpqe), the Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock. |
 | [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                                                           |
 | [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                                                           |
-| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                                                            |
+| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | Two bounded HTTPS sources: [`RestSource`](#a-rest-service) for ordinary JSON services, `HttpSource` for one fixed endpoint.                                 |
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                            |
 | [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                      |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                     |
@@ -192,11 +192,10 @@ export const itemsContract = defineContract({
 ```ts
 // mounted-server.ts
 import { createServer, type IncomingMessage } from "node:http";
-import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { defineQuery } from "@pqe-pro/core";
 import { createPqe } from "@pqe-pro/node";
-import { HttpSource } from "@pqe-pro/source-http";
+import { RestSource } from "@pqe-pro/source-http";
 import { itemsContract } from "./items-contract.ts";
 
 // Your own session lookup. It must settle, so use a client with a timeout.
@@ -225,7 +224,7 @@ const itemsQuery = defineQuery({
   root: {
     source: "catalog",
     async load(_input, context) {
-      const page = await context.call("catalog", { kind: "items", board: context.authorized.board }, items);
+      const page = await context.call("catalog", { route: "items", path: { board: context.authorized.board } }, items);
       return { items: page.items, pageInfo: { endCursor: null, hasNextPage: false } };
     },
   },
@@ -233,7 +232,7 @@ const itemsQuery = defineQuery({
     activity: {
       source: "catalog",
       async load(args, context) {
-        const answer = await context.call("catalog", { kind: "activity", ids: args.ids }, counts);
+        const answer = await context.call("catalog", { route: "activity", query: { id: args.ids } }, counts);
         return args.ids.map((id) => {
           const count = answer.counts[id];
           return count === undefined
@@ -249,22 +248,15 @@ const pqe = await createPqe({
   memoryBytes: 1024 * 1024 * 1024,
   queries: [itemsQuery],
   identity: currentUser,
-  sources: ({ clock, generation }) => [
-    new HttpSource(
+  sources: (host) => [
+    new RestSource(
       {
         id: "catalog",
-        generation,
-        endpoint: "https://catalog.internal.example/catalog",
-        ca: readFileSync("catalog-ca.pem", "utf8"),
+        url: "https://catalog.example.com/api",
         token: process.env.CATALOG_TOKEN ?? "",
-        capacityScope: "local_io",
-        capacity: 8,
-        rootReserve: 2,
-        maxQueuedTasks: 32,
-        maxDurationMs: 1000,
-        maxBodyBytes: 65536,
+        routes: { items: "GET /boards/{board}/items", activity: "GET /activity" },
       },
-      clock,
+      host,
     ),
   ],
 });
@@ -300,8 +292,8 @@ export function onError({ error, requestId, query, stage, group }: ErrorReport) 
 ```
 
 - **`requestId`** is the one that the client sees in `x-pqe-request-id`, in the problem document and in every event.
-- **Reported** are exceptions, results that do not match your schemas, and invalid SQL in PostgreSQL. `error.cause` often holds the reason.
-- **Not reported** are 401, 403, overload, timeouts and failed upstreams; [telemetry](#http-terminal-observations) counts them. An error after a timeout or after the client has left is dropped.
+- **Reported** are exceptions, results that do not match your schemas, and [requests that a source rejects as wrong](#when-a-source-refuses-your-request). `error.cause` often holds the reason.
+- **Not reported** are 401, 403, overload, timeouts and upstreams that are down; [telemetry](#http-terminal-observations) counts them. An error after a timeout or after the client has left is dropped.
 - **Do not log all properties of an error.** HTTP clients attach the request with its credentials. The default log writes only messages and stacks, which can still contain data.
 - `onError` runs inside the request, so it must be quick. Its own errors are ignored. An engine that you build yourself takes the same option and logs nothing without it.
 
@@ -347,6 +339,154 @@ The numbers come from the size of the budgets, not from measurements of a real a
 - **Limits count per process.** `authority` defaults to `processAuthority`, which keeps no record outside the process. Pass one from `@pqe-pro/coordination` to share capacity between processes.
 - **`limits`** changes the limits of the engine, for example [`tenantRequests`](#keeping-one-busy-tenant-from-crowding-out-the-others), and **`telemetry`** takes a [collector](#metrics-with-opentelemetry).
 - **`pqe.engine`** is the raw engine, for example for `executeSsr` or `executeNextQuery`.
+
+## Sources
+
+A source needs its address, its credentials and what proves that the right server answers. Everything else has a default. This section needs a version after 0.7.2; earlier ones require every field of the configuration.
+
+| Source           | Required fields                                                                                             | Capacity |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- | -------: |
+| `RestSource`     | `id`, `url`, `routes`                                                                                       |        8 |
+| `HttpSource`     | `id`, `endpoint`, `ca`, `token`                                                                             |        8 |
+| `GrpcSource`     | `id`, `endpoint`, `ca`, and the methods                                                                     |        6 |
+| `RedisSource`    | `id`, `host`, `servername`, `ca`, `tenants`, and the lookups                                                |        6 |
+| `MysqlSource`    | `id`, `serverId`, `host`, `ca`, `tenants`, and the statements                                               |        6 |
+| `PostgresSource` | `id`, `serverId`, `host`, `database`, `user`, `password`, `ca`, `expectedMajor`, `rlsRelations`, statements |        6 |
+
+- **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms. `pqe.explain()` shows the result, and every field you set wins.
+- **Capacity costs connections.** A full `PostgresSource` holds 7 connections per process and a `MysqlSource` opens up to 12. Multiply by the number of processes before you raise it.
+- The defaults are the values of the reference deployment. They were not measured in your application.
+
+### A REST service
+
+`RestSource` reads JSON through routes that you register at startup. A loader names the route and supplies the values:
+
+```ts
+// shop.ts
+import type { SourceHost, TaskContext } from "@pqe-pro/core";
+import { RestSource, type RestCall } from "@pqe-pro/source-http";
+import { z } from "zod";
+
+declare function currentToken(): string;
+
+export const shop = (host: SourceHost) =>
+  new RestSource(
+    {
+      id: "shop",
+      url: "https://shop.example.com/api",
+      token: () => currentToken(), // or a string, or headers: { "x-api-key": key }
+      routes: { discount: "GET /products/{id}/discount", prices: "GET /prices" },
+    },
+    host,
+  );
+
+const discount = z.strictObject({ percent: z.number() });
+
+export async function loadDiscount({ ids }: { readonly ids: readonly string[] }, context: TaskContext<unknown>) {
+  const id = ids[0] ?? "";
+  const call: RestCall = { route: "discount", path: { id } };
+  const value = await context.call("shop", call, discount.nullable()); // null is a 404
+  return value === null
+    ? [{ id, result: { status: "unavailable" as const, reason: "not_found" as const } }]
+    : [{ id, result: { status: "ready" as const, value } }];
+}
+```
+
+- **Values never change a route.** They are encoded, and a value such as `..` is refused. A list in `query` repeats its name: `{ id: ["1", "2"] }` becomes `?id=1&id=2`; `null` leaves the name out.
+- **404 gives `null`.** Accept it with `nullable()` only where missing data is normal. Otherwise the group fails and the error is reported, so a wrong address does not look like missing data.
+- **`GET` and `POST` only**, `POST` with a `body` for searches. There are no redirects and no retries, and an answer has at most 64 KiB and 200 elements per list. Use it for reading.
+- **`ca`** is needed only for a private certificate authority.
+- **A `token` function must not wait.** Renew the token in the background and return the current one.
+- **One call per group.** For a list, the service must accept several IDs in one request. A `card` has one row and works with `/products/{id}`.
+- **The token of the user is not available** in a loader. Send the verified user or tenant ID if the service trusts your server.
+
+### A slow or weak service
+
+Give a service that is slow, small or often down the profile `scarce`:
+
+```ts
+// recommendations.ts
+import type { SourceHost } from "@pqe-pro/core";
+import { RestSource } from "@pqe-pro/source-http";
+
+export const recommendations = (host: SourceHost) =>
+  new RestSource(
+    {
+      id: "recommendations",
+      url: "https://recommendations.example.com",
+      routes: { list: "GET /for/{user}" },
+      profile: "scarce",
+      capacity: 4, // any value can be replaced
+    },
+    host,
+  );
+```
+
+| Setting             | Default | `scarce`         | Effect of `scarce`                                                                                                                           |
+| ------------------- | ------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `capacity`          | 8 or 6  | 2                | At most two calls at once                                                                                                                    |
+| `optionalAdmission` | `queue` | `reject_if_busy` | A group is `skipped / overloaded` at once instead of waiting until its time is nearly over                                                   |
+| `breaker`           | None    | 20, 0.5, 5000 ms | When half of the last 20 calls failed or ran out of time, groups are `skipped / circuit_open` for 5 seconds, then one call tests the service |
+| `failureScope`      | Engine  | `source`         | [Unproven work](#keeping-an-optional-source-from-closing-the-page) closes this source, not the engine                                        |
+
+- Only optional groups may use such a source. The start fails if a page, an identity or an authorization does.
+- With two places the third simultaneous page has no such group. That is the purpose; raise `capacity` if the service can take more.
+- `breaker` and `optionalAdmission` also work alone, on every source and on your own `SourceAdapter`.
+- `PostgresSource` checks its connections at the start, so the database must be up then, even with `scarce`.
+
+### PostgreSQL
+
+Pass the argument of `sources` to the constructor. [Prepare the database](https://watscho.github.io/pqe-pro/docs.html#prepare-the-database) first: a marker, a read-only role and row-level security.
+
+```ts
+// items-database.ts
+import { readFileSync } from "node:fs";
+import type { SourceHost } from "@pqe-pro/core";
+import { PostgresSource, type SqlVariant } from "@pqe-pro/source-postgres";
+import { z } from "zod";
+
+const newest: SqlVariant = {
+  id: "newest",
+  text: "SELECT id, title FROM app.items WHERE board = $1 ORDER BY id LIMIT 18",
+  parameters: z.tuple([z.string()]),
+  row: z.strictObject({ id: z.string(), title: z.string() }),
+  maxRows: 18,
+  maxBytes: 32768,
+};
+
+export const database = (host: SourceHost) =>
+  new PostgresSource(
+    {
+      id: "items",
+      serverId: process.env.PQE_SERVER_ID ?? "", // the marker of the database
+      expectedMajor: 17,
+      host: "db.internal.example",
+      database: "app",
+      user: "pqe_reader",
+      password: process.env.PQE_DB_PASSWORD ?? "",
+      ca: readFileSync("db-ca.pem", "utf8"),
+      rlsRelations: ["app.items"], // every table that a statement reads
+    },
+    [newest],
+    host,
+  );
+```
+
+If the start fails with `POSTGRES_STARTUP_UNCONFIRMED`, read `error.cause`: it holds the code of the connection error, the SQLSTATE and message of a wrong password or database, or the names of what differs, for example `POSTGRES_IDENTITY_OR_ROLE_GUARD: serverId`.
+
+### When a source refuses your request
+
+The client sees `UPSTREAM_ERROR` in every case. [`onError`](#errors-in-your-code) tells you the reason if you can fix it:
+
+| Source     | Reported with a reason                                                                             | Example of `error.cause`                    |
+| ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| REST, HTTP | Status 3xx and 4xx except 408 and 429; a refused certificate                                       | `HTTP 400: GET /prices`                     |
+| MySQL      | An unknown column or table, wrong syntax, no access                                                | `ER_BAD_FIELD_ERROR: Unknown column …`      |
+| PostgreSQL | SQLSTATE class 42: an unknown column or table, wrong syntax, no access                             | `SQLSTATE 42703: column …`                  |
+| gRPC       | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`; a refused certificate | `gRPC PERMISSION_DENIED: /shop.Prices/List` |
+| Redis      | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`; a refused certificate                                | `Redis WRONGPASS`                           |
+
+These failures do not count for the breaker, because the service works. A service that is down or overloaded counts and is not reported. Only `PostgresSource` checks its settings at the start; the others show a wrong password on the first request.
 
 ## Which group starts first
 
@@ -444,10 +584,10 @@ export function reviews(config: HttpSourceConfig) {
 }
 ```
 
-After such a failure the groups of `reviews` are `skipped` with the reason `circuit_open`, and pages and other groups continue. The setting works for every packaged source and for your own `SourceAdapter`.
+After such a failure the groups of `reviews` are `skipped` with the reason `circuit_open`, and pages and other groups continue. The setting works for every packaged source and for your own `SourceAdapter`. The profile [`scarce`](#a-slow-or-weak-service) includes it.
 
 - Give the optional source its own registration and capacity. The engine refuses to start when identity, authorization or the page loader uses a source with this setting.
-- Give a contained `PostgresSource` its own `PhysicalOperations`. Sources that share one instance also close together.
+- Give a contained `PostgresSource` its own `PhysicalOperations`. Sources that share one instance also close together. A source that takes the argument of `createPqe` creates its own.
 - `/health/ready` stays 200. Watch `closed` and `debt` in `engine.sources.snapshot()`, and replace the process at a convenient time to reopen the source.
 - Lost proof of ownership still closes the engine: an invalid settlement report, or an authority that does not acknowledge an operation.
 - A call that never settles still holds its request in quarantine. Bound the duration of the work behind your own adapter.

@@ -8,6 +8,11 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { SourceFailure } from "../../application/source-failure.ts";
 import {
+  sourcePolicyShape,
+  withSourceDefaults,
+  type WithDefaults,
+} from "../../application/source-settings.ts";
+import {
   boundary,
   deferred,
   errorOf,
@@ -46,6 +51,7 @@ export const grpcSourceConfigSchema = z
     tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
+    ...sourcePolicyShape,
   })
   .refine(
     ({ rootReserve, capacity, tenantCapacity = capacity }) =>
@@ -62,6 +68,13 @@ export interface GrpcMethod {
   decode(message: Uint8Array): unknown;
 }
 
+/** Statuses about the request of the host. Every other one speaks about the service. */
+const hostMistakes: ReadonlyMap<number, string> = new Map([
+  [3, "INVALID_ARGUMENT"],
+  [7, "PERMISSION_DENIED"],
+  [12, "UNIMPLEMENTED"],
+  [16, "UNAUTHENTICATED"],
+]);
 const invocation = z.strictObject({ method: identifier, input: z.unknown() });
 const methodPath =
   /^\/(?:[A-Za-z_][A-Za-z0-9_]*\.)*[A-Za-z_][A-Za-z0-9_]*\/[A-Za-z_][A-Za-z0-9_]*$/u;
@@ -78,13 +91,15 @@ export class GrpcSource implements SourceAdapter {
   readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
+  readonly optionalAdmission: NonNullable<SourceAdapter["optionalAdmission"]>;
+  readonly breaker?: NonNullable<SourceAdapter["breaker"]>;
   readonly #config: GrpcSourceConfig;
   readonly #methods = new Map<string, GrpcMethod>();
   #active = 0;
   #debt = 0;
 
-  constructor(config: GrpcSourceConfig, methods: readonly GrpcMethod[]) {
-    this.#config = grpcSourceConfigSchema.parse(config);
+  constructor(config: WithDefaults<GrpcSourceConfig>, methods: readonly GrpcMethod[]) {
+    this.#config = grpcSourceConfigSchema.parse(withSourceDefaults(config, { capacity: 6 }));
     this.id = this.#config.id;
     this.capacity = this.#config.capacity;
     this.rootReserve = this.#config.rootReserve;
@@ -92,6 +107,10 @@ export class GrpcSource implements SourceAdapter {
     this.tenantCapacity = this.#config.tenantCapacity ?? this.#config.capacity;
     this.maxQueuedTasks = this.#config.maxQueuedTasks;
     this.maxDurationMs = this.#config.maxDurationMs;
+    this.optionalAdmission = this.#config.optionalAdmission ?? "queue";
+    if (this.#config.breaker) {
+      this.breaker = this.#config.breaker;
+    }
     for (const method of methods) {
       identifier.parse(method.id);
       if (
@@ -160,6 +179,12 @@ export class GrpcSource implements SourceAdapter {
         terminalStatus = true;
         if (response.status === 4) {
           throw new SourceFailure("server", "UPSTREAM_TIMEOUT");
+        }
+        const mistake = hostMistakes.get(response.status);
+        if (mistake) {
+          // The message of the service can quote the request, so only the status goes on.
+          const cause = new Error(`gRPC ${mistake}: ${method.path}`);
+          throw new SourceFailure("rejected", "UPSTREAM_ERROR", { cause });
         }
         if (response.status !== 0 || !response.payload) {
           throw new SourceFailure("server", "UPSTREAM_ERROR");

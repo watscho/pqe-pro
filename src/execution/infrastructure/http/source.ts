@@ -9,6 +9,12 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { boundary, deferred, TaskFailure } from "../../application/task-boundary.ts";
 import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
+import {
+  sourcePolicyShape,
+  withSourceDefaults,
+  type SourceHost,
+  type WithDefaults,
+} from "../../application/source-settings.ts";
 import { boundedHttps, isHttpsNotDispatchedFailure } from "./bounded-https.ts";
 import { providerOperationId } from "./operation-identity.ts";
 import type { Clock } from "../../application/ports.ts";
@@ -31,6 +37,7 @@ const common = {
   maxQueuedTasks: z.number().int().nonnegative().max(128),
   maxDurationMs: z.number().int().min(1).max(1500),
   maxBodyBytes: z.number().int().min(128).max(65536),
+  ...sourcePolicyShape,
 };
 export const httpSourceConfigSchema = z
   .discriminatedUnion("capacityScope", [
@@ -52,6 +59,16 @@ export const httpSourceConfigSchema = z
     }
   });
 export type HttpSourceConfig = z.infer<typeof httpSourceConfigSchema>;
+/**
+ * `capacityScope` defaults to `local_io`. `generation` comes from the host of `createPqe`; next to a
+ * plain clock it is required.
+ */
+export type HttpSourceOptions =
+  | WithDefaults<HttpSourceConfig, "generation" | "maxBodyBytes">
+  | WithDefaults<
+      Extract<HttpSourceConfig, { capacityScope: "local_io" }>,
+      "generation" | "maxBodyBytes" | "capacityScope"
+    >;
 const receipt = z.strictObject({
   providerId: z.uuid(),
   operationId: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -82,6 +99,8 @@ export class HttpSource implements SourceAdapter {
   readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
+  readonly optionalAdmission: NonNullable<SourceAdapter["optionalAdmission"]>;
+  readonly breaker?: NonNullable<SourceAdapter["breaker"]>;
   readonly capacityScope: "local_io" | "local_and_remote";
   readonly remoteSettlement?: {
     readonly verified: true;
@@ -101,8 +120,8 @@ export class HttpSource implements SourceAdapter {
   #closing = false;
   #verified = false;
   constructor(
-    raw: HttpSourceConfig,
-    clock: Clock,
+    raw: HttpSourceOptions,
+    host: Clock | Pick<SourceHost, "clock" | "generation">,
     codec: { encode(value: unknown): unknown; decode(value: unknown): unknown } = {
       encode: (value) => value,
       decode: (value) => value,
@@ -112,7 +131,15 @@ export class HttpSource implements SourceAdapter {
       encode: codec.encode.bind(codec),
       decode: codec.decode.bind(codec),
     });
-    const config = httpSourceConfigSchema.parse(raw);
+    const { clock, generation } = "clock" in host ? host : { clock: host, generation: undefined };
+    const config = httpSourceConfigSchema.parse(
+      withSourceDefaults(raw, {
+        capacity: 8,
+        capacityScope: "local_io",
+        maxBodyBytes: 65536,
+        ...(generation === undefined ? {} : { generation }),
+      }),
+    );
     const endpoint = new URL(config.endpoint);
     if (
       endpoint.protocol !== "https:" ||
@@ -135,6 +162,10 @@ export class HttpSource implements SourceAdapter {
     this.tenantCapacity = config.tenantCapacity ?? config.capacity;
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
+    this.optionalAdmission = config.optionalAdmission ?? "queue";
+    if (config.breaker) {
+      this.breaker = config.breaker;
+    }
     this.capacityScope = config.capacityScope;
     if (config.capacityScope === "local_and_remote") {
       this.remoteSettlement = Object.freeze({
