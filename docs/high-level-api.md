@@ -76,5 +76,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Done.
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
 8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
-9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Proposed.
+9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Done.
 10. What else the first version leaves out: [roadmap items 35 and 36](roadmap.md#high-level-api). Each needs a design.

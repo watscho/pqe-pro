@@ -328,7 +328,7 @@ The numbers come from the size of the budgets, not from measurements of a real a
 - **`identity`** receives the request and returns a verified user, or `null` for 401. An `IdentityPort`, such as `OidcIdentityPort`, also fits and receives the `Authorization` header. If the function never settles, the request ends after 200 ms, but its place stays taken. Four such places make the engine unready.
 - **Cookies.** Only `application/json` is accepted, which a browser sends to another origin only after a CORS preflight. Do not allow foreign origins with credentials.
 - **Your server keeps its own duties**: TLS, connection limits and timeouts. To have them set, call `pqe.listen({ host, port, tls })` instead. It starts an own HTTPS server, which also answers `/health/live` and `/health/ready`.
-- The handler uses the request and response of Node. Next.js route handlers and other hosts with the Web `Request` and `Response` cannot use it.
+- The handler uses the request and response of Node. For Next.js route handlers, which use the Web `Request` and `Response`, there is [`pqe.fetch`](#nextjs-app-router). The request type of your `identity` function decides which of the two you get; with an `IdentityPort` write `createPqe<Request>`.
 
 ### Stopping
 
@@ -760,20 +760,98 @@ A store opens at most two transports. When both are still closing, it keeps only
 
 ## Next.js App Router
 
-Use the Node.js runtime. A Server Component calls `executeNextQuery` with the host engine and a factory that supplies a fresh execution input for each request. The adapter waits for the incoming request before invoking the factory. Read authentication evidence on the server. Keep the engine and the factory out of client props.
+One PQE serves the whole application: pages render the first result on the server, and a route handler streams every refresh to the browser. `sharedPqe`, `pqe.fetch` and `serverPackages` need a version after 0.7.2.
+
+### Setup
+
+Create the instance in one module:
+
+```ts
+// next-pqe.ts
+import type { RuntimeQuery } from "@pqe-pro/core";
+import { sharedPqe } from "@pqe-pro/next";
+import { createPqe } from "@pqe-pro/node";
+import { RestSource } from "@pqe-pro/source-http";
+
+// Your registered queries, and your own session lookup: cookies() from Next.js or a sign-in library.
+declare const boardQuery: RuntimeQuery;
+declare function findSession(): Promise<{ tenant: string; user: string } | null>;
+
+export async function currentUser() {
+  const session = await findSession();
+  return session
+    ? { tenantId: session.tenant, principalId: session.user, authScopeVersion: "1", context: null }
+    : null; // answers 401
+}
+
+export const pqe = sharedPqe(() =>
+  createPqe({
+    queries: [boardQuery],
+    sources: (host) => [
+      new RestSource({ id: "board", url: "https://board.example.com", routes: { items: "GET /items" } }, host),
+    ],
+    identity: (_request: Request) => currentUser(),
+    memoryBytes: 256 * 1024 * 1024,
+  }),
+);
+```
+
+Pass the request on in `app/api/pqe/v1/[...route]/route.ts`. The path counts from `/v1`, so any folder in front of it works:
+
+```ts
+// route.ts
+import { pqe } from "./next-pqe.ts";
+
+export const POST = async (request: Request) => (await pqe()).fetch(request);
+```
+
+Keep the server packages out of the bundle in `next.config.mjs`. Without this, Turbopack cannot load the PostgreSQL driver, and PQE exists twice and does not recognize its own errors:
+
+```js
+import { serverPackages } from "@pqe-pro/next/config";
+
+export default { serverExternalPackages: [...serverPackages] };
+```
+
+Close it with the server in `instrumentation.ts`:
+
+```ts
+// instrumentation.ts
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { pqe } = await import("./next-pqe.ts");
+    process.once("SIGTERM", () => void pqe.close().catch(console.error));
+  }
+}
+```
+
+### A page with its first result
+
+`executeNextQuery` waits for the complete result and for its cleanup. The browser then starts with this result and sends no request until you call `run`.
 
 ```tsx
 // next-board.tsx
-import type { ExecutionInput, GenericQueryEngine } from "@pqe-pro/core";
+import { randomUUID } from "node:crypto";
 import { executeNextQuery } from "@pqe-pro/next";
 import { NextQueryBoundary } from "@pqe-pro/next/client";
 import { boardContract } from "./contract.ts";
 import { BoardItems } from "./board-items.tsx";
+import { currentUser, pqe } from "./next-pqe.ts";
 
-export async function renderBoard(engine: GenericQueryEngine, request: () => ExecutionInput) {
-  const seed = await executeNextQuery(engine, boardContract, ["activity"], request);
+export default async function BoardPage() {
+  const { engine } = await pqe();
+  const seed = await executeNextQuery(engine, boardContract, ["activity"], () => ({
+    requestId: randomUUID(),
+    readIdentity: currentUser,
+    readRequest: async () => ({
+      protocolVersion: 1,
+      query: boardContract.id,
+      input: { board: "main", size: 20 },
+      defer: ["activity"],
+    }),
+  }));
   return (
-    <NextQueryBoundary seed={seed} endpoint="/v1/query/ndjson" clientBudgetMs={3000} previousData>
+    <NextQueryBoundary seed={seed} endpoint="/api/pqe/v1/query/ndjson" clientBudgetMs={3000} previousData>
       <BoardItems />
     </NextQueryBoundary>
   );
@@ -800,7 +878,20 @@ export function BoardItems() {
 }
 ```
 
-Use a unique request ID for each execution and match the request's `defer` list to the selected groups. The server waits for completion and confirmed cleanup. Hydration uses the validated public result directly. The explicit refresh requires an authenticated same-origin route to the PQE NDJSON server. A fresh server request ID remounts the boundary and releases its previous query owners.
+Every execution needs its own request ID, and the `defer` list has to match the selected groups. A new request of the page remounts the boundary and ends the queries of the one before. Keep the engine and the identity out of client props.
+
+### What to know
+
+- **Return the response at once.** PQE counts an event as delivered when Next.js asks for the next one. If that takes more than 250 ms, for example because your code still waits for something else, the response is interrupted and its work cancelled.
+- **`identity` and cookies** follow the rules of [an existing server](#in-an-existing-server).
+- **Do not read the body** before `pqe.fetch`. It would answer 500 and report `REQUEST_BODY_ALREADY_READ` to `onError`.
+- **`sharedPqe` starts at the first request**, never during `next build`; a page that uses it is rendered per request. A failed start is repeated by the next request. Do not wait for `pqe()` in `register()`: when that fails, Next.js answers every route with 500 until it is restarted.
+- **In development the newest code wins.** After an edit, and when Next.js compiles another route, the next request gets a new instance and the old one closes.
+- **Several instances** need a name each: `sharedPqe(create, "admin")`.
+- **Limits and database connections count per process.** Use `next start` or a container. A platform that starts many small processes multiplies both.
+- **Shutdown:** Next.js finishes its running requests and exits. It does not wait for `close()`, so the operating system may close the last idle connections.
+- **A client that stops reading** loses its work after 250 ms, but Next.js keeps the connection open until the client reads on or leaves. `pqe.handler` in your own server closes it at once.
+- **The Edge runtime does not work**; PQE needs Node.js. `pqe.fetch` uses only standard types, but only Next.js is tested.
 
 ## A React client
 

@@ -22,13 +22,15 @@ export const overview = {
     "Build an engine with its sources, verify the sources and own both until close. Mount the handler in an existing Node server or start an own HTTPS server. Not in 0.7.2 or earlier.",
   processAuthority:
     "Admit operations of this process only and keep no record. Limits then count per process. Use an authority from the coordination package to share them. Not in 0.7.2 or earlier.",
-  Pqe: "Keep one instance for the lifetime of the process. Mount handler or call listen, and await close during shutdown. Not in 0.7.2 or earlier.",
+  Pqe: "Keep one instance for the lifetime of the process. Mount handler or fetch, or call listen, and await close during shutdown. Not in 0.7.2 or earlier.",
   PqeOptions:
     "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced: without onError, errors of your code go to console.error. Not in 0.7.2 or earlier.",
   PqeAddress:
     "Give the address, port and certificate of an own HTTPS server. Not in 0.7.2 or earlier.",
   PqeExplanation:
     "Read the memory budget, every query and every source as plain data without secrets. Log it at startup. Not in 0.7.2 or earlier.",
+  HostRequest:
+    "Either the request of Node or a Web Request. The parameter of your identity function selects handler or fetch. Not in 0.7.2 or earlier.",
   RequestIdentity:
     "Return the verified user of a request, or null for 401. Pass context.signal to every call and use a client with a timeout. Not in 0.7.2 or earlier.",
   SourceHost:
@@ -279,6 +281,12 @@ export const overview = {
     "Create a store and a snapshot signal in an Angular injection context. Ownership follows the view lifetime.",
   executeNextQuery:
     "Run request-scoped server rendering in the Next.js App Router. Pass the resulting public seed across the server component boundary.",
+  sharedPqe:
+    "Keep one instance per process, although Next.js copies your module for every route and page. It starts at the first request, never during a build, and repeats a failed start. Not in 0.7.2 or earlier.",
+  SharedPqe:
+    "Call it in every route and page to get the instance. Call its close when the process receives SIGTERM. Not in 0.7.2 or earlier.",
+  serverPackages:
+    "Pass this list to serverExternalPackages in next.config, so that Next.js does not bundle the server packages. Not in 0.7.2 or earlier.",
   NextQuerySeed:
     "Send the requested groups and validated public snapshot to a client boundary for hydration.",
   NextQueryBoundary:
@@ -469,6 +477,8 @@ export const operations = {
   lookup:
     "Recover a stored result after an uncertain acknowledgement without repeating the operation.",
   listen: "Bind the configured TLS service and await successful startup.",
+  fetch:
+    "Answer the three query routes for a Web Request, for example in a Next.js route handler. Pass the request with its body unread and return the response at once. Every other path gets 404.",
   handler:
     "Answer the three query routes in the host's server and pass every other request to next. Mount it before any parser that reads the body.",
   evidence:
@@ -587,7 +597,7 @@ export const meanings = {
   context: "Parent scope carrying the operation's identity and budget.",
   contract: "Shared validators, query ID and publication limits.",
   count: "Number of base rows.",
-  create: "Pure factory for a fresh component-owned store.",
+  create: "Factory that returns a new object. The function that takes the factory owns the result.",
   credential: "Private credential scoped to this worker.",
   definition: "Server callbacks, authorization and policy for the contract.",
   delayMs: "Delay in milliseconds before scheduling the callback.",
@@ -924,6 +934,9 @@ export const examples = {
   injectOwnedQuery: "readonly query = injectOwnedQuery(() => this.client.createStore(options));",
   executeNextQuery:
     'const seed = await executeNextQuery(engine, boardContract, ["activity"], request);',
+  sharedPqe:
+    "export const pqe = sharedPqe(() => createPqe({ memoryBytes, queries, sources, identity }));\n\n// route.ts\nexport const POST = async (request) => (await pqe()).fetch(request);",
+  serverPackages: "export default { serverExternalPackages: [...serverPackages] };",
   NextQueryBoundary:
     '<NextQueryBoundary seed={seed} endpoint="/v1/query/ndjson" clientBudgetMs={3000}>\n  <Board />\n</NextQueryBoundary>',
   useNextQuery: "const { store, snapshot } = useNextQuery(boardContract);",
@@ -947,6 +960,7 @@ export const routes = {
   angular: "an-angular-client",
   next: "nextjs-app-router",
   "next/client": "nextjs-app-router",
+  "next/config": "nextjs-app-router",
 };
 
 Object.assign(meanings, {

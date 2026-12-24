@@ -31,6 +31,14 @@ describe(
   "NEXT_CONNECTION_REQUIRED indicates missing request binding. Await the framework connection and handle SSR rejection before passing state to the client.",
 );
 describe(
+  "sharedPqe",
+  "A failed start rejects every request that waits for it, and the next request tries again. PQE_NOT_AVAILABLE_IN_BUILD means that a page has to be static but uses the instance.",
+);
+describe(
+  "serverPackages",
+  "A plain list that cannot fail. Without it, Turbopack cannot load the PostgreSQL driver and errors of a source look like invalid results.",
+);
+describe(
   "NextQueryBoundary",
   "INVALID_NEXT_SNAPSHOT or INVALID_QUERY_ENDPOINT rejects invalid hydration data or a bad path. Use the server result and a local query route.",
 );
@@ -389,12 +397,20 @@ describe(
   "It never throws. REQUEST_BODY_ALREADY_READ goes to next when a parser in front has read the body. Mount the handler before that parser.",
 );
 describe(
+  "Pqe.fetch",
+  "It always resolves with a response. An aborted request and a shutdown give 503. A body that was already read gives 500 and REQUEST_BODY_ALREADY_READ in onError. A response that the host leaves unread for 250 ms is interrupted.",
+);
+describe(
   "Pqe.listen",
   "LISTEN_NOT_AVAILABLE rejects a second start or a start after close. A failed bind, for example EADDRINUSE, can be retried with another port.",
 );
 describe(
   "Pqe.close",
   "DRAIN_OWNERSHIP_UNCONFIRMED means that work has not proven its end. The sources then stay open, so report it before the process exits. SOURCE_CLOSE_FAILED carries the errors of the sources.",
+);
+describe(
+  "SharedPqe.close",
+  "It rejects like Pqe.close, and does nothing without a running instance. Next.js does not wait for it.",
 );
 describe(
   "Pqe.explain",

@@ -3,7 +3,7 @@ import { IncomingMessage } from "node:http";
 import { Socket } from "node:net";
 import test from "node:test";
 import { callContext, TaskFailure } from "../src/execution/application/task-boundary.ts";
-import { readRequestBody } from "../src/execution/presentation/node/query-server.ts";
+import { readRequestBody } from "../src/execution/presentation/node/node-exchange.ts";
 import { publicProblem } from "../src/execution/presentation/node/problem.ts";
 import { ManualClock } from "./helpers.ts";
 

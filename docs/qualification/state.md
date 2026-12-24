@@ -13,7 +13,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 33 are in `main`. The owner also asked for items 34 and 35: Web `Request` and `Response` for Next.js, the modes `search` and `patient`. Each needs its own design and approval. Item 34 comes first. Its design, [ADR 012](../adr/012-web-request-handler.md), waits for the owner on `codex/web-handler`; no product code has changed there. After approval, follow its implementation plan. `patient` in item 35 raises documented deadlines and needs an explicit decision.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 33 are in `main`. Item 34, [the handler for Web `Request` and `Response`](../adr/012-web-request-handler.md) for Next.js, is approved and implemented on `codex/web-handler`; merging it into `main` needs the owner's word. After it comes item 35, the modes `search` and `patient`, with its own design and approval. `patient` raises documented deadlines and needs an explicit decision.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 

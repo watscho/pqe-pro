@@ -184,6 +184,12 @@ The first accepted `initial` clears `previousData` in the same update, even for 
 
 [The Next.js example](../../packages/README.md#nextjs-app-router) uses separate server and client entries. In a Node Server Component, `executeNextQuery` waits for the host's `connection()`, creates a fresh execution input and delegates to `executeSsr`. Only selected group names and a completed validated public snapshot cross the boundary. The host owns authentication, the shared engine and its drain. Each request needs a distinct ID.
 
+**Refresh route.** A route handler passes its request to `Pqe.fetch` ([adapter page](execution-adapters.md#the-facade)), so no second server is needed.
+
+**One instance.** Next.js evaluates a module once per route, page and `instrumentation.ts`. `sharedPqe` keeps the instance under a global symbol. It creates it at the first use, repeats a failed start, and during `next build` calls `connection()`, which makes the page dynamic. In development the newest evaluation wins: an edited module and its copy for another route look the same, so both replace the instance, and the old one drains.
+
+**Packages outside of the bundle.** Two copies of the core do not recognize each other's errors, and Turbopack cannot load the PostgreSQL driver. `serverPackages` names the packages for `serverExternalPackages`.
+
 The client entry retains its `"use client"` directive. `NextQueryBoundary` scopes descendants to the server request ID, query, same-origin endpoint, client budget and `previousData` setting. `useNextQuery` validates the server state through the browser store. Each hook owns a store and releases it on unmount. A new server ID remounts that subtree with its own seed, even with `previousData` enabled. Hydration performs no fetch. Only an explicit call to `store.run` starts an NDJSON request.
 
 ## Vue binding

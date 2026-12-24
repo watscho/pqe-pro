@@ -3,7 +3,7 @@ import { createServer, request, type IncomingMessage } from "node:http";
 import { createConnection } from "node:net";
 import { performance } from "node:perf_hooks";
 import { once } from "node:events";
-import { writeBounded } from "../../src/execution/presentation/node/query-server.ts";
+import { writeBounded } from "../../src/execution/presentation/node/node-exchange.ts";
 import { TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { deliveryReducer } from "../delivery/protocol.ts";
