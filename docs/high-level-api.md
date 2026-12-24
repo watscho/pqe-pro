@@ -80,4 +80,4 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
 9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Done.
 10. [ADR 013](adr/013-search-and-patient-modes.md): the modes `search` and `patient`, done.
-11. Tests of the handler in Express and Fastify: [roadmap item 36](roadmap.md#high-level-api), implemented and in review.
+11. Tests of the handler in Express and Fastify: [roadmap item 36](roadmap.md#high-level-api), done.
