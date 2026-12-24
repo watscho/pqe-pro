@@ -28,20 +28,23 @@ import { RestSource } from "@pqe-pro/source-http";
 import { products } from "./contract.ts";
 
 // What the two services answer. Everything from outside is checked.
-const list = z.strictObject({ items: z.array(z.strictObject({ id: z.string(), title: z.string() })) });
+const list = z.strictObject({
+  items: z.array(z.strictObject({ id: z.string(), title: z.string() })),
+});
 const times = z.strictObject({ days: z.record(z.string(), z.number().int().nonnegative()) });
 
 const query = defineQuery({
   contract: products,
   identityContext: z.strictObject({}),
   authorizationOutput: z.strictObject({ category: z.string() }),
-  authorize: async (request) => ({ category: request.input.category }), // who may see what
+  // Decide here what this user may see.
+  authorize: async (request) => ({ category: request.input.category }),
   // The page needs this part. It arrives in the first event.
   root: {
     source: "catalog",
     async load(_input, context) {
-      const { category } = context.authorized;
-      const { items } = await context.call("catalog", { route: "list", query: { category } }, list);
+      const request = { route: "list", query: { category: context.authorized.category } };
+      const { items } = await context.call("catalog", request, list);
       return { items, pageInfo: { endCursor: null, hasNextPage: false } };
     },
   },
@@ -50,7 +53,8 @@ const query = defineQuery({
     delivery: {
       source: "delivery",
       async load({ ids }, context) {
-        const { days } = await context.call("delivery", { route: "times", query: { id: ids } }, times);
+        const request = { route: "times", query: { id: ids } };
+        const { days } = await context.call("delivery", request, times);
         return ids.map((id) => {
           const value = days[id];
           return value === undefined
@@ -67,10 +71,31 @@ const pqe = await createPqe({
   memoryBytes: 512 * 1024 * 1024,
   queries: [query],
   // Look up your own session here; null answers 401.
-  identity: async () => ({ tenantId: "shop", principalId: "guest", authScopeVersion: "1", context: {} }),
+  identity: async () => ({
+    tenantId: "shop",
+    principalId: "guest",
+    authScopeVersion: "1",
+    context: {},
+  }),
   sources: (host) => [
-    new RestSource({ id: "catalog", url: "https://catalog.example.com", token, routes: { list: "GET /products" } }, host),
-    new RestSource({ id: "delivery", url: "https://delivery.example.com", token, routes: { times: "GET /times" } }, host),
+    new RestSource(
+      {
+        id: "catalog",
+        url: "https://catalog.example.com",
+        token,
+        routes: { list: "GET /products" },
+      },
+      host,
+    ),
+    new RestSource(
+      {
+        id: "delivery",
+        url: "https://delivery.example.com",
+        token,
+        routes: { times: "GET /times" },
+      },
+      host,
+    ),
   ],
 });
 createServer((request, response) => pqe.handler(request, response)).listen(3000);
@@ -79,8 +104,8 @@ createServer((request, response) => pqe.handler(request, response)).listen(3000)
 The browser receives one event per line:
 
 ```json
-{"type":"initial","page":{"items":[{"id":"a","title":"Chair"}]},"pendingGroups":["delivery"]}
-{"type":"patch","group":"delivery","items":[{"id":"a","result":{"status":"ready","value":{"days":3}}}]}
+{"type":"initial","page":{"items":[{"id":"a","title":"Chair"}]}}
+{"type":"patch","group":"delivery","items":[{"id":"a","result":{"value":{"days":3}}}]}
 {"type":"complete","status":"full","reason":"finished"}
 ```
 
@@ -104,7 +129,11 @@ export function Products() {
   return (
     <section>
       <button onClick={() => store.run({ category: "chairs" })}>Load</button>
-      <ul>{snapshot.execution.initial?.page.items.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
+      <ul>
+        {snapshot.execution.initial?.page.items.map((item) => (
+          <li key={item.id}>{item.title}</li>
+        ))}
+      </ul>
     </section>
   );
 }
