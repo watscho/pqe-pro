@@ -632,3 +632,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging the record of the publication of 0.8.1 into `main` ("Влить в main"). This does not cover items 39 and 40.
 - The owner approved items 39 (short README) and 40 (CommonJS) on a new branch ("Начать оба"), without a change to the packages. This does not cover a merge into `main` or a release.
 - The owner approved merging `codex/readme-commonjs` into `main` ("Влить в main"). This does not cover a release.
+- The owner approved item 4, the soak smoke in routine CI, on a new branch ("Начать soak-тест"). This does not cover the full soak (6), the benchmark (7), a change of limits, a merge into `main` or a release.

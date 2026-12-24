@@ -5,6 +5,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 ## Unreleased
 
 - Describe [how CommonJS applications load the packages](packages/README.md#commonjs-and-typescript) and which TypeScript settings find the types. The packages did not change; CI now loads every entry with `require()` on Node 22.12, 22, 24 and 26 and runs the Board example with a CommonJS server.
+- CI: run the short form of the delivery soak on every push: a warmup, two cycles of 20 seconds and three checkpoints with native cancellations, memory and database sessions. It is a preflight of the thirty-minute soak and no soak result.
 
 ## 0.8.1
 
