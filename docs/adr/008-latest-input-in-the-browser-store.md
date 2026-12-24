@@ -76,5 +76,6 @@ The bursts are synthetic, not recorded from people. Firefox was not measured.
 ## Verification
 
 - `tests/pro-browser-store.test.ts`: bursts of 3, 20 and 100 runs, replacement while waiting, the delay, cancel, disposal and the budget while waiting, invalid delays, runs started from an abort handler or from `open`, 400 random sequences, no timer left. Two older tests asserted the exception for a third run. They now assert that this run waits and that no third transport opens; their other assertions are unchanged.
+- The packed React, Vue and Angular consumers compare the whole result of `diagnostics()`. Their expected value now contains `waitingRuns: 0`.
 - `tests/browser/typing.test.ts`, Chromium and WebKit in the consumers CI job: keys typed into a page against the real query server over HTTPS. One request after the field rests, one for Enter without waiting, and the last input shown after 50 runs in one turn. On the earlier store the typing and burst checks fail.
 - The change touches frozen qualification sources, which is acceptable while that programme is parked.

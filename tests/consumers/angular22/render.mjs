@@ -38,6 +38,7 @@ async function render(scope) {
     owners: 0,
     subscribers: 0,
     activeRuns: 0,
+    waitingRuns: 0,
     notificationPending: false,
   });
   return { html, store: observed.store };
