@@ -125,11 +125,15 @@ async function db() {
 }
 async function record() {
   const values = await snapshots();
+  // The sessions and the journal cannot be read at one moment. A reservation outlives its sessions,
+  // so the journal names each session just before or just after they are read. A session that
+  // outlives its reservation fails here at the latest in the next sample.
+  const earlier = await coordinator.snapshot();
   const rows = await db();
   const journal = await coordinator.snapshot();
   assert.ok(reservedCapacity(journal) <= 18);
   const names = new Set(
-    journal.reservations.flatMap((row) => [
+    [...earlier.reservations, ...journal.reservations].flatMap((row) => [
       row.applicationName,
       row.applicationName + ".settlement",
     ]),
