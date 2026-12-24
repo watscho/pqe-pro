@@ -1,6 +1,6 @@
 # ADR 011: sources with defaults, ordinary REST services and weak dependencies
 
-Date: 24 December 2026. Status: **accepted** by the owner and implemented on `codex/simpler-sources`. Not released.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
