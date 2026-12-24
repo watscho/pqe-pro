@@ -1,14 +1,14 @@
 // Installs examples/board from the packed @pqe-pro tarballs (`npm run pack:private` first), builds it,
-// runs its smoke test and measures its browser code, all on the Node that runs this script. Kept free
-// of syntax and APIs newer than the oldest Node the packages claim, so the CI matrix can run it on
-// that Node.
+// runs its smoke test and measures its browser code, all on the Node that runs this script. Then it
+// runs the smoke test again with the server as CommonJS. Kept free of syntax and APIs newer than the
+// oldest Node the packages claim, so the CI matrix can run it on that Node.
 //
 //   node scripts/test-example.mjs [--node <binary>]...
 //
 // Each --node runs the smoke test once more on another Node binary, reusing the same build.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { cp, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -83,6 +83,30 @@ try {
   const bytes = gzipSync(bundle.outputFiles[0].contents, { level: 9 }).length;
   assert.ok(bytes <= maxBrowserBytes, `browser code: ${bytes} of ${maxBrowserBytes} bytes`);
   process.stdout.write(`Browser code of the example without React: ${bytes} bytes with gzip\n`);
+
+  // As .cts files, these modules load the packages and zod with require(). zod then gives them its
+  // CommonJS build and the packages its ES modules, so the schemas of one have to work in the other.
+  const commonjs = ["contract", "engine"];
+  const sources = join(directory, "src");
+  for (const file of await readdir(sources)) {
+    const path = join(sources, file);
+    const code = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      commonjs.reduce((text, name) => text.replaceAll(`"./${name}.ts"`, `"./${name}.cts"`), code),
+    );
+  }
+  for (const name of commonjs) {
+    await rename(join(sources, `${name}.ts`), join(sources, `${name}.cts`));
+  }
+  await rm(join(directory, "dist"), { recursive: true });
+  await execute(npm, ["run", "build", "--", "--verbatimModuleSyntax", "false"], options);
+  assert.match(
+    await readFile(join(directory, "dist/engine.cjs"), "utf8"),
+    /require\("@pqe-pro\/node"\)/u,
+  );
+  const { stdout } = await execute(process.execPath, ["scripts/smoke.mjs"], options);
+  process.stdout.write(`With a CommonJS server: ${stdout}`);
 } catch (error) {
   // Child output explains a failed install, build or smoke run.
   if (error && typeof error === "object" && ("stdout" in error || "stderr" in error)) {

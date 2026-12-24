@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- Describe [how CommonJS applications load the packages](packages/README.md#commonjs-and-typescript) and which TypeScript settings find the types. The packages did not change; CI now loads every entry with `require()` on Node 22.12, 22, 24 and 26 and runs the Board example with a CommonJS server.
+
 ## 0.8.1
 
 This version repairs the installation with npm and the shutdown of servers. The public exports, protocol v1 and the defaults are unchanged. When you upgrade, keep your own `zod` at 4.4.0 or newer; the [migration guide](website/guides.md#from-07-to-08) says why.
