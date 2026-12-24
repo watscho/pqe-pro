@@ -12,6 +12,7 @@ import type { AddressInfo } from "node:net";
 import test, { type TestContext } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
+import type { ErrorReport } from "../src/execution/application/error-report.ts";
 import type { IdentityPort } from "../src/execution/application/generic-engine.ts";
 import { defineContract, defineQuery } from "../src/execution/application/query-definition.ts";
 import { executeSsr } from "../src/execution/application/ssr.ts";
@@ -150,6 +151,7 @@ function start(changes: Partial<PqeOptions> = {}, memory = memorySource()) {
     identity: cookieIdentity,
     memoryBytes: 64 * 1024 * 1024,
     shutdown: { drainMs: 100, hardCutoffMs: 600 },
+    onError: () => undefined,
     ...changes,
   });
 }
@@ -354,7 +356,12 @@ void test("a query without a root is unknown to the page routes", async (t) => {
 });
 
 void test("a body that another parser has read is the host's error, not the client's", async (t) => {
-  const pqe = await start();
+  const reports: ErrorReport[] = [];
+  const pqe = await start({
+    onError: (report) => {
+      reports.push(report);
+    },
+  });
   const parser: Middleware = (request, _response, next) => {
     request.on("data", () => undefined);
     request.on("end", () => {
@@ -364,12 +371,23 @@ void test("a body that another parser has read is the host's error, not the clie
   const { port, errors } = await host(t, parser, pqe.handler);
   assert.equal((await send(port)).text, "host error");
   assert.deepEqual(errors.map(String), ["Error: REQUEST_BODY_ALREADY_READ"]);
+  assert.deepEqual(reports, []);
 
   const bare = await host(t, parser, (request, response) => {
     pqe.handler(request, response);
   });
   const answer = await send(bare.port);
   assert.deepEqual([answer.status, codeOf(answer)], [500, "INTERNAL_ERROR"]);
+  // Without `next` there is no other place where the host would learn of it.
+  assert.deepEqual(reports, [
+    {
+      error: errors[0],
+      requestId: z.looseObject({ requestId: z.string() }).parse(JSON.parse(answer.text)).requestId,
+      query: null,
+      stage: "request",
+      group: null,
+    },
+  ]);
   const unknown = await send(bare.port, { path: "/orders" });
   assert.deepEqual([unknown.status, codeOf(unknown)], [404, "NOT_FOUND"]);
   await pqe.close();

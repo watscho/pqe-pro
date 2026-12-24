@@ -1,10 +1,10 @@
 # ADR 010: errors of host code reach the host
 
-Date: 24 December 2026. Status: **proposed**. No product code has changed.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
-When a loader, `authorize` or `identity` throws, PQE answers with a fixed public code and drops the error. That is right for the client and wrong for the developer: nothing in the process says what happened. 23 typical cases were run over HTTP against today's code. In all 17 programming errors, the only traces are the public code and the telemetry reason `other`:
+When a loader, `authorize` or `identity` throws, PQE answers with a fixed public code and drops the error. That is right for the client and wrong for the developer: nothing in the process says what happened. "Today" below means the state before this change. 23 typical cases were run over HTTP against that code. In all 17 programming errors, the only traces are the public code and the telemetry reason `other`:
 
 | Mistake                                                      | What the client gets               | What the host sees |
 | ------------------------------------------------------------ | ---------------------------------- | ------------------ |
@@ -12,7 +12,7 @@ When a loader, `authorize` or `identity` throws, PQE answers with a fixed public
 | One of them returns a wrong shape, or the root too many rows | 500 `INVALID_…_RESULT`             | `other`            |
 | `TypeError` in a group                                       | 200, the group is `INVALID_RESULT` | `other`            |
 | A group returns a string instead of a number                 | The same                           | `other`            |
-| A wrong column name, reported by the driver                  | The same                           | `other`            |
+| A source of the host rejects with an error                   | The same                           | `other`            |
 | A misspelled source name in `context.call`                   | The same                           | `other`            |
 
 A user who is not signed in (401) or has no access (403) also gives `other`, so the metric does not even show that something is broken. Group errors are the worst case: the status is 200 and one block of the page stays empty.
@@ -36,14 +36,15 @@ const pqe = await createPqe({
 
 **2. What is reported.** Every failure that a correct application does not produce, once per request, or once per failed group. The rule is a closed list of expected failures; everything else is reported, so an unknown code is never silent.
 
-| Expected, not reported                                                                                           | Reported                                                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Refusals: bad request, 401, 403, 404, 429; `QueryRejection` thrown by the host with one of these codes           | Any other exception of host code or of a source                                                                                                 |
-| Overload, an open breaker, a source that is switched off, closed or in debt                                      | A wrong shape from `identity`, `authorize`, the root, a group or a source                                                                       |
-| Deadlines, a disconnected client, shutdown                                                                       | Wrong use of the context: an undeclared source, a second call, a call after the end. The report says which; today one code covers the first two |
-| `UPSTREAM_ERROR` and `UPSTREAM_TIMEOUT` of an adapter: an outage would report every request, telemetry counts it | A response above its limit; a defect of the engine; a body that another parser has already read, if the host gave no `next`                     |
+| Expected, not reported                                                                                                   | Reported                                                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Refusals: bad request, 401, 403, 404, 429; `QueryRejection` thrown by the host with one of these codes                   | Any other exception of host code or of a source                                                                                                                 |
+| Overload, an open breaker, a source that is switched off, closed or in debt                                              | A wrong shape from `identity`, `authorize`, the root, a group or a source                                                                                       |
+| Deadlines, a client that has left, shutdown                                                                              | Wrong use of the context: an undeclared source, which the report names, or a second call                                                                        |
+| `UPSTREAM_TIMEOUT`, and `UPSTREAM_ERROR` without a reason: an outage would report every request, and telemetry counts it | `UPSTREAM_ERROR` with a reason, which an adapter gives only when the host's own request was wrong: today invalid SQL in PostgreSQL                              |
+|                                                                                                                          | A response above its limit; a defect of the engine; a body that another parser has already read, if the host gave no `next`; an exception of a metrics callback |
 
-**3. The reason is kept.** `QueryRejection` and the internal failure class accept a `cause`. Refused results of `identity`, `authorize` and the root carry the schema error; a thrown value that is not an `Error` becomes the cause of one. The adapters attach the schema error of a refused row or message, which PostgreSQL, MySQL, HTTP, gRPC and Redis drop today. Public answers are built from the code alone, as before.
+**3. The reason is kept.** `QueryRejection`, `SourceFailure` and the internal failure class accept a `cause`. Refused results of `identity`, `authorize` and the root carry the schema error; a thrown value that is not an `Error` becomes the cause of one. The adapters attach why they refused a row, a message or an input, which all five drop today. PostgreSQL also attaches the SQLSTATE and message of class 42, which covers unknown columns and tables, syntax and missing privileges. Such a message names parts of the statement, not parameters, unless a function in the database builds SQL from them. No adapter passes on a driver error or a response body. Public answers are built from the code alone, as before.
 
 **4. `createPqe` logs by default.** Without `onError` it writes to `console.error`; a silent facade would keep the problem for exactly the people it is made for. The engine without the facade stays silent, as today.
 
@@ -61,15 +62,13 @@ TypeError: Cannot read properties of undefined (reading 'price')
 
 ## Evidence
 
-A prototype outside the repository, in a copy of the sources: about 70 new lines and small changes in seven files. It type-checks, and the 543 existing tests of the engine, sources and facade pass unchanged.
+Before the implementation, a prototype outside the repository, in a copy of the sources: about 70 new lines and small changes in seven files. It type-checks, and the 543 existing tests of the engine, sources and facade pass unchanged.
 
 - **The 23 cases:** each of the 17 programming errors gives exactly one report with the right stage and the original error. The six others give none: one success, four expected failures and one late error (see "Not covered").
 - **A gap found on the way:** the first rule listed what to report and missed the misspelled source name. That is why the list is of the expected failures.
 - **All 39 internal failure codes:** every one that is answered with 500 is reported, except cancellation, shutdown and two codes that never reach a request-level answer. `INVALID_RESULT` is reported although a root answers it with 502.
 - **Secrets:** for an error that carries a request with a token, `console.error(error)` prints the token and the default log does not. Schema errors do not repeat values. The exception is the name of an unexpected key.
 - **Flood:** 100,000 errors of one place within 10 seconds give 3 entries.
-
-Not in the prototype: the stage `request`, the causes in the adapters other than PostgreSQL, and a real log library.
 
 ## What changes for existing users
 
@@ -78,12 +77,12 @@ Nothing without `onError`. `createPqe` is not released yet, so its default surpr
 ## Risks
 
 - **A message can contain data**, for example a value that a database driver quotes. The default log writes it, as any framework does. A host with stricter rules passes its own `onError`. [The security rules](../engineering/security.md#errors-telemetry-and-logs) get this exception in writing.
-- **A slow hook slows the request**, like slow telemetry. The guide will say so.
+- **A slow hook slows the request**, like slow telemetry. [The guide](../../packages/README.md#errors-in-your-code) says so.
 
 ## Not covered
 
 - **Errors after the answer.** If a loader fails after its timeout or after the client has left, the failure is already decided and the late error is dropped. Reporting it would log every cancelled `fetch`.
-- **Failures of an upstream**, including wrong SQL in MySQL, which its adapter classifies as `UPSTREAM_ERROR` without the message. PostgreSQL passes driver errors on, so there it is reported. Details of upstream failures need a review per adapter of what the message may contain; that belongs to simpler sources, [roadmap item 33](../roadmap.md#high-level-api).
+- **Failures of an upstream**, including wrong SQL in MySQL, which its adapter classifies as `UPSTREAM_ERROR` without a reason. More reasons need a review per adapter of what they may contain; that belongs to simpler sources, [roadmap item 33](../roadmap.md#high-level-api).
 - **The public code of a group that throws** stays `INVALID_RESULT`. `INTERNAL_ERROR` would fit better, but it changes the classification that clients see.
 - **A separate telemetry reason** for refusals and defects, which today share `other`.
 - **Errors of observers** (`telemetry`, `onDrain`, `onTerminal`) stay contained and silent.
@@ -99,9 +98,10 @@ Nothing without `onError`. `createPqe` is not released yet, so its default surpr
 | Pass errors to `next(error)` of the host      | PQE has already sent its answer, and a failed group is not a failed request                                                   |
 | Show the message to the client in development | A second behaviour that can reach production by a wrong variable                                                              |
 
-## Implementation plan
+## Verification
 
-1. **Core:** `ErrorReport`, the closed list, `cause`, the hook in the engine for requests, groups and enrichment. Tests: the 23 cases, every failure code against its public status, a throwing and a rejecting hook.
-2. **Node:** the default log, `onError` in `createPqe`, the stage `request`, defects found after the engine has finished. Tests over real HTTP: limits, omitted properties, nothing new in the answer.
-3. **Adapters:** `cause` for refused rows and messages, with a test each.
-4. **Documentation and checks:** package guide, specification, security rules, domain pages, site reference, changelog; the fast suite, the packed consumers and the source suites in CI.
+- `tests/pro-error-report.test.ts`, over real HTTP on loopback: 18 defects on the stream and, where they apply, on the enrichment route, each with exactly one report, its place and its reason, and nothing private in the answer; expected failures, a client that leaves and a hook that fails; a defect inside and one outside the engine; every known code against its public status; content and limits of the default log.
+- `tests/pro/postgres-error-report.test.ts`, PostgreSQL 17 and 18 over TLS in CI: an unknown column and a wrong row schema reach `onError` with their reason, and the connection stays usable. The adapter tests of HTTP, gRPC, MySQL and Redis check the reason of a refusal.
+- Seven deliberate breaks of the change were tried in copies. Six made a test fail. The seventh removed a check that turned out to be unnecessary, so it is gone.
+
+**One detail differs from the first text of this decision.** It said that PostgreSQL passes driver errors on, so that wrong SQL would be reported without further work. That was wrong: the adapter replaced every driver error with a bare `UPSTREAM_ERROR`, and the prototype had tried only a source that rejects by itself. The reason for SQLSTATE class 42 was added to keep what the decision promised. The public code is still `UPSTREAM_ERROR`.

@@ -17,12 +17,14 @@ import {
   type EngineLimits,
   type IdentityPort,
 } from "../../application/generic-engine.ts";
+import type { ErrorObserver } from "../../application/error-report.ts";
 import type { Clock } from "../../application/ports.ts";
 import { QueryRegistry } from "../../application/query-definition.ts";
 import { explainQueries, type QueryExplanation } from "../../application/query-explanation.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 import { systemClock } from "../../infrastructure/clock.ts";
 import { ndjsonEncoder } from "../protocol/ndjson.ts";
+import { errorLog } from "./error-log.ts";
 import { problemDocument, type ProblemCode } from "./problem.ts";
 import {
   createQueryListener,
@@ -77,6 +79,11 @@ export interface PqeOptions<R extends IncomingMessage = IncomingMessage> {
   /** Defaults to `processAuthority`. */
   readonly authority?: OperationAuthority;
   readonly telemetry?: Telemetry;
+  /**
+   * Receives errors of host code and other defects, once per request or failed group. By default
+   * their messages and stacks go to `console.error`, at most three per place in ten seconds.
+   */
+  readonly onError?: ErrorObserver;
   /** Defaults to 2 seconds of draining and a hard cutoff after 5. */
   readonly shutdown?: DrainOptions;
 }
@@ -152,8 +159,12 @@ async function verifySources(sources: readonly OwnedSource[]): Promise<void> {
   }
 }
 
-function sendProblem(response: ServerResponse, code: ProblemCode): void {
-  const problem = problemDocument(code, uuidV7());
+function sendProblem(
+  response: ServerResponse,
+  code: ProblemCode,
+  requestId: string = uuidV7(),
+): void {
+  const problem = problemDocument(code, requestId);
   response.writeHead(problem.status, {
     "content-type": "application/problem+json",
     "cache-control": "private, no-store, no-transform",
@@ -184,6 +195,7 @@ export async function createPqe<R extends IncomingMessage = IncomingMessage>(
       encoder: ndjsonEncoder(),
       identity: identityPort(identity),
       telemetry: options.telemetry ?? { emit: () => undefined },
+      onError: options.onError?.bind(options) ?? errorLog(),
       limits: { ...referenceEngineLimits, ...options.limits, memoryBytes: options.memoryBytes },
     });
     drain = new RequestDrain(engine, options.shutdown ?? { drainMs: 2000, hardCutoffMs: 5000 });
@@ -226,10 +238,13 @@ export async function createPqe<R extends IncomingMessage = IncomingMessage>(
       }
       if (request.readableDidRead || request.readableEnded) {
         // The bounded parser needs the original text, not what another parser made of it.
+        const error = new Error("REQUEST_BODY_ALREADY_READ");
         if (next) {
-          next(new Error("REQUEST_BODY_ALREADY_READ"));
+          next(error);
         } else {
-          sendProblem(response, "INTERNAL_ERROR");
+          const requestId = uuidV7();
+          engine.report({ error, requestId, query: null, stage: "request", group: null });
+          sendProblem(response, "INTERNAL_ERROR", requestId);
         }
         return;
       }

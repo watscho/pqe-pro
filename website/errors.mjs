@@ -153,6 +153,10 @@ describe(
   "An invalid envelope, failed authorization or exhausted admission can reject enrichment. Keep the existing base page and mark affected groups unavailable.",
 );
 describe(
+  "GenericQueryEngine.report",
+  "Drops expected failures and passes the rest to onError. The engine and QueryServer call it themselves. Errors of the observer are ignored.",
+);
+describe(
   "GenericQueryEngine.phase",
   "Observer failures are isolated from execution. Check the collector if phase observations are missing.",
 );
@@ -383,6 +387,10 @@ describe(
 describe(
   "PqeOptions.sources",
   "An exception rejects createPqe before any source is verified. Sources created before the exception stay with the host.",
+);
+describe(
+  "PqeOptions.onError",
+  "Its exceptions and rejections are ignored, so a broken logger loses the report but not the request.",
 );
 describe(
   "OwnedSource.verify",

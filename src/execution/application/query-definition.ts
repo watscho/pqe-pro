@@ -311,17 +311,21 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
       );
       try {
         exactIds(items);
-      } catch {
-        throw new QueryRejection("INVALID_ROOT_RESULT");
+      } catch (cause) {
+        throw new QueryRejection("INVALID_ROOT_RESULT", { cause });
+      }
+      if (items.length > pageSizeOf(input)) {
+        throw new QueryRejection("INVALID_ROOT_RESULT", { cause: new Error("PAGE_SIZE_EXCEEDED") });
       }
       if (
-        items.length > pageSizeOf(input) ||
         (items.length === 0 && page.pageInfo.hasNextPage) ||
         (page.pageInfo.endCursor !== null &&
           new TextEncoder().encode(page.pageInfo.endCursor).byteLength > 2048) ||
         plainBytes({ items, pageInfo: page.pageInfo }) > contract.limits.maxMaterializedBytes
       ) {
-        throw new QueryRejection("INVALID_ROOT_RESULT");
+        throw new QueryRejection("INVALID_ROOT_RESULT", {
+          cause: new Error("INVALID_PAGE_INFO_OR_BYTE_LIMIT"),
+        });
       }
       const result = { items: Object.freeze(items), pageInfo: Object.freeze({ ...page.pageInfo }) };
       freezePlain(result);
@@ -378,7 +382,7 @@ function protectedValue<T>(
 ): T {
   try {
     return snapshot(schema, raw, maximum, structure);
-  } catch {
-    throw new QueryRejection(code);
+  } catch (cause) {
+    throw new QueryRejection(code, { cause });
   }
 }

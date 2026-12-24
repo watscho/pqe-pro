@@ -98,6 +98,17 @@ void test("Redis requires isolated server registrations, unique IDs and a known 
   ]) {
     assert.throws(() => source.start(raw, context()), /INVALID_RESULT/u);
   }
+  for (const [raw, reason] of [
+    [{ lookup: "SET", ids: ["a"] }, /^UNREGISTERED_LOOKUP$/u],
+    [{ lookup: "many", ids: ["a", "a"] }, /^INVALID_LOOKUP_IDS$/u],
+    [{ lookup: "many", ids: [] }, /"ids"/u],
+  ] as const) {
+    assert.throws(
+      () => source.start(raw, context()),
+      (error: unknown) =>
+        error instanceof Error && error.cause instanceof Error && reason.test(error.cause.message),
+    );
+  }
   assert.throws(
     () => source.start({ lookup: "many", ids: ["a"] }, context("two")),
     /UPSTREAM_ERROR/u,

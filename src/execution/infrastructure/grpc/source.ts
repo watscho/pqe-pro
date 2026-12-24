@@ -121,13 +121,14 @@ export class GrpcSource implements SourceAdapter {
     const parsed = invocation.safeParse(raw);
     const method = parsed.success ? this.#methods.get(parsed.data.method) : undefined;
     if (!parsed.success || !method) {
-      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+      const cause = parsed.error ?? new Error("UNREGISTERED_GRPC_METHOD");
+      throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
     }
     let request: Uint8Array;
     try {
       request = method.encode(snapshot(method.request, parsed.data.input, grpcRequestBytes));
-    } catch {
-      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    } catch (cause) {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
     }
     if (!(request instanceof Uint8Array) || request.length > grpcRequestBytes) {
       throw new SourceFailure("invalid_response", "RESPONSE_LIMIT");
@@ -165,8 +166,8 @@ export class GrpcSource implements SourceAdapter {
         }
         try {
           value = snapshot(method.response, method.decode(response.payload), grpcResponseBytes);
-        } catch {
-          throw new SourceFailure("invalid_response", "INVALID_RESULT");
+        } catch (cause) {
+          throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
         }
       } finally {
         if (exchange) {

@@ -304,7 +304,11 @@ export class SourceFacades {
         if (closed) {
           throw new TaskFailure("TASK_CLOSED");
         }
-        if (!allowed.includes(source) || ++calls > maxCalls) {
+        if (!allowed.includes(source)) {
+          const cause = new Error(`SOURCE_NOT_DECLARED: ${source}`);
+          return Promise.reject(new TaskFailure("BUSINESS_CALL_BUDGET", { cause }));
+        }
+        if (++calls > maxCalls) {
           return Promise.reject(new TaskFailure("BUSINESS_CALL_BUDGET"));
         }
         const operation = `${context.operationId}:${++this.#sequence}`;

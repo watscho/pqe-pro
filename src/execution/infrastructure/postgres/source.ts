@@ -242,6 +242,24 @@ function ownErrorString(error: unknown, key: "code" | "message" | "name"): strin
     return undefined;
   }
 }
+/**
+ * The caller gets a code. A `cause` goes along only when the host's own code is at fault: a refused
+ * row, or a statement that the server rejects as wrong (SQLSTATE class 42, such as an unknown
+ * column). Such a message names parts of the registered text and never a parameter.
+ */
+function callerFailure(failure: unknown): TaskFailure {
+  if (failure instanceof TaskFailure) {
+    return failure.cause === undefined
+      ? new TaskFailure(failure.code)
+      : new TaskFailure(failure.code, { cause: failure.cause });
+  }
+  const sqlState = ownErrorString(failure, "code");
+  if (failure instanceof Error && sqlState !== undefined && /^42[0-9A-Z]{3}$/u.test(sqlState)) {
+    const cause = new Error(`SQLSTATE ${sqlState}: ${failure.message.slice(0, 512)}`);
+    return new TaskFailure("UPSTREAM_ERROR", { cause });
+  }
+  return new TaskFailure("UPSTREAM_ERROR");
+}
 /** Copies only finite server-side facts; arbitrary error properties, messages and causes are never serialized. */
 export function createPostgresAcquisitionFailure(
   input: AcquisitionFailureInput,
@@ -1406,9 +1424,7 @@ export class PostgresSource implements SourceAdapter {
           preparation.finish(report.state);
           settlement.resolve(report);
           if (failure !== undefined || !remoteSettled) {
-            rejectResult(
-              new TaskFailure(failure instanceof TaskFailure ? failure.code : "UPSTREAM_ERROR"),
-            );
+            rejectResult(callerFailure(failure));
           } else {
             result.resolve(value);
           }
@@ -1459,8 +1475,8 @@ export class PostgresSource implements SourceAdapter {
             throw new Error("POSTGRES_RESULT_LIMIT");
           }
           rows.push(row);
-        } catch {
-          failure = new TaskFailure("INVALID_RESULT");
+        } catch (cause) {
+          failure = new TaskFailure("INVALID_RESULT", { cause });
           cancel();
         }
       });

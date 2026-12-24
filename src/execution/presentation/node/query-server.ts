@@ -7,6 +7,7 @@ import type {
   EnrichmentHandle,
 } from "../../application/generic-engine.ts";
 import type { CallContext, TelemetryPhase } from "../../application/generic-contracts.ts";
+import type { ErrorReport } from "../../application/error-report.ts";
 import type { TerminalRecord } from "../../application/terminal-record.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 import type { Clock } from "../../application/ports.ts";
@@ -372,6 +373,9 @@ export class QueryRequestHandler {
     request.once("aborted", close);
     response.once("close", close);
     let route: TerminalRecord["route"] = "stream";
+    // The engine reports its own failures. What fails outside of it is reported here.
+    let outside: ErrorReport["stage"] | null = "request";
+    let queryId: string | null = null;
     let transport: TerminalRecord["transport"] = "interrupted";
     try {
       if (request.method === "GET" && request.url === "/health/live") {
@@ -456,15 +460,21 @@ export class QueryRequestHandler {
       if (route === "enrichment") {
         const enrichment = this.#engine.enrich(input);
         handle = enrichment;
-        await json(await enrichment.result, 200, jsonMediaType, false, 524288, protocolHeaders);
+        outside = null;
+        const result = await enrichment.result;
+        outside = "engine";
+        queryId = result.query;
+        await json(result, 200, jsonMediaType, false, 524288, protocolHeaders);
       } else {
         const execution = this.#engine.execute(input);
         handle = execution;
+        outside = null;
         const events: ProgressiveEvent[] = [];
         let idleMs = referencePolicy.writeIdleTimeoutMs;
         let graceMs = referencePolicy.terminalWriteGraceMs;
         for await (const encoded of execution.events) {
           if (encoded.event.type === "initial") {
+            queryId = encoded.event.query;
             const query = this.#engine.options.registry.get(encoded.event.query);
             idleMs = query.policy.writeIdleTimeoutMs;
             graceMs = query.policy.terminalWriteGraceMs;
@@ -482,6 +492,7 @@ export class QueryRequestHandler {
             events.push(encoded.event);
           }
         }
+        outside = "engine";
         if (route === "stream") {
           await finish(response, graceMs, clock);
         } else {
@@ -510,6 +521,9 @@ export class QueryRequestHandler {
       // Only a failure after the response started is a write failure (§13 cancel reasons).
       handle?.cancel(response.headersSent ? "write_failed" : "internal_error");
       if (!response.headersSent && !response.destroyed) {
+        if (outside) {
+          this.#engine.report({ error, requestId, query: queryId, stage: outside, group: null });
+        }
         try {
           const problem = publicProblem(error, requestId);
           if (problem.status === 401) {

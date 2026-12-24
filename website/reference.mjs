@@ -24,7 +24,7 @@ export const overview = {
     "Admit operations of this process only and keep no record. Limits then count per process. Use an authority from the coordination package to share them. Not in 0.7.2 or earlier.",
   Pqe: "Keep one instance for the lifetime of the process. Mount handler or call listen, and await close during shutdown. Not in 0.7.2 or earlier.",
   PqeOptions:
-    "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced. Not in 0.7.2 or earlier.",
+    "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced: without onError, errors of your code go to console.error. Not in 0.7.2 or earlier.",
   PqeAddress:
     "Give the address, port and certificate of an own HTTPS server. Not in 0.7.2 or earlier.",
   PqeExplanation:
@@ -126,6 +126,10 @@ export const overview = {
     "Classify adapter failures with a bounded category and code. Keep upstream error text private.",
   QueryRejection:
     "Reject a query with a known application code at a validation or authorization boundary.",
+  ErrorReport:
+    "Read what failed in your own code: the error, the request ID that the client sees, the query, the stage and the group. Write it to your own log, never into an answer. Not in 0.7.2 or earlier.",
+  ErrorObserver:
+    "Receive one report per failed request or group. It runs inside the request, so return quickly. Its own errors are ignored. Not in 0.7.2 or earlier.",
   QueryRejectionCode:
     "Choose a bounded rejection reason. Keep the internal classification separate from the public HTTP problem.",
   BrowserRequest:
@@ -490,6 +494,8 @@ export const operations = {
   readRequest: "Read the untrusted envelope under the preparation deadline.",
   readIdentity: "Read server-controlled authentication evidence for identity resolution.",
   phase: "Record one classified timing observation.",
+  report:
+    "Pass an unexpected error to onError. Expected failures, such as a refusal or a deadline, are dropped.",
   memoryPlan: "Estimate admission costs without running the query.",
   drain: "Stop admission. By default also request cancellation of accepted work.",
   execute: "Start a registered query and retain its handle through transport cleanup.",
