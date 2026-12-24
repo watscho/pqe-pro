@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const postgresDurabilitySchema = z.object({
   fsync: z.literal("on"),

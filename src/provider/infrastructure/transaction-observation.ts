@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 const duration = z.number().min(0).max(Number.MAX_SAFE_INTEGER);
 const operationId = z.string().regex(/^[a-f0-9]{64}$/u);

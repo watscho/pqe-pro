@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { createProviderHost, httpProviderConfigSchema } from "../provider/host.ts";
 import { deliveryBusiness, deliveryDestinationSchema } from "./application/delivery-business.ts";
 import { systemClock } from "../execution/infrastructure/clock.ts";

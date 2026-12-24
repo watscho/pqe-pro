@@ -39,6 +39,12 @@ npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres zod
 npm install @pqe-pro/core @pqe-pro/browser @pqe-pro/react zod
 ```
 
+Name every `@pqe-pro` package, as above. Up to 0.8.0, npm does not install the packages that another one needs, and the first import fails with `ERR_MODULE_NOT_FOUND`.
+
+**One copy of zod.** The packages work with `zod` 4.4.0 or newer in the 4.x line and then share the copy of your application. With an older version they install their own beside it. Write `import * as z from "zod"`, as the examples here do: with `import { z }`, esbuild keeps all of `zod`, and the browser code of the Board example grows from 35 to 101 KB with gzip.
+
+**Yarn 1 and PostgreSQL.** If the import of `@pqe-pro/source-postgres` fails with `UNSUPPORTED_POSTGRES_DRIVER_DEPENDENCIES`, Yarn 1 installed a newer part of the driver than the tested one. Add `"resolutions": { "pg-pool": "3.14.0", "pg-protocol": "1.16.1" }` to your `package.json`.
+
 ## A query
 
 A query has a public contract, shared by server and client, and a server-side definition that owns authorization and data loading. Schemas are [Zod](https://zod.dev) schemas; every external value is validated before it is published.
@@ -47,7 +53,7 @@ This section wires every part by hand and works with every version. [`createPqe(
 
 ```ts
 // contract.ts: shared by server and client
-import { z } from "zod";
+import * as z from "zod";
 import { defineContract } from "@pqe-pro/core/protocol";
 
 export const boardContract = defineContract({
@@ -62,7 +68,7 @@ export const boardContract = defineContract({
 // server.ts
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { z } from "zod";
+import * as z from "zod";
 import { defineQuery, QueryRegistry, GenericQueryEngine, referencePolicy } from "@pqe-pro/core";
 import { ndjsonEncoder, systemClock, QueryServer } from "@pqe-pro/node";
 import { HttpSource } from "@pqe-pro/source-http";
@@ -176,7 +182,7 @@ A complete runnable version, with a small upstream service, a Node client and se
 
 ```ts
 // items-contract.ts: shared by server and client
-import { z } from "zod";
+import * as z from "zod";
 import { defineContract } from "@pqe-pro/core/protocol";
 
 export const itemsContract = defineContract({
@@ -192,7 +198,7 @@ export const itemsContract = defineContract({
 ```ts
 // mounted-server.ts
 import { createServer, type IncomingMessage } from "node:http";
-import { z } from "zod";
+import * as z from "zod";
 import { defineQuery } from "@pqe-pro/core";
 import { createPqe } from "@pqe-pro/node";
 import { RestSource } from "@pqe-pro/source-http";
@@ -402,7 +408,7 @@ A source needs its address, its credentials and what proves that the right serve
 // shop.ts
 import type { SourceHost, TaskContext } from "@pqe-pro/core";
 import { RestSource, type RestCall } from "@pqe-pro/source-http";
-import { z } from "zod";
+import * as z from "zod";
 
 declare function currentToken(): string;
 
@@ -479,7 +485,7 @@ Some answers need 10 to 20 seconds, for example a summary from an AI service. Th
 // customer-summary.ts
 import { defineContract, defineQuery, type SourceHost, type TaskContext } from "@pqe-pro/core";
 import { RestSource } from "@pqe-pro/source-http";
-import { z } from "zod";
+import * as z from "zod";
 
 const text = z.strictObject({ text: z.string() });
 const row = z.strictObject({ id: z.string(), name: z.string() });
@@ -551,7 +557,7 @@ Pass the argument of `sources` to the constructor. [Prepare the database](https:
 import { readFileSync } from "node:fs";
 import type { SourceHost } from "@pqe-pro/core";
 import { PostgresSource, type SqlVariant } from "@pqe-pro/source-postgres";
-import { z } from "zod";
+import * as z from "zod";
 
 const newest: SqlVariant = {
   id: "newest",
@@ -707,7 +713,7 @@ Register lookups on the server. Supply a direct Redis IP address, certificate ho
 ```ts
 // inventory.ts
 import { RedisSource, type RedisSourceConfig } from "@pqe-pro/source-redis";
-import { z } from "zod";
+import * as z from "zod";
 
 export const rows = z.array(z.strictObject({ id: z.string(), value: z.string().nullable() }));
 
@@ -728,7 +734,7 @@ Use the provider for bounded computation owned entirely by its runtime. The hand
 ```ts
 // provider.ts
 import { startHttpProvider, type HttpProviderConfig } from "@pqe-pro/provider-http";
-import { z } from "zod";
+import * as z from "zod";
 
 export function startPricing(config: HttpProviderConfig) {
   return startHttpProvider(config, {

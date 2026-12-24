@@ -216,7 +216,7 @@ ALTER TABLE app.items FORCE ROW LEVEL SECURITY;
 ```ts
 // items.ts
 import { defineContract } from "@pqe-pro/core/protocol";
-import { z } from "zod";
+import * as z from "zod";
 
 export const row = z.strictObject({id: z.string(), title: z.string()});
 export const items = defineContract({
@@ -232,7 +232,7 @@ This is a fixed top-N view without a pagination cursor. The host supplies valida
 
 ```ts
 // database.ts
-import { z } from "zod";
+import * as z from "zod";
 import { defineQuery, PhysicalOperations, referencePolicy, type OperationAuthority } from "@pqe-pro/core";
 import { systemClock } from "@pqe-pro/node";
 import { PostgresSource, postgresSourceConfigSchema, type SqlVariant } from "@pqe-pro/source-postgres";
@@ -284,7 +284,7 @@ import { GenericQueryEngine, QueryRegistry, type OperationAuthority } from "@pqe
 import { QueryServer, ndjsonEncoder, systemClock, type QueryServerOptions } from "@pqe-pro/node";
 import { BoundedTelemetry } from "@pqe-pro/core/telemetry";
 import { OidcIdentityPort, type OidcOptions } from "@pqe-pro/oidc";
-import { z } from "zod";
+import * as z from "zod";
 import { database, query } from "./database.ts";
 
 export async function serve(raw: unknown, authority: OperationAuthority,
@@ -357,7 +357,7 @@ Install `@pqe-pro/source-mysql` and `zod`. Use a direct DNS endpoint matching th
 // titles.ts
 import { MysqlSource, mysqlSourceConfigSchema, type MysqlVariant } from "@pqe-pro/source-mysql";
 import type { TaskContext } from "@pqe-pro/core";
-import { z } from "zod";
+import * as z from "zod";
 
 const title = z.strictObject({id: z.string(), title: z.string()});
 const byBoard: MysqlVariant = {
@@ -383,7 +383,7 @@ Install `@pqe-pro/source-grpc`. Supply generated Protobuf codecs for the exact m
 // rpc.ts
 import { GrpcSource, grpcSourceConfigSchema, type GrpcMethod } from "@pqe-pro/source-grpc";
 import type { TaskContext } from "@pqe-pro/core";
-import { z } from "zod";
+import * as z from "zod";
 
 const request = z.strictObject({board: z.string()});
 const response = z.strictObject({count: z.number().int().nonnegative()});

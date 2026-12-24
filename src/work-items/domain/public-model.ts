@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { boundedText, cursorToken } from "../../execution/domain/text.ts";
 export const workId = z.string().regex(/^WK-[0-9]{6}$/u);
 export const workInput = z.strictObject({

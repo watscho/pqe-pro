@@ -1,5 +1,5 @@
 import { Pool } from "pg";
-import { z } from "zod";
+import * as z from "zod";
 import type { SettlementProbe } from "../../application/distributed-ports.ts";
 import type { PostgresSourceConfig } from "../postgres/source.ts";
 import { BoundedPostgresClient } from "../postgres/bounded-client.ts";

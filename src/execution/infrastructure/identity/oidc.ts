@@ -1,5 +1,5 @@
 import { createLocalJWKSet, decodeProtectedHeader, jwtVerify, type JSONWebKeySet } from "jose";
-import { z } from "zod";
+import * as z from "zod";
 import { plainBytes, snapshot, type Schema } from "../../domain/query-model.ts";
 import type { IdentityPort } from "../../application/generic-engine.ts";
 import type { CallContext, VerifiedIdentity } from "../../application/generic-contracts.ts";

@@ -1,7 +1,7 @@
 import { createRequire } from "node:module";
 import { Socket, isIP } from "node:net";
 import { createConnection, type Connection, type FieldPacket } from "mysql2";
-import { z } from "zod";
+import * as z from "zod";
 import { SourceFailure } from "../../application/source-failure.ts";
 import { deferred } from "../../application/task-boundary.ts";
 import { MysqlPacketBudget } from "./packet-budget.ts";

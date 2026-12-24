@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { timingSafeEqual, createHash, randomUUID } from "node:crypto";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import {

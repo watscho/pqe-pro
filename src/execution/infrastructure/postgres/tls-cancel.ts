@@ -1,6 +1,6 @@
 import { createConnection } from "node:net";
 import { connect as tlsConnect, checkServerIdentity, type TLSSocket } from "node:tls";
-import { z } from "zod";
+import * as z from "zod";
 import type { PoolClient } from "pg";
 import type { Clock } from "../../application/ports.ts";
 

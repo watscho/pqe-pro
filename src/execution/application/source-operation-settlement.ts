@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { resourceIdentitySchema, settlementSchema } from "../domain/control-contracts.ts";
 
 /** Local adapter evidence; this marker is never part of an authority or client DTO. */

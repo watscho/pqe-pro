@@ -122,6 +122,20 @@ export default defineConfig(
     },
   },
   {
+    // esbuild drops the unused parts of zod only behind a namespace import (docs/adr/014-one-copy-of-zod.md).
+    files: ["src/**/*.{ts,tsx}", "examples/**/*.{ts,tsx,mjs}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            'ImportDeclaration[source.value="zod"] > :not(ImportNamespaceSpecifier, Literal)',
+          message: 'Write import * as z from "zod".',
+        },
+      ],
+    },
+  },
+  {
     files: ["tests/**/*.{ts,tsx}"],
     rules: {
       // Async port doubles and runtime witnesses intentionally test states outside static narrowing.

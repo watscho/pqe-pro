@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 /** §13 fixed problem codes. A client never surfaces another code or any free text. */
 export const publicProblemCodes = [

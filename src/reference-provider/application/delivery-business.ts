@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { Clock } from "../../execution/application/ports.ts";
 import { delay } from "../../execution/application/ports.ts";
 import type { CooperativeBusiness } from "../../provider/application/ports.ts";

@@ -1,5 +1,5 @@
 import type { QueryConfig } from "pg";
-import { z } from "zod";
+import * as z from "zod";
 import { AuthorityError } from "../../application/authority-error.ts";
 import {
   assertControlDispatchOpen,

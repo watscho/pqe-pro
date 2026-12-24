@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { AuthorityError, authorityErrorCodeSchema } from "../../application/authority-error.ts";
 import type { Clock } from "../../application/ports.ts";
 import { SourceFailure } from "../../application/source-failure.ts";

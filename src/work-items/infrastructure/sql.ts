@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { SqlVariant } from "../../execution/infrastructure/postgres/source.ts";
 import {
   workRootRow,

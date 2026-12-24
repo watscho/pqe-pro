@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { randomUUID } from "node:crypto";
 import { CoordinationService } from "../execution/application/coordination-service.ts";
 import {

@@ -1,5 +1,5 @@
 import { createPublicKey, verify } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 import type { RuntimeReceipt } from "../../application/distributed-ports.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
 export const runtimeEvidenceSchema = z.strictObject({

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { catalogText as text } from "./public-model.ts";
 export const authorizationSchema = z.strictObject({
   deliveryContext: z

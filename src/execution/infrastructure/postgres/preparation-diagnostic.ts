@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { CallContext } from "../../application/generic-contracts.ts";
 import {
   postgresPreparationCpuMarkers,

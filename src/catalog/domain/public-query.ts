@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { productSchema, deliverySchema } from "./public-model.ts";
 import { boundedText, cursorToken } from "../../execution/domain/text.ts";
 export const registeredProduct = productSchema;

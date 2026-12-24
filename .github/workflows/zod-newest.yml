@@ -1,0 +1,30 @@
+# The packages accept every zod from 4.4.0 up to the next major version, so an application can get a
+# version that is newer than the one in the lockfile. A failure here means that such an application
+# is affected: find the changed behaviour before raising or limiting the range (docs/adr/014-one-copy-of-zod.md).
+name: Newest zod
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/use-zod.mjs newest
+      - run: npm run typecheck
+      - name: Fast tests
+        run: npm test

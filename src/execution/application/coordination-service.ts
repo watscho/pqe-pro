@@ -17,7 +17,7 @@ import {
   type resourceIdentitySchema,
   type settlementSchema,
 } from "../domain/control-contracts.ts";
-import type { z } from "zod";
+import type * as z from "zod";
 export type AuthenticatedOperationCommand = Exclude<ControlCommand, { readonly kind: "boot" }>;
 export interface SharedControlStore {
   readonly healthy: boolean;

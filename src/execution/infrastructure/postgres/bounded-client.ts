@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Transform, type Duplex, type TransformCallback } from "node:stream";
 import { Client, type ClientConfig } from "pg";
-import { z } from "zod";
+import * as z from "zod";
 
 const require = createRequire(import.meta.url);
 const manifest: unknown = require("pg/package.json");

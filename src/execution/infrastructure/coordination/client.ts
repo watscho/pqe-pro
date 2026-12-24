@@ -1,6 +1,6 @@
 import { Agent } from "node:https";
 import { uuidV7 } from "../../../shared/infrastructure/uuid-v7.ts";
-import { z } from "zod";
+import * as z from "zod";
 import type { Clock, Lease } from "../../application/ports.ts";
 import type {
   CallContext,

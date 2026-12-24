@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { entityIdSchema, moneySchema, currencySchema } from "../domain/public-model.ts";
 import { exactIds } from "../../execution/domain/query-model.ts";
 const command = z.strictObject({

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { emitTelemetryPhase, type TelemetryPhase } from "./generic-contracts.ts";
 import type { ProgressiveEvent } from "../../protocol/progressive.ts";
 import type { EnrichmentResponse } from "../../protocol/enrichment.ts";

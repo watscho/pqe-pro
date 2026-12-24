@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { types } from "node:util";
 
 const sqlState = z.enum([

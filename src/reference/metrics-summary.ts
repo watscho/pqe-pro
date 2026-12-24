@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { terminalRecordSchema, sourceTraceSchema } from "../telemetry/bounded.ts";
 import { phaseRecordSchema } from "../telemetry/phase.ts";
 import { preDispatchDebtSchema } from "../telemetry/pre-dispatch-debt.ts";

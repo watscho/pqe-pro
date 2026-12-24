@@ -45,7 +45,7 @@
   "dependencies": {
     "@pqe-pro/core": "0.8.0",
     "jose": "6.2.13",
-    "zod": "4.6.7"
+    "zod": "^4.4.0"
   },
   "publishConfig": {
     "access": "public",

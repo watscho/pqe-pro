@@ -2,7 +2,7 @@
 // server reaches it through @pqe-pro/source-http, which owns every request it starts.
 import { createServer, type Server } from "node:https";
 import { timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 
 export const itemsResponse = z.strictObject({
   items: z.array(z.strictObject({ id: z.string(), title: z.string() })).max(50),

@@ -4,7 +4,7 @@ import {
   databaseDiagnosticNow,
   type DatabaseFailureStage,
 } from "../../shared/infrastructure/database-diagnostic.ts";
-import { z } from "zod";
+import * as z from "zod";
 import {
   durablePostgresConnectionOption,
   postgresDurabilityColumns,

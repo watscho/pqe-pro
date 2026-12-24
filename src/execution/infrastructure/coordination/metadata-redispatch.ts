@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { controlCommandSchema, type ControlCommand } from "../../domain/control-contracts.ts";
 import { snapshot } from "../../domain/query-model.ts";
 import type { ConfirmedControlReply } from "./control-response.ts";

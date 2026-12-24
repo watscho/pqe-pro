@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { Entity } from "../execution/domain/query-model.ts";
 import { plainBytes } from "../execution/domain/query-model.ts";
 import type { PublicContract, Schemas } from "../execution/application/generic-contracts.ts";

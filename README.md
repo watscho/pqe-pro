@@ -54,7 +54,7 @@ Typical installations:
 
 Every module of `src` that a package needs belongs to exactly one package; a package reaches its siblings' modules by package name, never by copying them. The `./internal/*` subpath that some packages export exists only for those sibling imports and is not a public interface. The reference runtimes (`src/reference`, `src/reference-control`, `src/reference-provider`), the reference domains and the test applications are not part of any package.
 
-Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, the user README [packages/README.md](packages/README.md) (shown on npm, with examples a test type-checks), `LICENSE`, `NOTICE.md`, its own `npm-shrinkwrap.json`, `dependency-notices.json` and `sbom.cdx.json`.
+Install from npm, for example `npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres`. `npm run pack:private` writes one tarball per package under `artifacts/distribution/`; each contains `dist/`, the user README [packages/README.md](packages/README.md) (shown on npm, with examples a test type-checks), `LICENSE`, `NOTICE.md`, `dependency-notices.json` and `sbom.cdx.json`. Name every `@pqe-pro` package that you need: up to 0.8.0, npm does not install the siblings of a package by itself ([ADR 014](docs/adr/014-one-copy-of-zod.md)).
 
 [examples/board](examples/board/README.md) is a complete small application on the packages: an HTTPS query server over an upstream HTTP service, a Node client and a React component. CI installs it from the packed tarballs and runs it on every supported Node line.
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 
 const preboundHttpIntentSchema = z.strictObject({
   capacityScope: z.literal("local_and_remote"),

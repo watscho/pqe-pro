@@ -1,5 +1,5 @@
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 import { parseBoundedJson } from "../application/bounded-json.ts";
 import type { CursorCodec } from "../application/cursor.ts";
 import { snapshot, type Schema } from "../../execution/domain/query-model.ts";

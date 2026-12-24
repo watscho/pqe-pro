@@ -1,5 +1,5 @@
 import { Agent } from "node:https";
-import { z } from "zod";
+import * as z from "zod";
 import type { Clock } from "../../application/ports.ts";
 import type { SettlementProbe } from "../../application/distributed-ports.ts";
 import { FairAdmission } from "../../application/admission.ts";

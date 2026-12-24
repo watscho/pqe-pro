@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { z } from "zod";
+import * as z from "zod";
 import { defineContract } from "@pqe-pro/core/protocol";
 
 export const boardContract = defineContract({

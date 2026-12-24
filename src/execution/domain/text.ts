@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 /** Non-empty input text bounded in UTF-8 bytes and free of control characters. */
 export function boundedText(maxBytes: number) {

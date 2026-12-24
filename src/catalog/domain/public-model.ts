@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 function utf8Length(value: string): number {
   let bytes = 0;

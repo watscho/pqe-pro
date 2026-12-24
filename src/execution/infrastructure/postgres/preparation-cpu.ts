@@ -1,5 +1,5 @@
 import { cpuUsage } from "node:process";
-import { z } from "zod";
+import * as z from "zod";
 
 const microseconds = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).nullable();
 export const postgresPreparationCpuMarkers = [

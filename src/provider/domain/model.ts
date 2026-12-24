@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 export const dispatchSchema = z.strictObject({
   operationId: z.string().regex(/^[a-f0-9]{64}$/u),
   generation: z.uuid(),
