@@ -629,3 +629,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/one-zod` into `main` and pushing it ("Влить в main"). This does not cover item 4, items 39 and 40 or a release.
 - The owner approved preparing 0.8.1 on `codex/release-0.8.1` with roadmap items 37 and 38, without waiting for item 4 ("Подготовить 0.8.1"). This does not cover a push to `main`, the publication, the tag or the GitHub Release.
 - The owner approved merging `codex/release-0.8.1` into `main` and releasing 0.8.1 in full ("Выпустить 0.8.1"): all 15 packages on npm with `latest`, the tag `v0.8.1` and the GitHub Release, as for 0.8.0. This does not cover later versions.
+- The owner approved merging the record of the publication of 0.8.1 into `main` ("Влить в main"). This does not cover items 39 and 40.
