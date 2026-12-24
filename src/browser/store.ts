@@ -82,6 +82,13 @@ export interface ClientRun {
   readonly settled: Promise<void>;
   cancel(): void;
 }
+export interface ClientRunOptions {
+  /**
+   * Send the input only if no newer run starts within this time. The client budget includes it.
+   * 0, the default, sends at once.
+   */
+  readonly delayMs?: number;
+}
 export interface StoreOptions<I, B extends Entity, S extends Schemas> {
   readonly contract: PublicContract<I, B, S>;
   readonly groups: readonly Extract<keyof S, string>[];
@@ -91,6 +98,11 @@ export interface StoreOptions<I, B extends Entity, S extends Schemas> {
   /** Keep one completed page visible during refresh. Use a fresh store for each access scope. */
   readonly previousData?: boolean;
 }
+interface WaitingRun {
+  /** False while the input still rests. */
+  ready: boolean;
+  readonly open: () => void;
+}
 /** Stable external store with bounded runs/subscriptions; physical local I/O remains owned through close. */
 export class QueryStore<I, B extends Entity, S extends Schemas> {
   #options: StoreOptions<I, B, S>;
@@ -98,7 +110,12 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
   #serverSnapshot: StoreSnapshot<B>;
   #listeners = new Set<{ readonly notify: () => void }>();
   #notification = false;
-  #active = new Map<number, { controller: AbortController; settled: Promise<void> }>();
+  /** Every run until it settles, with or without a transport. */
+  #runs = new Map<number, { controller: AbortController; settled: Promise<void> }>();
+  /** Runs that may own a transport, at most two. */
+  #open = 0;
+  /** The latest input, while it rests or both transports are still closing. */
+  #waiting: WaitingRun | undefined;
   #owners = 0;
   #disposed = false;
   constructor(options: StoreOptions<I, B, S>) {
@@ -134,7 +151,8 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
   getServerSnapshot = (): StoreSnapshot<B> => this.#serverSnapshot;
   diagnostics() {
     return Object.freeze({
-      activeRuns: this.#active.size,
+      activeRuns: this.#open,
+      waitingRuns: this.#waiting ? 1 : 0,
       subscribers: this.#listeners.size,
       owners: this.#owners,
       notificationPending: this.#notification,
@@ -207,18 +225,31 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       });
     };
   };
-  #checkRunLimit(): void {
-    if (this.#disposed || this.#active.size >= 2) {
+  #checkDisposed(): void {
+    if (this.#disposed) {
       throw new Error("STORE_RUN_LIMIT");
     }
   }
-  run = (raw: I): ClientRun => {
-    this.#checkRunLimit();
+  #openWaiting(): void {
+    if (this.#waiting?.ready && this.#open < 2) {
+      this.#waiting.open();
+    }
+  }
+  /**
+   * Replaces the current run. At most two transports are open; while both are closing, only the
+   * latest input waits for a free one.
+   */
+  run = (raw: I, runOptions: ClientRunOptions = {}): ClientRun => {
+    this.#checkDisposed();
+    const { delayMs = 0 } = runOptions;
+    if (!Number.isSafeInteger(delayMs) || delayMs < 0 || delayMs >= this.#options.clientBudgetMs) {
+      throw new Error("INVALID_RUN_OPTIONS");
+    }
     const input = snapshot(this.#options.contract.input, raw, 16384);
-    // Host schemas can dispose the store or start another run during validation.
-    this.#checkRunLimit();
+    // Host schemas can dispose the store during validation.
+    this.#checkDisposed();
     const generation = this.#state.generation + 1;
-    const previous = [...this.#active.values()];
+    const previous = [...this.#runs.values()];
     const controller = new AbortController();
     const options = this.#options;
     this.#set(
@@ -246,6 +277,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
       () => controller.abort(new Error("CLIENT_DEADLINE")),
       options.clientBudgetMs,
     );
+    let opened = false;
     const execute = async () => {
       let response: BrowserResponse | undefined;
       let reducer: ProgressiveReducer<I, B, S> | undefined;
@@ -352,7 +384,11 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
         }
         clearTimeout(stop);
         controller.signal.removeEventListener("abort", clearPreviousData);
-        this.#active.delete(generation);
+        this.#runs.delete(generation);
+        if (opened) {
+          this.#open--;
+          this.#openWaiting();
+        }
         if (
           !this.#disposed &&
           generation === this.#state.generation &&
@@ -372,11 +408,35 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     const settled = new Promise<void>((resolve) => {
       start = () => resolve(execute());
     });
-    this.#active.set(generation, { controller, settled });
+    this.#runs.set(generation, { controller, settled });
+    let rest: ReturnType<typeof setTimeout> | undefined;
+    // Leaves the waiting place once: to open a transport, or on abort to settle without one.
+    const leave = () => {
+      clearTimeout(rest);
+      controller.signal.removeEventListener("abort", leave);
+      if (this.#waiting === waiting) {
+        this.#waiting = undefined;
+      }
+      if (!controller.signal.aborted) {
+        opened = true;
+        this.#open++;
+      }
+      start();
+    };
+    const waiting: WaitingRun = { ready: delayMs === 0, open: leave };
+    this.#waiting = waiting;
+    controller.signal.addEventListener("abort", leave, { once: true });
     for (const run of previous) {
       run.controller.abort(new Error("CANCELLED"));
     }
-    start();
+    // An abort handler can have cancelled or replaced this run.
+    if (delayMs > 0 && !controller.signal.aborted) {
+      rest = setTimeout(() => {
+        waiting.ready = true;
+        this.#openWaiting();
+      }, delayMs);
+    }
+    this.#openWaiting();
     return Object.freeze({
       generation,
       settled,
@@ -386,7 +446,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     });
   };
   cancel = (): void => {
-    for (const run of [...this.#active.values()]) {
+    for (const run of [...this.#runs.values()]) {
       run.controller.abort(new Error("CANCELLED"));
     }
   };
@@ -400,7 +460,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     this.cancel();
   };
   async settled(): Promise<void> {
-    await Promise.all([...this.#active.values()].map((run) => run.settled));
+    await Promise.all([...this.#runs.values()].map((run) => run.settled));
   }
 }
 export function createQueryStore<I, B extends Entity, S extends Schemas>(

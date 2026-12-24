@@ -76,11 +76,11 @@ describe(
 );
 describe(
   "QueryStore.run",
-  "Input validation throws synchronously. STORE_RUN_LIMIT means disposed or two active runs. Await settlement or create a new store after disposal. Inspect snapshot.error and rejection for asynchronous failure.",
+  "Input validation throws synchronously. INVALID_RUN_OPTIONS rejects a delayMs that is not an integer from 0 to below clientBudgetMs. STORE_RUN_LIMIT means the store is disposed: create a new one. In 0.7.2 and earlier it also means two active runs. Inspect snapshot.error and rejection for asynchronous failure.",
 );
 describe(
   "QueryStore.cancel ClientRun.cancel",
-  "Cancellation signals the run. It cannot undo a terminal result. Await settlement before reusing a busy slot.",
+  "Cancellation signals the run, also one that still waits to be sent. It cannot undo a terminal result. Await settlement before teardown.",
 );
 describe(
   "dispose",

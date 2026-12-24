@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- The browser store now always sends the last input. `run` used to throw `STORE_RUN_LIMIT` when two earlier runs were still closing, so three runs in one turn of the event loop lost the last one. Now the latest input waits and is sent when a transport closes. At most two are open, as before. `STORE_RUN_LIMIT` remains for a disposed store. If you catch it to try again later, remove that code.
+- Add `run(input, { delayMs })` to the browser store: the input is sent only after it has rested for that time. The default is 0, which sends at once. A value that is not an integer from 0 to below `clientBudgetMs` throws `INVALID_RUN_OPTIONS`. `store.diagnostics()` also reports `waitingRuns`. React, Vue, Angular and Next.js use the same store.
 - The server now chooses which optional group of a request starts first: the one with the shortest `timeoutMs`. Before, the order of `defer` decided, and a fast group requested after slow ones could time out without ever starting. If your groups have different timeouts, patches can arrive in another order; groups with equal timeouts keep the client's order.
 - Add `groupOrder` to `defineQuery`: groups that start before all others whatever their timeout. An unknown or repeated name throws `INVALID_GROUP_ORDER`.
 - Add the engine limits `tenantRequests` and `principalRequests`: the active requests of one verified tenant, and of one user inside it. A request above a limit is refused with 429 `RATE_LIMITED` before authorization, and a place is returned only when the cleanup of its request is proven. Both are optional; without them nothing changes.

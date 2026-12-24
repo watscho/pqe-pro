@@ -86,7 +86,7 @@ const special = {
   "QueryStore.cancel":
     "Abort the current run. The previous completed generation does not become current again.",
   "QueryStore.run":
-    "Pass input matching the shared contract. The returned ClientRun can only cancel its own generation.",
+    "Pass input matching the shared contract. It replaces the current run. The returned ClientRun can only cancel its own generation.",
   "SourceOperation.cancel":
     "Request cancellation of the physical operation. Keep tracking settled even if the result rejects.",
   "ExecutionHandle.cancel":
@@ -97,6 +97,7 @@ const defaults = {
   "defineContract.limits": "referenceLimits",
   "EngineOptions.limits": "referenceEngineLimits",
   "StoreOptions.previousData": "false",
+  "ClientRunOptions.delayMs": "0",
   "NextQueryBoundaryProps.previousData": "false",
   "FetchTransportOptions.fetch": "globalThis.fetch",
   "ExecutionInput.deliveryMode": "stream",

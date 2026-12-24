@@ -1,10 +1,10 @@
 # ADR 008: send only the latest input from the browser store
 
-Date: 24 December 2026. Status: **proposed**. Nothing is implemented; the owner's approval is needed because `run()` stops throwing in a case that two tests pin today.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
-`QueryStore.run(input)` aborts the previous run and opens a request at once. A store owns at most two unsettled runs; one more `run()` throws `STORE_RUN_LIMIT`. The roadmap assumed that quick typing hits this limit. Measured over real HTTPS with the real engine in Node, Chromium and WebKit, it does not, but two other things go wrong.
+`QueryStore.run(input)` aborts the previous run and, before this change, opened a request at once. A store owned at most two unsettled runs; one more `run()` threw `STORE_RUN_LIMIT`. "Today" below means that state. The roadmap assumed that quick typing hits this limit. Measured over real HTTPS with the real engine in Node, Chromium and WebKit, it does not, but two other things go wrong.
 
 **Several inputs in one turn of the event loop lose the last one.** An aborted run frees its place within about 1 ms (at most 4 ms in WebKit), but not within the same turn. In Node:
 
@@ -46,8 +46,6 @@ A prototype outside the repository, against the real server and engine over HTTP
 - **The cost** is exactly the delay: the page for the final input arrives that much later. A delay shorter than the pauses between keys saves little.
 - **Bursts in one turn.** With the prototype 3, 20 and 100 runs each open three transports, one request reaches the engine, and the page belongs to the last input.
 - **Random sequences.** 6,000 sequences of runs, delays, cancellations and slow closes: never more than two open transports, no input sent twice, and the last input always shown unless it was cancelled.
-- **Existing tests.** 22 of the 24 tests in `tests/pro-browser-store.test.ts` pass on the prototype. The other two assert the old exception; see below.
-
 - **Real browsers.** Four bursts with 60 to 110 ms between keys and the slow source, sent today and with `delayMs: 200`:
 
   | Browser  | Refused with 429 today | Refused with the delay | Requests admitted, today and with the delay | Complete after the last key, today and with the delay |
@@ -75,11 +73,8 @@ The bursts are synthetic, not recorded from people. Firefox was not measured.
 | Keep the exception and add a switch                    | The exception loses the user's last input; no host was found that needs it                                                                                                                                                           |
 | Do not count cancelled requests on the server          | Their work still runs; [ADR 006](006-active-request-limit-per-tenant.md) decided that capacity needs proof                                                                                                                           |
 
-## Implementation plan
+## Verification
 
-1. **Tests first**, in `tests/pro-browser-store.test.ts`: bursts, replacement while waiting, delay and rest, cancel, disposal and budget while waiting, synchronous callbacks that call `run()` again, random sequences, no timer or listener left. Two existing assertions change because they pin the exception: the third `run()` in "browser store rejects stale generations and bounds unsettled replacement ownership" and in "rapid replacements keep one page until the current initial, without merging patches". Both tests keep checking that a third transport never opens while two are closing.
-2. **Code**: `src/browser/store.ts` only.
-3. **Real boundary**: typing in a real browser in the existing CI browser job, counting the requests that reach the server.
-4. **Documents**: specification §17.2 and §17.4, [protocol and clients](../domains/protocol-and-clients.md), the package readme with a search field, the site reference and error guide, the changelog.
-
-Checks: `npm run check`, `npm test`, `npm run check:spec`, `npm run build:docs`, then CI.
+- `tests/pro-browser-store.test.ts`: bursts of 3, 20 and 100 runs, replacement while waiting, the delay, cancel, disposal and the budget while waiting, invalid delays, runs started from an abort handler or from `open`, 400 random sequences, no timer left. Two older tests asserted the exception for a third run. They now assert that this run waits and that no third transport opens; their other assertions are unchanged.
+- `tests/browser/typing.test.ts`, Chromium and WebKit in the consumers CI job: keys typed into a page against the real query server over HTTPS. One request after the field rests, one for Enter without waiting, and the last input shown after 50 runs in one turn. On the earlier store the typing and burst checks fail.
+- The change touches frozen qualification sources, which is acceptable while that programme is parked.
