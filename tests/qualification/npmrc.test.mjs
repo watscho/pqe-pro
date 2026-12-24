@@ -13,3 +13,18 @@ void test("the project npm configuration disables dependency lifecycle scripts",
     false,
   );
 });
+
+// A registry in the configuration of the user would otherwise end up in the lockfile. CI and other
+// machines cannot read a private one, and its address does not belong in a public repository.
+void test("every locked package comes from the public npm registry", async () => {
+  const registry = "https://registry.npmjs.org/";
+  const npmrc = await readFile(new URL("../../.npmrc", import.meta.url), "utf8");
+  assert.ok(npmrc.split("\n").includes(`registry=${registry}`));
+  const lock = JSON.parse(
+    await readFile(new URL("../../package-lock.json", import.meta.url), "utf8"),
+  );
+  const foreign = Object.entries(lock.packages)
+    .filter(([, { link, resolved }]) => resolved && !link && !resolved.startsWith(registry))
+    .map(([name]) => name);
+  assert.deepEqual(foreign, []);
+});

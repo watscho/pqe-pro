@@ -115,7 +115,7 @@ Nothing at run time. In types, `RuntimeQuery.root` becomes optional, which matte
 ## Not covered
 
 - **Next.js route handlers, Hono and other hosts with Web `Request` and `Response`.** The handler needs Node's request and response. Streaming with proven delivery over Web streams is a design of its own.
-- **Express and Fastify themselves** are not installed here. The handler has the signature of Express middleware; Fastify reads the body before its handlers and needs its parser disabled for these routes. Testing both adds two development dependencies, which needs a separate approval.
+- **Express and Fastify themselves** were not installed for this decision. `tests/host-frameworks.test.ts` now runs the handler in Express 5 and Fastify 5: the three routes, streaming, refusals, a client that leaves and shutdown. Fastify needs no change of its parser, only an `onRequest` hook, which runs before it. Express 4 is not tested.
 - **Defaults for sources**, including the `scarce` profile, and an HTTP source for ordinary REST services. Together these are the largest remaining part of the wiring.
 - **The modes `search` and `patient`, and a ready-made `fleet`.**
 - **Errors thrown by host code.** An exception in a loader or in `identity` gives a generic error and no log entry, as today. An error hook needs a change in the engine.
