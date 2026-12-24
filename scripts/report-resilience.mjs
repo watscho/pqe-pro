@@ -98,7 +98,7 @@ The writer component sends bounded synthetic padding (maximum 8 MiB, at most one
 
 Final application resources before close: ${JSON.stringify(data.finalBeforeClose?.active ?? null)}. Final PostgreSQL debt: ${data.finalBeforeClose?.catalog?.debt ?? "n/a"}; waiting: ${data.finalBeforeClose?.catalog?.pool?.waiting ?? "n/a"}. Independently observed owned app/native database backends after closing every pool: ${data.ownedBackendsAfterClose ?? "n/a"}. Unhandled rejections: ${data.unhandledRejections.length}; MaxListenersExceeded warnings: ${data.maxListenerWarnings.length}; harness cleanup failure: ${JSON.stringify(data.cleanupFailure)}.
 
-Sampled combined harness/application peak RSS ${f(peakRss / 1048576)} MiB and heap ${f(peakHeap / 1048576)} MiB. The app, Node load generator, parsers and observer share this process; PostgreSQL/Nginx CPU and RSS are excluded. CPU, sampled memory and event-loop observations are per scenario in the raw JSON. GC runs outside each traffic interval. Retained request-result arrays are intentionally included until their owning scenario ends.
+Sampled harness and application peak RSS ${f(peakRss / 1048576)} MiB and heap ${f(peakHeap / 1048576)} MiB. The application, the delivery simulator and the observer share this process; the clients of the load, PostgreSQL and Nginx are excluded. CPU, sampled memory and event-loop observations are per scenario in the raw JSON. GC runs outside each traffic interval. Retained request-result arrays are intentionally included until their owning scenario ends.
 
 | Scenario index | Post-GC heap before MiB | Post-GC heap after MiB | Event-loop p99 ms |
 |---|---:|---:|---:|

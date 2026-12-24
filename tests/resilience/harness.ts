@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { spawn, type ChildProcess } from "node:child_process";
+import { fork, spawn, type ChildProcess } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { createServer as portProbe } from "node:net";
 import type { Server } from "node:http";
 import type { Client } from "pg";
+import { z } from "zod";
 import { createApplication } from "../delivery/server.ts";
 import { createSimulator } from "../delivery/simulator.ts";
 import { PostgresExecutor } from "../postgres/reader.ts";
@@ -227,7 +228,8 @@ export function observe<T>(
   );
 }
 
-export type Variant = "B" | "C" | "D";
+export const loadRequestSchema = z.enum(["B", "C", "D"]);
+export type Variant = z.infer<typeof loadRequestSchema>;
 export interface RequestResult {
   variant: Variant;
   status: "full" | "partial" | "rejected" | "transport_error" | "generator_drop";
@@ -331,6 +333,7 @@ export async function openLoop(variant: Variant, count = 360, rate = 120) {
   const results: RequestResult[] = [];
   const errors: unknown[] = [];
   const started = performance.now();
+  const loop = performance.eventLoopUtilization();
   let peakInFlight = 0;
   for (let index = 0; index < count; index++) {
     const due = started + (index * 1000) / rate;
@@ -380,18 +383,52 @@ export async function openLoop(variant: Variant, count = 360, rate = 120) {
     generatorCap: 128,
     peakInFlight,
     elapsedMs: performance.now() - started,
+    clientUtilization: performance.eventLoopUtilization(loop).utilization,
     counts,
     results,
   };
 }
 
-/** What a failed load has to say: the requests without an answer and how late the generator ran. */
-export function unanswered(cohort: Awaited<ReturnType<typeof openLoop>>): string {
+type Cohort = Awaited<ReturnType<typeof openLoop>>;
+export type LoadReply = { readonly cohort: Cohort } | { readonly error: string };
+
+/** Starts the process of the clients (`load.ts`); the caller closes it. */
+export function startLoad() {
+  const child = fork("tests/resilience/load.ts", [], { execArgv: [] });
+  const exited = once(child, "exit");
+  return {
+    async run(variant: Variant) {
+      const loop = performance.eventLoopUtilization();
+      child.send(variant);
+      const reply = await Promise.race<LoadReply>([
+        once(child, "message").then(([message]) => message as LoadReply),
+        exited.then(() => ({ error: "LOAD_PROCESS_EXITED" })),
+      ]);
+      if ("error" in reply) {
+        throw new Error(reply.error);
+      }
+      const applicationUtilization = performance.eventLoopUtilization(loop).utilization;
+      return { ...reply.cohort, applicationUtilization };
+    },
+    async close() {
+      child.disconnect();
+      await exited;
+    },
+  };
+}
+
+/**
+ * What a failed load has to say: the requests without an answer, how late the clients ran, and how
+ * busy both processes were. A share near 1 means that the machine was too slow for the load.
+ */
+export function unanswered(cohort: Cohort & { applicationUtilization: number }): string {
   const lost = cohort.results.filter((row) => row.status === "transport_error");
   return JSON.stringify({
     counts: cohort.counts,
     elapsedMs: Math.round(cohort.elapsedMs),
     peakInFlight: cohort.peakInFlight,
+    clientUtilization: Number(cohort.clientUtilization.toFixed(2)),
+    applicationUtilization: Number(cohort.applicationUtilization.toFixed(2)),
     maxStartLagMs: Math.round(Math.max(...cohort.results.map((row) => row.startLagMs))),
     slowestAnswerMs: Math.round(
       Math.max(0, ...cohort.results.filter((row) => row.httpStatus).map((row) => row.durationMs)),

@@ -18,7 +18,6 @@ import {
   native,
   observe,
   observer,
-  openLoop,
   pause,
   processSampler,
   quantile,
@@ -26,6 +25,7 @@ import {
   runQuery,
   settled,
   startComparison,
+  startLoad,
   status,
   unanswered,
   until,
@@ -170,7 +170,7 @@ after(async () => {
         cleanupFailure,
         limitations: [
           "Short single-host synthetic load, not sustainable capacity, production SLO or long soak",
-          "In-process application and load generator share CPU/event loop; Nginx and PostgreSQL are separate processes",
+          "Application, delivery simulator and observer share one process; the clients of the load, Nginx and PostgreSQL have their own",
           "Delivery is an HTTP simulator and retains local_io scope",
           "Paused real query bodies can fit in network buffers; separate padded writer probe establishes actual TCP backpressure",
           "Outage is a guarded fast stop/start of the owned test cluster, not packet-loss/TLS/PgBouncer/failover qualification",
@@ -336,18 +336,23 @@ qualify(
   async () => {
     comparison.simulator.scenario("fast");
     const cohorts = [];
-    for (const variant of ["B", "C", "D"] as const) {
-      const cohort = await openLoop(variant);
-      assert.equal(cohort.counts.transport_error, 0, unanswered(cohort));
-      assert.equal(cohort.counts.generator_drop, 0, unanswered(cohort));
-      assert.ok(
-        cohort.results.every(
-          (row) => row.httpStatus === 200 || row.httpStatus === 503 || row.httpStatus === 504,
-        ),
-      );
-      assert.ok(cohort.results.some((row) => row.status === "full"));
-      cohorts.push(cohort);
-      await settled();
+    const load = startLoad();
+    try {
+      for (const variant of ["B", "C", "D"] as const) {
+        const cohort = await load.run(variant);
+        assert.equal(cohort.counts.transport_error, 0, unanswered(cohort));
+        assert.equal(cohort.counts.generator_drop, 0, unanswered(cohort));
+        assert.ok(
+          cohort.results.every(
+            (row) => row.httpStatus === 200 || row.httpStatus === 503 || row.httpStatus === 504,
+          ),
+        );
+        assert.ok(cohort.results.some((row) => row.status === "full"));
+        cohorts.push(cohort);
+        await settled();
+      }
+    } finally {
+      await load.close();
     }
     const final = await status();
     assert.equal(final.catalog.kind, "postgres");
@@ -365,7 +370,8 @@ qualify(
   async () => {
     comparison.simulator.scenario("slow");
     const before = await status();
-    const cohort = await openLoop("C");
+    const load = startLoad();
+    const cohort = await load.run("C").finally(() => load.close());
     assert.equal(cohort.counts.transport_error, 0, unanswered(cohort));
     assert.equal(cohort.counts.generator_drop, 0, unanswered(cohort));
     assert.ok(cohort.results.some((row) => row.status === "partial"));
