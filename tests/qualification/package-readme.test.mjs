@@ -9,16 +9,22 @@ import { tmpdir } from "node:os";
 const run = promisify(execFile);
 const root = resolve(import.meta.dirname, "../..");
 
-// The npm page of every package shows packages/README.md, so its examples must compile against the
-// built declarations exactly as a consumer imports them. Needs `npm run build:library` first
-// (`npm run check` and `npm run typecheck` run it).
-test("the user README examples type-check against the package declarations", async () => {
+// The npm page of every package shows packages/README.md, and the page of the repository README.md,
+// so their examples must compile against the built declarations exactly as a consumer imports them.
+// Needs `npm run build:library` first (`npm run check` and `npm run typecheck` run it).
+for (const document of ["README.md", "packages/README.md"]) {
+  test(`the examples of ${document} type-check against the package declarations`, async () => {
+    await typeCheckExamples(document);
+  });
+}
+
+async function typeCheckExamples(document) {
   await access(join(root, "packages/core/dist/exports/server.d.ts")).catch(() => {
     throw new Error("PACKAGE_DECLARATIONS_MISSING: run npm run build:library first");
   });
-  const readme = await readFile(join(root, "packages/README.md"), "utf8");
+  const readme = await readFile(join(root, document), "utf8");
   const blocks = [...readme.matchAll(/```(ts|tsx)\n(.*?)```/gsu)];
-  assert.ok(blocks.length >= 3, "README carries the contract, server and React examples");
+  assert.ok(blocks.length >= 3, `${document} carries the contract, server and React examples`);
   const directory = await realpath(await mkdtemp(join(tmpdir(), "pqe-readme-")));
   try {
     await symlink(join(root, "node_modules"), join(directory, "node_modules"), "dir");
@@ -48,9 +54,9 @@ test("the user README examples type-check against the package declarations", asy
     try {
       await run(join(root, "node_modules/.bin/tsc"), ["-p", "tsconfig.json"], { cwd: directory });
     } catch (error) {
-      assert.fail(`README examples do not type-check:\n${error.stdout}${error.stderr}`);
+      assert.fail(`The examples of ${document} do not type-check:\n${error.stdout}${error.stderr}`);
     }
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
-});
+}

@@ -4,7 +4,7 @@ How the `@pqe-pro` packages reach the public npm registry. Publishing needs the 
 
 ## What is published
 
-The packages listed in the [README](../../README.md#using-the-packages), all at one version, under the [MIT License](../../LICENSE). Each package's npm page links to the [GitHub repository](https://github.com/watscho/pqe-pro), and its registry metadata identifies its source directory and issue tracker.
+The packages listed in the [README](../../README.md#packages), all at one version, under the [MIT License](../../LICENSE). Each package's npm page links to the [GitHub repository](https://github.com/watscho/pqe-pro), and its registry metadata identifies its source directory and issue tracker.
 
 Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and contains `dist/`, `README.md` (copied from `packages/README.md`, the page users see on npm; `tests/qualification/package-readme.test.mjs` type-checks its examples), `LICENSE`, `NOTICE.md`, `dependency-notices.json` and `sbom.cdx.json`. The last two name the third-party versions that the release was tested with; the application's own lockfile decides what it installs. A tarball must not contain `npm-shrinkwrap.json`, because npm would then leave the sibling packages out ([ADR 014](../adr/014-one-copy-of-zod.md)). The workspace root is never published, and its `package.json` may not contain a script whose name mentions publishing or deploying.
 

@@ -1,6 +1,6 @@
 # Documentation
 
-Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGENTS.md); humans with the [readme](../README.md).
+Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGENTS.md); people who use the packages with the [readme](../README.md), and people who change them with [the repository guide](repository.md).
 
 ## Specification and programme
 
@@ -17,19 +17,20 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 
 ## Working on the code
 
-| Document                                                                       | Role                                                           |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| [domains/](domains/README.md)                                                  | Bounded contexts, their language, model, invariants and ports. |
-| [development-workflow.md](development-workflow.md)                             | How a change is agreed, made, checked and finished.            |
-| [development-quality.md](development-quality.md)                               | Toolchain and code-quality rules.                              |
-| [engineering/resource-ownership.md](engineering/resource-ownership.md)         | Ownership, bounds, cancellation and backpressure rules.        |
-| [engineering/security.md](engineering/security.md)                             | Identity, SQL, database targets, upstreams, secrets.           |
-| [engineering/releasing.md](engineering/releasing.md)                           | Publishing the packages to npm.                                |
-| [engineering/testing.md](engineering/testing.md)                               | What each test suite proves, needs and locks.                  |
-| [engineering/continuous-integration.md](engineering/continuous-integration.md) | The CI jobs, how to reproduce them, how to read a failure.     |
-| [engineering/commands.md](engineering/commands.md)                             | What every npm script runs, needs, locks and writes.           |
-| [engineering/ui.md](engineering/ui.md)                                         | Browser comparison rules.                                      |
-| [soak-plan.md](soak-plan.md)                                                   | Predeclared gates of the local thirty-minute soak.             |
+| Document                                                                       | Role                                                                                   |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
+| [repository.md](repository.md)                                                 | Setup, contents, static checks and the documentation site: the start for contributors. |
+| [domains/](domains/README.md)                                                  | Bounded contexts, their language, model, invariants and ports.                         |
+| [development-workflow.md](development-workflow.md)                             | How a change is agreed, made, checked and finished.                                    |
+| [development-quality.md](development-quality.md)                               | Toolchain and code-quality rules.                                                      |
+| [engineering/resource-ownership.md](engineering/resource-ownership.md)         | Ownership, bounds, cancellation and backpressure rules.                                |
+| [engineering/security.md](engineering/security.md)                             | Identity, SQL, database targets, upstreams, secrets.                                   |
+| [engineering/releasing.md](engineering/releasing.md)                           | Publishing the packages to npm.                                                        |
+| [engineering/testing.md](engineering/testing.md)                               | What each test suite proves, needs and locks.                                          |
+| [engineering/continuous-integration.md](engineering/continuous-integration.md) | The CI jobs, how to reproduce them, how to read a failure.                             |
+| [engineering/commands.md](engineering/commands.md)                             | What every npm script runs, needs, locks and writes.                                   |
+| [engineering/ui.md](engineering/ui.md)                                         | Browser comparison rules.                                                              |
+| [soak-plan.md](soak-plan.md)                                                   | Predeclared gates of the local thirty-minute soak.                                     |
 
 ## Qualification and operations
 
