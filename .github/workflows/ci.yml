@@ -146,20 +146,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install PostgreSQL ${{ matrix.postgres }} binaries from PGDG without a default cluster
-        env:
-          POSTGRES_MAJOR: ${{ matrix.postgres }}
-        run: |
-          set -euo pipefail
-          sudo install -d -m 0755 /etc/postgresql-common/createcluster.d /usr/share/postgresql-common/pgdg
-          echo "create_main_cluster = false" | sudo tee /etc/postgresql-common/createcluster.d/pqe-ci.conf
-          sudo curl --fail --silent --show-error --location \
-            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
-            https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          . /etc/os-release
-          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
-            | sudo tee /etc/apt/sources.list.d/pgdg.list
-          scripts/ci-install.sh packages "postgresql-${POSTGRES_MAJOR}"
-          "${PQE_PG_BIN}/postgres" --version | grep -E "\(PostgreSQL\) ${POSTGRES_MAJOR}\."
+        run: scripts/ci-install.sh postgres ${{ matrix.postgres }}
       - name: Check Nginx and prepare stock Chromium and WebKit for the delivery comparison
         run: |
           nginx -v
@@ -186,21 +173,6 @@ jobs:
         env:
           PQE_E2E_BROWSER: playwright
         run: npm run test:e2e
-      # The command of `npm run test:resilience` with a second reporter for the annotations. It stops
-      # and restarts the cluster, so it comes last.
-      - name: Load and faults through Nginx, with a database restart
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/delivery/resilience
-          node --expose-gc --test --test-concurrency=1 \
-            --test-reporter=spec --test-reporter-destination=stdout \
-            --test-reporter=tap --test-reporter-destination=artifacts/delivery/resilience.tap \
-            tests/resilience/*.test.ts || {
-              node scripts/ci-annotate-tap.mjs artifacts/delivery/resilience.tap
-              exit 1
-            }
-      - name: Confirm the eight scenarios, the retained debt and the cleanup
-        run: node scripts/check-resilience.mjs
       - name: Stop the cluster
         if: always() && hashFiles('.runtime/postgres/owner.json') != ''
         run: npm run db:down
@@ -212,9 +184,59 @@ jobs:
           path: |
             artifacts/delivery/postgres/qualification.json
             artifacts/delivery/e2e/stock-browser.json
+            artifacts/e2e/*/output/*/delivery-*.png
+            .runtime/postgres/server.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # The load and fault suite of the delivery comparison. It stops and restarts its database, so it has
+  # a cluster and a job of its own, apart from the browser checks.
+  resilience:
+    name: resilience (PostgreSQL 17, Nginx)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PQE_PG_BIN: /usr/lib/postgresql/17/bin
+      PQE_TAP: artifacts/delivery/resilience.tap
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL 17 binaries from PGDG and check Nginx
+        run: |
+          scripts/ci-install.sh postgres 17
+          nginx -v
+      - name: Start the project-owned loopback cluster
+        run: npm run db:up
+      # The command of `npm run test:resilience` with a second reporter for the annotations.
+      - name: Load and faults through Nginx, with a database restart
+        run: |
+          mkdir -p artifacts/delivery
+          node --expose-gc --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_TAP" \
+            tests/resilience/*.test.ts
+      - name: Confirm the eight scenarios, the retained debt and the cleanup
+        run: node scripts/check-resilience.mjs
+      - name: Annotate failed scenarios
+        if: failure() && hashFiles('artifacts/delivery/resilience.tap') != ''
+        run: node scripts/ci-annotate-tap.mjs "$PQE_TAP"
+      - name: Stop the cluster
+        if: always() && hashFiles('.runtime/postgres/owner.json') != ''
+        run: npm run db:down
+      - name: Keep the observations and the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: resilience
+          path: |
             artifacts/delivery/resilience.tap
             artifacts/delivery/resilience/
-            artifacts/e2e/*/output/*/delivery-*.png
             .runtime/postgres/server.log
           include-hidden-files: true
           if-no-files-found: ignore

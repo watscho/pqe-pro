@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs what a hosted CI job needs from the network, within a time limit:
-#   scripts/ci-install.sh packages <apt package>...
+#   scripts/ci-install.sh postgres <major>   (server binaries from PGDG, without a default cluster)
 #   scripts/ci-install.sh browsers <chromium|webkit>...   (of the locked Playwright version)
 #
 # Neither apt nor the Playwright download limits its total time: a silent server holds apt for many
@@ -50,16 +50,31 @@ install_packages() {
   "${as_root[@]}" "${apt_install[@]}" --no-download "$@"
 }
 
-if (($# < 2)) || [[ "$1" != packages && "$1" != browsers ]]; then
-  echo "usage: $0 packages|browsers <name>..." >&2
+add_postgres_repository() {
+  local key=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc codename
+  sudo install -d -m 0755 /etc/postgresql-common/createcluster.d /usr/share/postgresql-common/pgdg
+  echo "create_main_cluster = false" | sudo tee /etc/postgresql-common/createcluster.d/pqe-ci.conf
+  bounded "Download the PGDG key" as_root curl --fail --silent --show-error --location \
+    --output "$key" https://www.postgresql.org/media/keys/ACCC4CF8.asc
+  codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
+  echo "deb [signed-by=${key}] https://apt.postgresql.org/pub/repos/apt ${codename}-pgdg main" |
+    sudo tee /etc/apt/sources.list.d/pgdg.list
+}
+
+if (($# < 2)) || [[ "$1" != postgres && "$1" != browsers ]]; then
+  echo "usage: $0 postgres <major> | browsers <name>..." >&2
   exit 2
 fi
 kind="$1"
 shift
+if [[ "$kind" == postgres ]]; then
+  add_postgres_repository
+fi
 
 bounded "Update package lists" as_root apt-get update
-if [[ "$kind" == packages ]]; then
-  install_packages "$@"
+if [[ "$kind" == postgres ]]; then
+  install_packages "postgresql-$1"
+  "/usr/lib/postgresql/$1/bin/postgres" --version | grep -E "\(PostgreSQL\) $1\."
   exit
 fi
 
