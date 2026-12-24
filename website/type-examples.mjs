@@ -45,7 +45,7 @@ export const typeExamples = {
   ClientRejection:
     'function loginRequired(problem: ClientRejection) {\n  return problem.code === "UNAUTHENTICATED";\n}',
   ClientRun: "async function stop(run: ClientRun) {\n  run.cancel();\n  await run.settled;\n}",
-  ClientRunOptions: "const whileTyping: ClientRunOptions = { delayMs: 200 };",
+  ClientRunOptions: "const whileTyping: ClientRunOptions = { delayMs: 300 };",
   FetchTransportOptions:
     'const options: FetchTransportOptions = {\n  endpoint: "/v1/query/ndjson", format: "ndjson"\n};',
   PqeClient:

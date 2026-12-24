@@ -23,6 +23,8 @@ import { browsers, bundle } from "../accessibility/browser.ts";
 import { searchContract } from "./search-contract.ts";
 
 const script = await bundle("tests/browser/search-page.ts");
+/** Longer than any pause between two typed keys, even on a slow machine. */
+const longRest = 2000;
 const html = `<!doctype html><html lang="en"><title>Search</title>
 <label>Search <input></label><p role="status">idle</p><output></output>
 <script type="module" src="/search.js"></script></html>`;
@@ -131,13 +133,13 @@ async function startServer(t: TestContext) {
   return { origin: `https://127.0.0.1:${address.port}`, requests: () => requests };
 }
 
-async function openSearch(page: Page, origin: string, delay: number) {
+async function openSearch(page: Page, origin: string, delay?: number) {
   await page.route(`${origin}/search*`, (route) =>
     route.request().url().endsWith(".js")
       ? route.fulfill({ contentType: "text/javascript", body: script })
       : route.fulfill({ contentType: "text/html", body: html }),
   );
-  await page.goto(`${origin}/search?delay=${delay}`);
+  await page.goto(`${origin}/search${delay === undefined ? "" : `?delay=${delay}`}`);
   await page.waitForFunction(() => "burst" in window);
   const field = page.getByRole("textbox", { name: "Search" });
   await field.focus();
@@ -163,7 +165,7 @@ for (const type of browsers) {
       context.on("weberror", (error) => errors.push(error.error().message));
 
       await t.test("one request after the field rests, and Enter does not wait", async () => {
-        const search = await openSearch(await context.newPage(), origin, 2000);
+        const search = await openSearch(await context.newPage(), origin, longRest);
         const before = requests();
         await search.field.pressSequentially("progressive", { delay: 40 });
         assert.equal(requests() - before, 0);
@@ -195,6 +197,17 @@ for (const type of browsers) {
         });
         await search.shows("filter 50;");
         assert.ok(requests() - before <= 3);
+      });
+
+      await t.test("the mode search sends a burst as one request without any option", async () => {
+        const page = await context.newPage();
+        const search = await openSearch(page, origin);
+        const before = requests();
+        await page.evaluate(() => {
+          window.burst(Array.from({ length: 50 }, (_, index) => `filter ${index + 1};`));
+        });
+        await search.shows("filter 50;");
+        assert.equal(requests() - before, 1);
       });
       assert.deepEqual(errors, []);
     } finally {

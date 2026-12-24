@@ -1,6 +1,7 @@
 import type { PublicContract, Schemas } from "../execution/application/generic-contracts.ts";
 import type { Entity } from "../execution/domain/query-model.ts";
 import { snapshot } from "../execution/domain/query-model.ts";
+import { restForMode } from "../execution/domain/query-modes.ts";
 import { ProgressiveReducer, type PublicSnapshot } from "../protocol/progressive.ts";
 import { validatePublicSnapshot } from "../protocol/snapshot.ts";
 import { parseNdjson } from "../protocol/byte-parser.ts";
@@ -85,7 +86,7 @@ export interface ClientRun {
 export interface ClientRunOptions {
   /**
    * Send the input only if no newer run starts within this time. The client budget includes it.
-   * 0, the default, sends at once.
+   * 0 sends at once. The default is 300 for a contract with the mode `search`, otherwise 0.
    */
   readonly delayMs?: number;
 }
@@ -106,6 +107,7 @@ interface WaitingRun {
 /** Stable external store with bounded runs/subscriptions; physical local I/O remains owned through close. */
 export class QueryStore<I, B extends Entity, S extends Schemas> {
   #options: StoreOptions<I, B, S>;
+  #restMs: number;
   #state: StoreSnapshot<B>;
   #serverSnapshot: StoreSnapshot<B>;
   #listeners = new Set<{ readonly notify: () => void }>();
@@ -119,10 +121,12 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
   #owners = 0;
   #disposed = false;
   constructor(options: StoreOptions<I, B, S>) {
+    this.#restMs = restForMode(options.contract.mode);
     if (
       !Number.isSafeInteger(options.clientBudgetMs) ||
       options.clientBudgetMs <= 0 ||
       options.clientBudgetMs > 10000 ||
+      this.#restMs >= options.clientBudgetMs ||
       (options.previousData !== undefined && typeof options.previousData !== "boolean") ||
       new Set(options.groups).size !== options.groups.length ||
       options.groups.some((name) => !Object.hasOwn(options.contract.groups, name))
@@ -241,7 +245,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
    */
   run = (raw: I, runOptions: ClientRunOptions = {}): ClientRun => {
     this.#checkDisposed();
-    const { delayMs = 0 } = runOptions;
+    const { delayMs = this.#restMs } = runOptions;
     if (!Number.isSafeInteger(delayMs) || delayMs < 0 || delayMs >= this.#options.clientBudgetMs) {
       throw new Error("INVALID_RUN_OPTIONS");
     }

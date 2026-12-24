@@ -108,7 +108,7 @@ const defaults = {
   "PqeOptions.shutdown": "{ drainMs: 2000, hardCutoffMs: 5000 }",
   "QueryServerOptions.evidence": "the Authorization header",
   "StoreOptions.previousData": "false",
-  "ClientRunOptions.delayMs": "0",
+  "ClientRunOptions.delayMs": "300 for the mode search, otherwise 0",
   "NextQueryBoundaryProps.previousData": "false",
   "FetchTransportOptions.fetch": "globalThis.fetch",
   "ExecutionInput.deliveryMode": "stream",

@@ -693,6 +693,42 @@ void test("delayMs sends an input only after it has rested", async (t) => {
   store.dispose();
 });
 
+void test("the mode search lets an input rest unless the run says otherwise", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { id, input, base, groups } = contract;
+  const search = defineContract({ id, mode: "search", input, base, groups });
+  const { transport, opened, held } = heldTransport();
+  const store = createQueryStore({ ...heldOptions, contract: search, transport });
+  const typed = store.run({ size: 1 });
+  t.mock.timers.tick(299);
+  const rested = store.run({ size: 2 });
+  await typed.settled;
+  t.mock.timers.tick(299);
+  assert.deepEqual(opened, []);
+  t.mock.timers.tick(1);
+  assert.deepEqual(opened, [2]);
+  held[0]?.resolve(undefined);
+  await rested.settled;
+
+  const dropped = store.run({ size: 3 });
+  const pressed = store.run({ size: 4 }, { delayMs: 0 });
+  assert.deepEqual(opened, [2, 4]);
+  await dropped.settled;
+  held[1]?.resolve(undefined);
+  await pressed.settled;
+  t.mock.timers.tick(300);
+  assert.deepEqual(opened, [2, 4]);
+  store.dispose();
+
+  // A budget that ends before the rest would never send anything.
+  const options = { ...heldOptions, contract: search, transport };
+  assert.throws(
+    () => createQueryStore({ ...options, clientBudgetMs: 300 }),
+    /INVALID_STORE_OPTIONS/u,
+  );
+  createQueryStore({ ...options, clientBudgetMs: 301 }).dispose();
+});
+
 void test("a new input aborts the running one at once, also while the new one rests", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let signal: AbortSignal | undefined;

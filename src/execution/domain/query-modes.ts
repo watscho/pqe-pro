@@ -17,24 +17,35 @@ export type QueryShape = Pick<
 export interface QueryModeDefinition {
   readonly shape: Readonly<QueryShape>;
   readonly policy: Readonly<ExecutionPolicy>;
+  /** How long the browser store lets an input rest before it sends it, unless a run says otherwise. */
+  readonly restMs: number;
 }
 const rowShape = { maxBaseItemBytes: 1024, maxGroupValueBytes: 768 };
-export type QueryMode = "page" | "card" | "enrich";
+export type QueryMode = "page" | "card" | "enrich" | "search";
 export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Object.freeze({
   /** A list with slow details. */
   page: Object.freeze({
     shape: Object.freeze({ maxPageSize: 18, ...rowShape }),
     policy: referencePolicy,
+    restMs: 0,
   }),
   /** One entity with widgets from several systems. */
   card: Object.freeze({
     shape: Object.freeze({ maxPageSize: 1, maxBaseItemBytes: 8192, maxGroupValueBytes: 24576 }),
     policy: Object.freeze({ ...referencePolicy, maxConcurrentGroups: 4 }),
+    restMs: 0,
   }),
   /** Details for IDs that the caller already has. */
   enrich: Object.freeze({
     shape: Object.freeze({ maxPageSize: 50, ...rowShape }),
     policy: referencePolicy,
+    restMs: 0,
+  }),
+  /** Suggestions or a filter that follows typing. Longer than the usual pause between two keys. */
+  search: Object.freeze({
+    shape: Object.freeze({ maxPageSize: 10, ...rowShape }),
+    policy: referencePolicy,
+    restMs: 300,
   }),
 });
 
@@ -77,6 +88,11 @@ export function limitsForMode(
     maxMaterializedBytes: publication + shape.maxAuthorizedContextBytes,
     ...changes,
   });
+}
+
+/** The rest of the mode, or none without one. */
+export function restForMode(mode: QueryMode | undefined): number {
+  return mode === undefined ? 0 : definitionOf(mode).restMs;
 }
 
 /** The policy of the mode, or the reference policy without one; `changes` win. */

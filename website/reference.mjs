@@ -7,11 +7,11 @@ export const overview = {
   ContractOptions:
     "Describe the input of defineContract. Name a mode and replace single limits, or leave the mode out and state every limit. Not in 0.7.2 or earlier.",
   QueryMode:
-    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets and enrich for details of known IDs. Not in 0.7.2 or earlier.",
+    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets, enrich for details of known IDs and search for a field that follows typing. Not in 0.7.2 or earlier.",
   queryModes:
-    "Read the row count, value sizes and policy of each mode. Name a mode in defineContract instead of copying the numbers. Not in 0.7.2 or earlier.",
+    "Read the row count, value sizes, policy and rest of each mode. Name a mode in defineContract instead of copying the numbers. Not in 0.7.2 or earlier.",
   QueryModeDefinition:
-    "Read what one mode sets: its shape and its policy. The byte budgets follow from the shape and are not listed here. Not in 0.7.2 or earlier.",
+    "Read what one mode sets: its shape, its policy and how long the browser store lets an input rest. The byte budgets follow from the shape and are not listed here. Not in 0.7.2 or earlier.",
   QueryOptions:
     "Describe the input of defineQuery. Leave out the fields that follow from the contract and the policy. Authorization always has to be written. Not in 0.7.2 or earlier.",
   EngineLimits:

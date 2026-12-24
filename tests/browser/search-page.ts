@@ -8,8 +8,9 @@ declare global {
   }
 }
 
-/** Longer than any pause between two typed keys, even on a slow machine. */
-const delayMs = Number(new URL(location.href).searchParams.get("delay"));
+/** Without a delay in the address, the mode of the contract decides. */
+const delay = new URL(location.href).searchParams.get("delay");
+const typing = delay === null ? {} : { delayMs: Number(delay) };
 const field = document.querySelector("input");
 const status = document.querySelector("[role=status]");
 const result = document.querySelector("output");
@@ -27,15 +28,15 @@ store.subscribe(() => {
   result.textContent = snapshot.execution.initial?.page.items[0]?.title ?? "";
 });
 field.addEventListener("input", () => {
-  store.run({ text: field.value }, { delayMs });
+  store.run({ text: field.value }, typing);
 });
 field.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
-    store.run({ text: field.value });
+    store.run({ text: field.value }, { delayMs: 0 });
   }
 });
 window.burst = (inputs) => {
   for (const text of inputs) {
-    store.run({ text });
+    store.run({ text }, typing);
   }
 };

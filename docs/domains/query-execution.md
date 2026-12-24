@@ -35,24 +35,24 @@ The composition root is `createReferenceRuntime` in `src/reference/runtime.ts` (
 
 The [glossary](glossary.md) is the full list. These are the terms this page depends on.
 
-| Term                | Meaning                                                                                                                     | Defined in                                                     |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Registered query    | A validated, frozen `RuntimeQuery` produced by `defineQuery` and held in a `QueryRegistry`                                  | `application/query-definition.ts`                              |
-| Required root       | The one page load every execution needs; without it there is no response body. A query that only enriches IDs may have none | `QueryDefinition.root` in `application/generic-contracts.ts`   |
-| Optional group      | An enrichment batch for the page, requested by name in the envelope field `defer`; it may fail without failing the response | `GroupDefinition` in `application/generic-contracts.ts`        |
-| Query mode          | The shape of a screen that a contract names: `page`, `card` or `enrich`. It sets the limits and the policy                  | `queryModes` in `domain/query-modes.ts`                        |
-| Execution           | One request, owned by one `ExecutionOwner`                                                                                  | `application/execution-owner.ts`                               |
-| Preparation         | Reading the envelope, resolving identity and authorizing, before any root work                                              | `ExecutionOwner` in `application/execution-owner.ts`           |
-| Authorized context  | The validated, frozen output of the query's `authorize`, passed to its loaders                                              | `TaskContext.authorized` in `application/generic-contracts.ts` |
-| t0                  | The monotonic instant at which preparation succeeded; execution deadlines count from it                                     | `ExecutionOwner` in `application/execution-owner.ts`           |
-| Business call       | One call to a source through `TaskContext.call`, counted against the task's call budget                                     | `SourceFacades.context` in `application/source-facade.ts`      |
-| Task boundary       | A child abort signal with its own deadline timer and timeout code                                                           | `boundary` in `application/task-boundary.ts`                   |
-| Logical outcome     | What the client was told: `full`, `partial`, `failed`, `cancelled` or `preinitial_failed`                                   | `LogicalOutcome` in `application/generic-engine.ts`            |
-| Physical lease      | A held unit of capacity: an admission slot, a memory reservation or a source slot                                           | `Lease` in `application/ports.ts`                              |
-| Settlement          | An adapter's report that the physical work of one call has ended: `settled` or `debt`                                       | `SourceSettlement` in `application/generic-contracts.ts`       |
-| Debt                | Physical work whose end is not proven; its capacity stays charged and readiness stays closed                                | `SourceFacades` in `application/source-facade.ts`              |
-| Quarantine          | An execution whose cleanup was not confirmed in time; it keeps its leases                                                   | `ExecutionOwner` in `application/execution-owner.ts`           |
-| Operation authority | The durable record of intent, acquisition and settlement for each source call                                               | `OperationAuthority` in `application/generic-contracts.ts`     |
+| Term                | Meaning                                                                                                                                                       | Defined in                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Registered query    | A validated, frozen `RuntimeQuery` produced by `defineQuery` and held in a `QueryRegistry`                                                                    | `application/query-definition.ts`                              |
+| Required root       | The one page load every execution needs; without it there is no response body. A query that only enriches IDs may have none                                   | `QueryDefinition.root` in `application/generic-contracts.ts`   |
+| Optional group      | An enrichment batch for the page, requested by name in the envelope field `defer`; it may fail without failing the response                                   | `GroupDefinition` in `application/generic-contracts.ts`        |
+| Query mode          | The shape of a screen that a contract names: `page`, `card`, `enrich` or `search`. It sets the limits and the policy, and the rest of an input in the browser | `queryModes` in `domain/query-modes.ts`                        |
+| Execution           | One request, owned by one `ExecutionOwner`                                                                                                                    | `application/execution-owner.ts`                               |
+| Preparation         | Reading the envelope, resolving identity and authorizing, before any root work                                                                                | `ExecutionOwner` in `application/execution-owner.ts`           |
+| Authorized context  | The validated, frozen output of the query's `authorize`, passed to its loaders                                                                                | `TaskContext.authorized` in `application/generic-contracts.ts` |
+| t0                  | The monotonic instant at which preparation succeeded; execution deadlines count from it                                                                       | `ExecutionOwner` in `application/execution-owner.ts`           |
+| Business call       | One call to a source through `TaskContext.call`, counted against the task's call budget                                                                       | `SourceFacades.context` in `application/source-facade.ts`      |
+| Task boundary       | A child abort signal with its own deadline timer and timeout code                                                                                             | `boundary` in `application/task-boundary.ts`                   |
+| Logical outcome     | What the client was told: `full`, `partial`, `failed`, `cancelled` or `preinitial_failed`                                                                     | `LogicalOutcome` in `application/generic-engine.ts`            |
+| Physical lease      | A held unit of capacity: an admission slot, a memory reservation or a source slot                                                                             | `Lease` in `application/ports.ts`                              |
+| Settlement          | An adapter's report that the physical work of one call has ended: `settled` or `debt`                                                                         | `SourceSettlement` in `application/generic-contracts.ts`       |
+| Debt                | Physical work whose end is not proven; its capacity stays charged and readiness stays closed                                                                  | `SourceFacades` in `application/source-facade.ts`              |
+| Quarantine          | An execution whose cleanup was not confirmed in time; it keeps its leases                                                                                     | `ExecutionOwner` in `application/execution-owner.ts`           |
+| Operation authority | The durable record of intent, acquisition and settlement for each source call                                                                                 | `OperationAuthority` in `application/generic-contracts.ts`     |
 
 ## Model
 

@@ -28,14 +28,14 @@ app.use("/v1", pqe.handler);
 
 ## Modes
 
-All numbers are drafts except the `page` deadlines, which are the reference policy. None was measured under load.
+The numbers of the first three modes follow from the budgets and were not measured under load. Those of `search` come from [a model of typing users](adr/013-search-and-patient-modes.md#evidence-for-search).
 
-| Mode     | Screen                                                   | Rows | Groups / parallel | Required / total | Order              |
-| -------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ------------------ |
-| `page`   | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | First              |
-| `card`   | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | First              |
-| `enrich` | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | First              |
-| `search` | A request per keystroke, most of them cancelled          |   10 |             2 / 2 |     300 / 600 ms | After steps 1 to 5 |
+| Mode     | Screen                                                   | Rows | Groups / parallel | Required / total | Order                  |
+| -------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ---------------------- |
+| `page`   | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | Implemented            |
+| `card`   | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | Implemented            |
+| `enrich` | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | Implemented            |
+| `search` | A field that follows typing; each input rests for 300 ms |   10 |             4 / 2 |    800 / 1500 ms | Implemented, in review |
 
 A `card` value may use up to 24 KiB. At 32 KiB the event buffer lets only three groups run at once, and at 50 rows of the reference size only one. The facade must reject or report such settings.
 
@@ -43,7 +43,8 @@ These are options, not modes:
 
 - **`scarce` source profile** for a weak dependency: two slots, no queue, circuit breaker, optional work skipped when busy. Implemented in [ADR 011](adr/011-simpler-sources.md).
 - **`single` or `fleet` deployment.** `fleet` needs a configured coordination service.
-- **`patient`** for results after 10 to 20 seconds, such as AI summaries. Blocked by the 1,500 ms cap in all five adapters, the 3-second idle timeout of server sockets and the 10-second budget of the browser store. Needs an owner decision.
+
+**`patient`** is a proposed fifth mode for results after 10 to 20 seconds, such as AI summaries. It needs higher limits in three adapters, the own server and the browser store. [ADR 013](adr/013-search-and-patient-modes.md#what-patient-would-change) lists the numbers for the owner's decision.
 
 ## Use cases
 
@@ -77,4 +78,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
 8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
 9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Done.
-10. What else the first version leaves out: [roadmap items 35 and 36](roadmap.md#high-level-api). Each needs a design.
+10. [ADR 013](adr/013-search-and-patient-modes.md): the mode `search` is implemented and in review; `patient` waits for a decision on its limits.
+11. Tests of the handler in Express and Fastify: [roadmap item 36](roadmap.md#high-level-api), which needs two development dependencies.
