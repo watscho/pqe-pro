@@ -8,7 +8,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.8.0, all 15 `@pqe-pro` packages with `latest`, from commit `7858517`, tag `v0.8.0`. The registry contents and provenance of all 15 were verified, and so were a clean installation of 14 of them and the quick start of the site. Angular was not installed from the registry, because it needs a newer Node than this project uses.
 - **`main`:** has no unreleased product change.
-- **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
+- **Known unstable CI tests:** one is watched. [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618 on a commit that changed only documentation: the request had ended before the worker handled `SIGTERM`, so there was nothing left to cut off. The worker behaved correctly and kept the reservation. The test now signals sooner and prints both times; what delayed the signal in that run is not known. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
