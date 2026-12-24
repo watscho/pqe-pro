@@ -232,6 +232,8 @@ jobs:
             tests/${{ matrix.suite }}/*.test.ts
       - name: Confirm the scenarios, the debt and the cleanup in the written result
         run: ${{ matrix.check }}
+      - name: Summarize the scenarios
+        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_TAP" "${{ matrix.suite }} suite"
       - name: Annotate failed scenarios
         if: failure() && hashFiles(env.PQE_TAP) != ''
         run: node scripts/ci-annotate-tap.mjs "$PQE_TAP"
@@ -244,8 +246,7 @@ jobs:
         with:
           name: ${{ matrix.suite }}
           path: |
-            artifacts/delivery/${{ matrix.suite }}.tap
-            artifacts/delivery/${{ matrix.suite }}/
+            artifacts/delivery/
             .runtime/postgres/server.log
           include-hidden-files: true
           if-no-files-found: ignore
