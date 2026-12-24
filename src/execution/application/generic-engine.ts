@@ -172,11 +172,13 @@ export class GenericQueryEngine {
       if (query.policy.preparationTimeoutMs < this.limits.preparationTimeoutMs) {
         throw new Error("PREPARATION_ENVELOPE_EXCEEDS_QUERY_POLICY");
       }
-      this.sources.validateRequired(
-        query.root.source,
-        query.contract.limits.maxPageSize,
-        query.root.timeoutMs,
-      );
+      if (query.root) {
+        this.sources.validateRequired(
+          query.root.source,
+          query.contract.limits.maxPageSize,
+          query.root.timeoutMs,
+        );
+      }
       for (const group of Object.values(query.groups)) {
         this.sources.validate(group.source, group.maxBatchSize, group.timeoutMs);
       }

@@ -10,6 +10,7 @@ import type {
   Schema,
 } from "../domain/query-model.ts";
 import type { LoaderResult } from "../domain/query-model.ts";
+import type { QueryMode } from "../domain/query-modes.ts";
 export type { Failure, LoaderResult } from "../domain/query-model.ts";
 
 export type Schemas = Readonly<Record<string, Schema<unknown>>>;
@@ -21,6 +22,8 @@ export interface PublicContract<I, B extends Entity, S extends Schemas> {
   readonly base: Schema<B>;
   readonly groups: S;
   readonly limits: Readonly<QueryLimits>;
+  /** The mode that set the limits; the server takes its policy from it. */
+  readonly mode?: QueryMode;
 }
 export interface VerifiedIdentity<H = unknown> {
   readonly tenantId: string;
@@ -162,6 +165,36 @@ export interface QueryDefinition<I, B extends Entity, S extends Schemas, A, H> {
   readonly groupOrder?: readonly GroupName<S>[];
   readonly policy: Readonly<ExecutionPolicy>;
 }
+type WithDefaults<T, K extends keyof T> = Omit<T, K> & Partial<Pick<T, K>>;
+/**
+ * What `defineQuery` accepts: a complete `QueryDefinition`, or one without the fields that follow
+ * from the contract and the policy. Authorization has no default.
+ */
+export interface QueryOptions<I, B extends Entity, S extends Schemas, A, H> extends Omit<
+  WithDefaults<
+    QueryDefinition<I, B, S, A, H>,
+    "authorizationSources" | "authorizationMaxBusinessCalls" | "pageSize"
+  >,
+  "root" | "groups" | "policy"
+> {
+  /** `timeoutMs` defaults to `requiredDeadlineMs`. Only a query with `enrichment: true` may omit it. */
+  readonly root?: WithDefaults<
+    QueryDefinition<I, B, S, A, H>["root"],
+    "timeoutMs" | "maxBusinessCalls"
+  >;
+  /**
+   * `timeoutMs` defaults to the time that remains after a root that used all of its own,
+   * `maxDurationMs - requiredDeadlineMs`, and `maxBatchSize` to `maxPageSize`.
+   */
+  readonly groups: {
+    readonly [K in keyof S]: WithDefaults<
+      GroupDefinition<I, B, InferSchema<S[K]>, A, H>,
+      "timeoutMs" | "maxBatchSize" | "maxBusinessCalls"
+    >;
+  };
+  /** Single fields that replace those of the mode, or of the reference policy without a mode. */
+  readonly policy?: Readonly<Partial<ExecutionPolicy>>;
+}
 export interface RuntimeQuery {
   readonly enrichment: boolean;
   readonly id: string;
@@ -169,7 +202,8 @@ export interface RuntimeQuery {
   readonly policy: Readonly<ExecutionPolicy>;
   readonly authorizationSources: readonly string[];
   readonly authorizationMaxBusinessCalls: 0 | 1;
-  readonly root: { readonly source: string; readonly timeoutMs: number };
+  /** Absent in a query that only enriches IDs; its stream and JSON routes answer 404. */
+  readonly root?: { readonly source: string; readonly timeoutMs: number };
   readonly groups: Readonly<
     Record<
       string,

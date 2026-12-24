@@ -4,6 +4,9 @@ import { defineContract } from "@pqe-pro/core/protocol";
 
 export const boardContract = defineContract({
   id: "boards.items.v1",
+  // A list with slow details. The browser and the server take their sizes from here.
+  mode: "page",
+  limits: { maxPageSize: 50 },
   input: z.strictObject({
     board: z.string().min(1).max(64),
     size: z.number().int().min(1).max(50),

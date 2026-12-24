@@ -14,23 +14,23 @@ Version 0.7.0 adds [memory planning](#planning-memory), [previous page display d
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.
 
-| Package                                                                              | Use it for                                                                                                                    |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| [`@pqe-pro/core`](https://www.npmjs.com/package/@pqe-pro/core)                       | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`. |
-| [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | The Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                 |
-| [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                             |
-| [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                             |
-| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                              |
-| [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                              |
-| [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                        |
-| [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                       |
-| [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.      |
-| [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                        |
-| [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                      |
-| [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                    |
-| [`@pqe-pro/next`](https://www.npmjs.com/package/@pqe-pro/next)                       | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                   |
-| [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                         |
-| [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                     |
+| Package                                                                              | Use it for                                                                                                                                                  |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@pqe-pro/core`](https://www.npmjs.com/package/@pqe-pro/core)                       | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`.                               |
+| [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | [`createPqe()`](#less-wiring-with-createpqe), the Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock. |
+| [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                                                           |
+| [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                                                           |
+| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | The bounded HTTP source adapter.                                                                                                                            |
+| [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                            |
+| [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                      |
+| [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                     |
+| [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.                                    |
+| [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                                                      |
+| [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                                                    |
+| [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                  |
+| [`@pqe-pro/next`](https://www.npmjs.com/package/@pqe-pro/next)                       | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                                                 |
+| [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                                                       |
+| [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                                                   |
 
 ```sh
 # A Node query server
@@ -42,6 +42,8 @@ npm install @pqe-pro/core @pqe-pro/browser @pqe-pro/react zod
 ## A query
 
 A query has a public contract, shared by server and client, and a server-side definition that owns authorization and data loading. Schemas are [Zod](https://zod.dev) schemas; every external value is validated before it is published.
+
+This section wires every part by hand and works with every version. [`createPqe()`](#less-wiring-with-createpqe) does the wiring for you.
 
 ```ts
 // contract.ts: shared by server and client
@@ -167,6 +169,165 @@ await server.listen("127.0.0.1", 8443);
 ```
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
+
+## Less wiring with createPqe
+
+`createPqe` in `@pqe-pro/node` builds the engine of the previous section. It verifies the sources, refuses to start when one fails, and closes them at the end. You supply the queries, the sources, the identity of a request and a memory budget. It is not in 0.7.2 or earlier.
+
+```ts
+// items-contract.ts: shared by server and client
+import { z } from "zod";
+import { defineContract } from "@pqe-pro/core/protocol";
+
+export const itemsContract = defineContract({
+  id: "items.list.v1",
+  mode: "page",
+  limits: { maxPageSize: 24 }, // optional: replaces single values of the mode
+  input: z.strictObject({ board: z.string().min(1).max(64) }),
+  base: z.strictObject({ id: z.string(), title: z.string() }),
+  groups: { activity: z.strictObject({ count: z.number().int().nonnegative() }) },
+});
+```
+
+```ts
+// mounted-server.ts
+import { createServer, type IncomingMessage } from "node:http";
+import { readFileSync } from "node:fs";
+import { z } from "zod";
+import { defineQuery } from "@pqe-pro/core";
+import { createPqe } from "@pqe-pro/node";
+import { HttpSource } from "@pqe-pro/source-http";
+import { itemsContract } from "./items-contract.ts";
+
+// Your own session lookup. It must settle, so use a client with a timeout.
+declare function findSession(
+  cookie: string | undefined,
+  signal: AbortSignal,
+): Promise<{ tenant: string; user: string; role: string } | null>;
+
+async function currentUser(request: IncomingMessage, context: { readonly signal: AbortSignal }) {
+  const session = await findSession(request.headers.cookie, context.signal);
+  return session
+    ? { tenantId: session.tenant, principalId: session.user, authScopeVersion: "1", context: { role: session.role } }
+    : null; // answers 401
+}
+
+const items = z.strictObject({ items: z.array(z.strictObject({ id: z.string(), title: z.string() })) });
+const counts = z.strictObject({ counts: z.record(z.string(), z.number().int().nonnegative()) });
+
+const itemsQuery = defineQuery({
+  contract: itemsContract,
+  identityContext: z.strictObject({ role: z.string() }),
+  authorizationOutput: z.strictObject({ board: z.string() }),
+  async authorize(request, context) {
+    return { board: context.identity.context.role === "editor" ? request.input.board : "public" };
+  },
+  root: {
+    source: "catalog",
+    async load(_input, context) {
+      const page = await context.call("catalog", { kind: "items", board: context.authorized.board }, items);
+      return { items: page.items, pageInfo: { endCursor: null, hasNextPage: false } };
+    },
+  },
+  groups: {
+    activity: {
+      source: "catalog",
+      async load(args, context) {
+        const answer = await context.call("catalog", { kind: "activity", ids: args.ids }, counts);
+        return args.ids.map((id) => {
+          const count = answer.counts[id];
+          return count === undefined
+            ? { id, result: { status: "unavailable" as const, reason: "not_found" as const } }
+            : { id, result: { status: "ready" as const, value: { count } } };
+        });
+      },
+    },
+  },
+});
+
+const pqe = await createPqe({
+  memoryBytes: 1024 * 1024 * 1024,
+  queries: [itemsQuery],
+  identity: currentUser,
+  sources: ({ clock, generation }) => [
+    new HttpSource(
+      {
+        id: "catalog",
+        generation,
+        endpoint: "https://catalog.internal.example/catalog",
+        ca: readFileSync("catalog-ca.pem", "utf8"),
+        token: process.env.CATALOG_TOKEN ?? "",
+        capacityScope: "local_io",
+        capacity: 8,
+        rootReserve: 2,
+        maxQueuedTasks: 32,
+        maxDurationMs: 1000,
+        maxBodyBytes: 65536,
+      },
+      clock,
+    ),
+  ],
+});
+
+// Your existing server. In Express: app.use(pqe.handler), before express.json().
+const server = createServer((request, response) => {
+  pqe.handler(request, response, (error) => {
+    response.writeHead(error ? 500 : 404).end();
+  });
+});
+server.listen(3000);
+
+process.once("SIGTERM", () => {
+  server.close();
+  pqe.close().catch((error: unknown) => {
+    console.error("shutdown", error);
+    process.exitCode = 1;
+  });
+});
+```
+
+### Choosing a mode
+
+A mode describes a screen. It sets the number of rows, the size of the values and the policy. The byte budgets for events, response and buffer are calculated from them. The browser reads the same contract, so both sides agree on the sizes.
+
+| Mode     | For                                                                    | Rows | One row / one group value | Groups at once | Page / whole answer |
+| -------- | ---------------------------------------------------------------------- | ---: | ------------------------: | -------------: | ------------------: |
+| `page`   | A list with slow details                                               |   18 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `card`   | One entity with widgets from several systems                           |    1 |            8 KiB / 24 KiB |              4 |    800 ms / 1500 ms |
+| `enrich` | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+
+- **Change single values** with `limits` in the contract and `policy` in `defineQuery`. They pass the same checks as the raw values.
+- **Fields you may leave out** of `defineQuery`: `policy`; the `timeoutMs` of the root (the time for the page) and of a group (the rest of the whole answer, 700 ms); `maxBatchSize` and `pageSize` (the rows of the contract); `maxBusinessCalls`; and the two authorization fields if authorization calls no source. `authorize` always has to be written.
+- **`GROUPS_CANNOT_RUN_TOGETHER`** refuses a query whose groups do not fit in the buffer side by side, for example two groups of a `page` with 50 rows. Allow fewer rows or smaller values, or set `policy: { maxConcurrentGroups: 1 }`.
+- **An `enrich` query** needs `enrichment: true` and may leave out `root`. The two page routes then answer 404 for it.
+- **Without a mode** a contract keeps the reference limits, as before.
+
+The numbers come from the size of the budgets, not from measurements of a real application.
+
+### Knowing what you get
+
+`pqe.explain()` returns plain data that is safe to log: the limits, policy and timeouts of every query, how many groups really run at once (`streamedTogether`), how many of its largest requests fit in memory (`requestsInMemory`), and the sources. With 128 MiB, 8 full `page` requests with four groups run at the same time; the ninth gets 503. Choose `memoryBytes` with that in mind.
+
+### In an existing server
+
+`pqe.handler(request, response, next)` answers `POST` on `/v1/query/ndjson`, `/v1/query/json` and `/v1/enrichment`. Everything else goes to `next()`, or gets 404 without one. It serves no health or metrics route; read `pqe.ready` in your own.
+
+- **Mount it before any body parser.** Otherwise it passes `REQUEST_BODY_ALREADY_READ` to `next`. Its own parser needs the original text to bound its size and find duplicate keys.
+- **Mounted under a prefix**, it needs the request path without that prefix. Express removes it.
+- **`identity`** receives the request and returns a verified user, or `null` for 401. An `IdentityPort`, such as `OidcIdentityPort`, also fits and receives the `Authorization` header. If the function never settles, the request ends after 200 ms, but its place stays taken. Four such places make the engine unready.
+- **Cookies.** Only `application/json` is accepted, which a browser sends to another origin only after a CORS preflight. Do not allow foreign origins with credentials.
+- **Your server keeps its own duties**: TLS, connection limits and timeouts. To have them set, call `pqe.listen({ host, port, tls })` instead. It starts an own HTTPS server, which also answers `/health/live` and `/health/ready`.
+- The handler uses the request and response of Node. Next.js route handlers and other hosts with the Web `Request` and `Response` cannot use it.
+
+### Stopping
+
+`pqe.close()` refuses new requests, lets the running ones finish for 2 seconds, then cancels them, cuts the rest after 5, and closes the sources last. Change the times with `shutdown`. If a source cannot prove that its work has ended, `close()` rejects with `DRAIN_OWNERSHIP_UNCONFIRMED` and leaves the sources open. Report it before the process exits.
+
+### What stays by hand
+
+- **Limits count per process.** `authority` defaults to `processAuthority`, which keeps no record outside the process. Pass one from `@pqe-pro/coordination` to share capacity between processes.
+- **`limits`** changes the limits of the engine, for example [`tenantRequests`](#keeping-one-busy-tenant-from-crowding-out-the-others), and **`telemetry`** takes a [collector](#metrics-with-opentelemetry).
+- **`pqe.engine`** is the raw engine, for example for `executeSsr` or `executeNextQuery`.
 
 ## Which group starts first
 

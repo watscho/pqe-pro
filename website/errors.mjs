@@ -361,6 +361,38 @@ describe(
   "Handler rejection fails the provider operation. Preserve its receipt and record physical settlement independently of the HTTP response.",
 );
 describe(
+  "processAuthority",
+  "This cannot fail and records nothing. A restart forgets unproven work, so a source must be able to prove the end of its own work.",
+);
+describe(
+  "Pqe.handler",
+  "It never throws. REQUEST_BODY_ALREADY_READ goes to next when a parser in front has read the body. Mount the handler before that parser.",
+);
+describe(
+  "Pqe.listen",
+  "LISTEN_NOT_AVAILABLE rejects a second start or a start after close. A failed bind, for example EADDRINUSE, can be retried with another port.",
+);
+describe(
+  "Pqe.close",
+  "DRAIN_OWNERSHIP_UNCONFIRMED means that work has not proven its end. The sources then stay open, so report it before the process exits. SOURCE_CLOSE_FAILED carries the errors of the sources.",
+);
+describe(
+  "Pqe.explain",
+  "Reads settings that were checked at startup and has no failure of its own. Counts are estimates for the largest request of each query.",
+);
+describe(
+  "PqeOptions.sources",
+  "An exception rejects createPqe before any source is verified. Sources created before the exception stay with the host.",
+);
+describe(
+  "OwnedSource.verify",
+  "A rejection stops the start. createPqe waits for the other verifications, closes every source and rejects with this error.",
+);
+describe(
+  "OwnedSource.close",
+  "A rejection is reported in SOURCE_CLOSE_FAILED after every other source has been closed.",
+);
+describe(
   "QueryServer",
   "Invalid TLS or shutdown settings can prevent construction. Validate host credentials and lifecycle settings before opening the listener.",
 );
@@ -387,6 +419,10 @@ describe(
 describe(
   "QueryServerOptions.prometheus",
   "A failed renderer invalidates the scrape. Keep the metrics endpoint private and report the renderer failure separately.",
+);
+describe(
+  "QueryServerOptions.evidence",
+  "A rejection fails the request with a generic error, and a result that never comes keeps its place. Use context.signal and return only plain data of up to 8 KiB.",
 );
 describe(
   "onDrain",

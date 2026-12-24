@@ -1,6 +1,6 @@
-# High-level API: proposal
+# High-level API
 
-Status: **direction agreed; [ADR 009](adr/009-create-pqe-and-modes.md) proposes the details of the first version and waits for approval**. No code exists. Where the two pages differ, the ADR is the newer one. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
+Status: **the first version is implemented and not released**: `createPqe()`, the handler and the modes `page`, `card` and `enrich`. [ADR 009](adr/009-create-pqe-and-modes.md) has the decision, [the package guide](../packages/README.md#less-wiring-with-createpqe) the usage. Where this page differs, they are right: it keeps the first draft. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
 
 ## Problem
 
@@ -73,4 +73,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Done.
 4. [ADR 007](adr/007-server-chosen-group-order.md): the server chooses the start order of groups. Done.
 5. [ADR 008](adr/008-latest-input-in-the-browser-store.md): the browser store sends only the latest input, after an optional delay per call. Done.
-6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Proposed.
+6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Done.
+7. What the first version leaves out: [roadmap items 32 to 36](roadmap.md#high-level-api). Each needs a design.

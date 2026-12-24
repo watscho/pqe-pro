@@ -87,12 +87,31 @@ export const referenceLimits: Readonly<QueryLimits> = Object.freeze({
   maxBaseItemBytes: 1024,
   maxGroupValueBytes: 768,
 });
+/** The largest `initial` event: a full page and fixed event metadata. */
+export function initialByteBudget(
+  limits: Readonly<Pick<QueryLimits, "maxPageSize" | "maxBaseItemBytes">>,
+): number {
+  return 4608 + limits.maxPageSize * (limits.maxBaseItemBytes + 1);
+}
 /** Includes escaped ID bytes, cell envelopes and fixed event metadata. */
-export function patchByteBudget(limits: Readonly<QueryLimits>, count: number): number {
+export function patchByteBudget(
+  limits: Readonly<Pick<QueryLimits, "maxGroupValueBytes">>,
+  count: number,
+): number {
   return 1024 + count * (limits.maxGroupValueBytes + 448);
 }
+/** A group starts only after its whole patch has room in the event buffer. */
+export function streamedTogether(
+  limits: Readonly<QueryLimits>,
+  policy: Readonly<ExecutionPolicy>,
+  groupCount: number,
+): number {
+  const room = limits.maxBufferedBytes - limits.terminalReserveBytes;
+  const patch = patchByteBudget(limits, limits.maxPageSize);
+  return Math.min(groupCount, policy.maxConcurrentGroups, Math.floor(room / patch));
+}
 export function validatePublicationBudget(limits: Readonly<QueryLimits>, groupCount: number): void {
-  const initial = 4608 + limits.maxPageSize * (limits.maxBaseItemBytes + 1);
+  const initial = initialByteBudget(limits);
   const patch = patchByteBudget(limits, limits.maxPageSize);
   if (
     initial > limits.maxEventBytes ||

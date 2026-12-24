@@ -15,23 +15,23 @@ See [query execution](query-execution.md) for publication and the event channel,
 
 None of these directories has layer subfolders, and none is a composition root.
 
-| Path                                     | Contents                                                                             |
-| ---------------------------------------- | ------------------------------------------------------------------------------------ |
-| `src/protocol/contract.ts`               | `defineContract`: builds and freezes a public contract                               |
-| `src/protocol/progressive.ts`            | Event schemas and types, `summarize`, and the state machine `ProgressiveReducer`     |
-| `src/protocol/snapshot.ts`               | `validatePublicSnapshot`, `serializePublicSnapshot`                                  |
-| `src/protocol/enrichment.ts`             | `validateEnrichment` for the second response of the two-request control              |
-| `src/protocol/byte-parser.ts`            | `parseNdjson` (bytes to unknown values) and `PqeFramingError`                        |
-| `src/browser/client.ts`                  | `createPqeClient` shares fetch configuration while creating independent query stores |
-| `src/browser/store.ts`                   | `QueryStore`, `createQueryStore`, the `BrowserTransport` port, `ClientError`         |
-| `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                              |
-| `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events     |
-| `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                     |
-| `src/vue/`                               | Vue composables and the component-scoped client provider                             |
-| `src/angular/`                           | Angular signals and injector-scoped client providers                                 |
-| `src/exports/*.ts`                       | The public entry points listed under [Package entries](#package-entries)             |
-| `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes`    |
-| `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`            |
+| Path                                     | Contents                                                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/protocol/contract.ts`               | `defineContract`: builds and freezes a public contract, with the limits of its [mode](query-execution.md#modes-and-defaults) if it names one |
+| `src/protocol/progressive.ts`            | Event schemas and types, `summarize`, and the state machine `ProgressiveReducer`                                                             |
+| `src/protocol/snapshot.ts`               | `validatePublicSnapshot`, `serializePublicSnapshot`                                                                                          |
+| `src/protocol/enrichment.ts`             | `validateEnrichment` for the second response of the two-request control                                                                      |
+| `src/protocol/byte-parser.ts`            | `parseNdjson` (bytes to unknown values) and `PqeFramingError`                                                                                |
+| `src/browser/client.ts`                  | `createPqeClient` shares fetch configuration while creating independent query stores                                                         |
+| `src/browser/store.ts`                   | `QueryStore`, `createQueryStore`, the `BrowserTransport` port, `ClientError`                                                                 |
+| `src/browser/fetch-transport.ts`         | `fetchTransport`: one request, stream or aggregate JSON                                                                                      |
+| `src/browser/comparison-transport.ts`    | `twoRequestTransport`: root JSON, then enrichment JSON, re-synthesized as events                                                             |
+| `src/react/hooks.ts`                     | `useQueryStore`, `useOwnedQuery`                                                                                                             |
+| `src/vue/`                               | Vue composables and the component-scoped client provider                                                                                     |
+| `src/angular/`                           | Angular signals and injector-scoped client providers                                                                                         |
+| `src/exports/*.ts`                       | The public entry points listed under [Package entries](#package-entries)                                                                     |
+| `src/execution/domain/query-model.ts`    | Shared with the server: cell schema, limits, `exactIds`, `snapshot`, `plainBytes`                                                            |
+| `src/execution/domain/json-structure.ts` | Shared with the server: `publicValueStructure`, `publicEnvelopeStructure`                                                                    |
 
 The server uses the same validators on its own output: `ExecutionOwner` feeds every event it publishes through a `ProgressiveReducer`, `executeSsr` (`src/execution/application/ssr.ts`) returns only a reducer snapshot, and the aggregate route of `QueryServer` calls `validatePublicSnapshot` before writing.
 

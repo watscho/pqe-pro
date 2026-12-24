@@ -359,6 +359,9 @@ export class ExecutionOwner {
     const request = parsed.data;
     const ids = this.enrichment ? enrichmentEnvelopeSchema.parse(request).ids : undefined;
     const query = registry.get(request.query);
+    if (!query.root && !this.enrichment) {
+      throw new QueryRejection("QUERY_NOT_FOUND");
+    }
     try {
       snapshot(query.contract.input, request.input, 16384);
     } catch {
@@ -604,16 +607,20 @@ export class ExecutionOwner {
           this.#channel.close();
           return;
         }
+        const { root } = query;
+        if (!root) {
+          throw new QueryRejection("QUERY_NOT_FOUND");
+        }
         const rootDeadline = Math.min(
           this.#started + query.policy.requiredDeadlineMs,
-          clock.now() + query.root.timeoutMs,
+          clock.now() + root.timeoutMs,
         );
         const rootBoundary = boundary(clock, rootDeadline, execution.signal, "DEADLINE_EXCEEDED");
         const rootContext = this.engine.sources.context(
           this.#context("root", verified.tenantId, rootDeadline, rootBoundary.signal, "root"),
           prepared.identity,
           prepared.authorized,
-          [query.root.source],
+          [root.source],
           1,
           this.#observe,
           prepared.pageSize,

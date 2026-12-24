@@ -36,12 +36,8 @@ for (const engine of [chromium, webkit]) {
         await page.locator("pre").first().innerText(),
         /import \{ defineQuery \} from "@pqe-pro\/core"/,
       );
-      await page
-        .locator("article .snippet a")
-        .filter({ hasText: "QueryDefinition" })
-        .first()
-        .click();
-      await page.getByRole("heading", { name: "QueryDefinition", exact: true }).waitFor();
+      await page.locator("article .snippet a").filter({ hasText: "QueryOptions" }).first().click();
+      await page.getByRole("heading", { name: "QueryOptions", exact: true }).waitFor();
       await page.goto(docsUrl + "#metrics-with-opentelemetry");
       await page.locator(".snippet .tok-comment").first().waitFor();
       const colors = await page

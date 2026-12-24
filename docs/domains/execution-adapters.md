@@ -26,11 +26,13 @@ The [delivery tests](delivery-comparison.md) use a dedicated loopback PostgreSQL
 | `src/execution/infrastructure/grpc/source.ts`, `unary.ts`                                                                    | `GrpcSource` and the bounded TLS HTTP/2 transport for unary calls                                                                    |
 | `src/execution/infrastructure/identity/oidc.ts`                                                                              | `OidcIdentityPort`                                                                                                                   |
 | `src/execution/presentation/node/query-server.ts`, `problem.ts`                                                              | `QueryServer`, `readRequestBody`, `writeBounded`, `publicProblem`, `accepts`                                                         |
+| `src/execution/presentation/node/create-pqe.ts`                                                                              | `createPqe`, `processAuthority`: builds and owns an engine with its sources, and the handler for an existing server                  |
+| `src/execution/presentation/node/request-drain.ts`                                                                           | `RequestDrain`: the requests in progress and the order of a shutdown                                                                 |
 | `src/execution/presentation/protocol/ndjson.ts`                                                                              | `ndjsonEncoder`                                                                                                                      |
 | `src/execution/presentation/node/control-server.ts` and its two diagnostics files                                            | `ControlServer`, the private HTTPS surface of the coordinator; its commands are described in [Coordination](coordination.md)         |
 | `postgres/fenced-pool.ts`, `http/https-milestones.ts`, `http/control-budget.ts`, `http/operation-identity.ts` (same folders) | Transport support shared with the coordination adapter and the delivery provider; `PostgresSource` does not use `FencedPostgresPool` |
 
-Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`. The `src/exports/mysql.ts` and `grpc.ts` entry points serve `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc`. Applications register those sources in their own composition.
+Only `createPqe` composes anything here: an engine from the queries, sources and identity of its host ([below](#the-facade)). `createReferenceRuntime` in `src/reference/runtime.ts` builds the two sources, the identity port, the encoder and the `QueryServer`; `src/reference-control/runtime.ts` builds the `ControlServer` (see [Reference runtime](reference-runtime.md)). The package entries `src/exports/postgres.ts`, `http.ts`, `node.ts`, `oidc.ts` and `coordination.ts` re-export the public classes for `@pqe-pro/source-postgres`, `@pqe-pro/source-http`, `@pqe-pro/node`, `@pqe-pro/oidc` and `@pqe-pro/coordination`. The `src/exports/mysql.ts` and `grpc.ts` entry points serve `@pqe-pro/source-mysql` and `@pqe-pro/source-grpc`. Applications register those sources in their own composition.
 
 Every packaged source accepts `failureScope` in its configuration and defaults to `"engine"`. An adapter with unproven work stays unhealthy; the setting decides whether that closes the engine or only the source ([contained debt](query-execution.md#debt-quarantine-and-why-a-timeout-proves-nothing)). `PostgresSource` takes its `PhysicalOperations` from the composition, so a contained one needs its own instance.
 
@@ -142,7 +144,7 @@ For `local_and_remote`, readiness (`verify()`) requires the provider's `/v1/capa
 | `GET /health/live`, `GET /health/ready`                   | Liveness; readiness is 200 only when the server is not draining and the engine is ready, otherwise 503     |
 | `GET /metrics`, `/metrics/summary`, `/metrics/prometheus` | Served only if the host supplies the callback, which also authenticates the caller                         |
 
-Every response carries `x-pqe-request-id` (a server-generated UUIDv7), `cache-control: no-store` and `x-content-type-options: nosniff`. The raw `Authorization` header is passed to the engine as identity evidence; the server does not interpret it.
+Every response carries `x-pqe-request-id` (a server-generated UUIDv7), `cache-control: no-store` and `x-content-type-options: nosniff`. The raw `Authorization` header is passed to the engine as identity evidence; the server does not interpret it. A host may replace it with the `evidence` option, a function of the request that returns plain data.
 
 **Terminal observation.** After acknowledging the transport and awaiting both `finished` and `cleanupDone`, the handler reports one frozen [terminal record](shared-and-telemetry.md#telemetry-model) through the engine's optional `telemetry.terminal` method. A server-specific `onTerminal` overrides this default. A failed observer cannot cause a second call. Pre-initial failures with a handle are included. Health, metrics, unknown routes and admission refusals before a handle exists have no terminal record.
 
@@ -169,16 +171,27 @@ After the response headers are sent the status cannot change: any later failure 
 
 **Backpressure.** `writeBounded` is the only writer. When `response.write()` returns false it stops and waits for exactly one of `drain`, `close`, `error` or the write-idle timeout. On anything but `drain` it destroys the response and fails with `WRITE_FAILED`; the handler then cancels the execution, and the engine's cleanup proceeds without the client. The loop asks the engine for the next event only after the previous write resolved, so a slow reader slows the stream instead of growing a buffer. The terminal `end()` is bounded the same way by the terminal write grace. `PostgresSource` resolves a result only after its `ROLLBACK`, so no transaction is open while a client reads.
 
-**Drain and shutdown order.** `QueryServer.close()` is idempotent and runs in this order:
+**Drain and shutdown order.** `QueryServer.close()` and `Pqe.close()` share `RequestDrain`. It is idempotent and runs in this order:
 
 1. Mark the server as draining: readiness answers 503 and new query requests are refused with 503. Close engine admission, leaving accepted executions running (`engine.drain(false)`).
 2. Stop accepting connections and close idle ones.
 3. At `drainMs`, cancel the accepted executions with `server_shutdown` and drain source admission (`engine.drain()`).
-4. At `hardCutoffMs`, close all remaining connections.
+4. At `hardCutoffMs`, close all remaining connections and responses.
 5. Wait for the listener to close and for every request handler. A handler finishes only after both the logical outcome and the cleanup report of its execution have settled.
 6. If the engine still owns executions, record `quarantined` and reject with `DRAIN_OWNERSHIP_UNCONFIRMED`; otherwise record `released`.
 
 Only after `close()` resolves does the reference runtime close the HTTP source, the PostgreSQL source and the coordination client, in that order ([Reference runtime](reference-runtime.md)). Each step emits an `onDrain` record; observers cannot change ownership.
+
+### The facade
+
+`createPqe` is the short way to the same parts. It adds no guarantee and removes none; the raw classes stay public.
+
+- **Start.** It builds the registry, calls `sources` with the clock, the generation and the authority of the engine, builds the engine, and verifies all sources. If any step after the creation of the sources fails, it waits until every verification has settled, closes every source and rejects with the original error. `SOURCE_CLOSE_FAILED` carries all errors if closing fails too.
+- **Identity.** A function of the request becomes the `evidence` of the request handler, and a small `IdentityPort` passes its result to the engine, which validates it. `null` is 401. Every other result that is not a verified identity fails closed with 500. An `IdentityPort` is used as it is, with the `Authorization` header.
+- **Authority.** `processAuthority` admits every operation and records nothing, so all limits count per process and a restart forgets unproven work.
+- **`handler`** serves the three `POST` routes through the same `QueryRequestHandler` as `QueryServer`. Every other request goes to `next()`. A body that has already been read is an error of the host (`REQUEST_BODY_ALREADY_READ`), because the bounded parser needs the original text.
+- **`listen`** opens the same bounded HTTPS listener as `QueryServer`, with its two health routes and without metrics routes. It works once; a failed start can be repeated.
+- **`close`** drains the requests of the handler and of the listener together, and closes the sources only after the engine owns nothing. After `DRAIN_OWNERSHIP_UNCONFIRMED` the sources stay open.
 
 **Test controls.** This layer has none. `QueryServer` exposes no fixture, fault, scenario or identity-default route, and `createReferenceRuntime` adds none. Only the [loopback test application](delivery-comparison.md) mounts scenario controls.
 
@@ -186,34 +199,35 @@ Only after `close()` resolves does the reference runtime close the HTTP source, 
 
 All of these are enforced in code at the named symbol. Test files directly under `tests/` run in the fast suite; files under `tests/pro/` are native tests that need a running stand ([Testing](../engineering/testing.md)).
 
-| #   | Invariant                                                                                                                               | Enforced in                                            | Covered by                                                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 1   | The module loads only with the pinned driver, pool and protocol packages                                                                | Top of `postgres/bounded-client.ts`                    | `tests/consumers/driver-mismatch.mjs`                                             |
-| 2   | No backend frame over 65,536 bytes and no BackendKeyData other than the 12-byte form reaches the parser                                 | `PostgresFrameGuard`                                   | `tests/pro-wire.test.ts`                                                          |
-| 3   | A session is used only while it is the same authorized, open TLS socket with the same backend key that was verified                     | `PostgresSource` (`#sessionBinding`, `#cachedSession`) | `tests/pro-postgres-session-metadata.test.ts`                                     |
-| 4   | Readiness requires every business slot and the probe to be verified; a failure destroys every held checkout                             | `PostgresSource.verify`                                | `tests/pro-postgres-pool-readiness.test.ts`                                       |
-| 5   | Reserving a slot opens no connection and sends no SQL; a borrowed slot is not released before physical settlement                       | `PostgresSource.reserve`, `PostgresSessionInventory`   | `tests/pro-postgres-session-inventory.test.ts`                                    |
-| 6   | Tenant scope and timeouts are transaction-local and never reach the next tenant's statement                                             | `PostgresSource` (`#start`)                            | `tests/pro-postgres-session-metadata.test.ts`, `tests/pro/postgres.test.ts`       |
-| 7   | Cancellation during setup dispatches no business SQL; a CancelRequest is sent only while business SQL is active and never hits ROLLBACK | `PostgresSource` (`#start`, `cancel`)                  | `tests/pro-postgres-cancellation.test.ts`                                         |
-| 8   | An uncertain operation is settled only by a positive absence proof for its exact backend; otherwise it is debt                          | `PostgresSource` (`#absent`)                           | `tests/pro-postgres-session-metadata.test.ts`, `tests/pro/postgres-races.test.ts` |
-| 9   | An HTTP response is never redirected, and its decoded size and JSON structure are bounded                                               | `boundedHttps`                                         | `tests/pro/http.test.ts`                                                          |
-| 10  | A `local_and_remote` call is settled only by a matching provider receipt                                                                | `HttpSource` (`#run`)                                  | `tests/pro/http.test.ts`, `tests/pro/provider-cancellation.test.ts`               |
-| 11  | Identity comes only from a verified token and the trusted local key set                                                                 | `OidcIdentityPort.resolve`                             | `tests/pro-identity-cursor.test.ts`                                               |
-| 12  | Only allowlisted problem codes are serialized; private error text is not                                                                | `publicProblem`                                        | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                         |
-| 13  | After `write()` returns false nothing more is written until drain; a timeout or close fails the write and destroys the response         | `writeBounded`                                         | `tests/pro/backpressure.test.ts`, `tests/pro-instrumentation.test.ts`             |
-| 14  | Shutdown reports `released` only when the engine owns no execution                                                                      | `QueryServer.close`                                    | `tests/pro/destructive-cutoff.test.ts`, `tests/pro/startup.test.ts`               |
+| #   | Invariant                                                                                                                               | Enforced in                                            | Covered by                                                                                          |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| 1   | The module loads only with the pinned driver, pool and protocol packages                                                                | Top of `postgres/bounded-client.ts`                    | `tests/consumers/driver-mismatch.mjs`                                                               |
+| 2   | No backend frame over 65,536 bytes and no BackendKeyData other than the 12-byte form reaches the parser                                 | `PostgresFrameGuard`                                   | `tests/pro-wire.test.ts`                                                                            |
+| 3   | A session is used only while it is the same authorized, open TLS socket with the same backend key that was verified                     | `PostgresSource` (`#sessionBinding`, `#cachedSession`) | `tests/pro-postgres-session-metadata.test.ts`                                                       |
+| 4   | Readiness requires every business slot and the probe to be verified; a failure destroys every held checkout                             | `PostgresSource.verify`                                | `tests/pro-postgres-pool-readiness.test.ts`                                                         |
+| 5   | Reserving a slot opens no connection and sends no SQL; a borrowed slot is not released before physical settlement                       | `PostgresSource.reserve`, `PostgresSessionInventory`   | `tests/pro-postgres-session-inventory.test.ts`                                                      |
+| 6   | Tenant scope and timeouts are transaction-local and never reach the next tenant's statement                                             | `PostgresSource` (`#start`)                            | `tests/pro-postgres-session-metadata.test.ts`, `tests/pro/postgres.test.ts`                         |
+| 7   | Cancellation during setup dispatches no business SQL; a CancelRequest is sent only while business SQL is active and never hits ROLLBACK | `PostgresSource` (`#start`, `cancel`)                  | `tests/pro-postgres-cancellation.test.ts`                                                           |
+| 8   | An uncertain operation is settled only by a positive absence proof for its exact backend; otherwise it is debt                          | `PostgresSource` (`#absent`)                           | `tests/pro-postgres-session-metadata.test.ts`, `tests/pro/postgres-races.test.ts`                   |
+| 9   | An HTTP response is never redirected, and its decoded size and JSON structure are bounded                                               | `boundedHttps`                                         | `tests/pro/http.test.ts`                                                                            |
+| 10  | A `local_and_remote` call is settled only by a matching provider receipt                                                                | `HttpSource` (`#run`)                                  | `tests/pro/http.test.ts`, `tests/pro/provider-cancellation.test.ts`                                 |
+| 11  | Identity comes only from a verified token and the trusted local key set                                                                 | `OidcIdentityPort.resolve`                             | `tests/pro-identity-cursor.test.ts`                                                                 |
+| 12  | Only allowlisted problem codes are serialized; private error text is not                                                                | `publicProblem`                                        | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                                           |
+| 13  | After `write()` returns false nothing more is written until drain; a timeout or close fails the write and destroys the response         | `writeBounded`                                         | `tests/pro/backpressure.test.ts`, `tests/pro-instrumentation.test.ts`                               |
+| 14  | Shutdown reports `released` only when the engine owns no execution                                                                      | `RequestDrain.close`                                   | `tests/pro/destructive-cutoff.test.ts`, `tests/pro/startup.test.ts`, `tests/pro-create-pqe.test.ts` |
+| 15  | Sources are closed exactly once, after a failed start or after the engine owns nothing                                                  | `createPqe`                                            | `tests/pro-create-pqe.test.ts`                                                                      |
 
 ## Ports and adapters
 
-| Application port                                              | Adapter                                                  | External system                            |
-| ------------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------ |
-| `SourceAdapter`, `SourceReservation` (`generic-contracts.ts`) | `PostgresSource`                                         | PostgreSQL 17 or 18 over TLS, through `pg` |
-| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`                                             | One HTTPS upstream, through `node:https`   |
-| `IdentityPort` (`generic-engine.ts`)                          | `OidcIdentityPort`                                       | None; local key set, through `jose`        |
-| `EventEncoder` (`bounded-event-channel.ts`)                   | `ndjsonEncoder`                                          | None                                       |
-| `ExecutionInput` callbacks `readRequest`, `readIdentity`      | `QueryServer`                                            | Node `https` server                        |
-| `ControlEndpoint` (`coordination-service.ts`), as a consumer  | `ControlServer`                                          | Node `https` server                        |
-| `Clock` (`ports.ts`)                                          | `systemClock` in `src/execution/infrastructure/clock.ts` | `performance.now()` and timers             |
+| Application port                                              | Adapter                                                    | External system                                |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| `SourceAdapter`, `SourceReservation` (`generic-contracts.ts`) | `PostgresSource`                                           | PostgreSQL 17 or 18 over TLS, through `pg`     |
+| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`                                               | One HTTPS upstream, through `node:https`       |
+| `IdentityPort` (`generic-engine.ts`)                          | `OidcIdentityPort`                                         | None; local key set, through `jose`            |
+| `EventEncoder` (`bounded-event-channel.ts`)                   | `ndjsonEncoder`                                            | None                                           |
+| `ExecutionInput` callbacks `readRequest`, `readIdentity`      | `QueryRequestHandler`, for `QueryServer` and `Pqe.handler` | Node `https` server, or the server of the host |
+| `ControlEndpoint` (`coordination-service.ts`), as a consumer  | `ControlServer`                                            | Node `https` server                            |
+| `Clock` (`ports.ts`)                                          | `systemClock` in `src/execution/infrastructure/clock.ts`   | `performance.now()` and timers                 |
 
 The sources also consume two concrete application classes, `PhysicalOperations` and `FairAdmission`.
 
@@ -225,42 +239,43 @@ The sources also consume two concrete application classes, `PhysicalOperations` 
 
 ## Bounds, deadlines and ownership
 
-| Bound                                    | Value                                                                               | Set by                                                         |
-| ---------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| PostgreSQL capacity, root reserve, queue | 1 to 6, 0 to 5, at most 128                                                         | `postgresSourceConfigSchema`                                   |
-| Connect and idle timeouts                | 250 ms, 10,000 ms                                                                   | Pool options in `PostgresSource`                               |
-| Statement timeout                        | Remaining budget, at most `maxDurationMs` (1 to 1,500 ms), at least 1 ms            | `set_config` in `#start`                                       |
-| Lock, idle-in-transaction, transaction   | At most 200 ms, 1,500 ms, 2,500 ms                                                  | `set_config` in `#start`; the last two also as session options |
-| Cleanup cutoff                           | Task deadline plus `cleanupMs` (1 to 1,000 ms); destroys the socket, proves nothing | `postgresSourceConfigSchema`                                   |
-| Startup, cancel and probe intents        | 1,500 ms per slot, 500 ms, 500 ms                                                   | `PostgresSource`                                               |
-| Cancel transport                         | 250 ms                                                                              | `sendTlsCancel` argument                                       |
-| Rows and bytes per result                | `maxRows` at most 50; bytes at most `maxBytes` and never over 65,536                | `SqlVariant`, `#rows`                                          |
-| Request parameters                       | At most 64 values, 16,384 bytes                                                     | `requestSchema`, `#start`                                      |
-| HTTP capacity, queue, duration           | 1 to 32, at most 128, 1 to 1,500 ms                                                 | `httpSourceConfigSchema`                                       |
-| HTTP request and response bodies         | Request 16,384 bytes; response `maxBodyBytes` (128 to 65,536) after decoding        | `boundedHttps`, `httpSourceConfigSchema`                       |
-| Remote settlement window                 | Later of start and deadline, plus `remoteDurationMs` plus `guardMs`; calls 250 ms   | `HttpSource` (`#run`)                                          |
-| Bearer token, key set, host context      | 8,192 characters; 4 keys and 16,384 bytes; 4,096 bytes                              | `OidcIdentityPort`                                             |
-| Query request body                       | 16,384 bytes; JSON depth 8, 256 keys, 50 array items, 4,096 nodes                   | `readRequestBody`                                              |
-| One write; JSON response                 | 524,288 bytes; metrics summary 65,536; Prometheus text 262,144                      | `writeBounded`, `QueryServer`                                  |
-| Write-idle timeout, terminal write grace | 250 ms, 100 ms until the first event, then the registered query's policy            | `referencePolicy`, `QueryServer`                               |
-| Server sockets                           | 256 connections, 64 requests per socket, 3,000 ms idle, 8,192-byte headers          | `QueryServer` constructor                                      |
-| Drain                                    | `0 <= drainMs < hardCutoffMs <= 10,000`                                             | `QueryServer` constructor                                      |
+| Bound                                    | Value                                                                                                 | Set by                                                         |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| PostgreSQL capacity, root reserve, queue | 1 to 6, 0 to 5, at most 128                                                                           | `postgresSourceConfigSchema`                                   |
+| Connect and idle timeouts                | 250 ms, 10,000 ms                                                                                     | Pool options in `PostgresSource`                               |
+| Statement timeout                        | Remaining budget, at most `maxDurationMs` (1 to 1,500 ms), at least 1 ms                              | `set_config` in `#start`                                       |
+| Lock, idle-in-transaction, transaction   | At most 200 ms, 1,500 ms, 2,500 ms                                                                    | `set_config` in `#start`; the last two also as session options |
+| Cleanup cutoff                           | Task deadline plus `cleanupMs` (1 to 1,000 ms); destroys the socket, proves nothing                   | `postgresSourceConfigSchema`                                   |
+| Startup, cancel and probe intents        | 1,500 ms per slot, 500 ms, 500 ms                                                                     | `PostgresSource`                                               |
+| Cancel transport                         | 250 ms                                                                                                | `sendTlsCancel` argument                                       |
+| Rows and bytes per result                | `maxRows` at most 50; bytes at most `maxBytes` and never over 65,536                                  | `SqlVariant`, `#rows`                                          |
+| Request parameters                       | At most 64 values, 16,384 bytes                                                                       | `requestSchema`, `#start`                                      |
+| HTTP capacity, queue, duration           | 1 to 32, at most 128, 1 to 1,500 ms                                                                   | `httpSourceConfigSchema`                                       |
+| HTTP request and response bodies         | Request 16,384 bytes; response `maxBodyBytes` (128 to 65,536) after decoding                          | `boundedHttps`, `httpSourceConfigSchema`                       |
+| Remote settlement window                 | Later of start and deadline, plus `remoteDurationMs` plus `guardMs`; calls 250 ms                     | `HttpSource` (`#run`)                                          |
+| Bearer token, key set, host context      | 8,192 characters; 4 keys and 16,384 bytes; 4,096 bytes                                                | `OidcIdentityPort`                                             |
+| Query request body                       | 16,384 bytes; JSON depth 8, 256 keys, 50 array items, 4,096 nodes                                     | `readRequestBody`                                              |
+| One write; JSON response                 | 524,288 bytes; metrics summary 65,536; Prometheus text 262,144                                        | `writeBounded`, `QueryServer`                                  |
+| Write-idle timeout, terminal write grace | 250 ms, 100 ms until the first event, then the registered query's policy                              | `referencePolicy`, `QueryServer`                               |
+| Server sockets                           | 256 connections, 64 requests per socket, 3,000 ms idle, 8,192-byte headers; not for a mounted handler | `createQueryListener`                                          |
+| Drain                                    | `0 <= drainMs < hardCutoffMs <= 10,000`; `createPqe` defaults to 2,000 and 5,000                      | `RequestDrain` constructor                                     |
 
 Ownership rules that apply here are in [Resource ownership](../engineering/resource-ownership.md). In short: every operation stays registered with its source until its settlement promise resolves, abort listeners are removed on every path, and a logical timeout or cancellation never returns a slot by itself.
 
 ## How to change it
 
-| Change                                             | Read first                                                                             | Tests that cover it                                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Add or change a SQL variant                        | `SqlVariant` checks in the `PostgresSource` constructor; the owning context's registry | `tests/pro/postgres.test.ts`, `tests/pro/domains.test.ts`                                      |
-| Change scope settings or timeouts                  | `#start` in `postgres/source.ts`; [Data model](data-model.md)                          | `tests/pro-postgres-session-inventory.test.ts`, `tests/pro/postgres-races.test.ts`             |
-| Change cancellation or settlement                  | `cancel` and `#absent` in `postgres/source.ts`; `tls-cancel.ts`                        | `tests/pro-postgres-cancellation.test.ts`, `tests/pro/postgres.test.ts`                        |
-| Upgrade `pg` or support another server major       | `bounded-client.ts`, `#sessionBinding`, `backendKey`; ask the human first              | `tests/pro-wire.test.ts`, `tests/consumers/driver-mismatch.mjs`, every native PostgreSQL suite |
-| Change HTTP bounds, encoding or redirect behaviour | `bounded-https.ts`                                                                     | `tests/pro/http.test.ts`, `tests/pro/control-budget-http.test.ts`                              |
-| Change the provider contract                       | `#run` and `verify` in `http/source.ts`; [Delivery provider](delivery-provider.md)     | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`                        |
-| Change token validation or claims                  | `oidc.ts`; the projections in `src/reference/runtime.ts`                               | `tests/pro-identity-cursor.test.ts`                                                            |
-| Add a route, header or problem code                | `query-server.ts`, `problem.ts`                                                        | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                                      |
-| Change writing, drain or shutdown                  | `writeBounded`, `finish`, `QueryServer.close`; `GenericQueryEngine.drain`              | `tests/pro/backpressure.test.ts`, `tests/pro/destructive-cutoff.test.ts`                       |
+| Change                                             | Read first                                                                             | Tests that cover it                                                                                      |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Add or change a SQL variant                        | `SqlVariant` checks in the `PostgresSource` constructor; the owning context's registry | `tests/pro/postgres.test.ts`, `tests/pro/domains.test.ts`                                                |
+| Change scope settings or timeouts                  | `#start` in `postgres/source.ts`; [Data model](data-model.md)                          | `tests/pro-postgres-session-inventory.test.ts`, `tests/pro/postgres-races.test.ts`                       |
+| Change cancellation or settlement                  | `cancel` and `#absent` in `postgres/source.ts`; `tls-cancel.ts`                        | `tests/pro-postgres-cancellation.test.ts`, `tests/pro/postgres.test.ts`                                  |
+| Upgrade `pg` or support another server major       | `bounded-client.ts`, `#sessionBinding`, `backendKey`; ask the human first              | `tests/pro-wire.test.ts`, `tests/consumers/driver-mismatch.mjs`, every native PostgreSQL suite           |
+| Change HTTP bounds, encoding or redirect behaviour | `bounded-https.ts`                                                                     | `tests/pro/http.test.ts`, `tests/pro/control-budget-http.test.ts`                                        |
+| Change the provider contract                       | `#run` and `verify` in `http/source.ts`; [Delivery provider](delivery-provider.md)     | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`                                  |
+| Change token validation or claims                  | `oidc.ts`; the projections in `src/reference/runtime.ts`                               | `tests/pro-identity-cursor.test.ts`                                                                      |
+| Add a route, header or problem code                | `query-server.ts`, `problem.ts`                                                        | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                                                |
+| Change writing, drain or shutdown                  | `writeBounded`, `finish`, `RequestDrain`; `GenericQueryEngine.drain`                   | `tests/pro/backpressure.test.ts`, `tests/pro/destructive-cutoff.test.ts`, `tests/pro-create-pqe.test.ts` |
+| Change `createPqe`                                 | `create-pqe.ts`; [ADR 009](../adr/009-create-pqe-and-modes.md)                         | `tests/pro-create-pqe.test.ts`, the Board check in CI                                                    |
 
 Every file here is frozen source for the PRO qualification; read [the current state](../qualification/state.md) before editing.
 

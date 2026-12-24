@@ -4,6 +4,40 @@ export const overview = {
     "Describe one query on both sides of the wire. Share the returned contract with the server and UI so they validate the same inputs, rows and optional cells.",
   defineQuery:
     "Bind a contract to authorization, a required page loader and one loader per optional group. Register the returned runtime query once at startup.",
+  ContractOptions:
+    "Describe the input of defineContract. Name a mode and replace single limits, or leave the mode out and state every limit. Not in 0.7.2 or earlier.",
+  QueryMode:
+    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets and enrich for details of known IDs. Not in 0.7.2 or earlier.",
+  queryModes:
+    "Read the row count, value sizes and policy of each mode. Name a mode in defineContract instead of copying the numbers. Not in 0.7.2 or earlier.",
+  QueryModeDefinition:
+    "Read what one mode sets: its shape and its policy. The byte budgets follow from the shape and are not listed here. Not in 0.7.2 or earlier.",
+  QueryOptions:
+    "Describe the input of defineQuery. Leave out the fields that follow from the contract and the policy. Authorization always has to be written. Not in 0.7.2 or earlier.",
+  EngineLimits:
+    "Bound what one engine admits at once: requests, authorizations, executions, memory and quarantine.",
+  QueryExplanation:
+    "Read the effective limits, policy and timeouts of one query, how many groups really run at once and how many of its largest requests fit in memory. Not in 0.7.2 or earlier.",
+  createPqe:
+    "Build an engine with its sources, verify the sources and own both until close. Mount the handler in an existing Node server or start an own HTTPS server. Not in 0.7.2 or earlier.",
+  processAuthority:
+    "Admit operations of this process only and keep no record. Limits then count per process. Use an authority from the coordination package to share them. Not in 0.7.2 or earlier.",
+  Pqe: "Keep one instance for the lifetime of the process. Mount handler or call listen, and await close during shutdown. Not in 0.7.2 or earlier.",
+  PqeOptions:
+    "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced. Not in 0.7.2 or earlier.",
+  PqeAddress:
+    "Give the address, port and certificate of an own HTTPS server. Not in 0.7.2 or earlier.",
+  PqeExplanation:
+    "Read the memory budget, every query and every source as plain data without secrets. Log it at startup. Not in 0.7.2 or earlier.",
+  RequestIdentity:
+    "Return the verified user of a request, or null for 401. Pass context.signal to every call and use a client with a timeout. Not in 0.7.2 or earlier.",
+  SourceHost:
+    "Take the clock, the generation and the authority that source constructors need. Not in 0.7.2 or earlier.",
+  OwnedSource:
+    "A source adapter that createPqe verifies before the start and closes at the end. All five adapters fit. Not in 0.7.2 or earlier.",
+  DrainOptions:
+    "Set how long running requests may finish and when the remaining responses are cut. Not in 0.7.2 or earlier.",
+  DrainRecord: "Read one step of a shutdown with the number of open handlers and owned executions.",
   GenericQueryEngine:
     "Own admission, preparation, execution and cleanup for a set of registered queries. Reuse one instance per capacity domain. Check readiness before routing traffic.",
   QueryRegistry:
@@ -419,6 +453,12 @@ export const operations = {
   lookup:
     "Recover a stored result after an uncertain acknowledgement without repeating the operation.",
   listen: "Bind the configured TLS service and await successful startup.",
+  handler:
+    "Answer the three query routes in the host's server and pass every other request to next. Mount it before any parser that reads the body.",
+  evidence:
+    "Return the identity evidence of a request instead of its Authorization header, for example a verified session. Not in 0.7.2 or earlier.",
+  explain: "Read the effective settings of every query and source as plain data.",
+  sources: "Create the sources with the clock, generation and authority of the engine.",
   elect: "Attempt leadership and check the returned election result before serving commands.",
   publicKey: "Read the public verification material for receipt consumers.",
   runtimeId: "Resolve the trusted runtime identifier before matching a binding.",
@@ -499,6 +539,7 @@ export const operations = {
 };
 
 export const meanings = {
+  address: "Address, port and certificate of the listener.",
   accepted: "Observer called when bytes are accepted for writing.",
   amount: "Measurement increment in the instrument's unit.",
   args: "Batch scope and IDs. Narrow by mode before using base items.",
@@ -566,6 +607,7 @@ export const meanings = {
   mode: "Delivery path used to label this execution.",
   name: "Registered name to select.",
   names: "Group names expected in the response.",
+  next: "Called for requests that are not ours, or with an error of the host. Without it they get 404 or 500.",
   options: "Initialization settings for this instance.",
   outcome: "Logical completion classification.",
   output: "Schema for the response from this call.",
@@ -620,6 +662,10 @@ export const meanings = {
   initialSnapshot: "Validated public state for the first render.",
   transport: "Owner of request opening and response cleanup.",
   policy: "Scheduling and deadline policy enforced by the engine.",
+  shape: "Rows and value sizes from which the byte budgets are calculated.",
+  shutdown: "How long running requests may finish and when the rest is cut.",
+  streamedTogether: "Groups of the largest page that run at once. Null for a query without a root.",
+  requestsInMemory: "Requests for the largest page with all groups that fit in memory at once.",
   authorizationSources: "Names the authorization step may call.",
   authorizationMaxBusinessCalls: "Maximum admitted calls during authorization.",
   identityContext: "Schema for the projected trusted claims.",
@@ -737,9 +783,11 @@ export const risks = {
 };
 export const failures = {
   defineContract:
-    "TOO_MANY_GROUPS means the declared map exceeds maxGroups. Validate IDs, schemas and publication byte reservations before registering.",
+    "UNKNOWN_QUERY_MODE rejects a mode that does not exist. TOO_MANY_GROUPS means the declared map exceeds maxGroups. Validate IDs, schemas and publication byte reservations before registering.",
+  createPqe:
+    "INVALID_DRAIN_POLICY, SOURCE_PLAN_EXCEEDS_CAPABILITY or a failed source verification rejects the start after every source is closed. SOURCE_CLOSE_FAILED means that closing failed too and carries all errors.",
   defineQuery:
-    "Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size. INVALID_GROUP_ORDER means groupOrder repeats a name or lists an undeclared group.",
+    "MISSING_ROOT_DEFINITION means that a query without enrichment has no root. GROUPS_CANNOT_RUN_TOGETHER means that the buffer cannot hold the parallel groups of the mode. Allow fewer rows or smaller values, or set maxConcurrentGroups to the real number. Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size. INVALID_GROUP_ORDER means groupOrder repeats a name or lists an undeclared group.",
   QueryRegistry:
     "Register 1–64 unique definitions. Duplicate IDs throw DUPLICATE_QUERY_ID. An unknown lookup raises QUERY_NOT_FOUND.",
   executeSsr:
@@ -789,6 +837,11 @@ export const examples = {
   writeBounded: "await writeBounded(response, bytes, policy.writeIdleTimeoutMs);",
   systemClock:
     "const started = systemClock.now();\nawait run();\nconst elapsedMs = systemClock.now() - started;",
+  createPqe:
+    "const pqe = await createPqe({ memoryBytes, queries, sources, identity });\napp.use(pqe.handler);",
+  processAuthority: "const authority = processAuthority(generation);",
+  queryModes:
+    "const { shape, policy } = queryModes.card;\nconst together = policy.maxConcurrentGroups;",
   QueryServer:
     'const server = new QueryServer(engine, options);\nawait server.listen("127.0.0.1", 8443);',
   OidcIdentityPort: "const identity = new OidcIdentityPort({...options, now: Date.now});",
