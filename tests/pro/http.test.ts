@@ -935,10 +935,13 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
         } else if (req.url === "/redirect") {
           res.writeHead(302, { location: "/forbidden-target", "content-type": "application/json" });
           res.end("{}");
-        } else if (req.url === "/server-failure" || req.url === "/rejected") {
-          res.writeHead(req.url === "/server-failure" ? 503 : 429, {
-            "content-type": "application/json",
-          });
+        } else if (
+          req.url === "/server-failure" ||
+          req.url === "/overloaded" ||
+          req.url === "/rejected"
+        ) {
+          const status = { "/server-failure": 503, "/overloaded": 429, "/rejected": 400 }[req.url];
+          res.writeHead(status, { "content-type": "application/json" });
           res.end('{"error":"private upstream diagnostic must not be serialized"}');
         } else if (req.url === "/forbidden-target") {
           assert.fail("Redirect must not be followed");
@@ -1053,12 +1056,23 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
         error.category === "server" &&
         error.message === "UPSTREAM_ERROR",
     );
+    // 429 speaks about the service, 400 about the request of the host.
+    await assert.rejects(
+      call("/overloaded"),
+      (error: unknown) =>
+        error instanceof SourceFailure &&
+        error.category === "server" &&
+        error.message === "UPSTREAM_ERROR" &&
+        error.cause === undefined,
+    );
     await assert.rejects(
       call("/rejected"),
       (error: unknown) =>
         error instanceof SourceFailure &&
         error.category === "rejected" &&
-        error.message === "UPSTREAM_ERROR",
+        error.message === "UPSTREAM_ERROR" &&
+        error.cause instanceof Error &&
+        error.cause.message === "HTTP 400",
     );
     const before = requests;
     const foreign = await guardProfile("pg18");
