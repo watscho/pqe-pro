@@ -170,8 +170,8 @@ export class MysqlSource implements SourceAdapter {
         variant.parameters.parse(parsed.data.parameters),
         16384,
       );
-    } catch {
-      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    } catch (cause) {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
     }
 
     const deadline = Math.min(context.deadlineAtMs, context.clock.now() + this.maxDurationMs);
@@ -261,8 +261,8 @@ export class MysqlSource implements SourceAdapter {
           try {
             row = variant.row.parse(raw);
             bytes += plainBytes(row) + (rows.length === 0 ? 0 : 1);
-          } catch {
-            throw new SourceFailure("invalid_response", "INVALID_RESULT");
+          } catch (cause) {
+            throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
           }
           if (bytes > variant.maxBytes) {
             throw new SourceFailure("invalid_response", "RESPONSE_LIMIT");

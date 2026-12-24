@@ -1038,7 +1038,14 @@ void test("HTTPS decoded bounds, no redirect and both ownership scopes using con
     assert.deepEqual(await call("/gzip"), { text: "x".repeat(40000) });
     await assert.rejects(call("/oversized"), /RESPONSE_LIMIT/u);
     await assert.rejects(call("/redirect"), /UPSTREAM_ERROR/u);
-    await assert.rejects(call("/utf8"), /INVALID_RESULT/u);
+    await assert.rejects(
+      call("/utf8"),
+      (error: unknown) =>
+        error instanceof SourceFailure &&
+        error.message === "INVALID_RESULT" &&
+        error.cause instanceof Error &&
+        error.cause.message === "INVALID_JSON",
+    );
     await assert.rejects(
       call("/server-failure"),
       (error: unknown) =>

@@ -12,6 +12,7 @@ import {
   PostgresSource,
   type PostgresSourceConfig,
 } from "../src/execution/infrastructure/postgres/source.ts";
+import { expectedFailure } from "../src/execution/application/error-report.ts";
 import { PhysicalOperations } from "../src/execution/application/physical-operations.ts";
 import { callContext, TaskFailure } from "../src/execution/application/task-boundary.ts";
 import type {
@@ -44,7 +45,7 @@ const config: PostgresSourceConfig = {
   cleanupMs: 1000,
 };
 
-type Business = "rows" | "statement_timeout";
+type Business = "rows" | "statement_timeout" | "wrong_sql" | "outage";
 
 /** One verified session whose settings, business SQL and controls are recorded. */
 async function fixture(
@@ -124,6 +125,14 @@ async function fixture(
               code: "57014",
             }),
           );
+          return;
+        }
+        if (options.business === "wrong_sql" || options.business === "outage") {
+          const [message, code] =
+            options.business === "outage"
+              ? ["the database system is shutting down", "57P01"]
+              : ['column "prise" does not exist', "42703"];
+          input.emit("error", Object.assign(new Error(message), { code, detail: "private" }));
           return;
         }
         input.emit("row", { id: "item-1" });
@@ -316,3 +325,25 @@ void test("a server statement timeout without a CancelRequest reports the task's
   assert.equal(value.source.snapshot().cancelRequests, 0);
   assert.ok(value.events.includes("positive_backend_absence"));
 });
+
+for (const [business, reason] of [
+  ["wrong_sql", /^SQLSTATE 42703: column "prise" does not exist$/u],
+  ["outage", undefined],
+] as const) {
+  void test(`the caller learns the reason of ${business} only if its own code is at fault`, async (t) => {
+    const operation = (await fixture(t, { business })).start("group", 700);
+    await assert.rejects(operation.result, (error: unknown) => {
+      assert.ok(rejectsWith("UPSTREAM_ERROR")(error) && error instanceof TaskFailure);
+      assert.equal(expectedFailure(error), reason === undefined);
+      if (reason) {
+        assert.ok(error.cause instanceof Error);
+        assert.match(error.cause.message, reason);
+        assert.equal(Reflect.get(error.cause, "detail"), undefined);
+      } else {
+        assert.equal(Object.hasOwn(error, "cause"), false);
+      }
+      return true;
+    });
+    assert.equal((await operation.settled).state, "settled");
+  });
+}

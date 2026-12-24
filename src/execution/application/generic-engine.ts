@@ -18,6 +18,7 @@ import { RequestScopes } from "./request-scopes.ts";
 import { SourceFacades } from "./source-facade.ts";
 import { ExecutionOwner } from "./execution-owner.ts";
 import type { ExecutionTracing } from "./execution-tracing.ts";
+import { reportError, type ErrorObserver, type ErrorReport } from "./error-report.ts";
 
 export const engineLimitsSchema = z
   .strictObject({
@@ -118,6 +119,11 @@ export interface EngineOptions {
   readonly authority: OperationAuthority;
   readonly clock: Clock;
   readonly telemetry: Telemetry;
+  /**
+   * Receives errors of host code and other defects, once per request or failed group. Without it
+   * they leave no trace. Refusals, overload, deadlines and failed upstreams are not reported.
+   */
+  readonly onError?: ErrorObserver;
   readonly tracing?: ExecutionTracing;
   readonly encoder: EventEncoder<ProgressiveEvent>;
   readonly limits?: EngineLimits;
@@ -189,6 +195,9 @@ export class GenericQueryEngine {
   }
   phase(event: TelemetryPhase): void {
     emitTelemetryPhase(this.options.telemetry, event);
+  }
+  report(report: ErrorReport): void {
+    reportError(this.options, report);
   }
   get ready() {
     return !this.#draining && this.#quarantine < this.limits.quarantine && this.sources.healthy;

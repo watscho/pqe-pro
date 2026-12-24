@@ -3,8 +3,8 @@ import type { CallContext } from "./generic-contracts.ts";
 
 export class TaskFailure extends Error {
   readonly code: string;
-  constructor(code: string) {
-    super(code);
+  constructor(code: string, options?: ErrorOptions) {
+    super(code, options);
     this.code = code;
   }
 }
@@ -82,7 +82,9 @@ export function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promi
       },
       (error: unknown) => {
         signal.removeEventListener("abort", abort);
-        reject(error instanceof Error ? error : new TaskFailure("INTERNAL_ERROR"));
+        reject(
+          error instanceof Error ? error : new TaskFailure("INTERNAL_ERROR", { cause: error }),
+        );
       },
     );
   });

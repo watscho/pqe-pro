@@ -501,6 +501,8 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
             "PqeAddress",
             "PqeExplanation",
             "RequestIdentity",
+            "ErrorReport",
+            "ErrorObserver",
             "SourceHost",
             "OwnedSource",
             "DrainOptions",

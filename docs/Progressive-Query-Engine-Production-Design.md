@@ -727,7 +727,7 @@ Exactly one group and exactly all initial IDs. Item order SHOULD follow root; cl
 | error       | No trustworthy result: GROUP_TIMEOUT, DEADLINE_EXCEEDED, UPSTREAM_TIMEOUT, UPSTREAM_ERROR, INVALID_RESULT, RESPONSE_LIMIT, SERVER_SHUTDOWN, INTERNAL_ERROR |
 | skipped     | Policy: overloaded, circuit_open, feature_disabled                                                                                                         |
 
-Never expose exception text, SQLSTATE, SQL, stack traces, or provider endpoints. Correlate sanitized internal diagnostics by request/trace ID.
+Never expose exception text, SQLSTATE, SQL, stack traces, or provider endpoints to a client. Correlate sanitized internal diagnostics by request/trace ID. The optional `onError` observer hands errors of host code and other defects to the host with the request ID, query, stage and group: once per request or failed group, never for a refusal, overload, deadline, cancellation or upstream outage. It cannot change the outcome.
 
 ### 11.5. Complete
 

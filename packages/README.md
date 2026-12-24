@@ -286,6 +286,25 @@ process.once("SIGTERM", () => {
 });
 ```
 
+### Errors in your code
+
+An exception in `currentUser`, `authorize` or a loader never reaches the client: it gets a fixed code, and a failed group does not even change the status 200. `createPqe` therefore writes these errors to `console.error`, at most three per query, stage and group in ten seconds. To send them to your own logger, pass `onError`:
+
+```ts
+// on-error.ts
+import type { ErrorReport } from "@pqe-pro/core";
+
+export function onError({ error, requestId, query, stage, group }: ErrorReport) {
+  console.error(JSON.stringify({ requestId, query, stage, group, error: String(error) }));
+}
+```
+
+- **`requestId`** is the one that the client sees in `x-pqe-request-id`, in the problem document and in every event.
+- **Reported** are exceptions, results that do not match your schemas, and invalid SQL in PostgreSQL. `error.cause` often holds the reason.
+- **Not reported** are 401, 403, overload, timeouts and failed upstreams; [telemetry](#http-terminal-observations) counts them. An error after a timeout or after the client has left is dropped.
+- **Do not log all properties of an error.** HTTP clients attach the request with its credentials. The default log writes only messages and stacks, which can still contain data.
+- `onError` runs inside the request, so it must be quick. Its own errors are ignored. An engine that you build yourself takes the same option and logs nothing without it.
+
 ### Choosing a mode
 
 A mode describes a screen. It sets the number of rows, the size of the values and the policy. The byte budgets for events, response and buffer are calculated from them. The browser reads the same contract, so both sides agree on the sizes.

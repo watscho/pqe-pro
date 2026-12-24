@@ -440,7 +440,14 @@ for (const profile of ["pg17", "pg18"] satisfies readonly ProfileName[]) {
       for (let index = 0; index < 4; index++) {
         assert.equal(source.snapshot().pool.total, 4 - index);
         const tooMany = source.start({ variant: "too_many", parameters: [] }, context("tenant-1"));
-        await assert.rejects(tooMany.result, /UPSTREAM_ERROR|INVALID_RESULT/u);
+        await assert.rejects(
+          tooMany.result,
+          (error: unknown) =>
+            error instanceof Error &&
+            error.message === "INVALID_RESULT" &&
+            error.cause instanceof Error &&
+            error.cause.message === "POSTGRES_RESULT_LIMIT",
+        );
         assert.equal((await tooMany.settled).state, "settled");
         assert.equal(source.snapshot().pool.total, 3 - index);
       }

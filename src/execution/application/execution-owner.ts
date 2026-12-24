@@ -42,6 +42,7 @@ import {
 import { QueryRejection } from "./query-rejection.ts";
 import type { ObservedSettlement, SourceObservation } from "./source-facade.ts";
 import { observeTrace, type ExecutionTrace } from "./execution-tracing.ts";
+import type { ErrorReport } from "./error-report.ts";
 
 const envelopeSchema = z.strictObject({
   protocolVersion: z.literal(1),
@@ -88,6 +89,7 @@ export class ExecutionOwner {
   #rootRows = 0;
   #preparationObserved = false;
   #trace: ExecutionTrace | undefined;
+  #stage: ErrorReport["stage"] = "request";
   readonly handle: ExecutionHandle;
   readonly enrichmentHandle: EnrichmentHandle;
   readonly enrichment: boolean;
@@ -205,6 +207,15 @@ export class ExecutionOwner {
       this.#phase(phase, kind, started, telemetryFailure(error));
       throw error;
     }
+  }
+  #report(error: unknown, stage: ErrorReport["stage"], group: string | null): void {
+    this.engine.report({
+      error,
+      requestId: this.input.requestId,
+      query: this.#query?.id ?? null,
+      stage,
+      group,
+    });
   }
   #cells(items: readonly { readonly result: LoaderResult<unknown> }[]): void {
     const counts = new Map<
@@ -396,6 +407,7 @@ export class ExecutionOwner {
     );
     let verified: z.infer<typeof identitySchema>;
 
+    this.#stage = "identity";
     try {
       verified = await this.#timed("preparation_identity", "request", async () => {
         const evidence = this.input.readIdentity
@@ -416,8 +428,8 @@ export class ExecutionOwner {
 
         try {
           return snapshot(identitySchema, resolved, 8192, preparationStructure);
-        } catch {
-          throw new QueryRejection("INVALID_IDENTITY_RESULT");
+        } catch (cause) {
+          throw new QueryRejection("INVALID_IDENTITY_RESULT", { cause });
         }
       });
     } finally {
@@ -446,6 +458,7 @@ export class ExecutionOwner {
       this.#trackCall,
     );
     let prepared;
+    this.#stage = "authorization";
     try {
       prepared = await untilAborted(
         this.#track(query.prepare(request.input, names, verified, authContext, ids)),
@@ -454,6 +467,7 @@ export class ExecutionOwner {
     } finally {
       this.engine.sources.close(authContext);
     }
+    this.#stage = "engine";
     // Both scopes are closed. A host decision can win a race with a dispatched call.
     preparationContext.throwIfExpired();
     const reports = await untilAborted(this.#settleWork(), preparationContext.signal);
@@ -628,6 +642,7 @@ export class ExecutionOwner {
           this.#trackCall,
         );
         let page;
+        this.#stage = "root";
         try {
           page = await this.#timed("loader", "root", () =>
             untilAborted(
@@ -654,6 +669,7 @@ export class ExecutionOwner {
           this.engine.sources.close(rootContext);
           rootBoundary.dispose();
         }
+        this.#stage = "engine";
         const groups = page.items.length ? names : [];
         const publication = new QueryPublication();
         const reducer = new ProgressiveReducer(query.contract, groups, this.input.requestId);
@@ -796,6 +812,7 @@ export class ExecutionOwner {
           } catch (error) {
             items = page.items.map((item) => ({ id: item.id, result: failureFor(error) }));
             pendingFailures.set(name, failureFor(error));
+            this.#report(error, "group", name);
           } finally {
             this.engine.sources.close(context);
           }
@@ -898,6 +915,7 @@ export class ExecutionOwner {
       if (!this.#preparationObserved) {
         this.#phase("preparation", "request", this.#createdAt, telemetryFailure(error));
       }
+      this.#report(error, this.#stage, null);
       this.#result.resolve({
         error: error instanceof Error ? error : new TaskFailure("INTERNAL_ERROR"),
       });
@@ -999,6 +1017,7 @@ export class ExecutionOwner {
             name,
             ids.map((id) => ({ id, result: failureFor(error) })),
           );
+          this.#report(error, "group", name);
         } finally {
           this.engine.sources.close(context);
           task.dispose();

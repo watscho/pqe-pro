@@ -13,8 +13,8 @@ export type QueryRejectionCode =
 export class QueryRejection extends Error {
   readonly code: QueryRejectionCode;
 
-  constructor(code: QueryRejectionCode) {
-    super(code);
+  constructor(code: QueryRejectionCode, options?: ErrorOptions) {
+    super(code, options);
     this.code = code;
   }
 }

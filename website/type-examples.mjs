@@ -9,6 +9,10 @@ export const typeExamples = {
     "type ItemsOptions = QueryOptions<{size: number}, {id: string}, {}, {board: string}, {role: string}>;",
   QueryExplanation:
     "function loseGroups(query: QueryExplanation) {\n  return query.streamedTogether !== null && query.streamedTogether < query.policy.maxConcurrentGroups;\n}",
+  ErrorReport:
+    'function place(report: ErrorReport) {\n  return [report.query, report.stage, report.group].filter(Boolean).join(" / ");\n}',
+  ErrorObserver:
+    "const onError: ErrorObserver = ({error, requestId, stage}) => {\n  console.error(requestId, stage, error instanceof Error ? error.stack : typeof error);\n};",
   EngineLimits: "function perTenant(limits: EngineLimits) { return limits.tenantRequests; }",
   Pqe: "async function shutdown(pqe: Pqe) {\n  await pqe.close();\n}",
   PqeOptions: 'type Limits = PqeOptions["limits"];',

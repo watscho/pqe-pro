@@ -197,7 +197,9 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
         !/^application\/json(?:;|$)/iu.test(res.headers["content-type"] ?? "") ||
         ![undefined, "identity", "gzip"].includes(res.headers["content-encoding"])
       ) {
-        failure = new SourceFailure("invalid_response", "INVALID_RESULT");
+        failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
+          cause: new Error("UNEXPECTED_CONTENT_TYPE_OR_ENCODING"),
+        });
         fail();
         return;
       }
@@ -233,7 +235,10 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
           );
           ended = true;
         } catch {
-          failure = new SourceFailure("invalid_response", "INVALID_RESULT");
+          // The parser's own message can quote the body, so only the fact goes on.
+          failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
+            cause: new Error("INVALID_JSON"),
+          });
         }
         finalize();
       });

@@ -165,8 +165,10 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
       "success waits for settlement and unregistered methods never reach the server",
       async () => {
         assert.deepEqual(await get(1).result, { id: 1 });
-        await assert.rejects(call({ method: "unknown", input: { id: 1 } }).result, {
-          code: "INVALID_RESULT",
+        await assert.rejects(call({ method: "unknown", input: { id: 1 } }).result, (error) => {
+          assert.equal(error.code, "INVALID_RESULT");
+          assert.equal(error.cause.message, "UNREGISTERED_GRPC_METHOD");
+          return true;
         });
         assert.equal(requests, 1);
         assert.equal(facades.snapshot()[0].active, 0);

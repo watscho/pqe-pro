@@ -118,8 +118,8 @@ export class RedisSource implements SourceAdapter {
     let input;
     try {
       input = snapshot(invocation, raw, 16384);
-    } catch {
-      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+    } catch (cause) {
+      throw new SourceFailure("invalid_response", "INVALID_RESULT", { cause });
     }
     const { ids } = input;
     const plan = this.#lookups.get(input.lookup);
@@ -130,7 +130,9 @@ export class RedisSource implements SourceAdapter {
       (plan.command === "GET" && ids.length !== 1) ||
       new Set(ids).size !== ids.length
     ) {
-      throw new SourceFailure("invalid_response", "INVALID_RESULT");
+      throw new SourceFailure("invalid_response", "INVALID_RESULT", {
+        cause: new Error(plan ? "INVALID_LOOKUP_IDS" : "UNREGISTERED_LOOKUP"),
+      });
     }
     const key = account.namespace + ":" + plan.key;
     const packet = command(

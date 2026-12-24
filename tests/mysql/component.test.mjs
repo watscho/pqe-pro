@@ -371,6 +371,10 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
         ]) {
           const call = sourceCall(source, variantId);
           await assert.rejects(call.result, { code }, variantId);
+          if (variantId === "invalid") {
+            // The reason is the host's row schema, never the driver's message.
+            await assert.rejects(call.result, (error) => error.cause?.name === "ZodError");
+          }
           const report = await call.observations[0];
           assert.equal(report.state, "settled");
           assert.equal(await matchingProcesses(observer, report.resourceIdentity.connectionId), 0);

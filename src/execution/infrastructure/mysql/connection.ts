@@ -155,12 +155,14 @@ export class MysqlConnection {
       // In event mode mysql2 does not append result rows to its internal result arrays.
       command.on("fields", (fields: FieldPacket[] | undefined, index: number) => {
         if (index !== 0 || !fields?.length || names) {
-          this.#fail(new SourceFailure("invalid_response", "INVALID_RESULT"));
+          const cause = new Error("EXPECTED_ONE_RESULT_SET");
+          this.#fail(new SourceFailure("invalid_response", "INVALID_RESULT", { cause }));
           return;
         }
         names = fields.map((field) => field.name);
         if (new Set(names).size !== names.length) {
-          this.#fail(new SourceFailure("invalid_response", "INVALID_RESULT"));
+          const cause = new Error("DUPLICATE_COLUMN_NAME");
+          this.#fail(new SourceFailure("invalid_response", "INVALID_RESULT", { cause }));
         }
       });
       command.on("result", (row: unknown) => {

@@ -18,6 +18,7 @@ export type { QueryExplanation } from "../execution/application/query-explanatio
 export type { MemoryPlanInput, QueryMemoryPlan } from "../execution/application/memory-plan.ts";
 export { QueryRejection } from "../execution/application/query-rejection.ts";
 export type { QueryRejectionCode } from "../execution/application/query-rejection.ts";
+export type { ErrorObserver, ErrorReport } from "../execution/application/error-report.ts";
 export { SourceFailure } from "../execution/application/source-failure.ts";
 export type { SourceOperationSettlement } from "../execution/application/source-operation-settlement.ts";
 export type { TerminalRecord } from "../execution/application/terminal-record.ts";
