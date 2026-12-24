@@ -1,10 +1,10 @@
 # ADR 007: let the server choose the start order of groups
 
-Date: 24 December 2026. Status: **proposed**. Nothing is implemented; the owner's approval is needed because the default behaviour changes for some hosts.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
-A request names its optional groups in `defer`. The engine starts them in that order, at most `maxConcurrentGroups` at a time (reference: two). All group deadlines count from the moment the root is ready, so waiting for a turn uses up a group's own `timeoutMs`.
+A request names its optional groups in `defer`. Before this change the engine started them in that order, at most `maxConcurrentGroups` at a time (reference: two). All group deadlines count from the moment the root is ready, so waiting for a turn uses up a group's own `timeoutMs`. "Today" below means that state.
 
 Two slow groups of 850 ms and one of 10 ms, two at once:
 
@@ -16,7 +16,7 @@ Two slow groups of 850 ms and one of 10 ms, two at once:
 
 The second row is worse than a delay. A host that gives a fast group a short timeout, as [specification §9](../Progressive-Query-Engine-Production-Design.md) does with `reviews` (250 ms) and `delivery` (900 ms), loses the group because of the order in which a client wrote a list.
 
-The specification already forbids this influence: clients cannot supply priorities, "server registry and trusted middleware own these decisions" (§6.1), and "array order does not determine completion order".
+The specification already forbade this influence: clients cannot supply priorities, "server registry and trusted middleware own these decisions" (§6.1), and "array order does not determine completion order".
 
 **Fewer groups may run at once than configured.** Every group reserves buffer space for its largest possible patch before it starts. With the reference sizes that is 62 KB at 50 rows, and only one fits: the groups run one after another, whatever `maxConcurrentGroups` says. At 18 rows five fit.
 
@@ -58,7 +58,7 @@ The real engine with in-memory sources and virtual time. A card with four groups
 - **The cost.** The longest group starts later, here by about 30 ms. That matters when it needs nearly its whole budget: with groups of 100, 150 and 780 ms and a timeout of 900 ms for the last, it is lost in 32 % of the requests instead of 11 %. `groupOrder` with that group first, or three groups at once, gives 0 %.
 - **Occasional slowness.** A 15 ms group that needs 500 ms in every tenth request: with a timeout of 150 ms it is lost in 10 %. With 900 ms and a place in the list it is not lost, and arrives after 15 ms in the median instead of 62 ms.
 - **Load.** At 5 and 15 requests per second on sources with 12 slots the differences stay the same.
-- **The bound.** A prototype of both rules kept the bound in 3,000 random requests with hanging groups. Today's code breaks it in 264 of 300 requests with four groups, two at once. All 1,442 fast tests pass on the prototype without a change.
+- **The bound.** On a prototype the timeout rule kept it in 3,000 random requests with hanging groups. The earlier code broke it in 264 of 300 requests with four groups, two at once.
 
 ## Not covered
 
@@ -78,11 +78,9 @@ The real engine with in-memory sources and virtual time. A card with four groups
 | Start a group's deadline when it starts        | Contradicts §9.3, "no clock restart", and a request could no longer say when its groups end                                                                                                                                                                                                                                 |
 | Keep today's order by default and add a switch | The switch would protect an influence that the specification forbids                                                                                                                                                                                                                                                        |
 
-## Implementation plan
+## Verification
 
-1. **Tests first**, `tests/pro-group-order.test.ts`: both rules, equal timeouts in the client's order, the bound with random hanging groups, refused lists, `pendingGroups` and the enrichment answer in the client's order, one group at a time at 50 rows.
-2. **Core**: `groupOrder` in `generic-contracts.ts`, validation and ranks in `query-definition.ts`, the sorted start in both loops of `execution-owner.ts`.
-3. **Real boundary**: over HTTPS, a request that names two slow groups first receives the fast patch first.
-4. **Documents**: specification §6.1, §9.3 and Appendix A; [query execution](../domains/query-execution.md); the package readme with the advice on timeouts, the list and parallelism; the site reference and the changelog.
-
-Checks: `npm run check`, `npm test`, `npm run check:spec`, then CI.
+- `tests/pro-group-order.test.ts`: every client order of four groups, equal timeouts, lists, the bound in 300 random requests with groups that never answer, one group at a time at 50 rows, enrichment, refused lists, and the client's order in `pendingGroups`, `authorize` and the enrichment answer.
+- `tests/pro/postgres-group-order.test.ts`, PostgreSQL 17 and 18 over TLS in CI: a client names two groups of 500 ms before one of 10 ms and reads the stream over HTTPS. The fast patch comes first by its timeout of 400 ms or by the list. With equal timeouts and no list it comes later, as before.
+- The 1,442 fast tests that existed before the change pass without an edit.
+- The change touches frozen qualification sources, which is acceptable while that programme is parked.

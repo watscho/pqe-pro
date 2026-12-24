@@ -168,6 +168,15 @@ await server.listen("127.0.0.1", 8443);
 
 A complete runnable version, with a small upstream service, a Node client and server-side rendering, is [examples/board](https://github.com/watscho/pqe-pro/tree/main/examples/board) in the repository.
 
+## Which group starts first
+
+The policy value `maxConcurrentGroups` limits how many groups of one request run at once; `referencePolicy` allows two. The others wait, and waiting counts against their own `timeoutMs`. The server chooses the order: the group with the shortest timeout starts first, whatever order the client sends. Groups with equal timeouts keep the client's order.
+
+- Give a fast group a shorter `timeoutMs` than a slow one. It then never loses its time to a longer group.
+- If a usually fast group needs a long timeout for slow moments, add `groupOrder: ["price"]` next to `groups` in `defineQuery`. Listed groups start before all others, in the order of the list. Do the same for a long group that needs nearly its whole budget.
+- If the sources can take it, set `maxConcurrentGroups` to the number of groups, at most four. Then the order hardly matters.
+- Declare small values. Every running group reserves buffer space for its largest possible patch. With the default sizes at 50 rows only one group runs at a time; with `maxGroupValueBytes` of 128 all four fit.
+
 ## Planning memory
 
 Use the server engine to estimate a request before sending traffic. Supply the page size the query will request and select only registered groups. The default delivery mode is `stream`. Use `aggregate` for JSON, enrichment and SSR.

@@ -460,6 +460,7 @@ export const operations = {
   pageSize: "Derive the bounded number of requested base rows.",
   get: "Resolve a registered ID or reject an unknown query.",
   values: "Enumerate the registered runtime definitions.",
+  startOrder: "Sort requested groups into the order in which the engine starts them.",
   prepare: "Validate the request and perform authorization before loading rows.",
   loadRoot: "Obtain and validate the required page before optional groups.",
   loadGroup: "Resolve one group for the authorized page or enrichment IDs.",
@@ -623,6 +624,8 @@ export const meanings = {
   authorizationOutput: "Schema for the scope delivered to loaders.",
   root: "Required page loader, declared source, call count and deadline.",
   enrichment: "Allow a second authorized request for existing IDs.",
+  groupOrder:
+    "Groups that start before all others; the rest start by timeout, the shortest first. Not in 0.7.2 or earlier.",
   registry: "Validated query definitions indexed by ID.",
   encoder: "Convert each event into its bounded wire bytes.",
   tracing: "Optional execution and source span factory.",
@@ -733,7 +736,7 @@ export const failures = {
   defineContract:
     "TOO_MANY_GROUPS means the declared map exceeds maxGroups. Validate IDs, schemas and publication byte reservations before registering.",
   defineQuery:
-    "Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size.",
+    "Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size. INVALID_GROUP_ORDER means groupOrder repeats a name or lists an undeclared group.",
   QueryRegistry:
     "Register 1–64 unique definitions. Duplicate IDs throw DUPLICATE_QUERY_ID. An unknown lookup raises QUERY_NOT_FOUND.",
   executeSsr:

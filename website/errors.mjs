@@ -189,6 +189,10 @@ describe(
   "A thrown callback or invalid size blocks preparation. Derive a bounded integer from the validated input.",
 );
 describe(
+  "startOrder",
+  "Sorting checks no names. defineQuery already refused an invalid list with INVALID_GROUP_ORDER, and prepare refuses unknown groups.",
+);
+describe(
   "loadRoot",
   "INVALID_ROOT_RESULT can indicate an invalid page or duplicate ID. A rejected loader also prevents initial publication. Reject the page as a unit.",
 );

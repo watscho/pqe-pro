@@ -834,10 +834,12 @@ export class ExecutionOwner {
             reservation?.release();
           }
         };
+        // Every deadline already runs, so the start order decides whether a short group gets its turn.
+        const order = query.startOrder(groups);
         let next = 0;
         const worker = async () => {
-          while (next < groups.length && !execution.signal.aborted) {
-            const name = groups[next++];
+          while (next < order.length && !execution.signal.aborted) {
+            const name = order[next++];
             if (name !== undefined) {
               await runGroup(name);
             }
@@ -951,10 +953,11 @@ export class ExecutionOwner {
         ),
       ]),
     );
+    const order = query.startOrder(names);
     let next = 0;
     const worker = async () => {
-      while (next < names.length) {
-        const name = names[next++];
+      while (next < order.length) {
+        const name = order[next++];
         const group = name === undefined ? undefined : query.groups[name];
         if (!name || !group) {
           throw new TaskFailure("INVALID_GROUPS");

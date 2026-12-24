@@ -4,6 +4,8 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
+- The server now chooses which optional group of a request starts first: the one with the shortest `timeoutMs`. Before, the order of `defer` decided, and a fast group requested after slow ones could time out without ever starting. If your groups have different timeouts, patches can arrive in another order; groups with equal timeouts keep the client's order.
+- Add `groupOrder` to `defineQuery`: groups that start before all others whatever their timeout. An unknown or repeated name throws `INVALID_GROUP_ORDER`.
 - Add the engine limits `tenantRequests` and `principalRequests`: the active requests of one verified tenant, and of one user inside it. A request above a limit is refused with 429 `RATE_LIMITED` before authorization, and a place is returned only when the cleanup of its request is proven. Both are optional; without them nothing changes.
 - Add `tenantCapacity` to `SourceAdapter` and to the configuration of all five packaged sources: the share of the source that one tenant may use at most. The root reserve and the queue scale with it. The default is the whole capacity.
 - Add `engine.scopes.snapshot()` with the numbers of active tenants and users and of refusals, and the telemetry reason `rate_limited`. If you validate the reasons of phase records yourself, accept the new one.
