@@ -4,15 +4,15 @@ The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordinati
 
 **In `main`, not released.** Items 26 to 34 and the mode `search` of item 35 of the [high-level API work](#high-level-api).
 
-**Release scope.** Choose a scope below. The recommended starting point is item 1, [Resilience](#reliability-and-ci). For the first change, run the existing `npm run test:resilience` suite on an isolated PostgreSQL 17 runner with Nginx. Keep its cluster restart separate from the browser and fleet checks. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Item 1, [Resilience](#reliability-and-ci), is done; the recommended next one is item 2, Fleet, on a PostgreSQL 17 runner of its own. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
 | Choice | Scope                                                                 |    Hours |
 | ------ | --------------------------------------------------------------------- | -------: |
-| **B**  | **Recommended.** Finish items 1–4, then release the reliability fixes | **7–14** |
-| C      | Finish items 1–7 including the full soak and benchmark, then release  |    11–22 |
-| D      | Finish items 1–13 including the architecture work, then release       |    18–37 |
+| **B**  | **Recommended.** Finish items 2–4, then release the reliability fixes | **6–12** |
+| C      | Finish items 2–7 including the full soak and benchmark, then release  |    10–20 |
+| D      | Finish items 2–13 including the architecture work, then release       |    17–35 |
 | E      | Start with MongoDB (17), with publication planned separately          |     8–16 |
 | F      | Start with GraphQL (18), with publication planned separately          |     5–10 |
 
@@ -20,7 +20,7 @@ The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordinati
 
 | Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.7.3     | [1–4](#reliability-and-ci)                                                                  | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |  7–14 |
+| 0.7.3     | [2–4](#reliability-and-ci)                                                                  | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |  6–12 |
 | 0.8.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 20–41 |
 | 0.9.0     | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
 | 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
@@ -31,11 +31,11 @@ For each release, follow [the release procedure](engineering/releasing.md). Revi
 
 ## Reliability and CI
 
-Items 1–4 take **6–12 hours**. Item 5 is done. Items 6–7 add **4–8 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
+Items 1 and 5 are done. Items 2–4 take **5–10 hours**. Items 6–7 add **4–8 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
 
 |  ID | Work                                                                     | Hours | Completion check                                                                                                                                                                                                                                                                              |
 | --: | ------------------------------------------------------------------------ | ----: | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|   1 | [Resilience](engineering/testing.md#test-resilience)                     |   1–2 | Run all eight scenarios in CI, including pool saturation, SQL and stream cancellation, backpressure and database restart. Check retained debt during the outage, backend cleanup and the report.                                                                                              |
+|   1 | [Resilience](engineering/testing.md#test-resilience)                     |  Done | All eight scenarios run on every push in [a CI job of their own](engineering/continuous-integration.md), with unchanged limits. A second step checks the debt kept during the outage, the cleanup of the database sessions and the report.                                                    |
 |   2 | [Fleet](engineering/testing.md#test-fleet)                               |   2–4 | Exercise three workers behind Nginx, worker death, graceful coordinator restart and a paused backend. Verify the watchdog, the connection envelope and zero reservations in the journal at teardown.                                                                                          |
 |   3 | [Coordinator recovery](engineering/testing.md#test-coordinator-recovery) |   2–4 | Run **after 2** using the journal that Fleet created. Cover all eleven scenarios, including competing owners and session loss. Prove that debt survives process death until the original backends are gone.                                                                                   |
 |   4 | [Soak smoke](engineering/testing.md#local-soak)                          |   1–2 | Exercise startup, two short cycles, checkpoints, report generation and teardown in routine CI. Label the result as a preflight.                                                                                                                                                               |

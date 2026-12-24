@@ -613,3 +613,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/patient` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner approved Express and Fastify as development dependencies and the tests of the handler in both on a separate branch ("Да, давай продолжай, делай все."). This does not cover a push to `main` or a release.
 - The owner approved merging `codex/host-frameworks` into `main` and pushing it, and deleting the branch `codex/express-fastify`, which it replaces ("да, все сделай."). This does not cover a release.
+- The owner approved running the eight resilience scenarios in CI, roadmap item 1, on a separate branch ("Ладно, продолжай работу. Что дальше?" after the proposal of that step). This replaces the postponement of 23 December for this item. It does not cover items 2 to 4, a push to `main` or a release.

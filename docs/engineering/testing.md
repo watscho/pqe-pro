@@ -114,6 +114,8 @@ Runs `tests/resilience/*.test.ts` under `--expose-gc`: eight scenarios through N
 
 Its `after` hook restarts the cluster if a scenario left it stopped, waits for its backends to disappear, writes `artifacts/delivery/resilience/<timestamp>-<uuid>/results.json`, runs `scripts/report-resilience.mjs` and then removes the lock, whatever the scenarios returned. The lock stays only if writing the evidence or the report fails, or the process is killed; the cluster stays down if the restart fails.
 
+CI runs it on every push in [a job of its own](continuous-integration.md) and checks the written result with `scripts/check-resilience.mjs`.
+
 <a id="test-fleet"></a>
 
 ### npm run test:fleet
