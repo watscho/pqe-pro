@@ -18,9 +18,9 @@ import {
   type IdentityPort,
 } from "../../application/generic-engine.ts";
 import type { ErrorObserver } from "../../application/error-report.ts";
-import type { Clock } from "../../application/ports.ts";
 import { QueryRegistry } from "../../application/query-definition.ts";
 import { explainQueries, type QueryExplanation } from "../../application/query-explanation.ts";
+import type { SourceHost } from "../../application/source-settings.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 import { systemClock } from "../../infrastructure/clock.ts";
 import { ndjsonEncoder } from "../protocol/ndjson.ts";
@@ -48,12 +48,6 @@ export function processAuthority(generation: string): OperationAuthority {
   });
 }
 
-/** What source constructors take from the engine that will own them. */
-export interface SourceHost {
-  readonly clock: Clock;
-  readonly generation: string;
-  readonly authority: OperationAuthority;
-}
 /** A source that `createPqe` verifies before the start and closes at the end. */
 export interface OwnedSource extends SourceAdapter {
   verify?(): Promise<unknown>;

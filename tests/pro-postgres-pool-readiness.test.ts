@@ -7,8 +7,9 @@ import type {
   SourceSettlement,
 } from "../src/execution/application/generic-contracts.ts";
 import { PhysicalOperations } from "../src/execution/application/physical-operations.ts";
-import { callContext, deferred } from "../src/execution/application/task-boundary.ts";
-import { PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
+import { SourceFailure } from "../src/execution/application/source-failure.ts";
+import { callContext, deferred, TaskFailure } from "../src/execution/application/task-boundary.ts";
+import { callerFailure, PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
 import { flush, ManualClock } from "./helpers.ts";
 import { postgresStartupSession } from "./postgres-startup-fixture.ts";
 
@@ -507,4 +508,82 @@ void test("a late PostgreSQL startup checkout is destroyed without metadata or f
   assert.equal(value.reports.at(-1)?.state, "debt");
   assert.equal(value.reports.at(-1)?.resourceIdentity, undefined);
   assert.deepEqual(value.physical.snapshot(), { active: 0, debt: 1 });
+});
+
+const withCode = (code: string, message = "private detail") =>
+  Object.assign(new Error(message), { code });
+for (const [facts, reason] of [
+  [{ marker: "", version: 180000 }, "POSTGRES_IDENTITY_OR_ROLE_GUARD: serverId, expectedMajor"],
+  [{ database: "other", role: "other" }, "POSTGRES_IDENTITY_OR_ROLE_GUARD: database, user"],
+  [
+    { rolsuper: true, rolbypassrls: true },
+    "POSTGRES_IDENTITY_OR_ROLE_GUARD: NOSUPERUSER, NOBYPASSRLS",
+  ],
+  [{ readonly: "off" }, "POSTGRES_IDENTITY_OR_ROLE_GUARD: read-only transactions"],
+  [{ qualified: false }, "POSTGRES_FORCE_RLS_GUARD: one of work.items"],
+  [{ pid: 999 }, "DIRECT_POSTGRES_BACKEND_REQUIRED"],
+] as const) {
+  void test(`startup names what differs: ${reason}`, async (t) => {
+    const value = fixture(t, 1);
+    Object.assign(value.sessions[0]?.facts ?? {}, facts);
+    await assert.rejects(value.source.verify(), (error) => {
+      assert.ok(error instanceof Error && error.cause instanceof Error);
+      assert.deepEqual(
+        [error.message, error.cause.message],
+        ["POSTGRES_STARTUP_UNCONFIRMED", reason],
+      );
+      return true;
+    });
+  });
+}
+for (const [failure, reason] of [
+  [withCode("ECONNREFUSED"), "ECONNREFUSED"],
+  [withCode("ERR_TLS_CERT_ALTNAME_INVALID"), "ERR_TLS_CERT_ALTNAME_INVALID"],
+  [
+    withCode("28P01", "password authentication failed"),
+    "SQLSTATE 28P01: password authentication failed",
+  ],
+  [withCode("3D000", "no database"), "SQLSTATE 3D000: no database"],
+  [withCode("42P01", "no pqe_meta.identity"), "SQLSTATE 42P01: no pqe_meta.identity"],
+  [withCode("53300"), "SQLSTATE 53300"],
+  [
+    new Error("The server does not support SSL connections"),
+    "The server does not support SSL connections",
+  ],
+  [new Error("timeout exceeded when trying to connect"), "timeout exceeded when trying to connect"],
+  [new Error("private detail"), "UNKNOWN"],
+] as const) {
+  void test(`startup says why a connection failed: ${reason}`, async (t) => {
+    const value = fixture(t, 1);
+    value.beforeConnect(() => {
+      throw failure;
+    });
+    await assert.rejects(value.source.verify(), (error) => {
+      assert.ok(error instanceof Error && error.cause instanceof Error);
+      assert.equal(error.cause.message, reason);
+      return true;
+    });
+  });
+}
+
+void test("a failed statement tells the breaker whether the server or the statement is at fault", () => {
+  for (const [failure, code, category] of [
+    [withCode("ECONNRESET"), "UPSTREAM_ERROR", "transport"],
+    [withCode("EPIPE"), "UPSTREAM_ERROR", "transport"],
+    [withCode("POSTGRES_SESSION_CHANGED"), "UPSTREAM_ERROR", "transport"],
+    [withCode("53300"), "UPSTREAM_ERROR", "server"],
+    [withCode("57P01"), "UPSTREAM_ERROR", "server"],
+    [withCode("XX000"), "UPSTREAM_ERROR", "server"],
+    [withCode("22P02"), "UPSTREAM_ERROR", "rejected"],
+    [withCode("42703"), "UPSTREAM_ERROR", "rejected"],
+    [new TaskFailure("INVALID_RESULT"), "INVALID_RESULT", "invalid_response"],
+    [new TaskFailure("RESPONSE_LIMIT"), "RESPONSE_LIMIT", "invalid_response"],
+  ] as const) {
+    const seen = callerFailure(failure);
+    assert.ok(seen instanceof SourceFailure);
+    assert.deepEqual([seen.code, seen.category], [code, category]);
+    // Only a wrong statement has a reason; every other failure is telemetry's.
+    assert.equal(seen.cause !== undefined, failure.code === "42703");
+  }
+  assert.equal(callerFailure(new TaskFailure("GROUP_TIMEOUT")) instanceof SourceFailure, false);
 });

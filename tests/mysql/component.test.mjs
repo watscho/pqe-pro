@@ -243,6 +243,12 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
       ),
       variant("write", "SELECT 1 AS id INTO @pqe_test", item),
       variant("invalid", "SELECT 'not-a-number' AS id", item),
+      variant("column", "SELECT prise AS id FROM items WHERE id = ?", item, {
+        parameters: z.tuple([z.string()]),
+      }),
+      variant("table", "SELECT id FROM itemz", item),
+      variant("syntax", "SELECT id FORM items", item),
+      variant("ambiguous", "SELECT id FROM items a JOIN items b ON a.id = b.id", item),
     ];
     const sourceConfig = {
       id: "mysql",
@@ -328,7 +334,11 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
             },
           },
         );
-        await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+        await assert.rejects(operation.result, (error) => {
+          assert.equal(error.code, "UPSTREAM_ERROR");
+          assert.equal(error.cause?.message, "MYSQL_SERVER_ID_DIFFERS");
+          return true;
+        });
         assert.deepEqual(await operation.settled, { state: "debt", unknownRemoteOutcomes: 0 });
         assert.deepEqual(acquired, []);
         assert.deepEqual(unexpected.snapshot(), { active: 1, debt: 1 });
@@ -383,6 +393,55 @@ test("MySQL observes cancellation and isolates two tenant readers without admini
         assert.deepEqual(await sourceCall(source, "items", "tenant-a", [1]).result, [{ id: 1 }]);
       },
     );
+    await t.test("a wrong statement or account has a reason without any value", async () => {
+      for (const [variantId, parameters, reason] of [
+        ["column", ["private"], /^ER_BAD_FIELD_ERROR: Unknown column 'prise' in 'field list'$/u],
+        ["table", [], /^ER_NO_SUCH_TABLE: Table 'pqe_a\.itemz' doesn't exist$/u],
+        ["syntax", [], /^ER_PARSE_ERROR: You have an error in your SQL syntax/u],
+        ["ambiguous", [], /^ER_NON_UNIQ_ERROR: Column 'id'/u],
+        ["foreign", [], /^ER_TABLEACCESS_DENIED_ERROR$/u],
+      ]) {
+        const call = sourceCall(source, variantId, "tenant-a", parameters);
+        await assert.rejects(call.result, (error) => {
+          assert.deepEqual([error.code, error.category], ["UPSTREAM_ERROR", "rejected"], variantId);
+          assert.match(error.cause.message, reason);
+          assert.doesNotMatch(error.cause.message, /private/u);
+          return true;
+        });
+        assert.equal((await call.observations[0]).state, "settled");
+      }
+      const [tenant] = sourceConfig.tenants;
+      const stranger = new MysqlSource(
+        { ...sourceConfig, tenants: [{ ...tenant, password: password() }] },
+        variants,
+      );
+      await assert.rejects(sourceCall(stranger, "items", "tenant-a", [1]).result, (error) => {
+        assert.equal(error.cause?.message, "ER_ACCESS_DENIED_ERROR");
+        return true;
+      });
+      // A service at its limit is an outage, although MySQL files it under the same SQLSTATE class.
+      await admin.query("ALTER USER 'pqe_reader_b'@'%' WITH MAX_USER_CONNECTIONS 1");
+      try {
+        const crowded = new MysqlSource(sourceConfig, variants);
+        await assert.rejects(sourceCall(crowded, "items", "tenant-b", [1]).result, (error) => {
+          assert.deepEqual([error.code, error.category], ["UPSTREAM_ERROR", "server"]);
+          assert.equal(error.cause, undefined);
+          return true;
+        });
+      } finally {
+        await admin.query("ALTER USER 'pqe_reader_b'@'%' WITH MAX_USER_CONNECTIONS 0");
+      }
+    });
+    await t.test("the defaults and the scarce profile read from a real server", async () => {
+      const { id, serverId, host, port, ca, tenants } = sourceConfig;
+      const needed = { id, serverId, host, port, ca, tenants };
+      for (const profile of ["standard", "scarce"]) {
+        const configured = new MysqlSource({ ...needed, profile }, variants);
+        assert.deepEqual(await sourceCall(configured, "items", "tenant-b", [1]).result, [
+          { id: 2 },
+        ]);
+      }
+    });
     for (const outcome of ["accepted", "refused"]) {
       await t.test(
         `cancelled MySQL waits for a late ${outcome} acquisition before settlement`,

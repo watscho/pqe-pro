@@ -29,7 +29,7 @@ await new Promise<void>((resolve) =>
 const catalogPort = (catalogService.address() as AddressInfo).port;
 
 const pqe = await createBoard({
-  catalogEndpoint: `https://${host}:${catalogPort}/catalog`,
+  catalogUrl: `https://${host}:${catalogPort}`,
   // The example certificate is self-signed, so it is its own certificate authority.
   catalogCa: cert,
   catalogToken: token,

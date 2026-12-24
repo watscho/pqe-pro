@@ -22,6 +22,15 @@ export const typeExamples = {
     "function smallest(settings: PqeExplanation) {\n  return Math.min(...settings.queries.map(query => query.requestsInMemory));\n}",
   RequestIdentity: "const nobody: RequestIdentity = () => null;",
   SourceHost: "function generationOf(host: SourceHost) { return host.generation; }",
+  SourceProfile: 'const weak: SourceProfile = "scarce";',
+  RestCall:
+    'const call: RestCall = {route: "product", path: {id: "42"}, query: {fields: ["name", "price"]}};',
+  RestSourceOptions:
+    'const shop: RestSourceOptions = {\n  id: "shop", url: "https://shop.example.com/api", routes: {product: "GET /products/{id}"}\n};',
+  HttpSourceOptions:
+    'function weak(options: HttpSourceOptions): HttpSourceOptions {\n  return {...options, profile: "scarce"};\n}',
+  PostgresSourceOptions:
+    "function smaller(options: PostgresSourceOptions): PostgresSourceOptions {\n  return {...options, capacity: 3};\n}",
   OwnedSource: "async function check(source: OwnedSource) { await source.verify?.(); }",
   DrainOptions: "const patient: DrainOptions = {drainMs: 5000, hardCutoffMs: 9000};",
   DrainRecord: 'function unproven(record: DrainRecord) { return record.phase === "quarantined"; }',

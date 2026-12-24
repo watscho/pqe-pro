@@ -184,7 +184,32 @@ npm install @pqe-pro/core @pqe-pro/node @pqe-pro/source-postgres @pqe-pro/oidc z
 npm install @pqe-pro/core @pqe-pro/browser @pqe-pro/react react react-dom
 ```
 
-Use a direct TLS connection to PostgreSQL 17 or 18. Have the database owner provision the [identity marker and tenant policies](https://github.com/watscho/pqe-pro/blob/main/docs/domains/data-model.md). This example expects app.items with text id, title, board and tenant_id. Use a unique ID per tenant. Include app.items in rlsRelations and force RLS using the transaction-local pqe.tenant_id. Use a read-only non-owner role with no superuser or BYPASSRLS privileges. Verify isolation using two authorized test tenants before rollout.
+Use a direct TLS connection to PostgreSQL 17 or 18. Have the database owner [prepare the database](#prepare-the-database). This example expects app.items with text id, title, board and tenant_id. Use a unique ID per tenant. Include app.items in rlsRelations and force RLS using the transaction-local pqe.tenant_id. Use a read-only non-owner role with no superuser or BYPASSRLS privileges. Verify isolation using two authorized test tenants before rollout.
+
+## Prepare the database
+
+Run these statements once per database as its owner. They create the marker that identifies the server, a read-only role and row-level security for one table. Replace `app.items`, its column `tenant_id` and the password.
+
+```sql
+CREATE SCHEMA pqe_meta;
+CREATE TABLE pqe_meta.identity (singleton boolean PRIMARY KEY, server_id uuid NOT NULL);
+INSERT INTO pqe_meta.identity VALUES (true, gen_random_uuid()) RETURNING server_id;
+
+CREATE ROLE pqe_reader LOGIN PASSWORD 'change-me';
+GRANT USAGE ON SCHEMA pqe_meta, app TO pqe_reader;
+GRANT SELECT ON pqe_meta.identity, app.items TO pqe_reader;
+
+CREATE POLICY pqe_tenant ON app.items FOR SELECT TO pqe_reader
+  USING (tenant_id = current_setting('pqe.tenant_id', true));
+ALTER TABLE app.items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app.items FORCE ROW LEVEL SECURITY;
+```
+
+- The returned UUID is `serverId`. It stays the same after a restart and is copied with a backup, so give a restored copy a new one.
+- **Row-level security applies to every role.** After the last two statements an application that reads or writes the same table, even as its owner, sees no rows until it has a policy of its own. Create that policy first, for example `CREATE POLICY app_all ON app.items TO app_user USING (true) WITH CHECK (true)`. Superusers and roles with BYPASSRLS are exempt.
+- Repeat the grant, the policy and both ALTER statements for every table that a statement reads, and list the tables in `rlsRelations`. A policy for the reader must compare the tenant.
+- If `tenant_id` is a uuid, compare it with `current_setting('pqe.tenant_id', true)::uuid`.
+- Connect directly over TLS, without a pooler such as PgBouncer. Seven connections per process are open all the time: six for queries and one that checks cancelled work.
 
 ## Share one contract
 
@@ -322,7 +347,7 @@ Check that the browser sends items.list.v1 with an empty defer array. Expect ini
 
 # MySQL and gRPC
 
-Register adapters in EngineOptions.sources. Use each configured ID as the loader's source and first argument to context.call. Check that the source duration covers the configured loader timeout.
+Register adapters in EngineOptions.sources. Use each configured ID as the loader's source and first argument to context.call. Check that the source duration covers the configured loader timeout. After 0.7.2 sizes such as capacity [have defaults](#sources).
 
 ## MySQL 8.4
 

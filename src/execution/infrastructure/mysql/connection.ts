@@ -26,12 +26,41 @@ function packetParser(value: unknown): value is PacketParser {
   );
 }
 
-/** Keep only a driver's SQL error code. Driver errors may include credentials and statement text. */
+/**
+ * Codes that say that the account or the registered statement is wrong. A closed list: the SQLSTATE
+ * classes also hold overload, such as `ER_TOO_MANY_USER_CONNECTIONS` in class 42.
+ */
+const accessMistakes: ReadonlySet<string> = new Set([
+  "ER_ACCESS_DENIED_ERROR",
+  "ER_COLUMNACCESS_DENIED_ERROR",
+  "ER_DBACCESS_DENIED_ERROR",
+  "ER_TABLEACCESS_DENIED_ERROR",
+]);
+const statementMistakes: ReadonlySet<string> = new Set([
+  "ER_BAD_FIELD_ERROR",
+  "ER_NON_UNIQ_ERROR",
+  "ER_NO_SUCH_TABLE",
+  "ER_PARSE_ERROR",
+  "ER_WRONG_ARGUMENTS",
+  "ER_WRONG_FIELD_WITH_GROUP",
+]);
+
+/**
+ * Keeps the driver's SQL error code. A reason goes along only when the host is at fault. Statements
+ * run prepared, so their messages quote the registered text and never a parameter; a refused access
+ * names the account, so only its code goes on.
+ */
 export class MysqlServerFailure extends SourceFailure {
   readonly serverCode: string;
 
-  constructor(serverCode: string) {
-    super("server", "UPSTREAM_ERROR");
+  constructor(serverCode: string, message: string) {
+    const statement = statementMistakes.has(serverCode);
+    if (statement || accessMistakes.has(serverCode)) {
+      const reason = statement ? `${serverCode}: ${message.slice(0, 512)}` : serverCode;
+      super("rejected", "UPSTREAM_ERROR", { cause: new Error(reason) });
+    } else {
+      super("server", "UPSTREAM_ERROR");
+    }
     this.serverCode = serverCode;
   }
 }
@@ -44,7 +73,7 @@ function driverFailure(error: unknown): Error {
     const code: unknown = Reflect.get(error, "code");
     const sqlState: unknown = Reflect.get(error, "sqlState");
     if (typeof sqlState === "string" && typeof code === "string" && /^ER_[A-Z0-9_]+$/u.test(code)) {
-      return new MysqlServerFailure(code);
+      return new MysqlServerFailure(code, error.message);
     }
   }
   return new SourceFailure("transport", "UPSTREAM_ERROR");

@@ -100,7 +100,16 @@ test("Redis 7.4 TLS reads respect ACLs, tenant prefixes and missing values", asy
     assert.equal((await many.settled).state, "settled");
     const wrong = create(port, { tenants: [{ ...tenants[0], namespace: "green" }] });
     const forbidden = start(wrong, "name", ["1"]);
-    await assert.rejects(forbidden.result, /UPSTREAM_ERROR/u);
+    await assert.rejects(forbidden.result, (error) => {
+      assert.deepEqual([error.message, error.cause?.message], ["UPSTREAM_ERROR", "Redis NOPERM"]);
+      return true;
+    });
+    const wrongPassword = randomBytes(32).toString("hex");
+    const stranger = create(port, { tenants: [{ ...tenants[0], password: wrongPassword }] });
+    await assert.rejects(start(stranger, "name", ["1"]).result, (error) => {
+      assert.equal(error.cause?.message, "Redis WRONGPASS");
+      return true;
+    });
     assert.equal((await forbidden.settled).unknownRemoteOutcomes, 0);
     const big = start(source, "name", ["big"]);
     await assert.rejects(big.result, /RESPONSE_LIMIT/u);

@@ -5,7 +5,7 @@ import {
   type ClientHttp2Stream,
   type IncomingHttpHeaders,
 } from "node:http2";
-import { SourceFailure } from "../../application/source-failure.ts";
+import { certificateFailure, SourceFailure } from "../../application/source-failure.ts";
 import { deferred } from "../../application/task-boundary.ts";
 
 export const grpcRequestBytes = 16384;
@@ -118,7 +118,7 @@ export function unary(
       bytes += incoming;
     }
 
-    session.on("error", () => cancel(unavailable()));
+    session.on("error", (error) => cancel(certificateFailure(error) ?? unavailable()));
     session.once("close", () => {
       cancel(unavailable());
       closed.resolve(undefined);

@@ -19,7 +19,9 @@ export function command(args: readonly string[]): Buffer {
   return bytes;
 }
 
-type Reply = { error: true } | { error: false; values: (string | null)[] };
+/** Replies about the request or the account of the host. Other errors speak about the server. */
+const hostMistake = /^-(NOAUTH|NOPERM|WRONGPASS|WRONGTYPE)(?: |$)/u;
+type Reply = { error: true; mistake?: string } | { error: false; values: (string | null)[] };
 
 /** Exactly one RESP2 reply per phase. Lengths never determine an allocation. */
 export class RedisReply {
@@ -60,7 +62,8 @@ export class RedisReply {
           this.#values.length === 0 &&
           this.#arraySize === undefined
         ) {
-          return { error: true };
+          const mistake = hostMistake.exec(header)?.[1];
+          return mistake === undefined ? { error: true } : { error: true, mistake };
         }
         if (this.#expected === "OK") {
           if (header !== "+OK" || this.#offset !== this.#end) {

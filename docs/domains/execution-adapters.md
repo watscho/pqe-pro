@@ -22,7 +22,9 @@ The [delivery tests](delivery-comparison.md) use a dedicated loopback PostgreSQL
 | `src/execution/infrastructure/mysql/source.ts`                                                                               | `MysqlSource`, the tenant configuration schema and the `MysqlVariant` type                                                           |
 | `src/execution/infrastructure/mysql/connection.ts`, `packet-budget.ts`                                                       | The pinned driver, its TLS socket ownership and the incoming packet budget                                                           |
 | `src/execution/infrastructure/http/source.ts`                                                                                | `HttpSource` and its configuration schema                                                                                            |
-| `src/execution/infrastructure/http/bounded-https.ts`                                                                         | `boundedHttps`: the single bounded HTTPS request used by the source and by the coordination client                                   |
+| `src/execution/infrastructure/http/rest-source.ts`                                                                           | `RestSource`: registered `GET` and `POST` routes of one service                                                                      |
+| `src/execution/application/source-settings.ts`                                                                               | `SourceHost`, the profiles and `withSourceDefaults`, shared by all sources                                                           |
+| `src/execution/infrastructure/http/bounded-https.ts`                                                                         | `boundedHttps`: the single bounded HTTPS request used by both HTTP sources and by the coordination client                            |
 | `src/execution/infrastructure/grpc/source.ts`, `unary.ts`                                                                    | `GrpcSource` and the bounded TLS HTTP/2 transport for unary calls                                                                    |
 | `src/execution/infrastructure/identity/oidc.ts`                                                                              | `OidcIdentityPort`                                                                                                                   |
 | `src/execution/presentation/node/query-server.ts`, `problem.ts`                                                              | `QueryServer`, `readRequestBody`, `writeBounded`, `publicProblem`, `accepts`                                                         |
@@ -37,7 +39,37 @@ Only `createPqe` composes anything here: an engine from the queries, sources and
 
 Every packaged source accepts `failureScope` in its configuration and defaults to `"engine"`. An adapter with unproven work stays unhealthy; the setting decides whether that closes the engine or only the source ([contained debt](query-execution.md#debt-quarantine-and-why-a-timeout-proves-nothing)). `PostgresSource` takes its `PhysicalOperations` from the composition, so a contained one needs its own instance.
 
-Every packaged source also accepts `tenantCapacity`, from 1 to `capacity`, which is the default. It limits [the share of one tenant](query-execution.md#two-admissions-and-the-transfer-between-them). Only the engine enforces it; the adapter passes the number on.
+Every packaged source also accepts `tenantCapacity`, from 1 to `capacity`, which is the default. It limits [the share of one tenant](query-execution.md#two-admissions-and-the-transfer-between-them). Only the engine enforces it; the adapter passes the number on. The same holds for `optionalAdmission` and `breaker`.
+
+## Defaults and profiles
+
+The exported configuration schemas are strict and complete. The constructors accept less: `withSourceDefaults` fills in what is missing, and then the strict schema checks the result, so a default can never widen a limit. A given field always wins, and `undefined` counts as missing.
+
+| Setting                             | `standard`                                  | `scarce`                   |
+| ----------------------------------- | ------------------------------------------- | -------------------------- |
+| `capacity`                          | 8 for HTTP and REST, 6 for the others       | 2                          |
+| `rootReserve`                       | A quarter, at least 1; 0 with a single slot | 0                          |
+| `maxQueuedTasks`                    | 32                                          | 0                          |
+| `maxDurationMs`                     | 1500                                        | 1500                       |
+| `optionalAdmission`, `failureScope` | `queue`, `engine`                           | `reject_if_busy`, `source` |
+| `breaker`                           | None                                        | 20 samples, 0.5, 5000 ms   |
+
+`HttpSource`, `RestSource` and `PostgresSource` also accept a `SourceHost`, the argument that `createPqe` passes to `sources`. They take the generation from it, and `PostgresSource` creates its own `PhysicalOperations`. The marker, the major version and the row-level security relations have no default: they are proofs, and a guess would prove nothing. Decision: [ADR 011](../adr/011-simpler-sources.md).
+
+## Reasons for wrong requests
+
+An `UPSTREAM_ERROR` in the category `rejected` carries a `cause` when the service says that the request itself is wrong. The engine [reports it to the host](query-execution.md#rejections-and-error-codes); the client sees the bare code, and the breaker does not count it.
+
+| Adapter                 | With a cause                                                                                     | Text                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| HTTP, REST              | 3xx and 4xx except 408 and 429                                                                   | `HTTP 400`, for REST with the registered route     |
+| HTTP, REST, gRPC, Redis | A refused certificate (`certificateFailure`)                                                     | The error code of Node, such as `CERT_HAS_EXPIRED` |
+| gRPC                    | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`                      | Status and method path                             |
+| Redis                   | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`                                                     | The code                                           |
+| MySQL                   | The closed lists `accessMistakes` and `statementMistakes` in `connection.ts`; a different server | The code, and the message only for statements      |
+| PostgreSQL              | SQLSTATE class 42                                                                                | `SQLSTATE` with code and message                   |
+
+MySQL needs lists because its SQLSTATE class 42 also holds "too many connections of this user", which is overload. 408, 429 and 5xx count as failures of the service and have no cause.
 
 ## Redis
 
@@ -92,11 +124,11 @@ The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet da
 
 **Pools.** The business pool has `max = min = capacity` connections, all opened over TLS with the configured CA and server name, certificate verification on and TLS 1.2 as the minimum. Each connection starts with `default_transaction_read_only=on`, an idle-in-transaction timeout, a transaction timeout and `timezone=UTC`, and carries the runtime generation in its `application_name`. A separate probe pool of one connection exists only to produce absence proofs.
 
-**Readiness.** `verify()` checks out every business connection and the probe connection, each under its own `startup` physical intent. For each session it reads the backend process ID and start time, database, role, server version and the `pqe_meta.identity` marker, and requires that they match the configuration, that the server major equals `expectedMajor` (17 or 18), and that `pg_backend_pid()` equals the process ID in the backend key. A mismatch there means a pooler sits in between and fails with `DIRECT_POSTGRES_BACKEND_REQUIRED`. After the acquired acknowledgement it requires a read-only role without superuser, `BYPASSRLS`, `CREATEDB` or `CREATEROLE`, and that every relation in `rlsRelations` exists, has row-level security enabled and forced, is not owned by the session role, and is read only through permissive policies that reference `pqe.tenant_id` (see [data model](data-model.md)). Only when all sessions pass are the business sessions seeded into the inventory. Any failure destroys every held checkout and reports debt.
+**Readiness.** `verify()` checks out every business connection and the probe connection, each under its own `startup` physical intent. For each session it reads the backend process ID and start time, database, role, server version and the `pqe_meta.identity` marker, and requires that they match the configuration, that the server major equals `expectedMajor` (17 or 18), and that `pg_backend_pid()` equals the process ID in the backend key. A mismatch there means a pooler sits in between and fails with `DIRECT_POSTGRES_BACKEND_REQUIRED`. After the acquired acknowledgement it requires a read-only role without superuser, `BYPASSRLS`, `CREATEDB` or `CREATEROLE`, and that every relation in `rlsRelations` exists, has row-level security enabled and forced, is not owned by the session role, and is read only through permissive policies that reference `pqe.tenant_id` (see [data model](data-model.md)). Only when all sessions pass are the business sessions seeded into the inventory. Any failure destroys every held checkout and reports debt. `verify()` then rejects with `POSTGRES_STARTUP_UNCONFIRMED`, whose `cause` (`startupReason`) says why: a connection or TLS error code, an SQLSTATE with the message for classes 28, 3D and 42, the names of what differs, or `UNKNOWN`.
 
 **Leases.** The verified business sessions stay checked out for the life of the source and are owned by `PostgresSessionInventory`, one per slot. `reserve()` takes a slot through a fair queue with a root reserve, opens nothing, and returns the session's identity as `registeredIdentity`; its `start` may be called once, with the same request, operation, kind, tenant, deadline and clock. A slot is returned only after the operation is physically settled. A slot whose session was destroyed is vacant: the next operation connects a replacement, validates it with the same checks, and the inventory adopts it only after a clean completion.
 
-**One operation.** On one client the adapter runs: binding check, acquired acknowledgement, `BEGIN READ ONLY`, one `set_config` statement, the business statement, `ROLLBACK`. The deadline and the cancelled flag are rechecked before `BEGIN`, before the settings and before the business statement, and the session binding is rechecked after the acknowledgement and after the settings. Rows are validated one at a time against the variant's row schema; exceeding the row or byte cap fails the call as `INVALID_RESULT` and cancels the statement. The caller never gets a driver error: `callerFailure` replaces it with `UPSTREAM_ERROR`. A `cause` goes along for a refused row and for SQLSTATE class 42, a statement that the server rejects as wrong, so that the host learns of its own mistake.
+**One operation.** On one client the adapter runs: binding check, acquired acknowledgement, `BEGIN READ ONLY`, one `set_config` statement, the business statement, `ROLLBACK`. The deadline and the cancelled flag are rechecked before `BEGIN`, before the settings and before the business statement, and the session binding is rechecked after the acknowledgement and after the settings. Rows are validated one at a time against the variant's row schema; exceeding the row or byte cap fails the call as `INVALID_RESULT` and cancels the statement. The caller never gets a driver error: `callerFailure` replaces it with `UPSTREAM_ERROR` and a category for the breaker: no SQLSTATE is `transport`, classes 08, 53, 57, 58 and XX are `server`, all others `rejected`. A `cause` goes along for a refused row and for SQLSTATE class 42, a statement that the server rejects as wrong, so that the host learns of its own mistake.
 
 **Transaction-local scope.** The `set_config` statement sets five values with `is_local = true`, so they end with the transaction and cannot reach the next tenant on the same session: `pqe.tenant_id` (the tenant of the call context), `statement_timeout` (the remaining budget, capped by `maxDurationMs`), `lock_timeout`, `idle_in_transaction_session_timeout` and `transaction_timeout`. `pqe.tenant_id` is the only thing the adapter hands to row-level security: policies compare a row's tenant with `current_setting('pqe.tenant_id', true)`. The adapter verifies that the policies exist and are forced; it never creates them ([Data model](data-model.md)).
 
@@ -112,7 +144,7 @@ The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet da
 
 **One fixed endpoint.** The upstream allowlist is the configuration itself: a single `https:` URL without credentials, query or fragment, rejected otherwise at construction. No request input contributes to the host or path. The bearer token, CA and optional server name also come from configuration.
 
-**Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure, classified `server` for 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
+**Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure, classified `server` for 408, 429 and 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` (for `RestSource` also `application/*+json`) with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
 
 A rejected acquisition skips dispatch and decoding even if the rejection carries no reason. The source detaches the abort listener, releases the active slot and accounts for any debt before resolving `settled`.
 
@@ -128,6 +160,17 @@ A rejected acquisition skips dispatch and decoding even if the rejection carries
 For `local_and_remote`, readiness (`verify()`) requires the provider's `/v1/capabilities` to report the same provider ID and conformance digest, protocol version 1, durable tombstones and a duration bound no larger than `remoteDurationMs`; a successful business call must itself return a matching settled receipt. Aborting the local request is never treated as remote settlement in either scope. The provider side of this contract is in [Delivery provider](delivery-provider.md).
 
 **Codec injection.** The constructor's third argument is a codec with `encode` and `decode`. `encode` runs on the task input before the request is built and `decode` on the upstream value before it is returned. This is the point where a context adapts its own wire shape without `src/execution` importing it; the reference runtime passes `catalogDeliveryCodec`.
+
+### REST source
+
+`RestSource` reads JSON from one service with `capacityScope: "local_io"`. It uses the same `boundedHttps`, and adds only the way from a call to a request.
+
+- **Routes are registered text**, such as `product: "GET /products/{id}"`. `parseRoute` accepts `GET` and `POST`, refuses a path that a URL parser would change, and keeps the literal parts apart from the names.
+- **A call names a route and supplies values.** Every place needs exactly one value. `#pathname` encodes it and refuses one that would change the route ([security rules](../engineering/security.md#upstream-http-calls)). Query values are appended in order; a list repeats its name.
+- **404 is `null`**, read to the end so that the connection survives. The loader decides with its schema whether that is allowed.
+- **Refusals before dispatch** are `INVALID_RESULT` with a `cause` that names the registered route, never the value. They reach the host.
+- **A failure after dispatch** counts one unknown remote outcome, as for `HttpSource`.
+- **`token`** may be a function. It runs once per call and must return at once; a promise or an invalid header value is refused.
 
 ### Identity adapter
 
@@ -218,13 +261,14 @@ All of these are enforced in code at the named symbol. Test files directly under
 | 13  | After `write()` returns false nothing more is written until drain; a timeout or close fails the write and destroys the response         | `writeBounded`                                         | `tests/pro/backpressure.test.ts`, `tests/pro-instrumentation.test.ts`                               |
 | 14  | Shutdown reports `released` only when the engine owns no execution                                                                      | `RequestDrain.close`                                   | `tests/pro/destructive-cutoff.test.ts`, `tests/pro/startup.test.ts`, `tests/pro-create-pqe.test.ts` |
 | 15  | Sources are closed exactly once, after a failed start or after the engine owns nothing                                                  | `createPqe`                                            | `tests/pro-create-pqe.test.ts`                                                                      |
+| 16  | A value of a call never changes a registered REST route, and no refusal repeats the value                                               | `RestSource` (`#pathname`)                             | `tests/rest-source.test.ts`                                                                         |
 
 ## Ports and adapters
 
 | Application port                                              | Adapter                                                    | External system                                |
 | ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
 | `SourceAdapter`, `SourceReservation` (`generic-contracts.ts`) | `PostgresSource`                                           | PostgreSQL 17 or 18 over TLS, through `pg`     |
-| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`                                               | One HTTPS upstream, through `node:https`       |
+| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`, `RestSource`                                 | One HTTPS upstream, through `node:https`       |
 | `IdentityPort` (`generic-engine.ts`)                          | `OidcIdentityPort`                                         | None; local key set, through `jose`            |
 | `EventEncoder` (`bounded-event-channel.ts`)                   | `ndjsonEncoder`                                            | None                                           |
 | `ExecutionInput` callbacks `readRequest`, `readIdentity`      | `QueryRequestHandler`, for `QueryServer` and `Pqe.handler` | Node `https` server, or the server of the host |
@@ -266,18 +310,20 @@ Ownership rules that apply here are in [Resource ownership](../engineering/resou
 
 ## How to change it
 
-| Change                                             | Read first                                                                                                                   | Tests that cover it                                                                                      |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Add or change a SQL variant                        | `SqlVariant` checks in the `PostgresSource` constructor; the owning context's registry                                       | `tests/pro/postgres.test.ts`, `tests/pro/domains.test.ts`                                                |
-| Change scope settings or timeouts                  | `#start` in `postgres/source.ts`; [Data model](data-model.md)                                                                | `tests/pro-postgres-session-inventory.test.ts`, `tests/pro/postgres-races.test.ts`                       |
-| Change cancellation or settlement                  | `cancel` and `#absent` in `postgres/source.ts`; `tls-cancel.ts`                                                              | `tests/pro-postgres-cancellation.test.ts`, `tests/pro/postgres.test.ts`                                  |
-| Upgrade `pg` or support another server major       | `bounded-client.ts`, `#sessionBinding`, `backendKey`; ask the human first                                                    | `tests/pro-wire.test.ts`, `tests/consumers/driver-mismatch.mjs`, every native PostgreSQL suite           |
-| Change HTTP bounds, encoding or redirect behaviour | `bounded-https.ts`                                                                                                           | `tests/pro/http.test.ts`, `tests/pro/control-budget-http.test.ts`                                        |
-| Change the provider contract                       | `#run` and `verify` in `http/source.ts`; [Delivery provider](delivery-provider.md)                                           | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`                                  |
-| Change token validation or claims                  | `oidc.ts`; the projections in `src/reference/runtime.ts`                                                                     | `tests/pro-identity-cursor.test.ts`                                                                      |
-| Add a route, header or problem code                | `query-server.ts`, `problem.ts`                                                                                              | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                                                |
-| Change writing, drain or shutdown                  | `writeBounded`, `finish`, `RequestDrain`; `GenericQueryEngine.drain`                                                         | `tests/pro/backpressure.test.ts`, `tests/pro/destructive-cutoff.test.ts`, `tests/pro-create-pqe.test.ts` |
-| Change `createPqe`                                 | `create-pqe.ts`, `error-log.ts`; [ADR 009](../adr/009-create-pqe-and-modes.md), [ADR 010](../adr/010-errors-of-host-code.md) | `tests/pro-create-pqe.test.ts`, `tests/pro-error-report.test.ts`, the Board check in CI                  |
+| Change                                             | Read first                                                                                                                   | Tests that cover it                                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Add or change a SQL variant                        | `SqlVariant` checks in the `PostgresSource` constructor; the owning context's registry                                       | `tests/pro/postgres.test.ts`, `tests/pro/domains.test.ts`                                                                   |
+| Change scope settings or timeouts                  | `#start` in `postgres/source.ts`; [Data model](data-model.md)                                                                | `tests/pro-postgres-session-inventory.test.ts`, `tests/pro/postgres-races.test.ts`                                          |
+| Change cancellation or settlement                  | `cancel` and `#absent` in `postgres/source.ts`; `tls-cancel.ts`                                                              | `tests/pro-postgres-cancellation.test.ts`, `tests/pro/postgres.test.ts`                                                     |
+| Upgrade `pg` or support another server major       | `bounded-client.ts`, `#sessionBinding`, `backendKey`; ask the human first                                                    | `tests/pro-wire.test.ts`, `tests/consumers/driver-mismatch.mjs`, every native PostgreSQL suite                              |
+| Change HTTP bounds, encoding or redirect behaviour | `bounded-https.ts`                                                                                                           | `tests/pro/http.test.ts`, `tests/pro/control-budget-http.test.ts`                                                           |
+| Change defaults, profiles or reasons               | `source-settings.ts`, the tables above; [ADR 011](../adr/011-simpler-sources.md)                                             | `tests/source-settings.test.ts`, `tests/pro-postgres-pool-readiness.test.ts`, the component suites of gRPC, Redis and MySQL |
+| Change REST routes                                 | `rest-source.ts`; [security rules](../engineering/security.md#upstream-http-calls)                                           | `tests/rest-source.test.ts`                                                                                                 |
+| Change the provider contract                       | `#run` and `verify` in `http/source.ts`; [Delivery provider](delivery-provider.md)                                           | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`                                                     |
+| Change token validation or claims                  | `oidc.ts`; the projections in `src/reference/runtime.ts`                                                                     | `tests/pro-identity-cursor.test.ts`                                                                                         |
+| Add a route, header or problem code                | `query-server.ts`, `problem.ts`                                                                                              | `tests/pro-problem.test.ts`, `tests/pro/boundary.test.ts`                                                                   |
+| Change writing, drain or shutdown                  | `writeBounded`, `finish`, `RequestDrain`; `GenericQueryEngine.drain`                                                         | `tests/pro/backpressure.test.ts`, `tests/pro/destructive-cutoff.test.ts`, `tests/pro-create-pqe.test.ts`                    |
+| Change `createPqe`                                 | `create-pqe.ts`, `error-log.ts`; [ADR 009](../adr/009-create-pqe-and-modes.md), [ADR 010](../adr/010-errors-of-host-code.md) | `tests/pro-create-pqe.test.ts`, `tests/pro-error-report.test.ts`, the Board check in CI                                     |
 
 Every file here is frozen source for the PRO qualification; read [the current state](../qualification/state.md) before editing.
 
@@ -287,4 +333,4 @@ In `docs/Progressive-Query-Engine-Production-Design.md`: [§6](../Progressive-Qu
 
 ## Refusal tests
 
-The fast tests cover unsafe HTTP configuration, ambiguous public key sets, drain policies and incomplete JSON publication. The cancellation test uses a loopback peer that refuses TLS and a controlled business session to check retained debt. The [provider SDK component test](../../tests/pro/provider-sdk.test.ts) verifies provider identity, contract digest and duration mismatches over HTTPS.
+The fast tests cover unsafe HTTP configuration, REST values that would leave their route, ambiguous public key sets, drain policies and incomplete JSON publication. The cancellation test uses a loopback peer that refuses TLS and a controlled business session to check retained debt. The [provider SDK component test](../../tests/pro/provider-sdk.test.ts) verifies provider identity, contract digest and duration mismatches over HTTPS.

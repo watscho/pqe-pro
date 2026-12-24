@@ -130,20 +130,49 @@ if ($("#replay")) {
     "</small><button data-copy>Copy</button><pre>" +
     highlight(code.trim(), lang, links) +
     "</pre></div>";
-  const prose = (part) =>
-    part
-      .trim()
-      .split(/\n\n+/)
-      .filter(Boolean)
-      .map(
-        (p) =>
-          "<p>" +
-          escape(p)
-            .replace(/`([^`]+)`/g, "<code>$1</code>")
-            .replace(/\[([^\]]+)\]\((https:\/\/[^)]+|#[^)]+)\)/g, '<a href="$2">$1</a>') +
-          "</p>",
-      )
-      .join("");
+  // Guides link to a section by its title alone; the address on the site names its guide too.
+  const address = (id) => {
+    const owner = guides.find((g) => slug(g.title) === id)
+      ? undefined
+      : guides.find((g) =>
+          [...g.body.replace(fence, "").matchAll(/^#{2,3} (.+)$/gm)].some((m) => slug(m[1]) === id),
+        );
+    return owner ? slug(owner.title) + "~" + id : id;
+  };
+  const inline = (text) =>
+    escape(text)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\[([^\]]+)\]\((https:\/\/[^)]+)\)/g, '<a href="$2">$1</a>')
+      .replace(
+        /\[([^\]]+)\]\(#([^)]+)\)/g,
+        (_, label, id) => '<a href="#' + address(id) + '">' + label + "</a>",
+      );
+  const cells = (row) =>
+    row
+      .slice(1, -1)
+      .split("|")
+      .map((cell) => cell.trim());
+  function paragraph(text) {
+    if (text.startsWith("- ")) {
+      const items = text.slice(2).split(/\n- /);
+      return "<ul>" + items.map((item) => "<li>" + inline(item) + "</li>").join("") + "</ul>";
+    }
+    if (text.startsWith("|")) {
+      const [head, , ...rows] = text.split("\n").map(cells);
+      const row = (values, tag) =>
+        "<tr>" + values.map((v) => `<${tag}>${inline(v)}</${tag}>`).join("") + "</tr>";
+      return (
+        '<div class="data-table"><table><thead>' +
+        row(head, "th") +
+        "</thead><tbody>" +
+        rows.map((values) => row(values, "td")).join("") +
+        "</tbody></table></div>"
+      );
+    }
+    return "<p>" + inline(text) + "</p>";
+  }
+  const prose = (part) => part.trim().split(/\n\n+/).filter(Boolean).map(paragraph).join("");
   const fence = /^```(\w+)\n([\s\S]*?)^```[ \t]*$/gm;
   function markdown(body) {
     return body
@@ -156,8 +185,17 @@ if ($("#replay")) {
           return block(part, all[i - 1]);
         }
         return part
-          .split(/^## (.+)$/m)
-          .map((text, index) => (index % 2 ? "<h2>" + escape(text) + "</h2>" : prose(text)))
+          .split(/^(##|###) (.+)$/m)
+          .map((text, index, pieces) => {
+            if (index % 3 === 1) {
+              return "";
+            }
+            if (index % 3 === 0) {
+              return prose(text);
+            }
+            const tag = "h" + pieces[index - 1].length;
+            return `<${tag}>${inline(text)}</${tag}>`;
+          })
           .join("");
       })
       .join("");
@@ -488,6 +526,17 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
         QueryServer: "a-query",
         ...Object.fromEntries(
           [
+            "SourceHost",
+            "SourceProfile",
+            "RestSource",
+            "RestSourceOptions",
+            "RestCall",
+            "HttpSourceOptions",
+            "PostgresSourceOptions",
+          ].map((item) => [item, "sources"]),
+        ),
+        ...Object.fromEntries(
+          [
             "createPqe",
             "processAuthority",
             "queryModes",
@@ -503,7 +552,6 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
             "RequestIdentity",
             "ErrorReport",
             "ErrorObserver",
-            "SourceHost",
             "OwnedSource",
             "DrainOptions",
             "DrainRecord",
@@ -611,7 +659,8 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
     return html;
   }
   function outline(id) {
-    const headings = [...article.querySelectorAll("h2,.method h3")];
+    const guide = guides.some((g) => slug(g.title) === id);
+    const headings = [...article.querySelectorAll(guide ? "h2,h3" : "h2,.method h3")];
     const target = location.hash.split("~")[1];
     let section;
     const items = headings.map((h) => {
@@ -640,6 +689,11 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
   }
   function render() {
     const id = current();
+    // An address that names only a section, as in the README on npm.
+    if (address(id) !== id) {
+      location.replace("#" + address(id));
+      return;
+    }
     const guide = guides.find((g) => slug(g.title) === id);
     const entry = entries.find(
       (e) =>

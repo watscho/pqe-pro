@@ -1,6 +1,6 @@
 # ADR 011: sources with defaults, ordinary REST services and weak dependencies
 
-Date: 24 December 2026. Status: **proposed**. No product code has changed.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented on `codex/simpler-sources`. Not released.
 
 ## Context
 
@@ -119,6 +119,15 @@ A prototype outside the repository, in a copy of the sources: two new files of a
 - **`scarce`:** the table above. After 4 seconds of 503 the service recovers, the breaker closes by itself and the groups are ready again: 20 failed calls instead of 155.
 - **Breaker:** with timeouts counted it opens after 23 or 24 calls in three runs; before, never in 36.
 - **Reasons:** gRPC, Redis, HTTP and two failed PostgreSQL starts were tried. **Not tried:** MySQL and PostgreSQL with a real server, because both run only in CI. The implementation has to prove them there.
+
+**The implementation** repeats these cases as tests in the repository:
+
+- `tests/rest-source.test.ts`: the REST cases over TLS, connections that survive a 404, and a page with a hanging `scarce` service. Of nine groups four time out, two are skipped as busy and three by the breaker; the other group of the page is always ready.
+- `tests/source-settings.test.ts`: complete configurations are unchanged, and the profiles.
+- `tests/pro-source-breaker.test.ts`: timeouts open the breaker and reopen it after a failed probe; a cancelled call, an answer that had arrived and a refused request do not.
+- `tests/pro-postgres-pool-readiness.test.ts` and the component suites of gRPC, Redis, MySQL and PostgreSQL: the reasons. The real MySQL 8.4 and PostgreSQL 17 and 18 run in CI.
+
+Three things were found on the way. A driver timeout and a failed PostgreSQL statement had no category, so they would not have counted for the breaker. `HttpSource` reported `INVALID_JSON` when the last part of an answer broke the size limit. And the documentation site showed lists and tables as raw Markdown.
 
 ## What changes for existing users
 

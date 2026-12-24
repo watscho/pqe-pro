@@ -13,7 +13,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 32 are in `main`. The owner also asked for items 33 to 35: simpler sources, Web `Request` and `Response` for Next.js, the modes `search` and `patient`. Each needs its own design and approval. Item 33 comes first. Its design, [ADR 011](../adr/011-simpler-sources.md), waits for the owner on `codex/simpler-sources`; no product code has changed there. After approval, follow its implementation plan.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 32 are in `main`. The owner also asked for items 33 to 35: simpler sources, Web `Request` and `Response` for Next.js, the modes `search` and `patient`. Each needs its own design and approval. Item 33, [simpler sources with `RestSource`, defaults and the profile `scarce`](../adr/011-simpler-sources.md), is approved and implemented on `codex/simpler-sources`. The merge into `main` needs the owner. Items 34 and 35 come next; `patient` in item 35 raises documented deadlines and needs an explicit decision.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 

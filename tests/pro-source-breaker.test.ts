@@ -241,6 +241,69 @@ void test("local cancellation and business rejection do not open the provider-he
   assert.deepEqual(run.counts(), { starts: 12, intents: 12 });
 });
 
+for (const code of ["GROUP_TIMEOUT", "DEADLINE_EXCEEDED"] as const) {
+  void test(`a service that lets the time of a call run out opens the breaker: ${code}`, async () => {
+    const run = fixture();
+    async function interrupted(answer?: SourceFailure | "ready") {
+      const value = deferred<unknown>();
+      const cleanup = deferred<SourceSettlement>();
+      run.behavior(() => ({
+        result: value.promise,
+        settled: cleanup.promise,
+        cancel: cancelFixtureOperation,
+      }));
+      const controller = new AbortController();
+      const rejected = assert.rejects(run.call(controller), new RegExp(code, "u"));
+      await flush();
+      if (answer === "ready") {
+        value.resolve({ ok: true });
+        await flush();
+      }
+      controller.abort(new TaskFailure(code));
+      await rejected;
+      value.reject(answer instanceof SourceFailure ? answer : new TaskFailure("CANCELLED"));
+      cleanup.resolve(settled);
+      await run.physical();
+      return run.sources.snapshot()[0]?.breaker.state;
+    }
+    // An answer that had arrived, or a refusal of the request, says that the service works.
+    for (let index = 0; index < 3; index++) {
+      assert.equal(await interrupted("ready"), "closed");
+      assert.equal(await interrupted(new SourceFailure("rejected", "UPSTREAM_ERROR")), "closed");
+    }
+    assert.equal(await interrupted(), "open");
+    await assert.rejects(run.call(), /CIRCUIT_OPEN/u);
+
+    // A probe that runs out of time closes nothing: the pause starts again.
+    run.clock.advance(100);
+    assert.equal(await interrupted(), "open");
+    await assert.rejects(run.call(), /CIRCUIT_OPEN/u);
+    run.clock.advance(100);
+    run.behavior(() => ({
+      result: Promise.resolve({ ok: true }),
+      settled: Promise.resolve(settled),
+      cancel: cancelFixtureOperation,
+    }));
+    await run.call();
+    await run.physical();
+    assert.equal(run.sources.snapshot()[0]?.breaker.state, "closed");
+  });
+}
+
+void test("an adapter that reports its own timeout counts as a failure of the service", async () => {
+  const run = fixture();
+  run.behavior(() => ({
+    result: Promise.reject(new TaskFailure("UPSTREAM_TIMEOUT")),
+    settled: Promise.resolve(settled),
+    cancel: cancelFixtureOperation,
+  }));
+  for (let index = 0; index < 2; index++) {
+    await assert.rejects(run.call(), /UPSTREAM_TIMEOUT/u);
+    await run.physical();
+  }
+  assert.equal(run.sources.snapshot()[0]?.breaker.state, "open");
+});
+
 void test("a failed half-open probe reopens the circuit without replaying the source operation", async () => {
   const run = fixture();
   run.behavior(() => failed("server"));

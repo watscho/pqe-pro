@@ -90,6 +90,8 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
           respond(null, Buffer.from([42]));
         } else if (id === 6) {
           respond({ code: status.UNAVAILABLE, details: "private upstream detail" });
+        } else if (id >= 100) {
+          respond({ code: id - 100, details: "private upstream detail" });
         } else {
           respond(null, encode({ id }));
         }
@@ -184,7 +186,11 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
           new GrpcSource({ ...config, ca: rootCertificates[0] }, [method]),
         );
         const operation = call({ method: "get", input: { id: 1 } }, 2500, untrusted);
-        await assert.rejects(operation.result, { code: "UPSTREAM_ERROR" });
+        await assert.rejects(operation.result, (error) => {
+          assert.deepEqual([error.code, error.category], ["UPSTREAM_ERROR", "rejected"]);
+          assert.match(error.cause.message, /^[A-Z_]*(?:CERT|SIGNATURE)[A-Z_]*$/u);
+          return true;
+        });
         assert.deepEqual(await operation.settlement(), {
           state: "settled",
           unknownRemoteOutcomes: 0,
@@ -279,6 +285,23 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         assert.equal(requests, 8);
       },
     );
+    await t.test("only a status about the request itself has a reason", async () => {
+      for (const [name, category] of [
+        ["INVALID_ARGUMENT", "rejected"],
+        ["PERMISSION_DENIED", "rejected"],
+        ["UNIMPLEMENTED", "rejected"],
+        ["UNAUTHENTICATED", "rejected"],
+        ["RESOURCE_EXHAUSTED", "server"],
+        ["INTERNAL", "server"],
+      ]) {
+        await assert.rejects(get(100 + status[name]).result, (error) => {
+          assert.deepEqual([error.code, error.category], ["UPSTREAM_ERROR", category]);
+          const reason = category === "rejected" ? `gRPC ${name}: ${path}` : undefined;
+          assert.equal(error.cause?.message, reason);
+          return true;
+        });
+      }
+    });
   } finally {
     server.forceShutdown();
     await rm(directory, { recursive: true, force: true });

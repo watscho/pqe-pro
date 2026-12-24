@@ -131,6 +131,23 @@ export interface SourceObservation {
   readonly operation: string;
   readonly settlement: Promise<ObservedSettlement>;
 }
+const timeouts: ReadonlySet<string> = new Set([
+  "DEADLINE_EXCEEDED",
+  "GROUP_TIMEOUT",
+  "ROOT_TIMEOUT",
+  "UPSTREAM_TIMEOUT",
+]);
+function outOfTime(reason: unknown): boolean {
+  return reason instanceof TaskFailure && timeouts.has(reason.code);
+}
+/**
+ * What an interrupted call says to the breaker. A service that lets the time run out has failed it,
+ * unless its answer had already arrived. A client that left says nothing.
+ */
+function interruptedSample(signal: AbortSignal, sample: boolean | undefined): boolean | undefined {
+  return outOfTime(signal.reason) ? (sample ?? true) : undefined;
+}
+
 interface RegisteredSource {
   readonly adapter: SourceAdapter;
   readonly admission: FairAdmission;
@@ -718,6 +735,8 @@ export class SourceFacades {
 
         if (error instanceof SourceFailure) {
           healthSample = error.category === "transport" || error.category === "server";
+        } else if (outOfTime(error)) {
+          healthSample = true;
         }
         throw error;
       },
@@ -816,7 +835,11 @@ export class SourceFacades {
             return { ...report, state: "debt" as const };
           }
 
-          this.#outcome(entry, context.signal.aborted ? undefined : healthSample, breakerAttempt);
+          this.#outcome(
+            entry,
+            context.signal.aborted ? interruptedSample(context.signal, healthSample) : healthSample,
+            breakerAttempt,
+          );
           lease.release();
           return report;
         }

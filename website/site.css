@@ -640,6 +640,37 @@ tbody th span {
 td div {
   margin-top: 5px;
 }
+.data-table {
+  margin: 18px 0;
+  overflow-x: auto;
+}
+.data-table table {
+  table-layout: auto;
+}
+.data-table th:first-child {
+  width: auto;
+}
+.data-table code {
+  white-space: nowrap;
+}
+article ul {
+  margin: 14px 0;
+  padding-left: 22px;
+}
+article ul li,
+article ul li code {
+  color: inherit;
+}
+article ul li {
+  list-style: disc;
+  border: 0;
+  padding: 4px 0;
+  line-height: 1.6;
+}
+article ul li code {
+  display: inline;
+  width: auto;
+}
 .method {
   margin: 25px 0 38px;
 }

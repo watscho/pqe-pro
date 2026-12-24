@@ -15,6 +15,7 @@ import { z } from "zod";
 import type { ErrorReport } from "../src/execution/application/error-report.ts";
 import type { IdentityPort } from "../src/execution/application/generic-engine.ts";
 import { defineContract, defineQuery } from "../src/execution/application/query-definition.ts";
+import type { SourceHost } from "../src/execution/application/source-settings.ts";
 import { executeSsr } from "../src/execution/application/ssr.ts";
 import {
   createPqe,
@@ -22,7 +23,6 @@ import {
   type OwnedSource,
   type Pqe,
   type PqeOptions,
-  type SourceHost,
 } from "../src/execution/presentation/node/create-pqe.ts";
 import { deferred } from "./helpers.ts";
 

@@ -17,3 +17,11 @@ export class SourceFailure extends TaskFailure {
     this.category = category;
   }
 }
+
+/** A refused certificate is a wrong setting, not an outage. Only its error code goes on. */
+export function certificateFailure(error: unknown): SourceFailure | undefined {
+  const code: unknown = error instanceof Error ? Reflect.get(error, "code") : undefined;
+  return typeof code === "string" && /^[A-Z_]{1,64}$/u.test(code) && /CERT|SIGNATURE/u.test(code)
+    ? new SourceFailure("rejected", "UPSTREAM_ERROR", { cause: new Error(code) })
+    : undefined;
+}

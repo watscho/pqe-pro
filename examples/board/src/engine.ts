@@ -2,16 +2,16 @@
 import { z } from "zod";
 import { defineQuery } from "@pqe-pro/core";
 import { createPqe } from "@pqe-pro/node";
-import { HttpSource } from "@pqe-pro/source-http";
+import { RestSource } from "@pqe-pro/source-http";
 import { boardContract } from "./contract.ts";
 import { activityResponse, itemsResponse } from "./catalog-service.ts";
 
 export interface BoardEngineOptions {
-  /** The upstream catalog service, for example https://127.0.0.1:9443/catalog. */
-  readonly catalogEndpoint: string;
-  /** PEM certificate authority that signed the catalog service certificate. */
+  /** The upstream catalog service, for example https://127.0.0.1:9443. */
+  readonly catalogUrl: string;
+  /** PEM certificate authority of a private certificate. A public one needs none. */
   readonly catalogCa: string;
-  /** Bearer token for the catalog service, at least 32 characters; never sent to clients. */
+  /** Bearer token for the catalog service; never sent to clients. */
   readonly catalogToken: string;
 }
 
@@ -32,7 +32,7 @@ export const boardQuery = defineQuery({
     async load(input, context) {
       const { items } = await context.call(
         "catalog",
-        { kind: "items", board: context.authorized.board, size: input.size },
+        { route: "items", path: { board: context.authorized.board }, query: { size: input.size } },
         itemsResponse,
       );
       return { items, pageInfo: { endCursor: null, hasNextPage: false } };
@@ -46,7 +46,7 @@ export const boardQuery = defineQuery({
       async load(args, context) {
         const { counts } = await context.call(
           "catalog",
-          { kind: "activity", board: context.authorized.board, ids: args.ids },
+          { route: "activity", path: { board: context.authorized.board }, query: { id: args.ids } },
           activityResponse,
         );
         return args.ids.map((id) => {
@@ -75,22 +75,20 @@ export function createBoard(options: BoardEngineOptions) {
       context: { role: "editor" },
     }),
     // The source owns the HTTPS connections to the catalog service and reports their settlement.
-    sources: ({ clock, generation }) => [
-      new HttpSource(
+    // Sizes such as `capacity` have defaults; `pqe.explain()` shows them.
+    sources: (host) => [
+      new RestSource(
         {
           id: "catalog",
-          generation,
-          endpoint: options.catalogEndpoint,
+          url: options.catalogUrl,
           ca: options.catalogCa,
           token: options.catalogToken,
-          capacityScope: "local_io",
-          capacity: 8,
-          rootReserve: 2,
-          maxQueuedTasks: 32,
-          maxDurationMs: 1000,
-          maxBodyBytes: 16384,
+          routes: {
+            items: "GET /boards/{board}/items",
+            activity: "GET /boards/{board}/activity",
+          },
         },
-        clock,
+        host,
       ),
     ],
   });
