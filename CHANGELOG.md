@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- Stop servers without waiting for open connections. A client that kept its connection after the last answer held `pqe.close()` and `QueryServer.close()` until the hard cutoff, 5 seconds by default, although every request had been answered. A connection that a browser or load balancer had opened in advance and never used held it for 3 seconds, and `grace_expired` was reported. Both now close at once, also in `ControlServer` and in the server of `@pqe-pro/provider-http`. Running requests keep their time, and a request that has just arrived is still refused with 503 `OVERLOADED`.
+
 ## 0.8.0
 
 This version makes PQE easier to integrate: `createPqe()`, modes for common screens, handlers for existing servers and Next.js, and sources with defaults. Protocol v1 and the raw API stay. Some defaults behave differently; the [migration guide](website/guides.md#from-07-to-08) lists what to check when upgrading from 0.7.

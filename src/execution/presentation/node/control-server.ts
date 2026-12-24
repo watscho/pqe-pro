@@ -13,6 +13,7 @@ import { FairAdmission } from "../../application/admission.ts";
 import { isOwnershipBookkeeping } from "../../application/control-admission.ts";
 import type { Clock } from "../../application/ports.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+import { ListenerConnections } from "../../../shared/infrastructure/listener-connections.ts";
 import { boundary } from "../../application/task-boundary.ts";
 import { ControlAdmissionDiagnostics } from "./control-admission-diagnostic.ts";
 import {
@@ -111,6 +112,7 @@ async function readBody(request: IncomingMessage, signal: AbortSignal): Promise<
 }
 export class ControlServer {
   readonly server: Server;
+  readonly #connections: ListenerConnections;
   #service: ControlEndpoint;
   #clock: Clock;
   #envelopes: FairAdmission;
@@ -166,6 +168,7 @@ export class ControlServer {
     this.server.keepAliveTimeout = 5000;
     this.server.setTimeout(2000, (socket) => socket.destroy());
     this.server.on("clientError", (_error, socket) => socket.destroy());
+    this.#connections = new ListenerConnections(this.server);
   }
   #queues() {
     return {
@@ -472,18 +475,8 @@ export class ControlServer {
     this.#envelopes.drain();
     this.#readers.drain();
     this.#gate.drain();
-    const closed = new Promise<void>((resolve, reject) =>
-      this.server.close((error) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve();
-        }
-      }),
-    );
-    this.server.closeIdleConnections();
+    const closed = this.#connections.close();
     await Promise.all([...this.#handlers]);
-    this.server.closeIdleConnections();
     await closed;
   }
 }

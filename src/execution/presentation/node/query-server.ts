@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { ListenerConnections } from "../../../shared/infrastructure/listener-connections.ts";
 import { uuidV7 } from "../../../shared/infrastructure/uuid-v7.ts";
 import type {
   GenericQueryEngine,
@@ -60,6 +61,7 @@ export function publicationBounds(events: readonly ProgressiveEvent[]) {
 /** Public transport has no fixture controls, identity defaults, recovery actions or raw error serialization. */
 export class QueryServer {
   readonly server: Server;
+  readonly #connections: ListenerConnections;
   readonly #drain: RequestDrain;
   constructor(engine: GenericQueryEngine, options: QueryServerOptions) {
     const frozen = Object.freeze({ ...options });
@@ -68,6 +70,7 @@ export class QueryServer {
     this.server = createQueryListener(options.tls, (request, response) => {
       this.#drain.own(requests.handle(request, response, this.#drain.draining), response);
     });
+    this.#connections = new ListenerConnections(this.server);
   }
   snapshot() {
     return this.#drain.snapshot();
@@ -76,7 +79,7 @@ export class QueryServer {
     await listenOn(this.server, host, port);
   }
   close(): Promise<void> {
-    return this.#drain.close(this.server);
+    return this.#drain.close(this.#connections);
   }
 }
 

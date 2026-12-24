@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { Server } from "node:https";
 import type { AddressInfo } from "node:net";
+import { ListenerConnections } from "../../../shared/infrastructure/listener-connections.ts";
 import { uuidV7 } from "../../../shared/infrastructure/uuid-v7.ts";
 import type {
   CallContext,
@@ -241,7 +241,7 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
     engine.report({ error, requestId, query: null, stage: "request", group: null });
     return requestId;
   };
-  let listener: Server | undefined;
+  let connections: ListenerConnections | undefined;
   let listening: Promise<void> | undefined;
   let closing: Promise<void> | undefined;
 
@@ -283,18 +283,18 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
       return exchange.response;
     },
     async listen({ host, port, tls }) {
-      if (listener || closing) {
+      if (connections || closing) {
         throw new Error("LISTEN_NOT_AVAILABLE");
       }
       const server = createQueryListener(tls, (request, response) => {
         serveNode(request, response, true);
       });
-      listener = server;
+      connections = new ListenerConnections(server);
       listening = listenOn(server, host, port);
       try {
         await listening;
       } catch (error) {
-        listener = undefined;
+        connections = undefined;
         throw error;
       }
       const address = server.address();
@@ -308,7 +308,7 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
         engine.drain(false);
         // A server that is still starting cannot be closed yet; one that failed is not ours.
         await listening?.catch(() => undefined);
-        await drain.close(listener);
+        await drain.close(connections);
         await closeSources(sources);
       })());
     },

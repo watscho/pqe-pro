@@ -2,23 +2,23 @@
 
 The current baseline is [0.8.0](../CHANGELOG.md#080). It contains items 26 to 36 of the [high-level API work](#high-level-api).
 
-**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the owner put items 4, 6, 7 and 37 off until after 0.8.0. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the owner put items 4, 6, 7 and 37 off until after 0.8.0. The owner has since approved item 37, which is done and not released. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                       |   Hours |
-| ------ | --------------------------------------------------------------------------- | ------: |
-| **B**  | **Recommended.** Finish items 4 and 37, then release them as 0.8.1          | **3–6** |
-| C      | Finish items 4–7 and 37 including the full soak and benchmark, then release |    7–14 |
-| D      | Finish items 4–13 and 37 including the architecture work, then release      |   14–29 |
-| E      | Start with MongoDB (17), with publication planned separately                |    8–16 |
-| F      | Start with GraphQL (18), with publication planned separately                |    5–10 |
+| Choice | Scope                                                                 |   Hours |
+| ------ | --------------------------------------------------------------------- | ------: |
+| **B**  | **Recommended.** Finish item 4, then release it with item 37 as 0.8.1 | **2–4** |
+| C      | Finish items 4–7 including the full soak and benchmark, then release  |    7–14 |
+| D      | Finish items 4–13 including the architecture work, then release       |   14–29 |
+| E      | Start with MongoDB (17), with publication planned separately          |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately          |    5–10 |
 
 ### Proposed sequence for option B
 
 | Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.8.1     | [4, 37](#reliability-and-ci)                                                                | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |   3–6 |
+| 0.8.1     | [4, 37](#reliability-and-ci)                                                                | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |   2–4 |
 | 0.9.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 20–41 |
 | 0.10.0    | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
 | 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
@@ -29,7 +29,7 @@ For each release, follow [the release procedure](engineering/releasing.md). Revi
 
 ## Reliability and CI
 
-Items 1–3 and 5 are done. Items 4 and 37 take **2–4 hours**. Items 6–7 add **4–8 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
+Items 1–3, 5 and 37 are done. Item 4 takes **1–2 hours**. Items 6–7 add **4–8 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
 
 |  ID | Work                                                                     | Hours | Completion check                                                                                                                                                                                                                                                                                                                    |
 | --: | ------------------------------------------------------------------------ | ----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ Items 1–3 and 5 are done. Items 4 and 37 take **2–4 hours**. Items 6–7 add
 |   5 | Intermittent CI failures                                                 |  Done | Causes and fixes are in [the state history](archive/2026-12-23-state.md): control pool, mass cancellation, optional containment, reference UI, the Next.js refresh report and unbounded browser installations. A new failure needs its own cause; a successful rerun alone does not close it.                                       |
 |   6 | [Full delivery soak](soak-plan.md)                                       |   2–4 | After 4, run the 30-minute active profile manually or on a schedule. Retain all checkpoints and review heap drift, scheduling lag, cancellation and zero backends at teardown.                                                                                                                                                      |
 |   7 | [Browser benchmark](engineering/testing.md#benchmark)                    |   2–4 | Agree on the browser environment first. Run separately from routine CI, rotate JSON, NDJSON and two requests, and record versions, sample counts and timing distributions. Keep reference measurements separate.                                                                                                                    |
-|  37 | Unused connections at shutdown                                           |   1–2 | A browser may open a connection in advance and send nothing. `pqe.listen()` and `QueryServer` then need up to 3 seconds to close instead of 1 ms, because Node does not count such a connection as idle. Close it at once without cutting a request that is just arriving.                                                          |
+|  37 | Open connections at shutdown                                             |  Done | Not released. Unused connections and those that a client keeps after its last answer no longer hold `pqe.listen()`, `QueryServer`, `ControlServer` and the provider server for 2 to 5 seconds. `tests/listener-shutdown.test.ts` checks it over real TLS.                                                                           |
 
 ## Architecture
 

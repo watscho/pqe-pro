@@ -1,4 +1,4 @@
-import type { Server } from "node:https";
+import type { ListenerConnections } from "../../../shared/infrastructure/listener-connections.ts";
 import type { GenericQueryEngine } from "../../application/generic-engine.ts";
 
 export interface DrainRecord {
@@ -76,13 +76,13 @@ export class RequestDrain {
       /* An observer cannot acknowledge or release shutdown ownership. */
     }
   }
-  /** Resolves once every request has released its ownership; also closes `listener` when given. */
-  close(listener?: Server): Promise<void> {
+  /** Resolves once every request has released its ownership; also closes the own listener when given. */
+  close(connections?: ListenerConnections): Promise<void> {
     return (this.#closing ??= (async () => {
       this.#draining = true;
       this.#engine.drain(false);
       this.#record("started");
-      const closed = listener ? closeListener(listener) : Promise.resolve();
+      const closed = connections?.close() ?? Promise.resolve();
       const clock = this.#engine.options.clock;
       const cutoff = clock.schedule(() => {
         this.#engine.drain();
@@ -91,7 +91,7 @@ export class RequestDrain {
       const hard = clock.schedule(() => {
         this.#hardCutoff = true;
         this.#engine.drain();
-        listener?.closeAllConnections();
+        connections?.destroy();
         for (const response of this.#handlers.values()) {
           response.destroy();
         }
@@ -111,18 +111,4 @@ export class RequestDrain {
       }
     })());
   }
-}
-
-function closeListener(listener: Server): Promise<void> {
-  const closed = new Promise<void>((resolve, reject) =>
-    listener.close((error) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    }),
-  );
-  listener.closeIdleConnections();
-  return closed;
 }

@@ -8,13 +8,14 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.8.0, all 15 `@pqe-pro` packages with `latest`, from commit `7858517`, tag `v0.8.0`. The registry contents and provenance of all 15 were verified, and so were a clean installation of 14 of them and the quick start of the site. Angular was not installed from the registry, because it needs a newer Node than this project uses.
 - **`main`:** has no unreleased product change.
+- **`codex/fast-shutdown`:** roadmap item 37, not merged. Servers stop at once although clients keep connections open. It also corrects a wait until the hard cutoff of 5 s after every answered request of a client that keeps its connection, found on the way; 0.8.0 and earlier have it.
 - **Known unstable CI tests:** one is watched. [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618 on a commit that changed only documentation: the request had ended before the worker handled `SIGTERM`, so there was nothing left to cut off. The worker behaved correctly and kept the reservation. The test now signals sooner and prints both times; what delayed the signal in that run is not known. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
 The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. All of them are in `main`. The next step is the owner's choice.
 
-[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The owner put the remaining tests off: Soak smoke (4), the full soak, the benchmark and the slow shutdown with unused connections (37) are open for 0.8.1.
+[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The owner put the remaining tests off: Soak smoke (4), the full soak and the benchmark are open. Item 4 is proposed for 0.8.1.
 
 Open owner decisions:
 

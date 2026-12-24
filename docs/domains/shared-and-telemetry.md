@@ -13,32 +13,33 @@ Not covered here: the `Telemetry` port and its phase, outcome and reason vocabul
 
 Neither directory is a composition root. `src/telemetry` has no layer subfolders.
 
-| Path                                                      | Contents                                                                                  |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `src/shared/application/bounded-json.ts`                  | `parseBoundedJson`, `JsonLimits`                                                          |
-| `src/shared/application/cursor.ts`                        | `CursorCodec<T>`: `seal(payload, binding)`, `open(token, binding)`                        |
-| `src/shared/infrastructure/signed-cursor.ts`              | `signedCursor`: HMAC-SHA-256 implementation of `CursorCodec`                              |
-| `src/shared/infrastructure/uuid-v7.ts`                    | `uuidV7`, `encodeUuidV7`                                                                  |
-| `src/shared/infrastructure/runtime-process.ts`            | `runConfiguredRuntime`: configuration, listen, signals, ready line, exit code             |
-| `src/shared/infrastructure/private-configuration.ts`      | `readPrivateConfiguration`                                                                |
-| `src/shared/infrastructure/private-metrics.ts`            | `PrivateMetricsServer`, `privateMetricsConfigSchema`                                      |
-| `src/shared/infrastructure/component-metrics.ts`          | `processMetrics`, `poolMetrics` for the control and provider processes                    |
-| `src/shared/infrastructure/postgres-durability.ts`        | Durability facts schema, SQL projection and the `synchronous_commit=on` connection option |
-| `src/shared/infrastructure/database-diagnostic.ts`        | `FirstDatabaseFailure`, `createDatabaseFailure`, `databaseDiagnosticNow`                  |
-| `src/shared/infrastructure/database-query-observation.ts` | `DatabaseQueryObservation`: per-checkout backend correlation                              |
-| `src/shared/infrastructure/database-timing.ts`            | `BoundedDatabaseTimings`: slow-statement ring                                             |
-| `src/shared/infrastructure/startup-diagnostic.ts`         | `providerStartupDiagnostic`                                                               |
-| `src/execution/application/terminal-record.ts`            | `terminalRecordSchema` and its inferred `TerminalRecord` type                             |
-| `src/telemetry/bounded.ts`                                | `BoundedTelemetry`, `sourceTraceSchema` and terminal re-exports                           |
-| `src/telemetry/phase.ts`                                  | `phaseRecordSchema`, `timedPhases`                                                        |
-| `src/telemetry/resources.ts`                              | `ResourceMetrics`, `workerMetricsSchema`                                                  |
-| `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                          |
-| `src/telemetry/export.ts`                                 | `TelemetryMetricsExporter` and the exported metric names                                  |
-| `src/telemetry/opentelemetry.ts`                          | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`   |
-| `src/telemetry/opentelemetry-tracing.ts`                  | `openTelemetryTracing`, the structural adapter over the host's tracer and context         |
-| `src/telemetry/validation.ts`                             | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                           |
-| `src/telemetry/pre-dispatch-debt.ts`                      | `preDispatchDebtSchema`                                                                   |
-| `src/telemetry/preparation-diagnostic.ts`                 | `PreparationDiagnostics`: per-operation identity and authorization diagnostics            |
+| Path                                                      | Contents                                                                                            |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/shared/application/bounded-json.ts`                  | `parseBoundedJson`, `JsonLimits`                                                                    |
+| `src/shared/application/cursor.ts`                        | `CursorCodec<T>`: `seal(payload, binding)`, `open(token, binding)`                                  |
+| `src/shared/infrastructure/signed-cursor.ts`              | `signedCursor`: HMAC-SHA-256 implementation of `CursorCodec`                                        |
+| `src/shared/infrastructure/uuid-v7.ts`                    | `uuidV7`, `encodeUuidV7`                                                                            |
+| `src/shared/infrastructure/runtime-process.ts`            | `runConfiguredRuntime`: configuration, listen, signals, ready line, exit code                       |
+| `src/shared/infrastructure/private-configuration.ts`      | `readPrivateConfiguration`                                                                          |
+| `src/shared/infrastructure/listener-connections.ts`       | `ListenerConnections`: closes an HTTPS server without waiting for connections that carry no request |
+| `src/shared/infrastructure/private-metrics.ts`            | `PrivateMetricsServer`, `privateMetricsConfigSchema`                                                |
+| `src/shared/infrastructure/component-metrics.ts`          | `processMetrics`, `poolMetrics` for the control and provider processes                              |
+| `src/shared/infrastructure/postgres-durability.ts`        | Durability facts schema, SQL projection and the `synchronous_commit=on` connection option           |
+| `src/shared/infrastructure/database-diagnostic.ts`        | `FirstDatabaseFailure`, `createDatabaseFailure`, `databaseDiagnosticNow`                            |
+| `src/shared/infrastructure/database-query-observation.ts` | `DatabaseQueryObservation`: per-checkout backend correlation                                        |
+| `src/shared/infrastructure/database-timing.ts`            | `BoundedDatabaseTimings`: slow-statement ring                                                       |
+| `src/shared/infrastructure/startup-diagnostic.ts`         | `providerStartupDiagnostic`                                                                         |
+| `src/execution/application/terminal-record.ts`            | `terminalRecordSchema` and its inferred `TerminalRecord` type                                       |
+| `src/telemetry/bounded.ts`                                | `BoundedTelemetry`, `sourceTraceSchema` and terminal re-exports                                     |
+| `src/telemetry/phase.ts`                                  | `phaseRecordSchema`, `timedPhases`                                                                  |
+| `src/telemetry/resources.ts`                              | `ResourceMetrics`, `workerMetricsSchema`                                                            |
+| `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                                    |
+| `src/telemetry/export.ts`                                 | `TelemetryMetricsExporter` and the exported metric names                                            |
+| `src/telemetry/opentelemetry.ts`                          | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`             |
+| `src/telemetry/opentelemetry-tracing.ts`                  | `openTelemetryTracing`, the structural adapter over the host's tracer and context                   |
+| `src/telemetry/validation.ts`                             | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                                     |
+| `src/telemetry/pre-dispatch-debt.ts`                      | `preDispatchDebtSchema`                                                                             |
+| `src/telemetry/preparation-diagnostic.ts`                 | `PreparationDiagnostics`: per-operation identity and authorization diagnostics                      |
 
 ## What `src/shared` exports, and to whom
 
