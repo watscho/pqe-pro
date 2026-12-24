@@ -19,7 +19,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 40](../roadmap.md#high-level-api) track it. Items 26 to 38 are done and released, 39 and 40 are done.
 
-[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The soak smoke (4) runs in CI on `codex/soak-smoke`, which waits for the owner's word to merge. The full soak (6) and the benchmark (7) are open.
+[Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the benchmark (7) are open. Next is the repair of the breaker (41) and of the PostgreSQL race test above, on a new branch.
 
 Open owner decisions:
 
