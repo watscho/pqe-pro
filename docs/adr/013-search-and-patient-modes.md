@@ -1,6 +1,6 @@
 # ADR 013: the modes `search` and `patient`
 
-Date: 24 December 2026. Status: **accepted**, both modes implemented in `main`, not released.
+Date: 24 December 2026. Status: **accepted**, both modes implemented, part of 0.8.0.
 
 ## Context
 

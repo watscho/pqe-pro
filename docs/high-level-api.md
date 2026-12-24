@@ -1,6 +1,6 @@
 # High-level API
 
-Status: **the first version is implemented and not released**: `createPqe()`, the handler and the modes `page`, `card`, `enrich`, `search` and `patient`. [ADR 009](adr/009-create-pqe-and-modes.md) has the decision, [the package guide](../packages/README.md#less-wiring-with-createpqe) the usage. Where this page differs, they are right: it keeps the first draft. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
+Status: **the first version is implemented and part of 0.8.0**: `createPqe()`, the handler and the modes `page`, `card`, `enrich`, `search` and `patient`. [ADR 009](adr/009-create-pqe-and-modes.md) has the decision, [the package guide](../packages/README.md#less-wiring-with-createpqe) the usage. Where this page differs, they are right: it keeps the first draft. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
 
 ## Problem
 

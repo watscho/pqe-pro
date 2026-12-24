@@ -1,6 +1,6 @@
 # ADR 012: a handler for Web `Request` and `Response`, first for Next.js
 
-Date: 24 December 2026. Status: **accepted**, implemented in `main`, not released.
+Date: 24 December 2026. Status: **accepted**, implemented, part of 0.8.0.
 
 ## Context
 
