@@ -49,28 +49,28 @@ These are options, not modes:
 
 Collected in two rounds with GPT-6.3 Astra and checked against the code where marked. "Works" means the engine supports it, not that it was tested in such an application.
 
-| Case                                                         | What makes it hard                                     | Today                                                              |
-| ------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------ |
-| Marketplace page, customer 360 card                          | One slow system holds the whole screen                 | Works                                                              |
-| Field service on a bad mobile network                        | A cut stream must not look complete                    | Works                                                              |
-| Machine telemetry                                            | Missing, zero and failed are different facts           | Works                                                              |
-| Documents selected in another system                         | Rights must be checked again                           | Engine works, no public browser API                                |
-| Home screen without a main entity                            | An empty root drops every group                        | Works with the user as the single root row                         |
-| Microsoft Graph or GitHub batches                            | A successful response contains failed rows             | Needs a mapping in the loader                                      |
-| AI assistant sending 20 reads and dropping half              | One user takes the whole capacity                      | Not solved; [designed](adr/006-active-request-limit-per-tenant.md) |
-| Salary visible to HR only                                    | The group must not exist for others                    | Needs a separate contract                                          |
-| Large customer crowding out small ones                       | Fairness orders the queue, not running work (measured) | Not solved; [designed](adr/006-active-request-limit-per-tenant.md) |
-| One PostgreSQL database per customer                         | A query names one static source                        | Not possible; MySQL maps up to 128 databases on one host           |
-| Search index returns IDs, the database authorizes            | Rows vanish after pagination                           | Not possible; authorize inside the search                          |
-| Stock minus reservations                                     | A group has one source call                            | Not possible; prepare a combined read model                        |
-| Sorting by a price whose fees arrive later                   | The order changes after publication                    | Not possible; compute the price first                              |
-| Live maps, large exports, one consistent cross-system moment | A stream, a job or a transaction                       | Out of scope                                                       |
+| Case                                                         | What makes it hard                                     | Today                                                                |
+| ------------------------------------------------------------ | ------------------------------------------------------ | -------------------------------------------------------------------- |
+| Marketplace page, customer 360 card                          | One slow system holds the whole screen                 | Works                                                                |
+| Field service on a bad mobile network                        | A cut stream must not look complete                    | Works                                                                |
+| Machine telemetry                                            | Missing, zero and failed are different facts           | Works                                                                |
+| Documents selected in another system                         | Rights must be checked again                           | Engine works, no public browser API                                  |
+| Home screen without a main entity                            | An empty root drops every group                        | Works with the user as the single root row                           |
+| Microsoft Graph or GitHub batches                            | A successful response contains failed rows             | Needs a mapping in the loader                                        |
+| AI assistant sending 20 reads and dropping half              | One user takes the whole capacity                      | Set [a limit per user](adr/006-active-request-limit-per-tenant.md)   |
+| Salary visible to HR only                                    | The group must not exist for others                    | Needs a separate contract                                            |
+| Large customer crowding out small ones                       | Fairness orders the queue, not running work (measured) | Set [a limit per tenant](adr/006-active-request-limit-per-tenant.md) |
+| One PostgreSQL database per customer                         | A query names one static source                        | Not possible; MySQL maps up to 128 databases on one host             |
+| Search index returns IDs, the database authorizes            | Rows vanish after pagination                           | Not possible; authorize inside the search                            |
+| Stock minus reservations                                     | A group has one source call                            | Not possible; prepare a combined read model                          |
+| Sorting by a price whose fees arrive later                   | The order changes after publication                    | Not possible; compute the price first                                |
+| Live maps, large exports, one consistent cross-system moment | A stream, a job or a transaction                       | Out of scope                                                         |
 
 ## Order of work
 
 1. [ADR 005](adr/005-memory-charge-by-declared-size.md): charge memory by the declared value sizes. Done.
 2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. Done.
-3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Designed, not approved.
+3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Done.
 4. Group start order chosen by the server. A 10 ms group requested after two slow ones arrived after 869 ms, and after 18 ms when requested first (measured).
 5. Browser store: send only the latest input. A third quick `run()` can throw `STORE_RUN_LIMIT` while two earlier runs are closing (from the code).
 6. `createPqe()`, the handler and the first modes.

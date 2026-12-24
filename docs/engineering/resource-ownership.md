@@ -91,26 +91,27 @@ Rules:
 
 Every input, queue, pool and response has an explicit limit that is checked before the expensive step. A new feature that adds a buffer, a list or a wait adds its bound in the same change. The table lists where each kind of bound lives; default values are in the named constants and on the domain pages, and the specification's section 12 gives the reasoning.
 
-| What is bounded                    | Where                                                                                                                                                           |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Request body bytes                 | `readRequestBody` in `query-server.ts` stops reading at the limit; `ExecutionOwner` rechecks the parsed value.                                                  |
-| JSON depth, keys, array items      | `parseBoundedJson` in `src/shared/application/bounded-json.ts`, which scans before `JSON.parse` so duplicate keys cannot vanish.                                |
-| Structure of values                | `preparationStructure`, `publicValueStructure` and `internalDtoStructure` in `src/execution/domain/json-structure.ts`, applied by `snapshot` and `plainBytes`.  |
-| Identity evidence and result       | Byte checks in `ExecutionOwner` before and after `IdentityPort.resolve`.                                                                                        |
-| Page size and group count          | `limitsSchema` in `query-model.ts` (`maxPageSize`, `maxGroups`).                                                                                                |
-| Batch size                         | `SourceAdapter.maxBatchSize`; `SourceFacades.validate` rejects a query plan that exceeds the adapter's capability.                                              |
-| Source result bytes                | `SourceFacades.context` (separate budgets for preparation and execution results).                                                                               |
-| HTTP source body                   | `boundedHttps` in `src/execution/infrastructure/http/bounded-https.ts` counts decoded bytes, so compression cannot hide size.                                   |
-| PostgreSQL frames and rows         | `PostgresFrameGuard` in `bounded-client.ts` rejects an oversized frame before the driver allocates it; `SqlVariant.maxRows` and `maxBytes` bound the result.    |
-| Event and response bytes           | `maxEventBytes`, `maxResponseBytes` and `terminalReserveBytes` in `limitsSchema`; `validatePublicationBudget` proves at registration that a full response fits. |
-| Buffered (queued) event bytes      | `BoundedEventChannel`: a reservation is granted before the optional work starts, and the terminal event always keeps its reserve.                               |
-| Active preparations and executions | `engineLimitsSchema` in `generic-engine.ts`, including both queues and the total engine memory.                                                                 |
-| Source concurrency and queue       | `capacity`, `rootReserve` and `maxQueuedTasks` in `postgresSourceConfigSchema` and `httpSourceConfigSchema`.                                                    |
-| Physical operations                | `PhysicalOperations` (`maxActive`); the connection budget arithmetic is in `src/execution/domain/physical-budget.ts`.                                           |
-| Concurrent groups                  | `maxConcurrentGroups` in `policySchema`.                                                                                                                        |
-| Writer buffers                     | See the next section.                                                                                                                                           |
-| Telemetry records                  | Strict schemas with bounded identifiers and enumerated labels in `src/telemetry/bounded.ts`.                                                                    |
-| Browser runs and subscribers       | `QueryStore` in `src/browser/store.ts`; the NDJSON parser limits are passed to `parseNdjson` in `src/protocol/byte-parser.ts`.                                  |
+| What is bounded                          | Where                                                                                                                                                           |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request body bytes                       | `readRequestBody` in `query-server.ts` stops reading at the limit; `ExecutionOwner` rechecks the parsed value.                                                  |
+| JSON depth, keys, array items            | `parseBoundedJson` in `src/shared/application/bounded-json.ts`, which scans before `JSON.parse` so duplicate keys cannot vanish.                                |
+| Structure of values                      | `preparationStructure`, `publicValueStructure` and `internalDtoStructure` in `src/execution/domain/json-structure.ts`, applied by `snapshot` and `plainBytes`.  |
+| Identity evidence and result             | Byte checks in `ExecutionOwner` before and after `IdentityPort.resolve`.                                                                                        |
+| Page size and group count                | `limitsSchema` in `query-model.ts` (`maxPageSize`, `maxGroups`).                                                                                                |
+| Batch size                               | `SourceAdapter.maxBatchSize`; `SourceFacades.validate` rejects a query plan that exceeds the adapter's capability.                                              |
+| Source result bytes                      | `SourceFacades.context` (separate budgets for preparation and execution results).                                                                               |
+| HTTP source body                         | `boundedHttps` in `src/execution/infrastructure/http/bounded-https.ts` counts decoded bytes, so compression cannot hide size.                                   |
+| PostgreSQL frames and rows               | `PostgresFrameGuard` in `bounded-client.ts` rejects an oversized frame before the driver allocates it; `SqlVariant.maxRows` and `maxBytes` bound the result.    |
+| Event and response bytes                 | `maxEventBytes`, `maxResponseBytes` and `terminalReserveBytes` in `limitsSchema`; `validatePublicationBudget` proves at registration that a full response fits. |
+| Buffered (queued) event bytes            | `BoundedEventChannel`: a reservation is granted before the optional work starts, and the terminal event always keeps its reserve.                               |
+| Active preparations and executions       | `engineLimitsSchema` in `generic-engine.ts`, including both queues and the total engine memory.                                                                 |
+| Active requests per tenant and principal | `tenantRequests` and `principalRequests` in `engineLimitsSchema`, counted by `RequestScopes` until the execution is released. No default.                       |
+| Source concurrency and queue             | `capacity`, `rootReserve`, `tenantCapacity` and `maxQueuedTasks` in `postgresSourceConfigSchema` and `httpSourceConfigSchema`.                                  |
+| Physical operations                      | `PhysicalOperations` (`maxActive`); the connection budget arithmetic is in `src/execution/domain/physical-budget.ts`.                                           |
+| Concurrent groups                        | `maxConcurrentGroups` in `policySchema`.                                                                                                                        |
+| Writer buffers                           | See the next section.                                                                                                                                           |
+| Telemetry records                        | Strict schemas with bounded identifiers and enumerated labels in `src/telemetry/bounded.ts`.                                                                    |
+| Browser runs and subscribers             | `QueryStore` in `src/browser/store.ts`; the NDJSON parser limits are passed to `parseNdjson` in `src/protocol/byte-parser.ts`.                                  |
 
 **Count writer buffers as well as application buffers.** Bytes handed to `response.write()` are still in memory until the socket takes them. `executionMemoryAllowance` in `memory-plan.ts` therefore reserves the channel buffer and two further event-sized copies in addition to the materialized result (and, on the JSON and enrichment routes, copies of the whole response), and `writeBounded` reports the writer's buffered length to telemetry. Node's high-water mark is a threshold for backpressure, not a hard memory cap.
 

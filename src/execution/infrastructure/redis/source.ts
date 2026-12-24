@@ -39,12 +39,15 @@ export const redisSourceConfigSchema = z
     rootReserve: z.number().int().min(0).max(5),
     /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
     failureScope: z.enum(["engine", "source"]).optional(),
+    /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
+    tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
   })
   .refine(
-    ({ tenants, capacity, rootReserve }) =>
+    ({ tenants, capacity, rootReserve, tenantCapacity = capacity }) =>
       rootReserve < capacity &&
+      tenantCapacity <= capacity &&
       (["tenantId", "namespace", "username"] as const).every(
         (field) => new Set(tenants.map((t) => t[field])).size === tenants.length,
       ),
@@ -60,6 +63,7 @@ export class RedisSource implements SourceAdapter {
   readonly capacity: number;
   readonly rootReserve: number;
   readonly failureScope: "engine" | "source";
+  readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly #config: RedisSourceConfig;
@@ -75,6 +79,7 @@ export class RedisSource implements SourceAdapter {
     this.capacity = config.capacity;
     this.rootReserve = config.rootReserve;
     this.failureScope = config.failureScope ?? "engine";
+    this.tenantCapacity = config.tenantCapacity ?? config.capacity;
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
     for (const item of z.array(lookup).min(1).max(128).parse(lookups)) {

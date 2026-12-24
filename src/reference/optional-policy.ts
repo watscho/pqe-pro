@@ -16,6 +16,7 @@ export function optionalSourcePolicy(
     ...(adapter.preparationCapacity === undefined
       ? {}
       : { preparationCapacity: adapter.preparationCapacity }),
+    ...(adapter.tenantCapacity === undefined ? {} : { tenantCapacity: adapter.tenantCapacity }),
     optionalAdmission,
     ...(adapter.failureScope === undefined ? {} : { failureScope: adapter.failureScope }),
     maxBatchSize: adapter.maxBatchSize,

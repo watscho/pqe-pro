@@ -225,7 +225,7 @@ jobs:
         run: |
           node tests/pro/profiles.mjs up pg17
           node tests/pro/profiles.mjs up pg18
-      - name: Source adapter suites (native, tenant scope, source-clock, postgres-races, containment)
+      - name: Source adapter suites (native, tenant scope, source-clock, postgres-races, containment, tenant limit)
         # The suites normally take under a minute. A per-test timeout reports a hung test by name,
         # and the step timeout leaves the annotation, evidence and profile steps time to run.
         timeout-minutes: 15
@@ -239,7 +239,7 @@ jobs:
             --test-reporter=tap --test-reporter-destination="$evidence/tests.tap" \
             tests/pro/postgres.test.ts tests/pro/source-tenant-scope.test.ts \
             tests/pro/source-clock.test.ts tests/pro/postgres-races.test.ts \
-            tests/pro/postgres-containment.test.ts
+            tests/pro/postgres-containment.test.ts tests/pro/postgres-tenant-limit.test.ts
       - name: HTTPS source and control budget suites
         run: |
           set -euo pipefail

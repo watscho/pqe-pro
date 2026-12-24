@@ -31,18 +31,21 @@ export const mysqlSourceConfigSchema = z
     rootReserve: z.number().int().min(0).max(5),
     /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
     failureScope: z.enum(["engine", "source"]).optional(),
+    /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
+    tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
     cleanupMs: z.number().int().min(1).max(1000),
     tenants: z.array(tenantSchema).min(1).max(128),
   })
   .refine(
-    ({ tenants, capacity, rootReserve }) =>
+    ({ tenants, capacity, rootReserve, tenantCapacity = capacity }) =>
       rootReserve < capacity &&
+      tenantCapacity <= capacity &&
       new Set(tenants.map(({ tenantId }) => tenantId)).size === tenants.length &&
       new Set(tenants.map(({ user }) => user)).size === tenants.length &&
       new Set(tenants.map(({ database }) => database.toLowerCase())).size === tenants.length,
-    "Expected distinct tenant IDs, readers and schemas, with a root reserve below capacity",
+    "Expected distinct tenant IDs, readers and schemas, with a root reserve below capacity and a tenant share within it",
   );
 export type MysqlSourceConfig = z.infer<typeof mysqlSourceConfigSchema>;
 type MysqlTenant = z.infer<typeof tenantSchema>;
@@ -95,6 +98,7 @@ export class MysqlSource implements SourceAdapter {
   readonly capacity: number;
   readonly rootReserve: number;
   readonly failureScope: "engine" | "source";
+  readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly #config: MysqlSourceConfig;
@@ -110,6 +114,7 @@ export class MysqlSource implements SourceAdapter {
     this.capacity = this.#config.capacity;
     this.rootReserve = this.#config.rootReserve;
     this.failureScope = this.#config.failureScope ?? "engine";
+    this.tenantCapacity = this.#config.tenantCapacity ?? this.#config.capacity;
     this.maxQueuedTasks = this.#config.maxQueuedTasks;
     this.maxDurationMs = this.#config.maxDurationMs;
     for (const variant of variants) {

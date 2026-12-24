@@ -629,6 +629,7 @@ export const meanings = {
   telemetry: "Observer for timing, resource and terminal records.",
   preparationCapacity: "Slots for identity and authorization.",
   capacity: "Concurrent physical work slots for this source.",
+  tenantCapacity: "Slots that one tenant may use at most. Not in 0.7.2 or earlier.",
   rootReserve: "Capacity protected for required work.",
   maxQueuedTasks: "Maximum tasks waiting for admission.",
   failureScope:

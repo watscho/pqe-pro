@@ -66,6 +66,8 @@ function rejectionCode(error: unknown): ProblemCode {
     case "UPSTREAM_ERROR":
     case "INVALID_RESULT":
       return "UPSTREAM_ERROR";
+    case "RATE_LIMITED":
+      return "RATE_LIMITED";
     case "OVERLOADED":
     case "SOURCE_DEBT":
     case "FEATURE_DISABLED":

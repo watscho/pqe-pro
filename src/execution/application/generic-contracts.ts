@@ -72,6 +72,12 @@ export interface SourceAdapter {
    * root reserve.
    */
   readonly preparationCapacity?: number;
+  /**
+   * The largest share of this source that one tenant may use (1..capacity, the default). It works
+   * like a smaller copy of the source: the reserve, the preparation bound and the queue scale with
+   * it. Identity calls stay outside, because their tenant is not known yet.
+   */
+  readonly tenantCapacity?: number;
   /** Defaults to queue; immediate refusal applies only before optional source ownership begins. */
   readonly optionalAdmission?: "queue" | "reject_if_busy";
   readonly maxBatchSize: number;
@@ -280,6 +286,7 @@ export const telemetryReasons = Object.freeze([
   "none",
   "deadline",
   "overloaded",
+  "rate_limited",
   "circuit_open",
   "feature_disabled",
   "not_found",
@@ -338,6 +345,9 @@ export function telemetryFailure(error: unknown): Pick<TelemetryPhase, "outcome"
     }
     if (code === "OVERLOADED" || code === "DRAINING") {
       return { outcome: "rejected", reason: "overloaded" };
+    }
+    if (code === "RATE_LIMITED") {
+      return { outcome: "rejected", reason: "rate_limited" };
     }
     if (
       code === "DEADLINE_EXCEEDED" ||

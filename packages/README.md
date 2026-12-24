@@ -204,6 +204,43 @@ A value above its declared limit is rejected, so leave room for growth.
 
 The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `peakBytes`. `reserveRejections` counts refused initial reservations and `transferRejections` counts failed resizes. Reading the counters leaves them intact. A quarantined request keeps its charge until cleanup is proven. These diagnostics describe logical reservations. Measure process memory separately.
 
+## Keeping one busy tenant from crowding out the others
+
+By default a tenant only affects the order of waiting work, so one busy customer can use up the memory and the source slots of a process. Limit its active requests in the engine:
+
+```ts
+// limits.ts
+import { referenceEngineLimits } from "@pqe-pro/core";
+
+export const limits = {
+  ...referenceEngineLimits,
+  memoryBytes: 512 * 1024 * 1024,
+  tenantRequests: 8,
+  principalRequests: 3,
+};
+```
+
+- `tenantRequests` counts the active requests of one tenant, `principalRequests` those of one user inside it. Both come from your identity port, never from the request. Without a principal ID only the tenant is counted.
+- A request above a limit gets 429 `RATE_LIMITED` at once, before authorization. The clients do not retry it. A cancelled request counts until its cleanup is proven.
+- As a starting point take at most `maxExecutions / (tenants busy at the same time + 1)`, with `maxExecutions` from the memory plan above. A low limit leaves capacity unused when only one tenant is active.
+- `engine.scopes.snapshot()` returns the active tenants and principals and the refusals by each limit, without names.
+
+A source with fewer slots than the limit needs its own share. `tenantCapacity`, from 1 to `capacity`, works for every packaged source and for your own `SourceAdapter`:
+
+```ts
+// delivery.ts
+import { HttpSource, type HttpSourceConfig } from "@pqe-pro/source-http";
+import { systemClock } from "@pqe-pro/node";
+
+export function delivery(config: HttpSourceConfig) {
+  return new HttpSource({ ...config, id: "delivery", capacity: 6, tenantCapacity: 3 }, systemClock);
+}
+```
+
+One tenant then holds at most three of the six slots; its part of the root reserve and of the queue shrinks alike. Calls above the share wait or are refused like calls to a busy source: a group is `skipped` with the reason `overloaded`.
+
+Each process counts for itself. Requests are counted only after their identity is known, so keep a rate limit in your gateway against floods.
+
 ## Keeping an optional source from closing the page
 
 Sometimes PQE cannot prove that a cancelled or failed call has ended, for example when a database cannot be reached to confirm it. The capacity of that call then stays occupied, and by default the engine refuses all new requests until the process is replaced. For a source that only optional groups use, close just the source instead:

@@ -9,9 +9,14 @@ export class AdmissionError extends Error {
 }
 /** Ranked root, then preparation, then optional under `root_priority` (§10.3). */
 export type AdmissionClass = "root" | "preparation" | "optional";
-interface Waiting {
+interface AdmissionCall {
   readonly tenant: string;
   readonly taskClass: AdmissionClass;
+  /** Counts against its tenant's share of the gate. */
+  readonly shared: boolean;
+}
+type TenantLeases = Record<AdmissionClass | "all", number>;
+interface Waiting extends AdmissionCall {
   readonly deadline: number;
   readonly orderingDeadline: number;
   readonly grant: (lease: Lease) => void;
@@ -31,6 +36,8 @@ export interface AdmissionRequest {
   readonly orderingDeadline?: number;
   /** A false value refuses saturation without entering the bounded queue or bypassing its order. */
   readonly waitForCapacity?: boolean;
+  /** A false value keeps the call outside `tenantCapacity`: its tenant is not verified yet. */
+  readonly tenantShare?: boolean;
   readonly signal: AbortSignal;
 }
 
@@ -74,6 +81,9 @@ export class FairAdmission {
   readonly maxQueued: number;
   readonly capacity: number;
   readonly preparationCapacity: number;
+  /** Leases that one tenant may hold; below `capacity` its tenants are counted. */
+  readonly tenantCapacity: number;
+  #tenants = new Map<string, TenantLeases>();
   constructor(
     capacity: number,
     maxQueued: number,
@@ -81,22 +91,28 @@ export class FairAdmission {
     clock: Clock,
     priority: AdmissionPriority = "root_priority",
     preparationCapacity: number = defaultPreparationCapacity(capacity, rootReserve),
+    tenantCapacity: number = capacity,
   ) {
     this.capacity = capacity;
     this.maxQueued = maxQueued;
     this.rootReserve = rootReserve;
     this.preparationCapacity = preparationCapacity;
+    this.tenantCapacity = tenantCapacity;
     this.clock = clock;
     this.#priority = validateAdmissionPriority(priority);
 
     if (
-      ![capacity, maxQueued, rootReserve, preparationCapacity].every(Number.isSafeInteger) ||
+      ![capacity, maxQueued, rootReserve, preparationCapacity, tenantCapacity].every(
+        Number.isSafeInteger,
+      ) ||
       capacity <= 0 ||
       maxQueued < 0 ||
       rootReserve < 0 ||
       rootReserve > capacity ||
       preparationCapacity < 1 ||
-      preparationCapacity > capacity
+      preparationCapacity > capacity ||
+      tenantCapacity < 1 ||
+      tenantCapacity > capacity
     ) {
       throw new Error("INVALID_ADMISSION_LIMITS");
     }
@@ -121,6 +137,7 @@ export class FairAdmission {
       !Number.isFinite(request.deadline) ||
       (request.orderingDeadline !== undefined && !Number.isFinite(request.orderingDeadline)) ||
       (request.waitForCapacity !== undefined && typeof request.waitForCapacity !== "boolean") ||
+      (request.tenantShare !== undefined && typeof request.tenantShare !== "boolean") ||
       (request.preparation !== undefined &&
         (typeof request.preparation !== "boolean" || (request.preparation && request.root)))
     ) {
@@ -136,18 +153,26 @@ export class FairAdmission {
       return Promise.reject(new AdmissionError("DEADLINE_EXCEEDED"));
     }
     const taskClass = admissionClass(request);
+    const call: AdmissionCall = {
+      tenant: request.tenant,
+      taskClass,
+      shared: request.tenantShare !== false && this.tenantCapacity < this.capacity,
+    };
+    const queueFull = this.#queue.length >= this.maxQueued || !this.#queueShareLeft(call);
     // A queued optional task cannot use the root reserve. A queueing root can take
     // that free slot without joining a full queue or bypassing any eligible waiter.
     const reservedRoot =
       taskClass === "root" &&
       request.waitForCapacity !== false &&
       this.#priority === "root_priority" &&
-      this.#queue.length === this.maxQueued &&
-      !this.#queue.some((entry) => this.#canGrant(entry.taskClass));
-    if ((!this.#queue.length || reservedRoot) && this.#canGrant(taskClass)) {
-      return Promise.resolve(this.#lease(taskClass));
+      queueFull &&
+      !this.#queue.some((entry) => this.#canGrant(entry));
+    // A waiter held back only by its own tenant's share does not stand in the way of others.
+    const unobstructed = !this.#queue.some((entry) => this.#withinShare(entry));
+    if ((unobstructed || reservedRoot) && this.#canGrant(call)) {
+      return Promise.resolve(this.#lease(call));
     }
-    if (request.waitForCapacity === false || this.#queue.length >= this.maxQueued) {
+    if (request.waitForCapacity === false || queueFull) {
       return Promise.reject(new AdmissionError("OVERLOADED"));
     }
     return new Promise<Lease>((resolve, reject) => {
@@ -166,8 +191,7 @@ export class FairAdmission {
         request.deadline - this.clock.now(),
       );
       const waiting: Waiting = {
-        tenant: request.tenant,
-        taskClass,
+        ...call,
         deadline: request.deadline,
         orderingDeadline: request.orderingDeadline ?? request.deadline,
         grant: resolve,
@@ -189,8 +213,34 @@ export class FairAdmission {
       entry.reject(reason);
     }
   }
-  #canGrant(taskClass: AdmissionClass): boolean {
-    if (this.#active >= this.capacity) {
+  /** A share is a smaller copy of the gate: every bound shrinks alike, but never below one. */
+  #scaled(bound: number): number {
+    return Math.max(1, Math.floor((bound * this.tenantCapacity) / this.capacity));
+  }
+  #queueShareLeft({ tenant, shared }: AdmissionCall): boolean {
+    return (
+      !shared ||
+      this.#queue.filter((entry) => entry.shared && entry.tenant === tenant).length <
+        this.#scaled(this.maxQueued)
+    );
+  }
+  #withinShare({ tenant, taskClass, shared }: AdmissionCall): boolean {
+    const held = shared ? this.#tenants.get(tenant) : undefined;
+    if (!held) {
+      return true;
+    }
+    if (held.all >= this.tenantCapacity) {
+      return false;
+    }
+    if (taskClass === "preparation") {
+      return held.preparation < this.#scaled(this.preparationCapacity);
+    }
+
+    return taskClass === "root" || held.optional < this.#scaled(this.capacity - this.rootReserve);
+  }
+  #canGrant(call: AdmissionCall): boolean {
+    const { taskClass } = call;
+    if (this.#active >= this.capacity || !this.#withinShare(call)) {
       return false;
     }
     if (taskClass === "preparation") {
@@ -199,7 +249,23 @@ export class FairAdmission {
 
     return taskClass === "root" || this.#optional < this.capacity - this.rootReserve;
   }
-  #lease(taskClass: AdmissionClass): Lease {
+  /** Counts one lease of the share, and returns the way to stop counting it. */
+  #countShare({ tenant, taskClass }: AdmissionCall): () => void {
+    const held = this.#tenants.get(tenant) ?? { all: 0, root: 0, preparation: 0, optional: 0 };
+    held.all++;
+    held[taskClass]++;
+    this.#tenants.set(tenant, held);
+    return () => {
+      held.all--;
+      held[taskClass]--;
+      if (held.all === 0) {
+        this.#tenants.delete(tenant);
+      }
+    };
+  }
+  #lease(call: AdmissionCall): Lease {
+    const { taskClass } = call;
+    const leaveShare = call.shared ? this.#countShare(call) : undefined;
     this.#active++;
     if (taskClass === "optional") {
       this.#optional++;
@@ -214,6 +280,7 @@ export class FairAdmission {
         }
         released = true;
         this.#active--;
+        leaveShare?.();
         if (taskClass === "optional") {
           this.#optional--;
         } else if (taskClass === "preparation") {
@@ -236,17 +303,19 @@ export class FairAdmission {
       let candidates: Waiting[];
 
       if (this.#priority === "deadline_with_reserve") {
-        candidates = this.#queue.filter((entry) => this.#canGrant(entry.taskClass));
+        candidates = this.#queue.filter((entry) => this.#canGrant(entry));
       } else {
         // The highest waiting class that its own bound admits; a bounded class never blocks lower ones.
-        taskClass = classRank.find(
-          (rank) => this.#canGrant(rank) && this.#queue.some((entry) => entry.taskClass === rank),
+        taskClass = classRank.find((rank) =>
+          this.#queue.some((entry) => entry.taskClass === rank && this.#canGrant(entry)),
         );
         if (taskClass === undefined) {
           return;
         }
 
-        candidates = this.#queue.filter((entry) => entry.taskClass === taskClass);
+        candidates = this.#queue.filter(
+          (entry) => entry.taskClass === taskClass && this.#canGrant(entry),
+        );
       }
 
       const tenants = [...new Set(candidates.map((entry) => entry.tenant))];
@@ -273,7 +342,7 @@ export class FairAdmission {
       } else {
         this.#last[taskClass] = tenant;
       }
-      next.grant(this.#lease(next.taskClass));
+      next.grant(this.#lease(next));
     }
   }
 }

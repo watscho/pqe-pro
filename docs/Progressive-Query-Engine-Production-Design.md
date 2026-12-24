@@ -391,7 +391,7 @@ Only explicit defaults/normalization are allowed: pageSize=18, defer=[], and agr
 
 Reject duplicate query IDs, unknown sources, nonpositive/nonfinite durations, target>required>total deadline, source timeout ceiling violations, insufficient batch size, >4 groups, dangerous prototype path segments, missing schemas, mutable roots, root/group call budgets other than 1, and limits that cannot reserve a terminal event.
 
-Validate rootReserve≤sourceCapacity, optional≤capacity-rootReserve, 1≤preparationCapacity≤sourceCapacity, concurrency≤dedicated pool size, and total memory reservations≤safety budget. Preparation active cap is a positive integer; queue size is a finite nonnegative integer, with 0 meaning fail-fast. A nonzero queue requires a positive finite preparationAdmissionTimeoutMs. Validate authorization sources, 0/1 budget, output schema, and maxAuthorizedContextBytes. Strict HTTP remote scope requires verified settlement and positive finite maxDurationMs/guardMs (§15.1). Invalid configuration fails readiness/startup; never guess repairs.
+Validate rootReserve≤sourceCapacity, optional≤capacity-rootReserve, 1≤preparationCapacity≤sourceCapacity, 1≤tenantCapacity≤sourceCapacity, concurrency≤dedicated pool size, and total memory reservations≤safety budget. Preparation active cap is a positive integer; queue size is a finite nonnegative integer, with 0 meaning fail-fast. A nonzero queue requires a positive finite preparationAdmissionTimeoutMs. Validate authorization sources, 0/1 budget, output schema, and maxAuthorizedContextBytes. Strict HTTP remote scope requires verified settlement and positive finite maxDurationMs/guardMs (§15.1). Invalid configuration fails readiness/startup; never guess repairs.
 
 ### 7.4. Planner scope
 
@@ -583,11 +583,15 @@ Apply HTTP connection/body/rate/auth limits; preparation concurrency/queue/conte
 
 Reference: 32 active preparations, queue 0; 128 active execution slots, admission queue 64; 2 concurrent groups/execution; ≤4 groups; source task queue≤128; authorized DTO≤4 KiB inside its owner's memory reservation. Tenant/principal policies are mandatory where applicable; unknown identity uses the ingress cap, never raw tenant headers. Single-tenant deployments use an explicitly shared cap.
 
+The engine limits `tenantRequests` and `principalRequests` count the active requests of one verified tenant, and of one verified principal inside its tenant. Both are optional and have no default: the useful number depends on the memory budget and on how many tenants are busy at once. A request without a principal counts only towards its tenant. Streams, aggregate answers and enrichment count alike. The limits apply per process.
+
 catalog-db: pool/capacity 20, root reserve 6, optional≤14; preparation uses the same cap under its own preparation bound (§10.3). delivery-api: `local_and_remote` capacity 6 with root reserve 0 in the PRO reference profile (§8.2, §15.1); the local comparison uses `local_io` capacity 16. These numbers are not a QPS estimate.
 
 ### 10.2. Two admission gates
 
-Preparation admission occurs before expensive parsing or external auth/context work. Reserve slot/input/context memory atomically. Default fail-fast rejection returns 503 OVERLOADED without starting those calls. Apply verified identity quotas afterward; rate quota returns 429. Middleware I/O must use the same gate or a proven equivalent shared bounded gate.
+Preparation admission occurs before expensive parsing or external auth/context work. Reserve slot/input/context memory atomically. Default fail-fast rejection returns 503 OVERLOADED without starting those calls. Apply verified identity quotas afterward; a rate quota or an active-request limit (§10.1) returns 429. Middleware I/O must use the same gate or a proven equivalent shared bounded gate.
+
+A request takes its place under the active-request limits right after its identity is verified, before authorization. Above a limit it is refused at once with 429 RATE_LIMITED: it does not wait, and no authorization, root or group call starts. It keeps the place until its execution is released, so cancelled requests still in cleanup and quarantined ones count.
 
 Execution admission occurs after valid authorization and before root. Full queue or >25 ms wait returns 503 without root/group calls; already completed authorization still counts in cost. Neither queue grows with offered load.
 
@@ -604,6 +608,8 @@ At a source gate, identity and authorization calls form the preparation class. A
 Start only when task/request concurrency, source capacity, and memory reservation are all available. Remove expired queued work before granting a lease. Avoid holding one resource while waiting indefinitely for another.
 
 The trusted source registration may select `optionalAdmission: "reject_if_busy"`; the default is `"queue"`. Immediate optional work receives the existing OVERLOADED refusal when capacity is occupied or a fair waiter already exists, before queue ownership, authority intent, adapter reservation or dispatch. It cannot bypass root reserve or an existing queue. Required work retains bounded queueing, and cancellation/deadline/draining checks remain authoritative. The PRO reference delivery adapter selects immediate admission for its six physical slots; reference PostgreSQL retains queueing. No numeric source/queue limit or deadline changes, and no started or expired operation is relabelled as an overload skip.
+
+The registration may limit the share of one tenant with `tenantCapacity` (1..capacity); the default is the capacity, which limits nobody. The share is a smaller copy of the source: a tenant holds at most `tenantCapacity` leases of all classes, and its optional, preparation and queue bounds are those of the source multiplied by `tenantCapacity / capacity`, rounded down but at least one. A call waiting only for its own tenant's share does not obstruct other tenants, including calls under immediate admission. Identity calls stay outside every share, because their tenant is not verified yet; the source and preparation bounds still apply to them. Refusals keep the existing OVERLOADED outcome.
 
 The registration may also select `failureScope: "source"`; the default is `"engine"`, where any debt or unhealthy adapter closes readiness for the whole engine. A source with scope `"source"` closes alone. Engine construction MUST reject it for a root, identity or authorization call. Containment applies only when ownership is certain: a valid report, not naming another resource, that the authority acknowledged, or an adapter that reports itself unhealthy. A missing, invalid or conflicting report, an unacknowledged `begin` or `settle`, an unhealthy authority and a reservation that could not be released close the engine in either scope. A contained debt closes its source for the life of the process: it keeps its lease, drains the source queue and starts no intent or I/O afterwards. An adapter that reports itself unhealthy closes the source while it says so. Group calls refused by a closed source are `skipped / circuit_open`.
 
@@ -861,7 +867,7 @@ Before initial, return bounded application/problem+json with RFC 9457 fields and
 | Unsupported Accept                           |  406 | NOT_ACCEPTABLE                                                      |
 | Oversized input                              |  413 | REQUEST_TOO_LARGE                                                   |
 | Unsupported media/encoding                   |  415 | UNSUPPORTED_MEDIA_TYPE                                              |
-| Tenant rate quota                            |  429 | RATE_LIMITED                                                        |
+| Tenant rate quota or active-request limit    |  429 | RATE_LIMITED                                                        |
 | Preparation/execution/source overload        |  503 | OVERLOADED                                                          |
 | Preparation/root deadline                    |  504 | PREPARATION_TIMEOUT / ROOT_TIMEOUT                                  |
 | Root source failure                          |  502 | UPSTREAM_ERROR                                                      |
@@ -2063,6 +2069,12 @@ export interface PreparationLimits {
   readonly preparationAdmissionTimeoutMs?: number;
 }
 
+/** Active requests of one verified scope. Above a limit: 429 RATE_LIMITED, without waiting. */
+export interface RequestLimits {
+  readonly tenantRequests?: number;
+  readonly principalRequests?: number;
+}
+
 export interface QueryDefinition<
   I, B extends Entity, G extends object, A extends object
 > {
@@ -2271,6 +2283,8 @@ export interface SourceLimits {
   readonly rootReserve: number;
   /** Concurrent identity/authorization leases, 1..capacity; default max(1, capacity - rootReserve). */
   readonly preparationCapacity?: number;
+  /** Largest share of one tenant, 1..capacity; the reserve and queue scale with it. Default capacity. */
+  readonly tenantCapacity?: number;
   readonly maxQueuedTasks: number;
   /** What unproven work closes; "source" is for optional sources only. Default "engine". */
   readonly failureScope?: "engine" | "source";
