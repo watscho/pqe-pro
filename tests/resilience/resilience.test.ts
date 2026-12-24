@@ -27,6 +27,7 @@ import {
   settled,
   startComparison,
   status,
+  unanswered,
   until,
 } from "./harness.ts";
 import { pausedQuery, writerPressure } from "./slow-clients.ts";
@@ -337,8 +338,8 @@ qualify(
     const cohorts = [];
     for (const variant of ["B", "C", "D"] as const) {
       const cohort = await openLoop(variant);
-      assert.equal(cohort.counts.transport_error, 0);
-      assert.equal(cohort.counts.generator_drop, 0);
+      assert.equal(cohort.counts.transport_error, 0, unanswered(cohort));
+      assert.equal(cohort.counts.generator_drop, 0, unanswered(cohort));
       assert.ok(
         cohort.results.every(
           (row) => row.httpStatus === 200 || row.httpStatus === 503 || row.httpStatus === 504,
@@ -365,8 +366,8 @@ qualify(
     comparison.simulator.scenario("slow");
     const before = await status();
     const cohort = await openLoop("C");
-    assert.equal(cohort.counts.transport_error, 0);
-    assert.equal(cohort.counts.generator_drop, 0);
+    assert.equal(cohort.counts.transport_error, 0, unanswered(cohort));
+    assert.equal(cohort.counts.generator_drop, 0, unanswered(cohort));
     assert.ok(cohort.results.some((row) => row.status === "partial"));
     assert.ok(
       cohort.results

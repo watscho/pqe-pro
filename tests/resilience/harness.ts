@@ -237,6 +237,8 @@ export interface RequestResult {
   startLagMs: number;
   skippedCells: number;
   errorCells: number;
+  /** Why a request ended without an answer. */
+  error?: string;
 }
 export async function runQuery(variant: Variant): Promise<Omit<RequestResult, "startLagMs">> {
   const started = performance.now();
@@ -314,7 +316,11 @@ export async function runQuery(variant: Variant): Promise<Omit<RequestResult, "s
       error instanceof Error &&
       ["TimeoutError", "AbortError", "TypeError"].includes(error.name)
     ) {
-      return result("transport_error", 0);
+      const cause: unknown = error.cause;
+      return {
+        ...result("transport_error", 0),
+        error: cause instanceof Error ? `${error.name}: ${cause.message}` : error.name,
+      };
     }
     throw error;
   }
@@ -377,6 +383,27 @@ export async function openLoop(variant: Variant, count = 360, rate = 120) {
     counts,
     results,
   };
+}
+
+/** What a failed load has to say: the requests without an answer and how late the generator ran. */
+export function unanswered(cohort: Awaited<ReturnType<typeof openLoop>>): string {
+  const lost = cohort.results.filter((row) => row.status === "transport_error");
+  return JSON.stringify({
+    counts: cohort.counts,
+    elapsedMs: Math.round(cohort.elapsedMs),
+    peakInFlight: cohort.peakInFlight,
+    maxStartLagMs: Math.round(Math.max(...cohort.results.map((row) => row.startLagMs))),
+    slowestAnswerMs: Math.round(
+      Math.max(0, ...cohort.results.filter((row) => row.httpStatus).map((row) => row.durationMs)),
+    ),
+    lost: lost.slice(0, 8).map(({ variant, error, httpRequests, durationMs, startLagMs }) => ({
+      variant,
+      error,
+      httpRequests,
+      durationMs: Math.round(durationMs),
+      startLagMs: Math.round(startLagMs),
+    })),
+  });
 }
 
 export function quantile(values: readonly number[], ratio: number): number {
