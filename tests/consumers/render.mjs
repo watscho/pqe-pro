@@ -32,6 +32,7 @@ for (const { store } of [first, second]) {
     owners: 0,
     subscribers: 0,
     activeRuns: 0,
+    waitingRuns: 0,
     notificationPending: false,
   });
 }
