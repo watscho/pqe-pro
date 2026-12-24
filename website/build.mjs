@@ -189,7 +189,8 @@ for (const page of ["index", "docs"]) {
     .replace("{{content}}", () => read("website/" + page + ".html"))
     .replaceAll("{{version}}", root.version)
     .replace("{{style}}", () => read("website/site.css"))
-    .replace("{{script}}", () => read("website/site.mjs"))
+    // The quick start installs Board from npm, so it has to show the released sources.
+    .replace("{{script}}", () => read("website/site.mjs").replaceAll("{{version}}", root.version))
     .replace("{{data}}", () => JSON.stringify(data).replaceAll("<", "\\u003c"));
   writeFileSync(out + "/" + page + ".html", html);
 }

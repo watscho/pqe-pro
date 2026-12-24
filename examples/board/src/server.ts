@@ -7,9 +7,8 @@
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import { QueryServer } from "@pqe-pro/node";
 import { createCatalogService } from "./catalog-service.ts";
-import { createBoardEngine } from "./engine.ts";
+import { createBoard } from "./engine.ts";
 
 const required = (name: string) => {
   const value = process.env[name];
@@ -29,17 +28,18 @@ await new Promise<void>((resolve) =>
 );
 const catalogPort = (catalogService.address() as AddressInfo).port;
 
-const { engine, catalog } = createBoardEngine({
+const pqe = await createBoard({
   catalogEndpoint: `https://${host}:${catalogPort}/catalog`,
   // The example certificate is self-signed, so it is its own certificate authority.
   catalogCa: cert,
   catalogToken: token,
 });
-await catalog.verify();
-
-const server = new QueryServer(engine, { tls: { cert, key }, drainMs: 2000, hardCutoffMs: 5000 });
-await server.listen(host, Number(process.env.PORT ?? 8443));
-const port = (server.server.address() as AddressInfo).port;
+// An application that already has a Node server mounts `pqe.handler` in it instead.
+const { port } = await pqe.listen({
+  host,
+  port: Number(process.env.PORT ?? 8443),
+  tls: { cert, key },
+});
 console.log(`ready https://${host}:${port}`);
 
 let stopping = false;
@@ -48,9 +48,8 @@ const stop = async () => {
     return;
   }
   stopping = true;
-  // Draining waits for running queries; the source closes only after it owns no request.
-  await server.close();
-  catalog.close();
+  // Waits for running queries; the source closes only after it owns no request.
+  await pqe.close();
   await new Promise<void>((resolve) => catalogService.close(() => resolve()));
   console.log("stopped");
 };

@@ -1,5 +1,26 @@
 // Each snippet is checked with the public type import displayed above it.
 export const typeExamples = {
+  ContractOptions:
+    'type CardOptions = ContractOptions<{id: string}, {id: string, name: string}, {}>;\nexport const shape: Pick<CardOptions, "mode"> = {mode: "card"};',
+  QueryMode: 'const mode: QueryMode = "page";',
+  QueryModeDefinition:
+    "function rows(definition: QueryModeDefinition) { return definition.shape.maxPageSize; }",
+  QueryOptions:
+    "type ItemsOptions = QueryOptions<{size: number}, {id: string}, {}, {board: string}, {role: string}>;",
+  QueryExplanation:
+    "function loseGroups(query: QueryExplanation) {\n  return query.streamedTogether !== null && query.streamedTogether < query.policy.maxConcurrentGroups;\n}",
+  EngineLimits: "function perTenant(limits: EngineLimits) { return limits.tenantRequests; }",
+  Pqe: "async function shutdown(pqe: Pqe) {\n  await pqe.close();\n}",
+  PqeOptions: 'type Limits = PqeOptions["limits"];',
+  PqeAddress:
+    'function local(tls: PqeAddress["tls"]): PqeAddress {\n  return {host: "127.0.0.1", port: 8443, tls};\n}',
+  PqeExplanation:
+    "function smallest(settings: PqeExplanation) {\n  return Math.min(...settings.queries.map(query => query.requestsInMemory));\n}",
+  RequestIdentity: "const nobody: RequestIdentity = () => null;",
+  SourceHost: "function generationOf(host: SourceHost) { return host.generation; }",
+  OwnedSource: "async function check(source: OwnedSource) { await source.verify?.(); }",
+  DrainOptions: "const patient: DrainOptions = {drainMs: 5000, hardCutoffMs: 9000};",
+  DrainRecord: 'function unproven(record: DrainRecord) { return record.phase === "quarantined"; }',
   BrowserRequest:
     'const request: BrowserRequest<{ size: number }> = {\n  query: "items.list.v1", input: {size: 20}, defer: []\n};',
   BrowserResponse:

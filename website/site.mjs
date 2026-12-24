@@ -196,7 +196,7 @@ if ($("#replay")) {
 Run the Board example locally to see a complete request without a database. The smoke test starts a temporary HTTPS service, queries it from Node, renders React on the server and checks shutdown.
 
 \`\`\`sh
-git clone https://github.com/watscho/pqe-pro.git
+git clone --branch v{{version}} --depth 1 https://github.com/watscho/pqe-pro.git
 cd pqe-pro/examples/board
 \`\`\`
 
@@ -278,14 +278,22 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
           let description = p.doc || meanings[p.name] || "";
           if (
             p.name === "groups" &&
-            ["QueryDefinition", "PublicContract", "defineContract"].includes(owner)
+            [
+              "QueryDefinition",
+              "QueryOptions",
+              "PublicContract",
+              "ContractOptions",
+              "defineContract",
+            ].includes(owner)
           ) {
-            description =
-              owner === "QueryDefinition"
-                ? "One loader for each declared group."
-                : meanings.groupsSchema;
+            description = ["QueryDefinition", "QueryOptions"].includes(owner)
+              ? "One loader for each declared group."
+              : meanings.groupsSchema;
           }
-          if (p.name === "input" && ["PublicContract", "defineContract"].includes(owner)) {
+          if (
+            p.name === "input" &&
+            ["PublicContract", "ContractOptions", "defineContract"].includes(owner)
+          ) {
             description = "Validator for the request input.";
           }
           if (p.name === "key" && owner === "RedisLookup") {
@@ -478,6 +486,27 @@ Use ESM and keep all @pqe-pro packages on the same version. Check framework peer
         ClientRejection: "http-and-ndjson",
         QueryServerOptions: "http-terminal-observations",
         QueryServer: "a-query",
+        ...Object.fromEntries(
+          [
+            "createPqe",
+            "processAuthority",
+            "queryModes",
+            "QueryMode",
+            "QueryModeDefinition",
+            "QueryExplanation",
+            "ContractOptions",
+            "QueryOptions",
+            "Pqe",
+            "PqeOptions",
+            "PqeAddress",
+            "PqeExplanation",
+            "RequestIdentity",
+            "SourceHost",
+            "OwnedSource",
+            "DrainOptions",
+            "DrainRecord",
+          ].map((item) => [item, "less-wiring-with-createpqe"]),
+        ),
       }[name] ?? routes[entry.name];
     const guide = guides.find((g) => slug(g.title) === route);
     const references = guides.filter((g) => g.body.split(/\W+/).includes(name));

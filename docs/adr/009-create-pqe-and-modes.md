@@ -1,10 +1,10 @@
 # ADR 009: `createPqe()`, a mountable handler and the first modes
 
-Date: 24 December 2026. Status: **proposed**. No product code has changed.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
-The owner agreed on [the direction](../high-level-api.md): a facade with modes over the unchanged raw API. This page fixes the details. What stands in the way today:
+The owner agreed on [the direction](../high-level-api.md): a facade with modes over the unchanged raw API. This page fixes the details. "Today" below means the state before this change. What stands in the way:
 
 - **Wiring.** The Board example fills seven engine ports by hand, writes its own process-local authority, and orders verification, draining and closing itself. A query repeats fields that have one legal or one obvious value, such as `maxBusinessCalls: 1`.
 - **No mounting.** `QueryServer` must own an HTTPS listener. The handler behind it is internal, answers every unknown route with 404, and passes only the `Authorization` header to the identity port, so a cookie session cannot be used.
@@ -68,7 +68,7 @@ await pqe.close();
 - **`limits`, `telemetry` and `shutdown`** (2 s of draining, 5 s until the hard cutoff) can be overridden. `pqe.engine` gives access to the raw level, for example for `executeNextQuery`.
 - **`close()`** refuses new requests, lets running ones finish, cancels them after the drain time, and closes the sources last. If a source has not proven that its work stopped, `close()` rejects with `DRAIN_OWNERSHIP_UNCONFIRMED` and leaves the sources open, as `QueryServer` does.
 
-**4. The handler takes part in the host's server.** `pqe.handler(request, response, next?)` answers `POST` on the three `/v1` routes. Everything else goes to `next()`, or gets 404 without one. It never serves health or metrics; `pqe.ready` is there for the host's own health route. If a parser has already read the body, it reports `REQUEST_BODY_ALREADY_READ` to `next` and does not run the query, because the bounded parser needs the original text. `listen()` starts the existing `QueryServer` with all its connection limits.
+**4. The handler takes part in the host's server.** `pqe.handler(request, response, next?)` answers `POST` on the three `/v1` routes. Everything else goes to `next()`, or gets 404 without one. It never serves health or metrics; `pqe.ready` is there for the host's own health route. If a parser has already read the body, it reports `REQUEST_BODY_ALREADY_READ` to `next` and does not run the query, because the bounded parser needs the original text. `listen()` opens a server with all the connection limits of `QueryServer`.
 
 **5. `pqe.explain()`** returns plain data: mode, limits, policy and timeouts of every query, how many groups really run at once, how many requests of the largest size fit in memory, and the sources.
 
@@ -115,7 +115,7 @@ Nothing at run time. In types, `RuntimeQuery.root` becomes optional, which matte
 ## Not covered
 
 - **Next.js route handlers, Hono and other hosts with Web `Request` and `Response`.** The handler needs Node's request and response. Streaming with proven delivery over Web streams is a design of its own.
-- **Express and Fastify themselves** are not installed here. The handler has the signature of Express middleware; Fastify reads the body before its handlers and needs its parser disabled for these routes. The implementation should test both, which adds two development dependencies and needs approval.
+- **Express and Fastify themselves** are not installed here. The handler has the signature of Express middleware; Fastify reads the body before its handlers and needs its parser disabled for these routes. Testing both adds two development dependencies, which needs a separate approval.
 - **Defaults for sources**, including the `scarce` profile, and an HTTP source for ordinary REST services. Together these are the largest remaining part of the wiring.
 - **The modes `search` and `patient`, and a ready-made `fleet`.**
 - **Errors thrown by host code.** An exception in a loader or in `identity` gives a generic error and no log entry, as today. An error hook needs a change in the engine.
@@ -135,9 +135,12 @@ Nothing at run time. In types, `RuntimeQuery.root` becomes optional, which matte
 | Pass the whole request to `IdentityPort`                            | The engine accepts only plain data of up to 8 KiB as evidence, which keeps request objects out of it                                                              |
 | A separate package                                                  | The facade needs only what `@pqe-pro/node` already contains                                                                                                       |
 
-## Implementation plan
+## Verification
 
-1. **Core:** modes and calculated limits in `defineContract`, defaults and the refusal in `defineQuery`, queries without a root. Tests: every mode, every override, types, unchanged results for full definitions.
-2. **Node:** the `evidence` option of `QueryServer`, the handler, `processAuthority`, `createPqe`, one drain implementation shared with `QueryServer`. Tests: the cases of both tables above over real HTTP, startup and shutdown failures.
-3. **Board example and documentation:** the example uses the facade and keeps its two explicit timeouts (two more lines), so its behaviour stays the same; package guide, specification, domain pages, site reference, changelog.
-4. **Checks:** the full fast suite, the packed consumers and the Board check in CI.
+- `tests/pro-query-modes.test.ts`: the numbers of every mode, calculated budgets that are exactly large enough, replaced single values, refusals, the defaults of `defineQuery` and their replacement, queries without a root, unchanged results for full definitions.
+- `tests/pro-create-pqe.test.ts`, over real HTTP on loopback with a source held in memory: the cases of the mounting table except compression, which only the prototype covered; four groups of a card at once with the largest values; failures at startup and shutdown; `handler` and `listen()` together; the number of admitted requests equals `explain()`.
+- The Board example runs on `createPqe()`. CI installs it from the packed tarballs and runs its end-to-end check over HTTPS on four Node versions. Its client is the browser store with the shared contract. `engine.ts` and `server.ts` now have 154 lines instead of 176; the prototype had 144 without comments and explicit timeouts.
+- The examples of the package guide compile against the built packages. The `createPqe` example also ran once against a local HTTPS service: 200 with a session, 401 without, clean exit on `SIGTERM`.
+- The change touches frozen qualification sources, which is acceptable while that programme is parked.
+
+Two details differ from the first text of this decision. The handler and `listen()` share one drain: two separate ones would each report the requests of the other as unproven. A second start is refused with `LISTEN_NOT_AVAILABLE`.

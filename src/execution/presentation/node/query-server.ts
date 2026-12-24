@@ -12,6 +12,7 @@ import { TaskFailure } from "../../application/task-boundary.ts";
 import type { Clock } from "../../application/ports.ts";
 import { systemClock } from "../../infrastructure/clock.ts";
 import { publicProblem, problemDocument, accepts } from "./problem.ts";
+import { RequestDrain, type DrainOptions } from "./request-drain.ts";
 import { referencePolicy } from "../../domain/query-model.ts";
 import { preparationStructure } from "../../domain/json-structure.ts";
 import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
@@ -151,10 +152,13 @@ async function finish(
     response.end();
   });
 }
-export interface QueryServerOptions {
+export interface QueryServerOptions extends DrainOptions {
   readonly tls: { readonly cert: string; readonly key: string };
-  readonly drainMs: number;
-  readonly hardCutoffMs: number;
+  /**
+   * What the identity port receives instead of the `Authorization` header: plain data of at most
+   * 8 KiB. It runs inside the preparation deadline of `context`.
+   */
+  readonly evidence?: (request: IncomingMessage, context: CallContext) => unknown;
   readonly onPhase?: (record: TelemetryPhase) => void;
   /** Overrides the engine's telemetry.terminal for this server, including when this callback throws. */
   readonly onTerminal?: (record: {
@@ -170,12 +174,6 @@ export interface QueryServerOptions {
   readonly metrics?: (authorization: string | undefined) => unknown;
   readonly metricsSummary?: (authorization: string | undefined) => unknown;
   readonly prometheus?: (authorization: string | undefined) => string;
-  readonly onDrain?: (record: {
-    readonly phase: "started" | "grace_expired" | "hard_cutoff" | "released" | "quarantined";
-    readonly handlers: number;
-    readonly owned: number;
-    readonly hardCutoff: boolean;
-  }) => void;
 }
 /** Reject an incomplete event sequence before constructing a JSON response. */
 export function publicationBounds(events: readonly ProgressiveEvent[]) {
@@ -190,132 +188,67 @@ export function publicationBounds(events: readonly ProgressiveEvent[]) {
 /** Public transport has no fixture controls, identity defaults, recovery actions or raw error serialization. */
 export class QueryServer {
   readonly server: Server;
-  #engine: GenericQueryEngine;
-  #options: QueryServerOptions;
-  #handlers = new Set<Promise<void>>();
-  #draining = false;
-  #closing: Promise<void> | undefined;
-  #hardCutoff = false;
+  readonly #drain: RequestDrain;
   constructor(engine: GenericQueryEngine, options: QueryServerOptions) {
-    if (
-      !Number.isSafeInteger(options.drainMs) ||
-      !Number.isSafeInteger(options.hardCutoffMs) ||
-      options.drainMs < 0 ||
-      options.hardCutoffMs <= options.drainMs ||
-      options.hardCutoffMs > 10000
-    ) {
-      throw new Error("INVALID_DRAIN_POLICY");
-    }
-    this.#engine = engine;
-    this.#options = Object.freeze({ ...options });
-    const requests = new QueryRequestHandler(engine, this.#options);
-    this.server = createServer(
-      {
-        ...options.tls,
-        minVersion: "TLSv1.2",
-        handshakeTimeout: 1000,
-        maxHeaderSize: 8192,
-        highWaterMark: 16384,
-        connectionsCheckingInterval: 250,
-      },
-      (request, response) => {
-        const handler = requests.handle(request, response, this.#draining);
-        this.#handlers.add(handler);
-        void handler.then(
-          () => {
-            this.#handlers.delete(handler);
-          },
-          () => {
-            this.#handlers.delete(handler);
-            response.destroy();
-          },
-        );
-      },
-    );
-    this.server.maxConnections = 256;
-    this.server.maxRequestsPerSocket = 64;
-    this.server.headersTimeout = 2000;
-    this.server.requestTimeout = 3000;
-    this.server.keepAliveTimeout = 5000;
-    this.server.setTimeout(3000, (socket) => socket.destroy());
-    this.server.on("clientError", (_error, socket) => socket.destroy());
+    const frozen = Object.freeze({ ...options });
+    this.#drain = new RequestDrain(engine, frozen);
+    const requests = new QueryRequestHandler(engine, frozen);
+    this.server = createQueryListener(options.tls, (request, response) => {
+      this.#drain.own(requests.handle(request, response, this.#drain.draining), response);
+    });
   }
   snapshot() {
-    return Object.freeze({
-      handlers: this.#handlers.size,
-      draining: this.#draining,
-      hardCutoff: this.#hardCutoff,
-    });
-  }
-  #drainRecord(
-    phase: "started" | "grace_expired" | "hard_cutoff" | "released" | "quarantined",
-  ): void {
-    try {
-      this.#options.onDrain?.(
-        Object.freeze({
-          phase,
-          handlers: this.#handlers.size,
-          owned: this.#engine.owned,
-          hardCutoff: this.#hardCutoff,
-        }),
-      );
-    } catch {
-      /* An observer cannot acknowledge or release shutdown ownership. */
-    }
+    return this.#drain.snapshot();
   }
   async listen(host: string, port: number): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      this.server.once("error", reject);
-      this.server.listen(port, host, () => {
-        this.server.off("error", reject);
-        resolve();
-      });
-    });
+    await listenOn(this.server, host, port);
   }
   close(): Promise<void> {
-    return (this.#closing ??= (async () => {
-      this.#draining = true;
-      this.#engine.drain(false);
-      this.#drainRecord("started");
-      const closed = new Promise<void>((resolve, reject) =>
-        this.server.close((error) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        }),
-      );
-      this.server.closeIdleConnections();
-      const clock = this.#engine.options.clock;
-      const cutoff = clock.schedule(() => {
-        this.#engine.drain();
-        this.#drainRecord("grace_expired");
-      }, this.#options.drainMs);
-      const hard = clock.schedule(() => {
-        this.#hardCutoff = true;
-        this.#engine.drain();
-        this.server.closeAllConnections();
-        this.#drainRecord("hard_cutoff");
-      }, this.#options.hardCutoffMs);
-      try {
-        await closed;
-        await Promise.all([...this.#handlers]);
-        if (this.#engine.owned) {
-          this.#drainRecord("quarantined");
-          throw new Error("DRAIN_OWNERSHIP_UNCONFIRMED");
-        }
-        this.#drainRecord("released");
-      } finally {
-        cutoff();
-        hard();
-      }
-    })());
+    return this.#drain.close(this.server);
   }
 }
 
-type RequestOptions = Omit<QueryServerOptions, "tls" | "drainMs" | "hardCutoffMs" | "onDrain">;
-/** Internal v1 dispatch shared by the TLS listener and isolated integration tests. */
+/** An HTTPS server whose connections, headers and idle times are bounded; not yet listening. */
+export function createQueryListener(
+  tls: QueryServerOptions["tls"],
+  onRequest: (request: IncomingMessage, response: ServerResponse) => void,
+): Server {
+  const server = createServer(
+    {
+      ...tls,
+      minVersion: "TLSv1.2",
+      handshakeTimeout: 1000,
+      maxHeaderSize: 8192,
+      highWaterMark: 16384,
+      connectionsCheckingInterval: 250,
+    },
+    onRequest,
+  );
+  server.maxConnections = 256;
+  server.maxRequestsPerSocket = 64;
+  server.headersTimeout = 2000;
+  server.requestTimeout = 3000;
+  server.keepAliveTimeout = 5000;
+  server.setTimeout(3000, (socket) => socket.destroy());
+  server.on("clientError", (_error, socket) => socket.destroy());
+  return server;
+}
+export async function listenOn(server: Server, host: string, port: number): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
+}
+
+type RequestOptions = Omit<QueryServerOptions, "tls" | keyof DrainOptions>;
+const queryRoutes: readonly unknown[] = ["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"];
+export function isQueryRequest(request: IncomingMessage): boolean {
+  return request.method === "POST" && queryRoutes.includes(request.url);
+}
+/** Internal v1 dispatch shared by the TLS listener, the mounted handler and integration tests. */
 export class QueryRequestHandler {
   readonly #engine: GenericQueryEngine;
   readonly #options: RequestOptions;
@@ -489,10 +422,7 @@ export class QueryRequestHandler {
         await json(problemDocument("OVERLOADED", requestId), 503, problemMediaType);
         return;
       }
-      if (
-        request.method !== "POST" ||
-        !["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"].includes(request.url ?? "")
-      ) {
+      if (!isQueryRequest(request)) {
         // §13: an unknown route is NOT_FOUND; QUERY_NOT_FOUND names an unregistered query.
         await json(problemDocument("NOT_FOUND", requestId), 404, problemMediaType);
         return;
@@ -517,7 +447,10 @@ export class QueryRequestHandler {
         },
         readIdentity: (context: CallContext) => {
           context.throwIfExpired();
-          return Promise.resolve(request.headers.authorization ?? null);
+          const { evidence } = this.#options;
+          return Promise.resolve(
+            evidence ? evidence(request, context) : (request.headers.authorization ?? null),
+          );
         },
       };
       if (route === "enrichment") {

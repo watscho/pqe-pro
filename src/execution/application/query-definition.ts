@@ -5,17 +5,18 @@ import {
   identifier,
   parseCell,
   plainBytes,
-  policySchema,
   rawBatchSchema,
   rawPageSchema,
   snapshot,
+  streamedTogether,
   type Entity,
   type Schema,
 } from "../domain/query-model.ts";
+import { policyForMode } from "../domain/query-modes.ts";
 import type {
   LoaderResult,
   GroupName,
-  QueryDefinition,
+  QueryOptions,
   RuntimeQuery,
   Schemas,
   TaskContext,
@@ -66,24 +67,33 @@ function contextFor<A, H>(
 }
 const nullSchema = z.null();
 export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
-  definition: QueryDefinition<I, B, S, A, H>,
+  definition: QueryOptions<I, B, S, A, H>,
 ): RuntimeQuery {
   const contract = defineContract(definition.contract);
   const identityContext = definition.identityContext;
   const authorizationOutput = definition.authorizationOutput;
-  const policy = Object.freeze(policySchema.parse(definition.policy));
-  z.literal(1).parse(definition.root.maxBusinessCalls);
+  const policy = Object.freeze(policyForMode(contract.mode, definition.policy));
+  const enrichment = definition.enrichment === true;
+  const { root } = definition;
+  if (!root && !enrichment) {
+    throw new Error("MISSING_ROOT_DEFINITION");
+  }
+  z.literal(1).optional().parse(root?.maxBusinessCalls);
+  const rootTimeoutMs = root?.timeoutMs ?? policy.requiredDeadlineMs;
+  const authorizationSources = Object.freeze([...(definition.authorizationSources ?? [])]);
+  const authorizationMaxBusinessCalls =
+    definition.authorizationMaxBusinessCalls ?? (authorizationSources.length ? 1 : 0);
   if (
-    !Number.isSafeInteger(definition.root.timeoutMs) ||
-    definition.root.timeoutMs <= 0 ||
-    definition.root.timeoutMs > policy.requiredDeadlineMs ||
-    ![0, 1].includes(definition.authorizationMaxBusinessCalls)
+    !Number.isSafeInteger(rootTimeoutMs) ||
+    rootTimeoutMs <= 0 ||
+    rootTimeoutMs > policy.requiredDeadlineMs ||
+    ![0, 1].includes(authorizationMaxBusinessCalls)
   ) {
     throw new Error("INVALID_CALL_OR_DEADLINE_POLICY");
   }
   if (
-    new Set(definition.authorizationSources).size !== definition.authorizationSources.length ||
-    (definition.authorizationMaxBusinessCalls === 0 && definition.authorizationSources.length !== 0)
+    new Set(authorizationSources).size !== authorizationSources.length ||
+    (authorizationMaxBusinessCalls === 0 && authorizationSources.length !== 0)
   ) {
     throw new Error("INVALID_AUTHORIZATION_SOURCES");
   }
@@ -93,25 +103,37 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
   > = {};
   for (const name in definition.groups) {
     const group = definition.groups[name];
-    z.literal(1).parse(group.maxBusinessCalls);
+    z.literal(1).optional().parse(group.maxBusinessCalls);
+    const timeoutMs = group.timeoutMs ?? policy.maxDurationMs - policy.requiredDeadlineMs;
+    const maxBatchSize = group.maxBatchSize ?? contract.limits.maxPageSize;
     if (
       !Object.hasOwn(contract.groups, name) ||
-      !Number.isSafeInteger(group.maxBatchSize) ||
-      group.maxBatchSize < contract.limits.maxPageSize ||
-      !Number.isFinite(group.timeoutMs) ||
-      group.timeoutMs <= 0 ||
-      group.timeoutMs > policy.maxDurationMs
+      !Number.isSafeInteger(maxBatchSize) ||
+      maxBatchSize < contract.limits.maxPageSize ||
+      !Number.isFinite(timeoutMs) ||
+      timeoutMs <= 0 ||
+      timeoutMs > policy.maxDurationMs
     ) {
       throw new Error("INVALID_GROUP_DEFINITION");
     }
     groupMetadata[name] = Object.freeze({
       source: identifier.parse(group.source),
-      timeoutMs: group.timeoutMs,
-      maxBatchSize: group.maxBatchSize,
+      timeoutMs,
+      maxBatchSize,
     });
   }
-  if (Object.keys(groupMetadata).length !== Object.keys(contract.groups).length) {
+  const groupCount = Object.keys(groupMetadata).length;
+  if (groupCount !== Object.keys(contract.groups).length) {
     throw new Error("MISSING_GROUP_DEFINITION");
+  }
+  // A mode promises its parallel groups; the raw limits may still state a policy they cannot reach.
+  if (
+    root &&
+    contract.mode !== undefined &&
+    streamedTogether(contract.limits, policy, groupCount) <
+      Math.min(groupCount, policy.maxConcurrentGroups)
+  ) {
+    throw new Error("GROUPS_CANNOT_RUN_TOGETHER");
   }
   const listed: readonly string[] = [...(definition.groupOrder ?? [])];
   if (
@@ -120,12 +142,13 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
   ) {
     throw new Error("INVALID_GROUP_ORDER");
   }
-  identifier.parse(definition.root.source);
-  definition.authorizationSources.forEach((source) => identifier.parse(source));
-  const rootLoad = definition.root.load.bind(definition.root);
+  authorizationSources.forEach((source) => identifier.parse(source));
+  const rootMetadata = root
+    ? Object.freeze({ source: identifier.parse(root.source), timeoutMs: rootTimeoutMs })
+    : undefined;
+  const rootLoad = root?.load.bind(root);
   const authorize = definition.authorize.bind(definition);
-  const pageSizeOf = definition.pageSize.bind(definition);
-  const enrichment = definition.enrichment === true;
+  const pageSizeOf = definition.pageSize?.bind(definition) ?? (() => contract.limits.maxPageSize);
   const groupLoads = new Map<
     string,
     (
@@ -195,9 +218,9 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
     id: contract.id,
     contract,
     policy,
-    authorizationSources: Object.freeze([...definition.authorizationSources]),
-    authorizationMaxBusinessCalls: definition.authorizationMaxBusinessCalls,
-    root: Object.freeze({ source: definition.root.source, timeoutMs: definition.root.timeoutMs }),
+    authorizationSources,
+    authorizationMaxBusinessCalls,
+    ...(rootMetadata ? { root: rootMetadata } : {}),
     groups: Object.freeze(groupMetadata),
     startOrder(requested: readonly string[]) {
       const timeout = (name: string) => groupMetadata[name]?.timeoutMs ?? 0;
@@ -258,6 +281,9 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
       return Object.freeze({ input, authorized, pageSize, identity: typedIdentity });
     },
     async loadRoot(raw: unknown, context: TaskContext<unknown>) {
+      if (!rootLoad) {
+        throw new QueryRejection("QUERY_NOT_FOUND");
+      }
       const input = snapshot(contract.input, raw, 16384);
       const loaded = await rootLoad(
         input,

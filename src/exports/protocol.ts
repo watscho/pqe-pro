@@ -1,4 +1,6 @@
 export { defineContract } from "../protocol/contract.ts";
+export type { ContractOptions } from "../protocol/contract.ts";
+export type { QueryMode } from "../execution/domain/query-modes.ts";
 export { ProgressiveReducer, summarize } from "../protocol/progressive.ts";
 export type {
   ProgressiveEvent,
