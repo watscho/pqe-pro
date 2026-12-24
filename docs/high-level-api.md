@@ -71,6 +71,6 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 1. [ADR 005](adr/005-memory-charge-by-declared-size.md): charge memory by the declared value sizes. Done.
 2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. Done.
 3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Done.
-4. Group start order chosen by the server. A 10 ms group requested after two slow ones arrived after 869 ms, and after 18 ms when requested first (measured).
+4. [ADR 007](adr/007-server-chosen-group-order.md): the server chooses the start order of groups. A 10 ms group requested after two slow ones arrived after 869 ms, and after 18 ms when requested first; with a short timeout of its own it is lost (measured). Designed, not approved.
 5. Browser store: send only the latest input. A third quick `run()` can throw `STORE_RUN_LIMIT` while two earlier runs are closing (from the code).
 6. `createPqe()`, the handler and the first modes.
