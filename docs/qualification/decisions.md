@@ -603,3 +603,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/host-errors` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner asked for the design of simpler sources, roadmap item 33 ("Подготовь дизайн"). The result is [ADR 011](../adr/011-simpler-sources.md). This does not yet approve its implementation.
 - The owner approved [ADR 011](../adr/011-simpler-sources.md) and its implementation on `codex/simpler-sources` ("Утверждаю"). This covers the defaults and the numbers of `scarce`, `RestSource` with 404 as `null`, the two changed security rules (a request value fills only a registered place in a route; public certificate authorities for `RestSource`), and the breaker that counts timeouts. It does not cover a push to `main` or a release.
+- The owner approved merging `codex/simpler-sources` into `main` and pushing it ("Влить в main"). This does not cover a release.
