@@ -1,6 +1,6 @@
 import { Pool, Query, type PoolClient, type PoolConfig } from "pg";
 import { TLSSocket } from "node:tls";
-import { z } from "zod";
+import * as z from "zod";
 import { plainBytes, snapshot, type Schema } from "../../domain/query-model.ts";
 import type {
   CallContext,

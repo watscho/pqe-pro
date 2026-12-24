@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 import type { CooperativeProvider } from "../../application/provider.ts";
 import type { Clock } from "../../../execution/application/ports.ts";
 import { FairAdmission } from "../../../execution/application/admission.ts";

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { Telemetry } from "../execution/application/generic-contracts.ts";
 import {
   terminalRecordSchema,

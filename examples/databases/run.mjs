@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { GenericQueryEngine, QueryRegistry, defineQuery, referencePolicy } from "@pqe-pro/core";
 import { defineContract, ProgressiveReducer } from "@pqe-pro/core/protocol";
 import { systemClock, ndjsonEncoder } from "@pqe-pro/node";
-import { z } from "zod";
+import * as z from "zod";
 import { withDatabase } from "./fixture.mjs";
 
 // Run the exact TypeScript modules printed in the guides on Node 24.

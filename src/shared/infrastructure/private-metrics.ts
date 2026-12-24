@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:https";
 import type { ServerResponse } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 
 export const privateMetricsConfigSchema = z.strictObject({
   credential: z.string().regex(/^[a-f0-9]{64}$/u),

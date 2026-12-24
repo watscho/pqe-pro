@@ -74,35 +74,20 @@ for (const name of names) {
       );
     }
   }
-  const lock = JSON.parse(await readFile(join(packageRoot, "npm-shrinkwrap.json"), "utf8"));
-  for (const [path, info] of Object.entries(lock.packages)) {
-    if (!path) {
+  // A lock inside the package would hide its siblings from npm and give it a private zod.
+  await assert.rejects(readFile(join(packageRoot, "npm-shrinkwrap.json")), { code: "ENOENT" });
+  for (const [dependency, range] of Object.entries(metadata.dependencies ?? {})) {
+    if (dependency.startsWith("@pqe-pro/")) {
       continue;
     }
-    const dependency = path.split("node_modules/").at(-1);
-    let directory = dirname(dependencyRequire.resolve(dependency));
-    let found = false;
-    while (directory.startsWith(process.cwd() + sep)) {
-      let current;
-      try {
-        current = JSON.parse(await readFile(join(directory, "package.json"), "utf8"));
-      } catch (error) {
-        if (error.code !== "ENOENT") {
-          throw error;
-        }
-      }
-      if (current?.name === dependency) {
-        assert.equal(current.version, info.version, `Runtime shrinkwrap drift: ${dependency}`);
-        found = true;
-        break;
-      }
-      directory = dirname(directory);
+    const installed = await packageRootOf(dependency, dependencyRequire);
+    assert.ok(installed.startsWith(process.cwd() + sep), `${dependency} is in the consumer`);
+    if (dependency === "zod") {
+      assert.equal(installed, await packageRootOf("zod"), `${name} uses the consumer's zod`);
+    } else {
+      const { version } = JSON.parse(await readFile(join(installed, "package.json"), "utf8"));
+      assert.equal(version, range, `${name} runs with the tested ${dependency}`);
     }
-    assert.equal(
-      found,
-      true,
-      `A locked dependency must resolve inside the isolated consumer: ${dependency}`,
-    );
   }
 }
-process.stdout.write("Private runtime shrinkwrap and installed dependency versions match\n");
+process.stdout.write("One zod is shared and every other dependency has its tested version\n");

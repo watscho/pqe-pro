@@ -7,8 +7,8 @@ import { describe, checkExamples } from "./compiler.mjs";
 
 const read = (file) => readFileSync(file, "utf8");
 const root = JSON.parse(read("package.json"));
-// npm 10 can omit sibling packages when consuming a published shrinkwrap.
-// List the full PQE dependency tree explicitly, including transitive siblings.
+// Up to 0.8.0, npm does not install the siblings of a package by itself (docs/adr/014-one-copy-of-zod.md),
+// so the commands list the full PQE dependency tree, including transitive siblings.
 function installList(folder) {
   const names = new Set();
   function visit(directory) {

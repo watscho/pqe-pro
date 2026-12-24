@@ -1,7 +1,7 @@
 import { mkdir, open, link, unlink } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 import type { RuntimeBinding, RuntimeReceipt } from "../../application/distributed-ports.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
 const binding = z.strictObject({

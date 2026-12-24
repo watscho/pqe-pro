@@ -5,6 +5,9 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 ## Unreleased
 
 - Stop servers without waiting for open connections. A client that kept its connection after the last answer held `pqe.close()` and `QueryServer.close()` until the hard cutoff, 5 seconds by default, although every request had been answered. A connection that a browser or load balancer had opened in advance and never used held it for 3 seconds, and `grace_expired` was reported. Both now close at once, also in `ControlServer` and in the server of `@pqe-pro/provider-http`. Running requests keep their time, and a request that has just arrived is still refused with 503 `OVERLOADED`.
+- **Fix the installation of a single package with npm.** `npm install @pqe-pro/node` left out `@pqe-pro/core`, and the first import failed with `ERR_MODULE_NOT_FOUND`. The same happened with every package that needs another one, in all earlier releases. The packages no longer contain an `npm-shrinkwrap.json`, which npm took as the complete list of dependencies. Your own lockfile now fixes the versions, as with other libraries ([ADR 014](docs/adr/014-one-copy-of-zod.md)).
+- **One copy of `zod`.** With npm, every package brought its own. The packages now accept `zod` from 4.4.0 up to the next major version and share the copy of your application. `@pqe-pro/core`, `@pqe-pro/node` and `@pqe-pro/source-http` together take 10 MB instead of 18. The browser code of the Board example shrinks from 193 to 101 KB with esbuild and gzip, and to 35 KB if your contract also uses `import * as z from "zod"`.
+- `@pqe-pro/source-postgres`, `@pqe-pro/coordination` and `@pqe-pro/provider-http` name the tested versions of `pg-pool` and `pg-protocol`. Before, the next release of either would have made their import fail in new installations with pnpm.
 
 ## 0.8.0
 

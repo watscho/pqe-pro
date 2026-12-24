@@ -1,6 +1,6 @@
 # ADR 014: complete installation with one copy of `zod`
 
-Date: 25 December 2026. Status: **proposed**. Nothing is implemented; the packages of 0.8.0 are as described under "Context".
+Date: 25 December 2026. Status: **accepted**, implemented, not released. The packages of 0.8.0 are as described under "Context".
 
 ## Context
 
@@ -12,7 +12,7 @@ Every published package contains an `npm-shrinkwrap.json`, a lock of its third-p
 ERR_MODULE_NOT_FOUND: Cannot find package '@pqe-pro/core'
 ```
 
-npm 10.8, 10.9, 11.6 and 11.20 behave the same, and so does every release tried back to 0.1.2. The guides avoid it, because their commands name every package. The README does not: for a React application it names only `@pqe-pro/react`, and the example then also imports `@pqe-pro/browser`. The consumer tests do not see it, because they install every sibling themselves.
+npm 10.8, 10.9, 11.6 and 11.20 behave the same, and so does every release tried back to 0.1.2. The guides avoid it, because their commands name every package. The README does not: for a React application it names only `@pqe-pro/react`, and the example then also imports `@pqe-pro/browser`. The consumer tests did not see it, because they install every sibling themselves. The Board test did not see it either: it installed from tarball paths, and npm learns only from a registry that a package brings its own lock.
 
 **2. Each package gets its own copy of `zod`**, even when the application has the same version. The Board example has three copies on the server and two in the browser.
 
@@ -26,13 +26,13 @@ npm [advises libraries against this file](https://docs.npmjs.com/cli/v11/configu
 
 **2. `zod` is a normal dependency with the range `^4.4.0`** instead of exactly 4.6.7. An application with `zod` 4.4.0 or newer then has one copy. The lower bound is a safety limit, see below.
 
-**3. The drivers stay exact**: `pg` 8.23.1, `mysql2` 3.26.1, `jose` 6.2.13 and all `@pqe-pro` siblings. Packages that check the parts of `pg` also declare `pg-pool` 3.14.0 and `pg-protocol` 1.16.1 themselves. The checks at import do not change.
+**3. The drivers stay exact**: `pg` 8.23.1, `mysql2` 3.26.1, `jose` 6.2.13 and all `@pqe-pro` siblings. The three packages with `pg` also declare `pg-pool` 3.14.0 and `pg-protocol` 1.16.1 themselves. The checks at import do not change.
 
-**4. The sources import `zod` as `import * as z from "zod"`.** Then esbuild can drop the parts that nobody uses. The documentation and the example use the same form. The change is mechanical, in 82 files under `src/`.
+**4. The sources import `zod` as `import * as z from "zod"`.** Then esbuild can drop the parts that nobody uses. The documentation and the example use the same form. The change is mechanical, in 82 files under `src/`, and a lint rule keeps it.
 
 **5. CI checks what a user gets:**
 
-- each package is installed alone from its tarball, with its siblings available, and every entry is imported;
+- each package is installed alone from a loopback registry that holds the packed tarballs, on Node 22.12, 22, 24 and 26 with the npm of each, and every entry is imported;
 - the Board example has exactly one `zod`, and its browser bundle stays under 45 KB with gzip;
 - the fast suite also runs with the lowest allowed `zod`, and once a week with the newest one.
 

@@ -1,5 +1,5 @@
 // The server-side query definition and the engine that runs it.
-import { z } from "zod";
+import * as z from "zod";
 import { defineQuery } from "@pqe-pro/core";
 import { createPqe } from "@pqe-pro/node";
 import { RestSource } from "@pqe-pro/source-http";

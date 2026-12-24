@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { assertPlain } from "../execution/domain/query-model.ts";
 import { telemetryReasons } from "../execution/application/generic-contracts.ts";
 import type { SanitizedSourceTrace, TerminalRecord } from "./bounded.ts";

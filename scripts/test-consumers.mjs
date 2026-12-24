@@ -200,7 +200,7 @@ try {
       packages: consumerPackages[branch],
       passed: true,
       scope:
-        "Packed server-side consumer: type contracts, explicit exports, runtime shrinkwraps and the PostgreSQL driver guard; no database or server started",
+        "Packed server-side consumer: type contracts, explicit exports, one shared zod, exact driver versions and the PostgreSQL driver guard; no database or server started",
     });
   }
   const browserConsumers = nativeDirectory

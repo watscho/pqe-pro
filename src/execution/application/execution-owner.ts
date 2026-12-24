@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { telemetryFailure, type TelemetryPhase } from "./generic-contracts.ts";
 import { AuthorityError } from "./authority-error.ts";
 import {

@@ -7,8 +7,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   analyzePackages,
+  driverParts,
   internalSubpath,
   lockClosure,
+  sharedRanges,
   workspacePackages,
 } from "../../scripts/packages.mjs";
 
@@ -82,7 +84,7 @@ test("no package reaches the reference applications, the lab or test code", () =
   }
 });
 
-test("manifests are MIT, public, exact and point at laid-out entries", async () => {
+test("manifests are MIT, public, pinned and point at laid-out entries", async () => {
   const workspace = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   assert.equal(workspace.private, true);
   assert.deepEqual(workspace.workspaces, ["packages/*"]);
@@ -116,7 +118,12 @@ test("manifests are MIT, public, exact and point at laid-out entries", async () 
       }
     }
     for (const [name, version] of Object.entries(manifest.dependencies)) {
-      assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
+      if (name === "zod") {
+        // Shared with the application. 4.4.0 is the first version that refuses a missing field.
+        assert.equal(version, "^4.4.0", entry.name);
+      } else {
+        assert.match(version, /^\d+\.\d+\.\d+$/u, `${entry.name}: ${name} is an exact version`);
+      }
     }
     const clientPeers = {
       "@pqe-pro/next": { next: ">=16.5.1 <17", react: ">=19.0.0 <20" },
@@ -170,13 +177,23 @@ test("workspace lock entries and local links match every package manifest", () =
   }
 });
 
-test("third-party dependencies are the exact root lockfile versions", () => {
+test("third-party dependencies are the tested lockfile versions, exact except for zod", () => {
+  assert.deepEqual(sharedRanges, { zod: "^4.4.0" });
   for (const entry of analysis.packages) {
     for (const name of entry.thirdPartyDependencies) {
-      assert.equal(
-        entry.manifest.dependencies[name],
-        analysis.lock.packages[`node_modules/${name}`].version,
-      );
+      const locked = analysis.lock.packages[`node_modules/${name}`].version;
+      if (name === "zod") {
+        const [major, minor] = locked.split(".").map(Number);
+        assert.ok(major === 4 && minor >= 4, `the tested zod ${locked} is inside the range`);
+      } else {
+        assert.equal(entry.manifest.dependencies[name], locked);
+      }
+    }
+    // The packages check these versions at import, so each package with the driver names them.
+    if (entry.thirdPartyDependencies.includes("pg")) {
+      for (const part of driverParts.pg) {
+        assert.ok(entry.thirdPartyDependencies.includes(part), `${entry.name}: ${part}`);
+      }
     }
     const closure = lockClosure(analysis.lock, entry.thirdPartyDependencies);
     for (const info of closure.values()) {
@@ -204,7 +221,12 @@ async function fixture({ files, manifests }) {
     join(directory, "package-lock.json"),
     JSON.stringify({
       lockfileVersion: 3,
-      packages: { "": {}, "node_modules/zod": { version: "4.6.7" } },
+      packages: {
+        "": {},
+        "node_modules/zod": { version: "4.6.7" },
+        "node_modules/jose": { version: "6.2.13" },
+        "node_modules/pg": { version: "8.23.1" },
+      },
     }),
   );
   for (const [path, content] of Object.entries(files)) {
@@ -322,13 +344,41 @@ test("an undeclared or inexact third-party dependency is refused", async () => {
     undeclared.join("\n"),
   );
   const inexact = await violationsOf(
-    { ...validFiles, "src/exports/right.ts": 'export { z } from "zod";\n' },
-    { ...validManifests, right: { exports: entry("right"), dependencies: { zod: "^4.6.7" } } },
+    { ...validFiles, "src/exports/right.ts": 'export { jwtVerify } from "jose";\n' },
+    { ...validManifests, right: { exports: entry("right"), dependencies: { jose: "^6.2.13" } } },
   );
   assert.ok(
-    inexact.some((item) => item.includes("is not the exact locked version 4.6.7")),
+    inexact.some((item) => item.includes("is not the exact locked version 6.2.13")),
     inexact.join("\n"),
   );
+});
+
+test("zod has the one range that applications can share, and no other", async () => {
+  const violationsWith = async (range) =>
+    await violationsOf(
+      { ...validFiles, "src/exports/right.ts": 'export { string } from "zod";\n' },
+      { ...validManifests, right: { exports: entry("right"), dependencies: { zod: range } } },
+    );
+  assert.ok(!(await violationsWith("^4.4.0")).some((item) => item.includes("zod")));
+  for (const range of ["4.6.7", "^4.3.0", "^4.6.7", ">=4.4.0"]) {
+    assert.ok(
+      (await violationsWith(range)).includes(`@pqe-pro/right: zod@${range} is not ^4.4.0`),
+      range,
+    );
+  }
+});
+
+test("a package with the PostgreSQL driver has to name the parts that are checked at import", async () => {
+  const violations = await violationsOf(
+    { ...validFiles, "src/exports/right.ts": 'export { Client } from "pg";\n' },
+    { ...validManifests, right: { exports: entry("right"), dependencies: { pg: "8.23.1" } } },
+  );
+  for (const part of ["pg-pool", "pg-protocol"]) {
+    assert.ok(
+      violations.includes(`@pqe-pro/right: does not declare the checked driver part ${part}`),
+      violations.join("\n"),
+    );
+  }
 });
 
 test("reference applications and lab modules are refused from every package", async () => {

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { workId, workBase, workGroups, workInput } from "./public-model.ts";
 export { workId, workInput, workBase, workGroups } from "./public-model.ts";
 export const workIdentity = z.strictObject({ workspaceRole: z.enum(["viewer", "editor"]) });

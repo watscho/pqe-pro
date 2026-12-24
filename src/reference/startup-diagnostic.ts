@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { postgresAcquisitionFailureSchema } from "../execution/infrastructure/postgres/source.ts";
 import { physicalFailureSchema } from "../execution/domain/physical-failure.ts";
 

@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createHmac, timingSafeEqual, createPrivateKey, createPublicKey, sign } from "node:crypto";
 import { PublicRuntimeReceiptVerifier } from "./runtime-receipt.ts";
-import { z } from "zod";
+import * as z from "zod";
 import type {
   RuntimeBinding,
   RuntimeFencer,

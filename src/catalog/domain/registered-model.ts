@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { entityIdSchema, deliverySchema, moneySchema } from "./public-model.ts";
 import { authorizationSchema } from "./authorization.ts";
 import { registeredProduct } from "./public-query.ts";

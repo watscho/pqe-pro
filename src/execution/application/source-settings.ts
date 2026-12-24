@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { OperationAuthority } from "./generic-contracts.ts";
 import type { Clock } from "./ports.ts";
 

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import { controlResponseMilestonesSchema } from "./control-response-milestones.ts";
 
 const queueSchema = z

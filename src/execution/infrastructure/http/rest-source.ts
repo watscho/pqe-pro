@@ -1,5 +1,5 @@
 import { Agent } from "node:https";
-import { z } from "zod";
+import * as z from "zod";
 import type {
   CallContext,
   SourceAdapter,

@@ -107,7 +107,7 @@ function dependencyNotices(scope, notices) {
 const directory = resolve("artifacts/distribution", new Date().toISOString().replaceAll(":", "-"));
 await mkdir(directory, { recursive: true });
 const allowed =
-  /^(dist\/|README\.md$|NOTICE\.md$|LICENSE$|dependency-notices\.json$|sbom\.cdx\.json$|package\.json$|npm-shrinkwrap\.json$)/u;
+  /^(dist\/|README\.md$|NOTICE\.md$|LICENSE$|dependency-notices\.json$|sbom\.cdx\.json$|package\.json$)/u;
 const forbidden = /(?:\.runtime|fixtures?|lab-identities|simulator|tests?\/|reference)/u;
 const packed = [];
 for (const entry of graph.packages) {
@@ -132,11 +132,9 @@ for (const entry of graph.packages) {
   const { components, notices } = await bill(closure);
   const staging = join(directory, entry.directory, "package");
   await mkdir(staging, { recursive: true });
-  await writeFile(
-    join(staging, "package.json"),
-    JSON.stringify({ ...manifest, files: [...manifest.files, "npm-shrinkwrap.json"] }, null, 2) +
-      "\n",
-  );
+  // No npm-shrinkwrap.json: npm takes it as the complete dependency list, so it would leave the
+  // sibling packages out and give every package its own zod (docs/adr/014-one-copy-of-zod.md).
+  await writeFile(join(staging, "package.json"), JSON.stringify(manifest, null, 2) + "\n");
   await cp(join("packages", entry.directory, "dist"), join(staging, "dist"), {
     recursive: true,
     filter: (source) => basename(source) !== ".DS_Store",
@@ -156,24 +154,6 @@ for (const entry of graph.packages) {
       notices,
     ),
   );
-  // The runtime lock pins third-party dependencies only; sibling @pqe-pro packages are exact versions.
-  const shrinkwrap = {
-    name: entry.name,
-    version: manifest.version,
-    lockfileVersion: 3,
-    requires: true,
-    packages: {
-      "": {
-        name: entry.name,
-        version: manifest.version,
-        engines: manifest.engines,
-        dependencies: manifest.dependencies,
-        ...(manifest.peerDependencies ? { peerDependencies: manifest.peerDependencies } : {}),
-      },
-      ...Object.fromEntries(closure),
-    },
-  };
-  await writeFile(join(staging, "npm-shrinkwrap.json"), JSON.stringify(shrinkwrap, null, 2) + "\n");
   await normalizePackageMetadata(staging);
   const result = JSON.parse(
     (
@@ -194,9 +174,6 @@ for (const entry of graph.packages) {
   const paths = tarball.files.map((file) => file.path);
   if (paths.some((path) => !allowed.test(path)) || paths.some((path) => forbidden.test(path))) {
     throw new Error(`UNEXPECTED_PACKED_FILE: ${entry.name}`);
-  }
-  if (!paths.includes("npm-shrinkwrap.json")) {
-    throw new Error(`MISSING_RUNTIME_LOCK: ${entry.name}`);
   }
   const expectedDist = [...entry.owned].flatMap((source) => {
     const module = source.replace(/^src\//u, "dist/").replace(/\.tsx?$/u, "");

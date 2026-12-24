@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:https";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { cpuUsage } from "node:process";
-import { z } from "zod";
+import * as z from "zod";
 import {
   controlCommandSchema,
   outcomeLookupSchema,

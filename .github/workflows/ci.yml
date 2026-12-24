@@ -113,12 +113,35 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
+      # Users install with the npm of their Node, from a registry; both steps do the same.
+      - name: Every packed package installed alone
+        run: node --version && npm --version && node scripts/test-install.mjs
       - name: Example application on the packed packages
-        run: node --version && node scripts/test-example.mjs
+        run: node scripts/test-example.mjs
       # The TypeScript test files need type stripping without a flag (Node 22.18 and later); the
       # checks job already runs them on the development Node.
       - name: Fast tests
         if: matrix.node == '22' || matrix.node == '26'
+        run: npm test
+
+  # The packages share zod with the application and accept a range of versions. Every other job uses
+  # the version in the lockfile; zod-newest.yml runs the newest one every week.
+  zod:
+    name: lowest supported zod
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: node scripts/use-zod.mjs lowest
+      - run: npm run typecheck
+      - name: Fast tests
         run: npm test
 
   postgres:

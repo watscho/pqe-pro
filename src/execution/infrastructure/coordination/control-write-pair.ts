@@ -1,5 +1,5 @@
 import type { QueryConfig } from "pg";
-import { z } from "zod";
+import * as z from "zod";
 import { controlOperationV8Queries } from "./operation-functions.ts";
 import { registeredSessionBorrowV2Query } from "./registered-session-function.ts";
 import { controlCommandLockNamespace } from "./command-lock.ts";

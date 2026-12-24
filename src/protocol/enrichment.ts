@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { Entity } from "../execution/domain/query-model.ts";
 import { exactIds, parseCell, plainBytes, freezePlain } from "../execution/domain/query-model.ts";
 import type {

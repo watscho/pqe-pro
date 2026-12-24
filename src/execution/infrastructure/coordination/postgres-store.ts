@@ -13,7 +13,7 @@ import {
 import { DatabaseError, type PoolClient, type QueryConfig, type QueryResult } from "pg";
 import { types } from "node:util";
 import { createHash, randomUUID } from "node:crypto";
-import { z } from "zod";
+import * as z from "zod";
 import {
   durablePostgresConnectionOption,
   postgresDurabilityColumns,

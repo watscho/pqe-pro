@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { Clock } from "../../application/ports.ts";
 
 const elapsed = z.number().min(0).max(86400000).nullable();

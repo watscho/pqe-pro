@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 export const operationReceiptSchema = z.strictObject({
   generation: z.uuid(),
   operationId: z.string().min(1).max(256),

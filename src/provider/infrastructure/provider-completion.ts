@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 import type { ProviderOwner } from "../domain/model.ts";
 
 const identifier = z.string().regex(/^[a-f0-9]{64}$/u);

@@ -1,5 +1,5 @@
 // The public contract, shared by the server and every client.
-import { z } from "zod";
+import * as z from "zod";
 import { defineContract } from "@pqe-pro/core/protocol";
 
 export const boardContract = defineContract({

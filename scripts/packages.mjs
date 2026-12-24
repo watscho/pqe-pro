@@ -31,6 +31,19 @@ export const workspacePackages = Object.freeze([
 export const internalSubpath = "./internal/*";
 export const scope = "@pqe-pro/";
 
+/**
+ * Third-party dependencies that applications share with the packages, so an application has one
+ * copy. The lower bound is a safety limit: before 4.4.0 zod accepts a missing `z.unknown()` field.
+ * Every other third-party dependency is exact.
+ */
+export const sharedRanges = Object.freeze({ zod: "^4.4.0" });
+
+/**
+ * Parts of the PostgreSQL driver whose versions the packages check at import, although no module
+ * imports them. A package with `pg` declares them, so that npm and pnpm install these versions.
+ */
+export const driverParts = Object.freeze({ pg: Object.freeze(["pg-pool", "pg-protocol"]) });
+
 const builtins = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 
 const toPosix = (path) => path.split(sep).join("/");
@@ -235,16 +248,29 @@ export function analyzePackages(root, definitions = workspacePackages) {
         violations.push(`${entry.name}: ${name}@${version} is not the workspace version`);
       }
     }
+    const parts = Object.entries(driverParts).flatMap(([driver, names]) =>
+      entry.thirdPartyDependencies.includes(driver) ? names : [],
+    );
+    for (const name of parts) {
+      if (!entry.thirdPartyDependencies.includes(name)) {
+        violations.push(`${entry.name}: does not declare the checked driver part ${name}`);
+      }
+    }
     for (const name of [...entry.thirdPartyDependencies, ...entry.peerDependencies]) {
-      if (!usedThirdParty.has(name)) {
+      if (!usedThirdParty.has(name) && !parts.includes(name)) {
         violations.push(`${entry.name}: declares unused dependency ${name}`);
       }
     }
     for (const name of entry.thirdPartyDependencies) {
       const locked = lock.packages?.[`node_modules/${name}`]?.version;
-      if (entry.manifest.dependencies[name] !== locked) {
+      const declared = entry.manifest.dependencies[name];
+      if (Object.hasOwn(sharedRanges, name)) {
+        if (declared !== sharedRanges[name]) {
+          violations.push(`${entry.name}: ${name}@${declared} is not ${sharedRanges[name]}`);
+        }
+      } else if (declared !== locked) {
         violations.push(
-          `${entry.name}: ${name}@${entry.manifest.dependencies[name]} is not the exact locked version ${locked}`,
+          `${entry.name}: ${name}@${declared} is not the exact locked version ${locked}`,
         );
       }
     }
