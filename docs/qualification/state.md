@@ -9,13 +9,16 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 - **Published:** 0.8.1, all 15 `@pqe-pro` packages with `latest`, from commit `aeadae8`, tag `v0.8.1`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and imported on Node 24.13.0 with one copy of `zod`.
 - **`main`:** has no unreleased product change. The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
-- **Known unstable CI tests:** one is watched. [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618 on a commit that changed only documentation: the request had ended before the worker handled `SIGTERM`, so there was nothing left to cut off. The worker behaved correctly and kept the reservation. The test now signals sooner and prints both times; what delayed the signal in that run is not known. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it. Twice on 24 December the Ubuntu package mirror was too slow for a browser job (`No result in 3 attempts of 120 s`); no test had started, and a rerun passed.
+- **Known unstable CI tests:** two.
+  - `a scarce source skips at once when it is busy` in [the REST tests](../../tests/rest-source.test.ts) failed once, in run 51673271020. The cause is a defect in the product: the breaker misses a timeout when the timer of the source runs before the timer of the group with the same deadline ([roadmap item 41](../roadmap.md#reliability-and-ci)).
+  - [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618: the request had ended before the worker handled `SIGTERM`. The worker behaved correctly. The test now signals sooner and prints both times; what delayed the signal is not known.
+  - Earlier causes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it. `No result in 3 attempts of 120 s` in a browser job is the slow Ubuntu mirror, before any test; a rerun passes.
 
 ## Next
 
 The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 40](../roadmap.md#high-level-api) track it. Items 26 to 38 are done and released, 39 and 40 are done.
 
-[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The owner put the remaining tests off: Soak smoke (4), the full soak and the benchmark are open.
+[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The soak smoke (4) runs in CI on `codex/soak-smoke`, which waits for the owner's word to merge. The full soak (6) and the benchmark (7) are open.
 
 Open owner decisions:
 

@@ -210,7 +210,7 @@ The two kinds of soak share a name and nothing else. Never report one as the oth
 
 The gates are fixed before the run: resident memory at most 768 MiB, heap used at most 384 MiB, retained heap drift at most 16 MiB and slope at most 0.5 MiB per minute, scheduling lag at most 200 ms, cleanup within 10 seconds, every request within one 1,500 ms end-to-end client budget (D includes its enrichment call). The manifest hashes a fixed list of source files, `package.json`, the lockfile and `tests/soak/*.ts` before load. The method is in [the soak plan](../soak-plan.md).
 
-`npm run test:soak:smoke` uses a 15-second warmup and two 20-second cycles. Its manifest says "Preflight only, never long-soak evidence".
+`npm run test:soak:smoke` uses a 15-second warmup and two 20-second cycles. Its manifest says "Preflight only, never long-soak evidence". It runs on every push in [a CI job of its own](continuous-integration.md).
 
 Both write `artifacts/delivery/soak/<timestamp>-soak|smoke/`. On any outcome the runner stops the application and Nginx, writes `result.json`, removes the lock and runs `scripts/report-soak.mjs`; the lock stays only if writing the result fails or the process is killed. This soak belongs to the delivery comparison. It is not a stage of the qualification pipeline and qualifies nothing beyond its own envelope.
 
