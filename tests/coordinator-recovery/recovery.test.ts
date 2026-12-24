@@ -25,6 +25,7 @@ import {
   reservedCapacity,
 } from "../fleet/budget.ts";
 import { observer, until } from "../postgres/helpers.ts";
+import { observedVersions } from "../../scripts/observed-versions.mjs";
 import { Coordinator, FleetProxy, Worker, launch, type RpcChild } from "../fleet/owners.ts";
 import { cohort, query, workerBase } from "../fleet/http.ts";
 
@@ -285,13 +286,7 @@ before(async () => {
         createdAt: new Date().toISOString(),
         plan: localFleetPlan,
         envelope: connectionEnvelope(),
-        environment: {
-          node: process.version,
-          platform: process.platform,
-          arch: process.arch,
-          postgres: limits.rows[0]?.version,
-          pg: "8.23.1",
-        },
+        versions: await observedVersions(limits.rows[0]?.version),
         sourceSha256: hashes,
         criteria: [
           "One admitted coordinator, including two simultaneous recovery contenders",

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, relative, resolve } from "node:path";
+import { renderVersions } from "./observed-versions.mjs";
 
 const root = resolve("artifacts/delivery/coordinator-recovery");
 const directory = resolve(process.argv[2] ?? "");
@@ -36,8 +37,7 @@ for (const entry of (await readdir(root, { withFileTypes: true })).filter((value
     const value = JSON.parse(await readFile(`${root}/${entry.name}/result.json`, "utf8"));
     history.push({
       runId: value.runId,
-      phase:
-        value.runId === result.runId ? "current qualification" : "earlier implementation preflight",
+      phase: value.runId === result.runId ? "this run" : "another run",
       checks: value.checks.length,
       statuses: value.checks.map((check) => check.status),
       cleanupErrors: value.cleanupErrors,
@@ -88,10 +88,8 @@ await writeFile(
         killedCoordinators,
       },
       notes: [
-        "Manifest and executable criteria were recorded before traffic. This renderer was authored after execution.",
-        "Earlier 9- and 10-scenario implementation preflights remain retained; only the current 11-scenario source is qualified here.",
+        "Manifest and executable criteria are recorded before traffic.",
         "The suite restores only its exact owned missing/corrupt metadata fixtures. No reservation journal is reset.",
-        "Source formatting and strict lint adoption do not retroactively extend earlier soak/fleet evidence.",
       ],
     },
     null,
@@ -99,6 +97,10 @@ await writeFile(
   ) + "\n",
 );
 const format = (value) => Number(value).toFixed(2);
+const date = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Tbilisi",
+  dateStyle: "long",
+}).format(new Date(result.finishedAt));
 function render(path) {
   const prefix = relative(dirname(path), directory);
   const artifact = (name) => (prefix ? `${prefix}/${name}` : name);
@@ -106,13 +108,13 @@ function render(path) {
   const quality = relative(dirname(path), resolve("docs/development-quality.md"));
   return `# Local coordinator SIGKILL recovery report
 
-Date: 26 October 2026 (Asia/Tbilisi). Run: **${result.runId}**. Outcome: **${qualified ? "PASSED" : "FAILED"}**, ${result.checks.filter((value) => value.status === "passed").length}/11 scenarios. Manifest-listed source hashes match current files: **${sourceMatch}**.
+Date: ${date} (Asia/Tbilisi). Run: **${result.runId}**. Outcome: **${qualified ? "PASSED" : "FAILED"}**, ${result.checks.filter((value) => value.status === "passed").length}/11 scenarios. Manifest-listed source hashes match current files: **${sourceMatch}**.
 
 ## Scope and invariant
 
 The explicit local recovery path replaces a dead coordinator without resetting the canonical journal, releasing a generation on startup or admitting two owners. It also fences an old live process after its PostgreSQL session is gone. This extends the previous graceful-coordinator-restart stage; it is single-host recovery with trusted metadata, not distributed consensus.
 
-Environment: ${manifest.environment.node}, ${manifest.environment.platform}/${manifest.environment.arch}, PostgreSQL ${manifest.environment.postgres}, pg ${manifest.environment.pg}; real Nginx 1.29.8. The only database is the guarded project-owned 127.0.0.1:55432/pqe_local_test cluster. Two, then three application/simulator processes share the existing six-unit profile behind Nginx 9680; applications own 9681/9691/9701 and adjacent simulator ports. Preview/other DB suites are stopped. No cluster stop, schema migration, seed reset or privilege expansion occurs.
+Environment: ${renderVersions(manifest.versions)}; real Nginx. The only database is the guarded project-owned 127.0.0.1:55432/pqe_local_test cluster. Two, then three application/simulator processes share the existing six-unit profile behind Nginx 9680; applications own 9681/9691/9701 and adjacent simulator ports. Preview/other DB suites are stopped. No cluster stop, schema migration, seed reset or privilege expansion occurs.
 
 The [manifest](${artifact("manifest.json")}) freezes ${sourceVerification.length} listed runtime/harness/config/lockfile hashes and executable criteria before traffic. Deterministic IPC barriers place SIGKILL before/after atomic journal rename and after owner publication/before readiness. A separate checkpoint throws after durable rename to test an uncertain acknowledgement; it does not simulate actual disk damage. See [ADR 003](${decision}).
 
@@ -152,9 +154,9 @@ Surviving workers complete B/C/D through Nginx while the debt generation is unav
 
 ## Cleanup and quality gates
 
-There are **${samples.length}** one-in-flight 100 ms observations/checkpoint witnesses. The monitor explicitly pauses only around the owned missing-journal fixture; exact backup/budget assertions cover that interval. Final reservations: **${final.reservations.length}**; independently observed reader backends after process/pool closure: **${result.remainingReaderBackends}**. Cleanup errors: ${result.cleanupErrors.length}; runtime failures/listener warnings: ${result.runtimeFailures.length}; proxy errors: ${result.proxyErrors.length}. All recorded child processes have exited. Raw samples, logs and [source/history audit](${artifact("audit.json")}) remain alongside the result. Earlier implementation preflights are retained in sibling folders.
+There are **${samples.length}** one-in-flight 100 ms observations/checkpoint witnesses. The monitor explicitly pauses only around the owned missing-journal fixture; exact backup/budget assertions cover that interval. Final reservations: **${final.reservations.length}**; independently observed reader backends after process/pool closure: **${result.remainingReaderBackends}**. Cleanup errors: ${result.cleanupErrors.length}; runtime failures/listener warnings: ${result.runtimeFailures.length}; proxy errors: ${result.proxyErrors.length}. All recorded child processes have exited. Raw samples, logs and [source/history audit](${artifact("audit.json")}) remain alongside the result.
 
-The project now uses ESLint ${packageJson.devDependencies.eslint}, typescript-eslint ${packageJson.devDependencies["typescript-eslint"]} strict/stylistic typed rules and Prettier ${packageJson.devDependencies.prettier}, with exact lockfile versions. npm run check includes lint with zero warnings, format check, strict platform types and inward DDD import checks. Unsafe JSON accesses in browser tests now use existing runtime schemas; iterator completion types and concrete DOM element checks are explicit. Historical evidence/generated files are excluded from autoformatting. The [quality profile](${quality}) records the precise coverage and justified exceptions; no universal all-rules preset or security certification is claimed. [Subsequent regressions](${artifact("regressions.json")}) record executed commands and current source hashes.
+The project now uses ESLint ${packageJson.devDependencies.eslint}, typescript-eslint ${packageJson.devDependencies["typescript-eslint"]} strict/stylistic typed rules and Prettier ${packageJson.devDependencies.prettier}, with exact lockfile versions. npm run check includes lint with zero warnings, format check, strict platform types and inward DDD import checks. Unsafe JSON accesses in browser tests now use existing runtime schemas; iterator completion types and concrete DOM element checks are explicit. Historical evidence/generated files are excluded from autoformatting. The [quality profile](${quality}) records the precise coverage and justified exceptions; no universal all-rules preset or security certification is claimed.
 
 ## Reproduction and limits
 

@@ -192,7 +192,7 @@ jobs:
   # The load and fault suites of the delivery comparison. They stop the database or one of its
   # processes, so each has a cluster and a job of its own, apart from the browser checks.
   faults:
-    name: ${{ matrix.suite }} (PostgreSQL 17, Nginx)
+    name: ${{ matrix.name || matrix.suite }} (PostgreSQL 17, Nginx)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -203,10 +203,10 @@ jobs:
             node-options: --expose-gc
             check: node scripts/check-resilience.mjs
           - suite: fleet
+            name: fleet and coordinator recovery
             check: node scripts/report-fleet.mjs "$(ls -d artifacts/delivery/fleet/*/)"
     env:
       PQE_PG_BIN: /usr/lib/postgresql/17/bin
-      PQE_TAP: artifacts/delivery/${{ matrix.suite }}.tap
     steps:
       - uses: actions/checkout@v5
         with:
@@ -228,15 +228,26 @@ jobs:
           mkdir -p artifacts/delivery
           node ${{ matrix.node-options }} --test --test-concurrency=1 \
             --test-reporter=spec --test-reporter-destination=stdout \
-            --test-reporter=tap --test-reporter-destination="$PQE_TAP" \
+            --test-reporter=tap --test-reporter-destination=artifacts/delivery/${{ matrix.suite }}.tap \
             tests/${{ matrix.suite }}/*.test.ts
       - name: Confirm the scenarios, the debt and the cleanup in the written result
         run: ${{ matrix.check }}
-      - name: Summarize the scenarios
-        run: node scripts/ci-annotate-tap.mjs --summary "$PQE_TAP" "${{ matrix.suite }} suite"
-      - name: Annotate failed scenarios
-        if: failure() && hashFiles(env.PQE_TAP) != ''
-        run: node scripts/ci-annotate-tap.mjs "$PQE_TAP"
+      # This suite refuses to start without the journal that the fleet suite created and left empty.
+      - name: Recover killed coordinators with the journal of the fleet suite
+        if: matrix.suite == 'fleet'
+        run: |
+          node --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination=artifacts/delivery/coordinator-recovery.tap \
+            tests/coordinator-recovery/*.test.ts
+          node scripts/report-coordinator-recovery.mjs "$(ls -d artifacts/delivery/coordinator-recovery/*/)"
+      - name: Annotate failed scenarios and summarize the suites
+        if: always() && hashFiles('artifacts/delivery/*.tap') != ''
+        run: |
+          for report in artifacts/delivery/*.tap; do
+            node scripts/ci-annotate-tap.mjs "$report"
+            node scripts/ci-annotate-tap.mjs --summary "$report" "$(basename "$report" .tap) suite"
+          done
       - name: Stop the cluster
         if: always() && hashFiles('.runtime/postgres/owner.json') != ''
         run: npm run db:down
