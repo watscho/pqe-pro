@@ -1,6 +1,6 @@
 # ADR 014: complete installation with one copy of `zod`
 
-Date: 25 December 2026. Status: **accepted**, implemented, not released. The packages of 0.8.0 are as described under "Context".
+Date: 25 December 2026. Status: **accepted**, implemented, part of 0.8.1. The packages of 0.8.0 are as described under "Context".
 
 ## Context
 
