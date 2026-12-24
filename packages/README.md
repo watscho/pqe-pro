@@ -10,6 +10,8 @@ PQE requires Node 22.12 or later and ESM. Every package ships TypeScript declara
 
 Version 0.8.0 adds [`createPqe()`](#less-wiring-with-createpqe) with ready-made modes, handlers for Express, Fastify and [Next.js](#nextjs-app-router), [`RestSource`](#a-rest-service) and [limits per tenant](#keeping-one-busy-tenant-from-crowding-out-the-others). Read [what changes for existing code](https://watscho.github.io/pqe-pro/docs.html#migration-guide) before upgrading from 0.7. When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
 
+Version 0.8.1 repairs the installation of a single package with npm, shares one copy of `zod` with your application and stops servers without waiting for open connections.
+
 ## Packages
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.

@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/source-postgres",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Scoped, bounded PostgreSQL source for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -47,7 +47,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.8.0",
+    "@pqe-pro/core": "0.8.1",
     "pg": "8.23.1",
     "pg-pool": "3.14.0",
     "pg-protocol": "1.16.1",

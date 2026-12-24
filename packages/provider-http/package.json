@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/provider-http",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Cooperative HTTPS provider with durable PostgreSQL settlement for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -45,9 +45,9 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/coordination": "0.8.0",
-    "@pqe-pro/core": "0.8.0",
-    "@pqe-pro/node": "0.8.0",
+    "@pqe-pro/coordination": "0.8.1",
+    "@pqe-pro/core": "0.8.1",
+    "@pqe-pro/node": "0.8.1",
     "pg": "8.23.1",
     "pg-pool": "3.14.0",
     "pg-protocol": "1.16.1",

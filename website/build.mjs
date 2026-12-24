@@ -136,7 +136,7 @@ const cookbook = read("website/guides.md").replace(
     const pkg = name === "budget" ? "coordination" : "core";
     const schema =
       name === "stream"
-        ? " zod@" + JSON.parse(read("packages/core/package.json")).dependencies.zod
+        ? ' "zod@' + JSON.parse(read("packages/core/package.json")).dependencies.zod + '"'
         : "";
     return [
       "```sh",
