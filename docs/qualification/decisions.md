@@ -606,3 +606,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/simpler-sources` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner asked for the design of a handler for Web `Request` and `Response`, roadmap item 34 ("Подготовь дизайн"). The result is [ADR 012](../adr/012-web-request-handler.md). This does not yet approve its implementation.
 - The owner approved [ADR 012](../adr/012-web-request-handler.md) and its implementation on `codex/web-handler` ("Утверждаю"). This covers `pqe.fetch`, `sharedPqe`, `serverPackages`, the weaker proof of delivery over a Web stream, limits that count per process, the replaced instance in development, and support for Next.js on Node only. It does not cover a push to `main` or a release.
+- The owner approved merging `codex/web-handler` into `main` and pushing it ("Влить в main"). This does not cover a release.
