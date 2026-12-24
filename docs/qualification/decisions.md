@@ -592,3 +592,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner asked for the design of the next step, the start order of groups ("Подготовь дизайн"). The result is [ADR 007](../adr/007-server-chosen-group-order.md). This does not yet approve its implementation.
 - The owner approved [ADR 007](../adr/007-server-chosen-group-order.md) and its implementation on `codex/group-order` ("Утверждаю"). This covers the new default, the shortest timeout first, and the optional list `groupOrder`. It does not cover a push to `main` or a release.
 - After CI passed, the owner approved merging `codex/group-order` into `main` and pushing it ("Влить в main"). This does not cover a release.
+- The owner asked for the design of the next step, sending only the latest input from the browser store ("Подготовь дизайн"). The result is [ADR 008](../adr/008-latest-input-in-the-browser-store.md). This does not yet approve its implementation.
