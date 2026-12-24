@@ -9,7 +9,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { z } from "zod";
-import { writeBounded } from "../../src/execution/presentation/node/query-server.ts";
+import { writeBounded } from "../../src/execution/presentation/node/node-exchange.ts";
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { TaskFailure } from "../../src/execution/application/task-boundary.ts";
 import { providerStatusSchema } from "../../src/provider/domain/model.ts";

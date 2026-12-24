@@ -183,6 +183,10 @@ export const typeExamples = {
     'function observe(exporter: TelemetryMetricsExporter, ms: number) {\n  exporter.observe("pqe_phase_seconds", {}, ms / 1000);\n}',
   TelemetryPhase: "function category(phase: TelemetryPhase) { return phase.phase; }",
   WorkerMetrics: "function draining(worker: WorkerMetrics) { return worker.draining; }",
+  HostRequest:
+    'const kinds: HostRequest[] = [new Request("https://shop.example.com/v1/query/json")];',
+  SharedPqe:
+    'function stopWith(pqe: SharedPqe<{close(): Promise<void>}>) {\n  process.once("SIGTERM", () => void pqe.close());\n}',
   NextQuerySeed: "function requested(seed: NextQuerySeed) { return seed.groups; }",
   NextQueryBoundaryProps:
     "function refreshEndpoint(props: NextQueryBoundaryProps) { return props.endpoint; }",

@@ -76,6 +76,8 @@ const sourceFiles = [
   "src/execution/application/source-facade.ts",
   "tests/delivery/server.ts",
   "src/execution/presentation/node/query-server.ts",
+  "src/execution/presentation/node/node-exchange.ts",
+  "src/execution/presentation/node/request-body.ts",
   "tests/delivery/batch-client.ts",
   "tests/postgres/reader.ts",
   "src/execution/application/execution-owner.ts",

@@ -65,14 +65,14 @@ jobs:
         run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright scripts/ci-install.sh browsers chromium webkit
       - name: Packed React 18, React 19 and Vue 3.5 consumers
         run: npm run test:consumers
-      - name: Next.js App Router SSR and hydration in stock Chromium and WebKit
+      - name: Next.js App Router SSR, hydration and route handlers in stock Chromium and WebKit
         run: |
           set -euo pipefail
           mkdir -p artifacts/consumers
           PLAYWRIGHT_BROWSERS_PATH=.cache/playwright node --test \
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination=artifacts/consumers/next.tap \
-            tests/consumers/next/component.test.mjs || {
+            tests/consumers/next/component.test.mjs tests/consumers/next/handler.test.mjs || {
               node scripts/ci-annotate-tap.mjs artifacts/consumers/next.tap
               exit 1
             }
@@ -257,10 +257,18 @@ jobs:
             --test-reporter=spec --test-reporter-destination=stdout \
             --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/metrics-summary.tap" \
             tests/pro/metrics-summary-native.test.ts
+      - name: PostgreSQL inside Next.js, built with Webpack and Turbopack
+        run: |
+          set -euo pipefail
+          npm run build:library
+          node --test --test-concurrency=1 --test-timeout=180000 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination="$PQE_EVIDENCE_DIR/next.tap" \
+            tests/pro/next-postgres.test.ts
       - name: Annotate failed adapter tests
         if: (failure() || cancelled()) && env.PQE_EVIDENCE_DIR != ''
         run: |
-          for report in "$PQE_EVIDENCE_DIR"/{tests,https,metrics-summary}.tap; do
+          for report in "$PQE_EVIDENCE_DIR"/{tests,https,metrics-summary,next}.tap; do
             if [ -f "$report" ]; then
               node scripts/ci-annotate-tap.mjs "$report"
             fi
@@ -276,6 +284,9 @@ jobs:
           fi
           if [ -f "$PQE_EVIDENCE_DIR/metrics-summary.tap" ]; then
             node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/metrics-summary.tap" "metrics summary over HTTPS"
+          fi
+          if [ -f "$PQE_EVIDENCE_DIR/next.tap" ]; then
+            node scripts/ci-annotate-tap.mjs --summary "$PQE_EVIDENCE_DIR/next.tap" "PostgreSQL inside Next.js"
           fi
       - name: Stop the profiles
         if: always()

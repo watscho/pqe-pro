@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { IncomingMessage, ServerResponse } from "node:http";
 import { createServer, Socket, type AddressInfo } from "node:net";
-import { writeBounded } from "../src/execution/presentation/node/query-server.ts";
+import { writeBounded } from "../src/execution/presentation/node/node-exchange.ts";
 import { sendTlsCancel } from "../src/execution/infrastructure/postgres/tls-cancel.ts";
 import { ManualClock, flush } from "./helpers.ts";
 

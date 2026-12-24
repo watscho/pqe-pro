@@ -1,6 +1,6 @@
 # ADR 012: a handler for Web `Request` and `Response`, first for Next.js
 
-Date: 24 December 2026. Status: **proposed**. No product code has changed.
+Date: 24 December 2026. Status: **accepted**, implemented, not released.
 
 ## Context
 
@@ -63,17 +63,17 @@ Two things are weaker than with Node, because a Web stream does not show them:
 
 **3. `sharedPqe(create)` in `@pqe-pro/next`** keeps one instance per process.
 
-- It creates the instance at the first request, never during the build.
+- It creates the instance at the first request, never during the build. A page that asks for it during the build becomes dynamic, as with `connection()`.
 - A failed start is not kept: the next request tries again, and simultaneous requests share one attempt.
-- In development the newest code wins. After an edit the next request gets a new instance, and the old one drains and closes. Without this rule an edited loader would have no effect until a restart, or every edit would leave database connections behind.
+- In development the newest code wins. After an edit the next request gets a new instance, and the old one drains and closes. The same happens when Next.js compiles another route, because its copy of the module looks like an edit. Without this rule an edited loader would have no effect until a restart, or every edit would leave database connections behind.
 
 **4. `serverPackages` in `@pqe-pro/next/config`** is the list of PQE packages that must stay outside of the bundle. A test compares it with the packages of the repository, so that a new one cannot be forgotten.
 
-**5. The guide explains the shutdown.** Next.js finishes its requests on `SIGTERM` and then ends the process. Three lines in `instrumentation.ts` close PQE at the same time. `pqe.close()` is not called automatically, because a library should not add handlers for signals.
+**5. The guide explains the shutdown.** Next.js finishes its requests on `SIGTERM` and then ends the process. A few lines in `instrumentation.ts` close PQE at the same time through `close()` of the shared function, which creates nothing if no instance runs. Next.js does not wait for it. `pqe.close()` is not called automatically, because a library should not add handlers for signals.
 
 ## Evidence
 
-A prototype outside the repository: 180 new lines for Web requests, and the handler works on a small interface with one implementation for Node and one for the Web. The 1561 tests of the fast suite pass unchanged on it.
+A prototype outside the repository came first: 180 new lines for Web requests, and the handler works on a small interface with one implementation for Node and one for the Web. The 1561 tests of the fast suite passed unchanged on it. Its measurements:
 
 - **Next.js, both bundlers:** the first event after 9 to 13 ms and the last after 130 to 135 ms, the same as through the Node handler (10 and 132 ms). 401, 404, 413, 415 and 400 as with Node. A body that never arrives gives 504 after 205 ms.
 - **Cancellation:** a client that leaves cancels all three running calls, and nothing stays owned.
@@ -83,7 +83,13 @@ A prototype outside the repository: 180 new lines for Web requests, and the hand
 - **Shutdown:** a running request finishes, PQE closes its sources, and Next.js exits with 143.
 - **The present Next.js test application** also works with Turbopack; our test covers only Webpack so far.
 
-**Not tried:** a real browser against the new route, PostgreSQL inside Next.js beyond loading the package, a page and a route that read from the same instance, and any host other than Next.js. The implementation has to prove the first three.
+The implementation repeats these checks as tests, except for the timings and the run with 800 users, which became one with 12. It adds what the prototype had left open:
+
+- **Chromium and WebKit** against the new route, with both bundlers: the fast group is on the screen while the slow one still runs, and a closed tab ends its work on the server.
+- **A page and a route on one instance**, although Next.js copied the module. The first version failed here: `next build` renders a page once and created an instance. The build now makes the page dynamic instead.
+- **PostgreSQL inside Next.js**, in CI against the real TLS servers: PostgreSQL 17 with Webpack, 18 with Turbopack. Four tenants read through a page and a route at once and see only their own rows, wrong SQL is recognized as such, and all connections belong to one instance.
+
+**Not tried:** any host other than Next.js.
 
 ## What changes for existing users
 

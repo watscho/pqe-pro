@@ -10,149 +10,18 @@ import type { CallContext, TelemetryPhase } from "../../application/generic-cont
 import type { ErrorReport } from "../../application/error-report.ts";
 import type { TerminalRecord } from "../../application/terminal-record.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
-import type { Clock } from "../../application/ports.ts";
-import { systemClock } from "../../infrastructure/clock.ts";
+import type { QueryExchange } from "./exchange.ts";
+import { NodeExchange } from "./node-exchange.ts";
 import { publicProblem, problemDocument, accepts } from "./problem.ts";
 import { RequestDrain, type DrainOptions } from "./request-drain.ts";
 import { referencePolicy } from "../../domain/query-model.ts";
-import { preparationStructure } from "../../domain/json-structure.ts";
 import { validatePublicSnapshot } from "../../../protocol/snapshot.ts";
 import type { ProgressiveEvent } from "../../../protocol/progressive.ts";
-import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
 /** §6.3 success media types and the protocol version header of every successful query response. */
 const ndjsonMediaType = "application/x-ndjson; charset=utf-8";
 const jsonMediaType = "application/json; charset=utf-8";
 const problemMediaType = "application/problem+json";
 const protocolHeaders = Object.freeze({ "x-pqe-protocol-version": "1" });
-export async function readRequestBody(
-  request: IncomingMessage,
-  context: CallContext,
-): Promise<unknown> {
-  context.throwIfExpired();
-  if (
-    request.headers["content-type"]?.split(";")[0]?.trim().toLowerCase() !== "application/json" ||
-    request.headers["content-encoding"]
-  ) {
-    throw new TaskFailure("INVALID_CONTENT_TYPE");
-  }
-  const length = request.headers["content-length"];
-  if (length !== undefined && (!/^[0-9]{1,8}$/u.test(length) || Number(length) > 16384)) {
-    throw new TaskFailure("REQUEST_LIMIT");
-  }
-  const chunks: Buffer[] = [];
-  let bytes = 0;
-  const abort = () => request.destroy();
-  context.signal.addEventListener("abort", abort, { once: true });
-  try {
-    for await (const raw of request) {
-      const chunk: unknown = raw;
-      if (!Buffer.isBuffer(chunk)) {
-        throw new TaskFailure("INVALID_REQUEST");
-      }
-      bytes += chunk.byteLength;
-      if (bytes > 16384) {
-        throw new TaskFailure("REQUEST_LIMIT");
-      }
-      chunks.push(chunk);
-    }
-    context.throwIfExpired();
-    const body = Buffer.concat(chunks, bytes);
-    if (body[0] === 0xef && body[1] === 0xbb && body[2] === 0xbf) {
-      throw new TaskFailure("INVALID_REQUEST");
-    }
-    try {
-      // §6.2: JSON depth at most 8; the node bound matches the preparation structure check.
-      return parseBoundedJson(new TextDecoder("utf-8", { fatal: true }).decode(body), {
-        maxDepth: preparationStructure.maxDepth,
-        maxKeys: 256,
-        maxArrayItems: 50,
-        maxNodes: preparationStructure.maxNodes,
-      });
-    } catch {
-      throw new TaskFailure("INVALID_REQUEST");
-    }
-  } finally {
-    context.signal.removeEventListener("abort", abort);
-  }
-}
-export async function writeBounded(
-  response: ServerResponse,
-  bytes: Uint8Array,
-  idleMs: number,
-  accepted?: (record: { readonly bytes: number; readonly bufferedBytes: number }) => void,
-  clock: Pick<Clock, "schedule"> = systemClock,
-): Promise<void> {
-  if (response.destroyed || response.writableEnded || bytes.byteLength > 524288) {
-    throw new TaskFailure("WRITE_FAILED");
-  }
-  const immediate = response.write(bytes);
-  try {
-    accepted?.(Object.freeze({ bytes: bytes.byteLength, bufferedBytes: response.writableLength }));
-  } catch {
-    /* Writer observation cannot change backpressure ownership. */
-  }
-  if (immediate) {
-    return;
-  }
-  await new Promise<void>((resolve, reject) => {
-    const dispose = () => {
-      stopTimer();
-      response.off("drain", drain);
-      response.off("close", failed);
-      response.off("error", failed);
-    };
-    const drain = () => {
-      dispose();
-      resolve();
-    };
-    const failed = () => {
-      dispose();
-      response.destroy();
-      reject(new TaskFailure("WRITE_FAILED"));
-    };
-    const stopTimer = clock.schedule(failed, idleMs);
-    response.once("drain", drain);
-    response.once("close", failed);
-    response.once("error", failed);
-    if (response.destroyed) {
-      failed();
-    }
-  });
-}
-async function finish(
-  response: ServerResponse,
-  graceMs: number,
-  clock: Pick<Clock, "schedule">,
-): Promise<void> {
-  if (response.destroyed) {
-    throw new TaskFailure("WRITE_FAILED");
-  }
-  if (response.writableFinished) {
-    return;
-  }
-  await new Promise<void>((resolve, reject) => {
-    const dispose = () => {
-      stopTimer();
-      response.off("finish", finished);
-      response.off("close", failed);
-      response.off("error", failed);
-    };
-    const finished = () => {
-      dispose();
-      resolve();
-    };
-    const failed = () => {
-      dispose();
-      response.destroy();
-      reject(new TaskFailure("WRITE_FAILED"));
-    };
-    const stopTimer = clock.schedule(failed, graceMs);
-    response.once("finish", finished);
-    response.once("close", failed);
-    response.once("error", failed);
-    response.end();
-  });
-}
 export interface QueryServerOptions extends DrainOptions {
   readonly tls: { readonly cert: string; readonly key: string };
   /**
@@ -245,9 +114,17 @@ export async function listenOn(server: Server, host: string, port: number): Prom
 }
 
 type RequestOptions = Omit<QueryServerOptions, "tls" | keyof DrainOptions>;
-const queryRoutes: readonly unknown[] = ["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"];
-export function isQueryRequest(request: IncomingMessage): boolean {
-  return request.method === "POST" && queryRoutes.includes(request.url);
+const queryRoutes: readonly string[] = ["/v1/query/ndjson", "/v1/query/json", "/v1/enrichment"];
+export function isQueryRequest(request: {
+  readonly method?: string | undefined;
+  readonly url?: string | undefined;
+}): boolean {
+  return request.method === "POST" && queryRoutes.includes(request.url ?? "");
+}
+/** The query route at the end of an absolute URL without a query string. */
+export function queryRouteOf(url: string): string | undefined {
+  const { pathname, search } = new URL(url);
+  return search ? undefined : queryRoutes.find((route) => pathname.endsWith(route));
 }
 /** Internal v1 dispatch shared by the TLS listener, the mounted handler and integration tests. */
 export class QueryRequestHandler {
@@ -282,14 +159,23 @@ export class QueryRequestHandler {
       /* Transport observation cannot change ownership or trigger a second delivery. */
     }
   }
-  async handle(
-    request: IncomingMessage,
-    response: ServerResponse,
+  handle(request: IncomingMessage, response: ServerResponse, draining: boolean): Promise<void> {
+    const { clock } = this.#engine.options;
+    const { evidence } = this.#options;
+    return this.serve(
+      new NodeExchange(request, response, clock),
+      draining,
+      evidence && ((context) => evidence.call(this.#options, request, context)),
+    );
+  }
+  /** `evidence` is what the identity port receives instead of the `Authorization` header. */
+  async serve(
+    exchange: QueryExchange,
     draining: boolean,
+    evidence?: (context: CallContext) => unknown,
   ): Promise<void> {
     const requestId = uuidV7();
     const started = performance.now();
-    const clock = this.#engine.options.clock;
     let queryRequest = false;
     let interruptionRecorded = false;
     const phase = (
@@ -321,19 +207,13 @@ export class QueryRequestHandler {
     const write = async (bytes: Uint8Array, idleMs: number, initial = false) => {
       const writeStarted = performance.now();
       try {
-        await writeBounded(
-          response,
-          bytes,
-          idleMs,
-          (record) => {
-            phase("writer_accepted", "accepted", "none", performance.now(), record.bytes);
-            phase("writer_buffer", "observed", "none", performance.now(), record.bufferedBytes);
-            if (initial) {
-              phase("initial_write", "accepted", "none", started);
-            }
-          },
-          clock,
-        );
+        await exchange.write(bytes, idleMs, (record) => {
+          phase("writer_accepted", "accepted", "none", performance.now(), record.bytes);
+          phase("writer_buffer", "observed", "none", performance.now(), record.bufferedBytes);
+          if (initial) {
+            phase("initial_write", "accepted", "none", started);
+          }
+        });
         phase("writer_write", "success", "none", writeStarted);
       } catch (error) {
         phase("writer_write", "failed", "write_failed", writeStarted);
@@ -342,9 +222,9 @@ export class QueryRequestHandler {
       }
     };
     // §6.3: no intermediary may cache, store or transform (compress, buffer) a response.
-    response.setHeader("cache-control", "private, no-store, no-transform");
-    response.setHeader("x-content-type-options", "nosniff");
-    response.setHeader("x-pqe-request-id", requestId);
+    exchange.setHeader("cache-control", "private, no-store, no-transform");
+    exchange.setHeader("x-content-type-options", "nosniff");
+    exchange.setHeader("x-pqe-request-id", requestId);
     const json = async (
       body: unknown,
       status = 200,
@@ -357,47 +237,46 @@ export class QueryRequestHandler {
       if (bytes.byteLength > maximumBytes) {
         throw new TaskFailure("RESPONSE_LIMIT");
       }
-      response.writeHead(status, { ...headers, "content-type": mediaType });
+      exchange.start(status, { ...headers, "content-type": mediaType });
       await write(bytes, referencePolicy.writeIdleTimeoutMs, initial);
-      await finish(response, referencePolicy.terminalWriteGraceMs, clock);
+      await exchange.finish(referencePolicy.terminalWriteGraceMs);
     };
     let handle: ExecutionHandle | EnrichmentHandle | undefined;
     const controller = new AbortController();
     const close = () => {
-      if (!response.writableFinished) {
+      if (!exchange.finished) {
         interrupted("client_closed");
       }
       controller.abort(new Error("TRANSPORT_CLOSED"));
       handle?.transportClosed();
     };
-    request.once("aborted", close);
-    response.once("close", close);
+    const stopObserving = exchange.onClose(close);
     let route: TerminalRecord["route"] = "stream";
     // The engine reports its own failures. What fails outside of it is reported here.
     let outside: ErrorReport["stage"] | null = "request";
     let queryId: string | null = null;
     let transport: TerminalRecord["transport"] = "interrupted";
     try {
-      if (request.method === "GET" && request.url === "/health/live") {
+      if (exchange.method === "GET" && exchange.url === "/health/live") {
         await json({ live: true });
         return;
       }
-      if (request.method === "GET" && request.url === "/health/ready") {
+      if (exchange.method === "GET" && exchange.url === "/health/ready") {
         const ready = !draining && this.#engine.ready;
         await json({ ready }, ready ? 200 : 503);
         return;
       }
-      if (request.method === "GET" && request.url === "/metrics" && this.#options.metrics) {
-        await json(this.#options.metrics(request.headers.authorization));
+      if (exchange.method === "GET" && exchange.url === "/metrics" && this.#options.metrics) {
+        await json(this.#options.metrics(exchange.header("authorization")));
         return;
       }
       if (
-        request.method === "GET" &&
-        request.url === "/metrics/summary" &&
+        exchange.method === "GET" &&
+        exchange.url === "/metrics/summary" &&
         this.#options.metricsSummary
       ) {
         await json(
-          this.#options.metricsSummary(request.headers.authorization),
+          this.#options.metricsSummary(exchange.header("authorization")),
           200,
           jsonMediaType,
           false,
@@ -406,35 +285,35 @@ export class QueryRequestHandler {
         return;
       }
       if (
-        request.method === "GET" &&
-        request.url === "/metrics/prometheus" &&
+        exchange.method === "GET" &&
+        exchange.url === "/metrics/prometheus" &&
         this.#options.prometheus
       ) {
         const bytes = new TextEncoder().encode(
-          this.#options.prometheus(request.headers.authorization),
+          this.#options.prometheus(exchange.header("authorization")),
         );
         if (bytes.byteLength > 262144) {
           throw new TaskFailure("RESPONSE_LIMIT");
         }
-        response.writeHead(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8" });
-        await writeBounded(response, bytes, referencePolicy.writeIdleTimeoutMs, undefined, clock);
-        await finish(response, referencePolicy.terminalWriteGraceMs, clock);
+        exchange.start(200, { "content-type": "text/plain; version=0.0.4; charset=utf-8" });
+        await exchange.write(bytes, referencePolicy.writeIdleTimeoutMs);
+        await exchange.finish(referencePolicy.terminalWriteGraceMs);
         return;
       }
       if (draining) {
-        response.setHeader("connection", "close");
+        exchange.endConnection();
         await json(problemDocument("OVERLOADED", requestId), 503, problemMediaType);
         return;
       }
-      if (!isQueryRequest(request)) {
+      if (!isQueryRequest(exchange)) {
         // §13: an unknown route is NOT_FOUND; QUERY_NOT_FOUND names an unregistered query.
         await json(problemDocument("NOT_FOUND", requestId), 404, problemMediaType);
         return;
       }
       route =
-        request.url === "/v1/enrichment"
+        exchange.url === "/v1/enrichment"
           ? "enrichment"
-          : request.url === "/v1/query/json"
+          : exchange.url === "/v1/query/json"
             ? "json"
             : "stream";
       queryRequest = true;
@@ -444,16 +323,15 @@ export class QueryRequestHandler {
         deliveryMode: route === "stream" ? ("stream" as const) : ("aggregate" as const),
         readRequest: async (context: CallContext) => {
           const mediaType = route === "stream" ? "application/x-ndjson" : "application/json";
-          if (!accepts(request.headers.accept, mediaType)) {
+          if (!accepts(exchange.header("accept"), mediaType)) {
             throw new TaskFailure("NOT_ACCEPTABLE");
           }
-          return await readRequestBody(request, context);
+          return await exchange.readBody(context);
         },
         readIdentity: (context: CallContext) => {
           context.throwIfExpired();
-          const { evidence } = this.#options;
           return Promise.resolve(
-            evidence ? evidence(request, context) : (request.headers.authorization ?? null),
+            evidence ? evidence(context) : (exchange.header("authorization") ?? null),
           );
         },
       };
@@ -480,8 +358,8 @@ export class QueryRequestHandler {
             graceMs = query.policy.terminalWriteGraceMs;
           }
           if (route === "stream") {
-            if (!response.headersSent) {
-              response.writeHead(200, {
+            if (!exchange.started) {
+              exchange.start(200, {
                 "content-type": ndjsonMediaType,
                 "x-accel-buffering": "no",
                 ...protocolHeaders,
@@ -494,7 +372,7 @@ export class QueryRequestHandler {
         }
         outside = "engine";
         if (route === "stream") {
-          await finish(response, graceMs, clock);
+          await exchange.finish(graceMs);
         } else {
           const { initial, completion } = publicationBounds(events);
           const query = this.#engine.options.registry.get(initial.query);
@@ -515,35 +393,32 @@ export class QueryRequestHandler {
       }
       transport = "finished";
     } catch (error) {
-      if (response.headersSent && !response.writableFinished) {
+      if (exchange.started && !exchange.finished) {
         interrupted("write_failed");
       }
       // Only a failure after the response started is a write failure (§13 cancel reasons).
-      handle?.cancel(response.headersSent ? "write_failed" : "internal_error");
-      if (!response.headersSent && !response.destroyed) {
+      handle?.cancel(exchange.started ? "write_failed" : "internal_error");
+      if (!exchange.started && !exchange.closed) {
         if (outside) {
           this.#engine.report({ error, requestId, query: queryId, stage: outside, group: null });
         }
         try {
           const problem = publicProblem(error, requestId);
           if (problem.status === 401) {
-            response.setHeader("www-authenticate", "Bearer");
+            exchange.setHeader("www-authenticate", "Bearer");
           }
-          response.setHeader("connection", "close");
+          exchange.endConnection();
           await json(problem, problem.status, problemMediaType);
         } catch {
-          response.destroy();
+          exchange.destroy();
         }
       } else {
-        response.destroy();
+        exchange.destroy();
       }
     } finally {
       handle?.transportClosed();
-      request.off("aborted", close);
-      response.off("close", close);
-      if (!request.complete) {
-        request.destroy();
-      }
+      stopObserving();
+      exchange.releaseRequest();
       if (handle) {
         const [logical, cleanup] = await Promise.all([handle.finished, handle.cleanupDone]);
         this.#terminal({

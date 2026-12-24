@@ -1,5 +1,3 @@
-import { createRequire } from "node:module";
-
 import type {
   ExecutionInput,
   GenericQueryEngine,
@@ -9,15 +7,7 @@ import type { Entity } from "../execution/domain/query-model.ts";
 import { executeSsr } from "../execution/application/ssr.ts";
 import { validatePublicSnapshot } from "../protocol/snapshot.ts";
 import type { PublicSnapshot } from "../protocol/progressive.ts";
-
-function isNextServer(value: unknown): value is { connection(): Promise<void> } {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "connection" in value &&
-    typeof value.connection === "function"
-  );
-}
+import { connection } from "./connection.ts";
 
 export interface NextQuerySeed {
   readonly groups: readonly string[];
@@ -32,14 +22,7 @@ export async function executeNextQuery<I, B extends Entity, S extends Schemas>(
   request: () => ExecutionInput | Promise<ExecutionInput>,
 ): Promise<NextQuerySeed> {
   const selected = Object.freeze([...groups]);
-  // Load the host peer at the request boundary. Its full build toolchain types
-  // are outside the SDK's NodeNext and ES2023 declaration contract.
-  const require = createRequire(import.meta.url);
-  const host: unknown = require("next/server.js");
-  if (!isNextServer(host)) {
-    throw new Error("NEXT_CONNECTION_REQUIRED");
-  }
-  await host.connection();
+  await connection();
   const snapshot = await executeSsr(engine, contract, selected, await request());
   return Object.freeze({
     groups: selected,

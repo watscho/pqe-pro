@@ -1,4 +1,3 @@
-import type { ServerResponse } from "node:http";
 import type { Server } from "node:https";
 import type { GenericQueryEngine } from "../../application/generic-engine.ts";
 
@@ -16,11 +15,15 @@ export interface DrainOptions {
   readonly onDrain?: (record: DrainRecord) => void;
 }
 
+interface Destroyable {
+  destroy(): unknown;
+}
+
 /** Owns the requests in progress: lets them finish, then cancels them, then cuts their responses. */
 export class RequestDrain {
   readonly #engine: GenericQueryEngine;
   readonly #options: DrainOptions;
-  readonly #handlers = new Map<Promise<void>, ServerResponse>();
+  readonly #handlers = new Map<Promise<void>, Destroyable>();
   #draining = false;
   #closing: Promise<void> | undefined;
   #hardCutoff = false;
@@ -47,7 +50,7 @@ export class RequestDrain {
       hardCutoff: this.#hardCutoff,
     });
   }
-  own(handler: Promise<void>, response: ServerResponse): void {
+  own(handler: Promise<void>, response: Destroyable): void {
     this.#handlers.set(handler, response);
     void handler.then(
       () => {

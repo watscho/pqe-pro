@@ -37,6 +37,11 @@
       "types": "./dist/exports/nextclient.d.ts",
       "import": "./dist/exports/nextclient.js",
       "default": "./dist/exports/nextclient.js"
+    },
+    "./config": {
+      "types": "./dist/exports/nextconfig.d.ts",
+      "import": "./dist/exports/nextconfig.js",
+      "default": "./dist/exports/nextconfig.js"
     }
   },
   "files": [

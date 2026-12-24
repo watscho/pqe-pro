@@ -22,7 +22,7 @@ import { referencePolicy } from "../src/execution/domain/query-model.ts";
 import { phaseRecordSchema } from "../src/telemetry/phase.ts";
 import { openTelemetryTracing } from "../src/exports/telemetry.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
-import { writeBounded } from "../src/execution/presentation/node/query-server.ts";
+import { writeBounded } from "../src/execution/presentation/node/node-exchange.ts";
 import { deferred, ManualClock, flush } from "./helpers.ts";
 
 function fixture(throwObserver = false, localUnknown = false, tracing?: EngineOptions["tracing"]) {

@@ -25,14 +25,18 @@ import { TaskFailure } from "../../application/task-boundary.ts";
 import { systemClock } from "../../infrastructure/clock.ts";
 import { ndjsonEncoder } from "../protocol/ndjson.ts";
 import { errorLog } from "./error-log.ts";
+import type { QueryExchange } from "./exchange.ts";
+import { NodeExchange } from "./node-exchange.ts";
 import { problemDocument, type ProblemCode } from "./problem.ts";
 import {
   createQueryListener,
   isQueryRequest,
   listenOn,
   QueryRequestHandler,
+  queryRouteOf,
 } from "./query-server.ts";
 import { RequestDrain, type DrainOptions } from "./request-drain.ts";
+import { WebExchange, webProblem } from "./web-exchange.ts";
 
 /**
  * Admits operations of this process only and remembers nothing. Limits count per process, and a
@@ -53,19 +57,24 @@ export interface OwnedSource extends SourceAdapter {
   verify?(): Promise<unknown>;
   close?(): void | Promise<void>;
 }
+/** What a server hands over: a request of Node, or a Web request, as in Next.js. */
+export type HostRequest = IncomingMessage | Request;
 /**
  * The verified user of a request, or null for 401. It must settle: one that never does keeps its
  * place, and four of them make the engine unready. Pass `context.signal` to every call it makes.
  */
-export type RequestIdentity<R extends IncomingMessage = IncomingMessage> = (
+export type RequestIdentity<R extends HostRequest = IncomingMessage> = (
   request: R,
   context: CallContext,
 ) => VerifiedIdentity | null | Promise<VerifiedIdentity | null>;
 
-export interface PqeOptions<R extends IncomingMessage = IncomingMessage> {
+export interface PqeOptions<R extends HostRequest = IncomingMessage> {
   readonly queries: readonly RuntimeQuery[];
   readonly sources: (host: SourceHost) => readonly OwnedSource[];
-  /** A function of the request, or a port that receives the `Authorization` header. */
+  /**
+   * A function of the request, or a port that receives the `Authorization` header. The type of its
+   * request decides how the instance is mounted: `handler` for Node, `fetch` for Web requests.
+   */
   readonly identity: RequestIdentity<R> | IdentityPort;
   /** The memory that all running requests may reserve together. */
   readonly memoryBytes: number;
@@ -94,7 +103,7 @@ export interface PqeExplanation {
     "id" | "kind" | "capacity" | "rootReserve" | "maxQueuedTasks" | "maxDurationMs"
   >[];
 }
-export interface Pqe<R extends IncomingMessage = IncomingMessage> {
+export interface Pqe<R extends HostRequest = IncomingMessage> {
   /** The raw level, for example for server rendering. */
   readonly engine: GenericQueryEngine;
   /** For the host's own health route. */
@@ -104,10 +113,16 @@ export interface Pqe<R extends IncomingMessage = IncomingMessage> {
    * or gets 404 without one. It must run before any parser that reads the body.
    */
   readonly handler: (
-    request: R,
+    request: Extract<R, IncomingMessage>,
     response: ServerResponse,
     next?: (error?: unknown) => void,
   ) => void;
+  /**
+   * The same three routes for a host with Web requests; what stands before `/v1` in the path is the
+   * host's prefix. Every other request gets 404. The host must return the response at once: one that
+   * nobody reads is interrupted after the write limit of its query.
+   */
+  readonly fetch: (request: Extract<R, Request>) => Promise<Response>;
   /** Starts an own HTTPS server, once. Its requests are plain Node requests. */
   listen(this: Pqe, address: PqeAddress): Promise<AddressInfo>;
   /** Drains the requests, then closes the server and the sources. Repeated calls share one result. */
@@ -116,7 +131,7 @@ export interface Pqe<R extends IncomingMessage = IncomingMessage> {
   explain(): PqeExplanation;
 }
 
-function identityPort<R extends IncomingMessage>(
+function identityPort<R extends HostRequest>(
   identity: RequestIdentity<R> | IdentityPort,
 ): IdentityPort {
   if (typeof identity !== "function") {
@@ -153,6 +168,11 @@ async function verifySources(sources: readonly OwnedSource[]): Promise<void> {
   }
 }
 
+/** The bounded parser needs the original text, not what another parser made of it. */
+function bodyAlreadyRead(): Error {
+  return new Error("REQUEST_BODY_ALREADY_READ");
+}
+
 function sendProblem(
   response: ServerResponse,
   code: ProblemCode,
@@ -167,7 +187,7 @@ function sendProblem(
 }
 
 /** Builds the engine with its sources, verifies them, and owns both until `close()`. */
-export async function createPqe<R extends IncomingMessage = IncomingMessage>(
+export async function createPqe<R extends HostRequest = IncomingMessage>(
   options: PqeOptions<R>,
 ): Promise<Pqe<R>> {
   const { identity } = options;
@@ -200,17 +220,26 @@ export async function createPqe<R extends IncomingMessage = IncomingMessage>(
     throw cause;
   }
 
-  const requests = new QueryRequestHandler(
-    engine,
-    typeof identity === "function"
-      ? {
-          // `handler` and `listen` accept only requests of the type that `identity` expects.
-          evidence: (request, context) => identity(request as R, context),
-        }
-      : {},
-  );
-  const serve = (request: IncomingMessage, response: ServerResponse) => {
-    drain.own(requests.handle(request, response, drain.draining), response);
+  const requests = new QueryRequestHandler(engine);
+  const serve = (
+    exchange: QueryExchange,
+    request: HostRequest,
+    response: { destroy(): unknown },
+  ) => {
+    const evidence =
+      typeof identity === "function"
+        ? // `handler`, `fetch` and `listen` accept only requests of the type that `identity` expects.
+          (context: CallContext) => identity(request as R, context)
+        : undefined;
+    drain.own(requests.serve(exchange, drain.draining, evidence), response);
+  };
+  const serveNode = (request: IncomingMessage, response: ServerResponse) => {
+    serve(new NodeExchange(request, response, systemClock), request, response);
+  };
+  const reportRequest = (error: Error) => {
+    const requestId = uuidV7();
+    engine.report({ error, requestId, query: null, stage: "request", group: null });
+    return requestId;
   };
   let listener: Server | undefined;
   let listening: Promise<void> | undefined;
@@ -231,24 +260,33 @@ export async function createPqe<R extends IncomingMessage = IncomingMessage>(
         return;
       }
       if (request.readableDidRead || request.readableEnded) {
-        // The bounded parser needs the original text, not what another parser made of it.
-        const error = new Error("REQUEST_BODY_ALREADY_READ");
+        const error = bodyAlreadyRead();
         if (next) {
           next(error);
         } else {
-          const requestId = uuidV7();
-          engine.report({ error, requestId, query: null, stage: "request", group: null });
-          sendProblem(response, "INTERNAL_ERROR", requestId);
+          sendProblem(response, "INTERNAL_ERROR", reportRequest(error));
         }
         return;
       }
-      serve(request, response);
+      serveNode(request, response);
+    },
+    fetch(request) {
+      const route = request.method === "POST" ? queryRouteOf(request.url) : undefined;
+      if (!route) {
+        return Promise.resolve(webProblem("NOT_FOUND"));
+      }
+      if (request.bodyUsed || request.body?.locked) {
+        return Promise.resolve(webProblem("INTERNAL_ERROR", reportRequest(bodyAlreadyRead())));
+      }
+      const exchange = new WebExchange(request, route, systemClock);
+      serve(exchange, request, exchange);
+      return exchange.response;
     },
     async listen({ host, port, tls }) {
       if (listener || closing) {
         throw new Error("LISTEN_NOT_AVAILABLE");
       }
-      const server = createQueryListener(tls, serve);
+      const server = createQueryListener(tls, serveNode);
       listener = server;
       listening = listenOn(server, host, port);
       try {
