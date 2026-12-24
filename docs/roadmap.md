@@ -1,24 +1,23 @@
 # Roadmap
 
-The current baseline is [0.8.0](../CHANGELOG.md#080). It contains items 26 to 36 of the [high-level API work](#high-level-api).
+The current baseline is [0.8.1](../CHANGELOG.md#081). It contains items 26 to 38 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the owner put items 4, 6, 7 and 37 off until after 0.8.0. The owner has since approved items 37 and 38, and preparing them as 0.8.1 without item 4. No further item has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the owner put items 4, 6 and 7 off. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                                | Hours |
-| ------ | ------------------------------------------------------------------------------------ | ----: |
-| **B**  | **Recommended.** Release items 37 and 38 as 0.8.1, prepared on `codex/release-0.8.1` | **1** |
-| C      | Finish items 4–7 including the full soak and benchmark, then release                 |  7–14 |
-| D      | Finish items 4–13 including the architecture work, then release                      | 14–29 |
-| E      | Start with MongoDB (17), with publication planned separately                         |  8–16 |
-| F      | Start with GraphQL (18), with publication planned separately                         |  5–10 |
+| Choice | Scope                                                                                                                   |   Hours |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- | ------: |
+| **B**  | **Recommended.** Items 39 and 40: a short README and the use from CommonJS. No package changes, so no release is needed | **2–4** |
+| C      | Finish items 4–7 including the full soak and benchmark, then release                                                    |    7–14 |
+| D      | Finish items 4–13 including the architecture work, then release                                                         |   14–29 |
+| E      | Start with MongoDB (17), with publication planned separately                                                            |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately                                                            |    5–10 |
 
-### Proposed sequence for option B
+### Proposed releases
 
 | Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.8.1     | [37](#reliability-and-ci), [38](#high-level-api)                                            | As soon as the owner approves the publication: with npm, one package of 0.8.0 alone does not work.                                                       |     1 |
 | 0.9.0     | [4, 6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)   | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 21–43 |
 | 0.10.0    | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
 | 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
@@ -118,6 +117,8 @@ The host paths are in `scripts/qualification/m5-profile-seal.mjs`, `scripts/qual
 Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results here or in the page they concern, the new position in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/continuous-integration.md) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
 
 ## Published milestones
+
+[Version 0.8.1](../CHANGELOG.md#081) repairs the installation of a single package with npm, shares one `zod` with the application and stops servers without waiting for open connections.
 
 [Version 0.8.0](../CHANGELOG.md#080) adds `createPqe()`, modes, handlers for existing servers and Next.js, `RestSource`, limits per tenant and the containment of optional sources.
 
