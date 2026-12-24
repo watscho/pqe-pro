@@ -126,13 +126,15 @@ The six scenarios resume the stopped backend themselves. `watchdog.test.ts` leav
 
 Its envelope is `localFleetPlan` in `tests/fleet/budget.ts`, checked by `connectionEnvelope`: 3 slots × (6 business + 1 probe) + 1 coordinator + 8 operations and observers = 30 authenticated connections, plus 3 × 6 transient cancel connections = 48 of 64. The `after` hook resumes the backend, terminates the workers, reconciles every reservation, writes `artifacts/delivery/fleet/<run>/` and removes the lock; a failure inside that cleanup is recorded and the lock is still removed unless writing the result fails.
 
-<a id="test-coordinator-recovery"></a>
-
 Reserved, running, draining and debt generations all count against the 48-of-64 envelope. A process outside it, such as the comparison's pool of 20 or a surge slot, is not covered and must not run beside the suite. After an Nginx reload, one response under the new configuration does not prove the old proxy workers are gone: observe every previously owned worker exit before stopping the application it routed to.
+
+<a id="test-coordinator-recovery"></a>
 
 ### npm run test:coordinator-recovery
 
 Runs `tests/coordinator-recovery/*.test.ts`: eleven scenarios of coordinator `SIGKILL` at deterministic persistence barriers, lost database sessions, two simultaneous recovery contenders and debt that survives coordinator and worker death until the backends are gone. It reuses the fleet processes, ports and envelope (48 of 64). It needs the canonical fleet journal that `test:fleet` creates, with no reservations, and no other reader connection. It does not prove distributed consensus or database failover. Injected metadata faults restore only their own byte-compared backups. Evidence goes to `artifacts/delivery/coordinator-recovery/<run>/`; the lock is removed after the result is written, as in the fleet suite.
+
+CI runs it on every push [directly after the fleet suite](continuous-integration.md), on the same cluster.
 
 ## Browser and package suites
 

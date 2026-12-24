@@ -38,6 +38,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 - Charge memory by the value sizes a contract declares. Admission used to reserve room for 256 JSON nodes and 64 keys per value whatever `maxBaseItemBytes` and `maxGroupValueBytes` said. A stream of 50 rows and four groups that declares 256 and 128 bytes now reserves 17.2 MiB instead of 41 MiB, so seven fit in the default 128 MiB instead of three. Contracts with the reference sizes reserve exactly what they did. Validation and the limits themselves are unchanged.
 - CI: run the eight load and fault scenarios of the delivery comparison through Nginx against PostgreSQL 17 on every push, including pool saturation, 120 SQL cancellations, backpressure and a database restart. A second step checks the kept debt, the cleanup and the report.
 - CI: run the fleet suite on every push: three workers behind Nginx under one connection limit, 90 SQL and 120 HTTP cancellations, graceful shutdown, a killed worker and a stopped PostgreSQL backend. New tests show that the watchdog alone resumes a stopped backend.
+- CI: run the coordinator recovery suite after the fleet suite on every push: eleven scenarios with killed coordinators, lost database sessions, two contenders and debt that survives until the old sessions are gone.
 
 ## 0.7.2
 

@@ -15,7 +15,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. All of them are in `main`. The next step is the owner's choice: the other reliability items or a release.
 
-[Resilience and Fleet](../roadmap.md#reliability-and-ci) (roadmap items 1 and 2) are in `main` and run on every push. The recommended next item is Coordinator recovery (3); it needs the owner's word. No release is approved.
+[Resilience and Fleet](../roadmap.md#reliability-and-ci) (roadmap items 1 and 2) are in `main` and run on every push. Coordinator recovery (3) is finished on `codex/coordinator-recovery-ci` and waits for the owner's word to merge. The recommended next items are Soak smoke (4) and the slow shutdown with unused connections (37). No release is approved.
 
 Open owner decisions:
 
