@@ -30,13 +30,13 @@ app.use("/v1", pqe.handler);
 
 The numbers of the first three modes follow from the budgets and were not measured under load. Those of `search` come from [a model of typing users](adr/013-search-and-patient-modes.md#evidence-for-search).
 
-| Mode      | Screen                                                   | Rows | Groups / parallel | Required / total | Order                  |
-| --------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ---------------------- |
-| `page`    | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | Implemented            |
-| `card`    | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | Implemented            |
-| `enrich`  | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | Implemented            |
-| `search`  | A field that follows typing; each input rests for 300 ms |   10 |             4 / 2 |    800 / 1500 ms | Implemented            |
-| `patient` | A card with one part that takes seconds                  |    1 |             4 / 4 |    800 ms / 20 s | Implemented, in review |
+| Mode      | Screen                                                   | Rows | Groups / parallel | Required / total | Order       |
+| --------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ----------- |
+| `page`    | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | Implemented |
+| `card`    | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | Implemented |
+| `enrich`  | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | Implemented |
+| `search`  | A field that follows typing; each input rests for 300 ms |   10 |             4 / 2 |    800 / 1500 ms | Implemented |
+| `patient` | A card with one part that takes seconds                  |    1 |             4 / 4 |    800 ms / 20 s | Implemented |
 
 A `card` value may use up to 24 KiB. At 32 KiB the event buffer lets only three groups run at once, and at 50 rows of the reference size only one. The facade must reject or report such settings.
 
@@ -79,5 +79,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
 8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
 9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Done.
-10. [ADR 013](adr/013-search-and-patient-modes.md): the modes `search`, done, and `patient`, implemented and in review.
+10. [ADR 013](adr/013-search-and-patient-modes.md): the modes `search` and `patient`, done.
 11. Tests of the handler in Express and Fastify: [roadmap item 36](roadmap.md#high-level-api), which needs two development dependencies.
