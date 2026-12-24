@@ -8,7 +8,7 @@ A page often needs one required result quickly and several optional, slower ones
 
 PQE requires Node 22.12 or later and ESM. Every package ships TypeScript declarations. Framework bindings also require a Node version supported by the host framework. For example, Angular 22.3.2 requires Node `^22.22.3 || ^24.15.0 || >=26.0.0`.
 
-Version 0.7.0 adds [memory planning](#planning-memory), [previous page display during refresh](#keeping-the-previous-page-visible) and [HTTP terminal observations](#http-terminal-observations). When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
+Version 0.8.0 adds [`createPqe()`](#less-wiring-with-createpqe) with ready-made modes, handlers for Express, Fastify and [Next.js](#nextjs-app-router), [`RestSource`](#a-rest-service) and [limits per tenant](#keeping-one-busy-tenant-from-crowding-out-the-others). Read [what changes for existing code](https://watscho.github.io/pqe-pro/docs.html#migration-guide) before upgrading from 0.7. When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
 
 ## Packages
 
@@ -172,7 +172,7 @@ A complete runnable version, with a small upstream service, a Node client and se
 
 ## Less wiring with createPqe
 
-`createPqe` in `@pqe-pro/node` builds the engine of the previous section. It verifies the sources, refuses to start when one fails, and closes them at the end. You supply the queries, the sources, the identity of a request and a memory budget. It is not in 0.7.2 or earlier.
+`createPqe` in `@pqe-pro/node` builds the engine of the previous section. It verifies the sources, refuses to start when one fails, and closes them at the end. You supply the queries, the sources, the identity of a request and a memory budget. It needs 0.8.0 or later.
 
 ```ts
 // items-contract.ts: shared by server and client
@@ -379,7 +379,7 @@ export function createApp(pqe: Pqe) {
 
 ## Sources
 
-A source needs its address, its credentials and what proves that the right server answers. Everything else has a default. This section needs a version after 0.7.2; earlier ones require every field of the configuration.
+A source needs its address, its credentials and what proves that the right server answers. Everything else has a default. This section needs 0.8.0 or later; earlier versions require every field of the configuration.
 
 | Source           | Required fields                                                                                             | Capacity |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- | -------: |
@@ -540,7 +540,7 @@ export const ai = (host: SourceHost) =>
 - **Leave the slow group out of server rendering**, or the page waits for it. Request it from the browser.
 - **Leaving the page cancels the call**, and `pqe.close()` cancels it after the drain time. Neither proves that the service stopped working or charging.
 
-A result that several people read, or that must survive a closed tab, belongs in a background job. Store it there and read it with a normal query. The mode `patient` is not in 0.7.2 or earlier.
+A result that several people read, or that must survive a closed tab, belongs in a background job. Store it there and read it with a normal query. The mode `patient` needs 0.8.0 or later.
 
 ### PostgreSQL
 
@@ -869,11 +869,11 @@ The old request is cancelled at the first new key, not after the delay. While an
 
 A store opens at most two transports. When both are still closing, it keeps only the latest input and sends it as soon as one is free, so several `run` calls in a row always end with the last one. The server counts a cancelled request until its cleanup is proven. If you set `principalRequests`, leave room for a few of them.
 
-The mode `search`, `delayMs` and the waiting input are not in 0.7.2 or earlier. There, a third `run` throws `STORE_RUN_LIMIT` while two earlier ones are closing.
+The mode `search`, `delayMs` and the waiting input need 0.8.0 or later. Before, a third `run` throws `STORE_RUN_LIMIT` while two earlier ones are closing.
 
 ## Next.js App Router
 
-One PQE serves the whole application: pages render the first result on the server, and a route handler streams every refresh to the browser. `sharedPqe`, `pqe.fetch` and `serverPackages` need a version after 0.7.2.
+One PQE serves the whole application: pages render the first result on the server, and a route handler streams every refresh to the browser. `sharedPqe`, `pqe.fetch` and `serverPackages` need 0.8.0 or later.
 
 ### Setup
 

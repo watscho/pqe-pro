@@ -160,7 +160,8 @@ const extra = cookbook
     return { title, body: lines.join("\n").trim() };
   });
 checkExamples(entries, config.options, original.map((g) => g.body).join("\n") + "\n" + cookbook);
-const guides = [extra[0], original[0], ...extra.slice(1), ...original.slice(1)];
+// The raw engine and its short form come first, then the cookbook and the remaining topics.
+const guides = [extra[0], ...original.slice(0, 2), ...extra.slice(1), ...original.slice(2)];
 const board = read("examples/board/README.md")
   .split("## Run it")[1]
   .split("In the repository")[0]

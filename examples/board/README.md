@@ -1,6 +1,6 @@
 # Board: a minimal PQE application
 
-A small but complete application on the `@pqe-pro` packages. It uses `createPqe()`, the mode `page` and `RestSource`, which are not in 0.7.2 or earlier. For the published version, use [the example of 0.7.2](https://github.com/watscho/pqe-pro/tree/v0.7.2/examples/board).
+A small but complete application on the `@pqe-pro` packages. It uses `createPqe()`, the mode `page` and `RestSource`, which need 0.8.0 or later.
 
 A board query returns its items in the `initial` event; an optional, slower `activity` group follows in one `patch`, and `complete` closes the stream.
 

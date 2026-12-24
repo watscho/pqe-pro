@@ -5,42 +5,41 @@ export const overview = {
   defineQuery:
     "Bind a contract to authorization, a required page loader and one loader per optional group. Register the returned runtime query once at startup.",
   ContractOptions:
-    "Describe the input of defineContract. Name a mode and replace single limits, or leave the mode out and state every limit. Not in 0.7.2 or earlier.",
+    "Describe the input of defineContract. Name a mode and replace single limits, or leave the mode out and state every limit. Since 0.8.0.",
   QueryMode:
-    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets, enrich for details of known IDs, search for a field that follows typing and patient for a card with one part that takes seconds. Not in 0.7.2 or earlier.",
+    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets, enrich for details of known IDs, search for a field that follows typing and patient for a card with one part that takes seconds. Since 0.8.0.",
   queryModes:
-    "Read the row count, value sizes, policy and rest of each mode. Name a mode in defineContract instead of copying the numbers. Not in 0.7.2 or earlier.",
+    "Read the row count, value sizes, policy and rest of each mode. Name a mode in defineContract instead of copying the numbers. Since 0.8.0.",
   QueryModeDefinition:
-    "Read what one mode sets: its shape, its policy and how long the browser store lets an input rest. The byte budgets follow from the shape and are not listed here. Not in 0.7.2 or earlier.",
+    "Read what one mode sets: its shape, its policy and how long the browser store lets an input rest. The byte budgets follow from the shape and are not listed here. Since 0.8.0.",
   QueryOptions:
-    "Describe the input of defineQuery. Leave out the fields that follow from the contract and the policy. Authorization always has to be written. Not in 0.7.2 or earlier.",
+    "Describe the input of defineQuery. Leave out the fields that follow from the contract and the policy. Authorization always has to be written. Since 0.8.0.",
   EngineLimits:
     "Bound what one engine admits at once: requests, authorizations, executions, memory and quarantine.",
   QueryExplanation:
-    "Read the effective limits, policy and timeouts of one query, how many groups really run at once and how many of its largest requests fit in memory. Not in 0.7.2 or earlier.",
+    "Read the effective limits, policy and timeouts of one query, how many groups really run at once and how many of its largest requests fit in memory. Since 0.8.0.",
   createPqe:
-    "Build an engine with its sources, verify the sources and own both until close. Mount the handler in an existing Node server or start an own HTTPS server. Not in 0.7.2 or earlier.",
+    "Build an engine with its sources, verify the sources and own both until close. Mount the handler in an existing Node server or start an own HTTPS server. Since 0.8.0.",
   processAuthority:
-    "Admit operations of this process only and keep no record. Limits then count per process. Use an authority from the coordination package to share them. Not in 0.7.2 or earlier.",
-  Pqe: "Keep one instance for the lifetime of the process. Mount handler or fetch, or call listen, and await close during shutdown. Not in 0.7.2 or earlier.",
+    "Admit operations of this process only and keep no record. Limits then count per process. Use an authority from the coordination package to share them. Since 0.8.0.",
+  Pqe: "Keep one instance for the lifetime of the process. Mount handler or fetch, or call listen, and await close during shutdown. Since 0.8.0.",
   PqeOptions:
-    "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced: without onError, errors of your code go to console.error. Not in 0.7.2 or earlier.",
-  PqeAddress:
-    "Give the address, port and certificate of an own HTTPS server. Not in 0.7.2 or earlier.",
+    "Supply the queries, the sources, the identity and the memory budget. Everything else has a default that can be replaced: without onError, errors of your code go to console.error. Since 0.8.0.",
+  PqeAddress: "Give the address, port and certificate of an own HTTPS server. Since 0.8.0.",
   PqeExplanation:
-    "Read the memory budget, every query and every source as plain data without secrets. Log it at startup. Not in 0.7.2 or earlier.",
+    "Read the memory budget, every query and every source as plain data without secrets. Log it at startup. Since 0.8.0.",
   HostRequest:
-    "Either the request of Node or a Web Request. The parameter of your identity function selects handler or fetch. Not in 0.7.2 or earlier.",
+    "Either the request of Node or a Web Request. The parameter of your identity function selects handler or fetch. Since 0.8.0.",
   RequestIdentity:
-    "Return the verified user of a request, or null for 401. Pass context.signal to every call and use a client with a timeout. Not in 0.7.2 or earlier.",
+    "Return the verified user of a request, or null for 401. Pass context.signal to every call and use a client with a timeout. Since 0.8.0.",
   SourceHost:
-    "Take the clock, the generation and the authority of the engine. createPqe passes it to sources; hand it on to the source constructors. Not in 0.7.2 or earlier.",
+    "Take the clock, the generation and the authority of the engine. createPqe passes it to sources; hand it on to the source constructors. Since 0.8.0.",
   SourceProfile:
-    "Choose the defaults of a source. Use scarce for an optional service that is slow, small or often down. Every single setting still wins. Not in 0.7.2 or earlier.",
+    "Choose the defaults of a source. Use scarce for an optional service that is slow, small or often down. Every single setting still wins. Since 0.8.0.",
   OwnedSource:
-    "A source adapter that createPqe verifies before the start and closes at the end. All five adapters fit. Not in 0.7.2 or earlier.",
+    "A source adapter that createPqe verifies before the start and closes at the end. All five adapters fit. Since 0.8.0.",
   DrainOptions:
-    "Set how long running requests may finish and when the remaining responses are cut. Not in 0.7.2 or earlier.",
+    "Set how long running requests may finish and when the remaining responses are cut. Since 0.8.0.",
   DrainRecord: "Read one step of a shutdown with the number of open handlers and owned executions.",
   GenericQueryEngine:
     "Own admission, preparation, execution and cleanup for a set of registered queries. Reuse one instance per capacity domain. Check readiness before routing traffic.",
@@ -131,9 +130,9 @@ export const overview = {
   QueryRejection:
     "Reject a query with a known application code at a validation or authorization boundary.",
   ErrorReport:
-    "Read what failed in your own code: the error, the request ID that the client sees, the query, the stage and the group. Write it to your own log, never into an answer. Not in 0.7.2 or earlier.",
+    "Read what failed in your own code: the error, the request ID that the client sees, the query, the stage and the group. Write it to your own log, never into an answer. Since 0.8.0.",
   ErrorObserver:
-    "Receive one report per failed request or group. It runs inside the request, so return quickly. Its own errors are ignored. Not in 0.7.2 or earlier.",
+    "Receive one report per failed request or group. It runs inside the request, so return quickly. Its own errors are ignored. Since 0.8.0.",
   QueryRejectionCode:
     "Choose a bounded rejection reason. Keep the internal classification separate from the public HTTP problem.",
   BrowserRequest:
@@ -149,7 +148,7 @@ export const overview = {
   ClientRun:
     "Cancel just one generation or await its settlement before teardown. Read results from the store snapshot.",
   ClientRunOptions:
-    "Let an input rest before it is sent, for example while the user types. Not in 0.7.2 or earlier.",
+    "Let an input rest before it is sent, for example while the user types. Since 0.8.0.",
   createPqeClient:
     "Configure a reusable browser client for one endpoint. Create independent stores for each owner.",
   PqeClient:
@@ -243,17 +242,17 @@ export const overview = {
   RedisLookup:
     "Allowlist a tenant-scoped GET or HMGET operation. Keep the key prefix on the server.",
   RestSource:
-    "Read JSON from an ordinary HTTPS service through routes registered at startup. Values fill places in a route and never change it; 404 gives null. Not in 0.7.2 or earlier.",
+    "Read JSON from an ordinary HTTPS service through routes registered at startup. Values fill places in a route and never change it; 404 gives null. Since 0.8.0.",
   RestSourceOptions:
-    "Name the service, its routes and its credentials. Sizes, breaker and admission have defaults that a profile or a single field replaces. Not in 0.7.2 or earlier.",
+    "Name the service, its routes and its credentials. Sizes, breaker and admission have defaults that a profile or a single field replaces. Since 0.8.0.",
   RestCall:
-    "Name a registered route and supply the values of its places, its query string and, for POST, its JSON body. Not in 0.7.2 or earlier.",
+    "Name a registered route and supply the values of its places, its query string and, for POST, its JSON body. Since 0.8.0.",
   HttpSource:
     "Send every call as a POST to one fixed HTTPS endpoint. Select local I/O accounting, or verified remote settlement for a cooperative provider. Use RestSource for an ordinary service with several addresses.",
   HttpSourceOptions:
-    "Configure HttpSource with the fields of HttpSourceConfig. Only id, endpoint, ca and token are required. Not in 0.7.2 or earlier.",
+    "Configure HttpSource with the fields of HttpSourceConfig. Only id, endpoint, ca and token are required. Since 0.8.0.",
   PostgresSourceOptions:
-    "Configure PostgresSource with the fields of PostgresSourceConfig. Port, server name, sizes and generation have defaults. Not in 0.7.2 or earlier.",
+    "Configure PostgresSource with the fields of PostgresSourceConfig. Port, server name, sizes and generation have defaults. Since 0.8.0.",
   PostgresSource:
     "Run one registered statement per call under tenant RLS in a read-only transaction. Verify every session before serving traffic.",
   MysqlSource:
@@ -282,11 +281,11 @@ export const overview = {
   executeNextQuery:
     "Run request-scoped server rendering in the Next.js App Router. Pass the resulting public seed across the server component boundary.",
   sharedPqe:
-    "Keep one instance per process, although Next.js copies your module for every route and page. It starts at the first request, never during a build, and repeats a failed start. Not in 0.7.2 or earlier.",
+    "Keep one instance per process, although Next.js copies your module for every route and page. It starts at the first request, never during a build, and repeats a failed start. Since 0.8.0.",
   SharedPqe:
-    "Call it in every route and page to get the instance. Call its close when the process receives SIGTERM. Not in 0.7.2 or earlier.",
+    "Call it in every route and page to get the instance. Call its close when the process receives SIGTERM. Since 0.8.0.",
   serverPackages:
-    "Pass this list to serverExternalPackages in next.config, so that Next.js does not bundle the server packages. Not in 0.7.2 or earlier.",
+    "Pass this list to serverExternalPackages in next.config, so that Next.js does not bundle the server packages. Since 0.8.0.",
   NextQuerySeed:
     "Send the requested groups and validated public snapshot to a client boundary for hydration.",
   NextQueryBoundary:
@@ -482,7 +481,7 @@ export const operations = {
   handler:
     "Answer the three query routes in the host's server and pass every other request to next. Mount it before any parser that reads the body.",
   evidence:
-    "Return the identity evidence of a request instead of its Authorization header, for example a verified session. Not in 0.7.2 or earlier.",
+    "Return the identity evidence of a request instead of its Authorization header, for example a verified session. Since 0.8.0.",
   explain: "Read the effective settings of every query and source as plain data.",
   sources: "Create the sources with the clock, generation and authority of the engine.",
   elect: "Attempt leadership and check the returned election result before serving commands.",
@@ -703,18 +702,18 @@ export const meanings = {
   root: "Required page loader, declared source, call count and deadline.",
   enrichment: "Allow a second authorized request for existing IDs.",
   groupOrder:
-    "Groups that start before all others; the rest start by timeout, the shortest first. Not in 0.7.2 or earlier.",
+    "Groups that start before all others; the rest start by timeout, the shortest first. Since 0.8.0.",
   registry: "Validated query definitions indexed by ID.",
   encoder: "Convert each event into its bounded wire bytes.",
   tracing: "Optional execution and source span factory.",
   telemetry: "Observer for timing, resource and terminal records.",
   preparationCapacity: "Slots for identity and authorization.",
   capacity: "Concurrent physical work slots for this source.",
-  tenantCapacity: "Slots that one tenant may use at most. Not in 0.7.2 or earlier.",
+  tenantCapacity: "Slots that one tenant may use at most. Since 0.8.0.",
   rootReserve: "Capacity protected for required work.",
   maxQueuedTasks: "Maximum tasks waiting for admission.",
   failureScope:
-    "Whether unproven work closes the engine or only this optional source. Not in 0.7.2 or earlier.",
+    "Whether unproven work closes the engine or only this optional source. Since 0.8.0.",
   maxDurationMs: "Maximum duration in milliseconds.",
   maxRows: "Maximum result rows accepted from this statement.",
   maxBytes: "Maximum encoded result size in bytes.",
