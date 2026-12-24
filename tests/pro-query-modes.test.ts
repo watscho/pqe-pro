@@ -24,7 +24,7 @@ import {
 } from "../src/execution/domain/query-model.ts";
 import { executionMemoryAllowance } from "../src/execution/application/memory-plan.ts";
 
-const modes: readonly QueryMode[] = ["page", "card", "enrich", "search"];
+const modes: readonly QueryMode[] = ["page", "card", "enrich", "search", "patient"];
 const cell = z.strictObject({ text: z.string() });
 const names = ["a", "b", "c", "d"] as const;
 const groupsOf = <T>(count: number, value: (name: string) => T): Record<string, T> =>
@@ -89,8 +89,9 @@ void test("each mode sets the sizes, the parallel groups and the deadlines of it
     ["card", 1, 8192, 24576, 4, 800, 1500],
     ["enrich", 50, 1024, 768, 2, 800, 1500],
     ["search", 10, 1024, 768, 2, 800, 1500],
+    ["patient", 1, 8192, 24576, 4, 800, 20_000],
   ]);
-  assert.deepEqual(modes.map(restForMode), [0, 0, 0, 300]);
+  assert.deepEqual(modes.map(restForMode), [0, 0, 0, 300, 0]);
   assert.equal(restForMode(undefined), 0);
   assert.ok(
     Object.isFrozen(queryModes) && modes.every((mode) => Object.isFrozen(queryModes[mode])),
@@ -178,6 +179,7 @@ void test("defineQuery derives the repeated fields from the contract and the pol
   assert.deepEqual(query.policy, { ...referencePolicy, requiredDeadlineMs: 900 });
   assert.deepEqual(query.root, { source: "data", timeoutMs: 900 });
   assert.deepEqual(query.groups.a, { source: "data", timeoutMs: 600, maxBatchSize: 18 });
+  assert.equal(define({ mode: "patient" }).groups.a?.timeoutMs, 19_200);
   assert.deepEqual(query.authorizationSources, []);
   assert.equal(query.authorizationMaxBusinessCalls, 0);
 });
@@ -256,6 +258,7 @@ void test("a mode refuses groups that the event buffer cannot hold together", ()
     { mode: "card", limits: { maxGroupValueBytes: 32768 }, groups: 3 },
     { mode: "enrich", root: false },
     { mode: "search" },
+    { mode: "patient" },
   ];
   for (const options of accepted) {
     const query = define(options);

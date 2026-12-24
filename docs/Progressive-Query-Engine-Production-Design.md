@@ -329,7 +329,7 @@ POST /v1/query/json MAY execute the same plan/loaders/deadlines and return {init
 
 ### 7.1. Definitions and authorization output
 
-The implemented PRO API separates a public contract from a server-only registered query. `defineContract` owns `id`, input/base/group schemas and limits. `defineQuery` owns that contract, validated identity/authorization context schemas, authorization sources/call budget, loaders and policy. A contract MAY name a mode (`page`, `card`, `enrich`, `search`): the mode sets rows, value sizes and policy, and the byte budgets are calculated so that the largest answer fits. The mode `search` also makes the browser store send an input only after it has rested; a run MAY replace that time. Single limits and policy fields replace those of the mode and pass the same validation. Both sides read the mode from the shared contract, so the client never applies other limits than the server. Fields that follow from the contract and the policy MAY be left out of `defineQuery`; authorization never has a default. Validate the registry at startup, then freeze it. No reload mutates running executions. The private compiled package and its declarations are locally qualified artifacts; no external publication is implied.
+The implemented PRO API separates a public contract from a server-only registered query. `defineContract` owns `id`, input/base/group schemas and limits. `defineQuery` owns that contract, validated identity/authorization context schemas, authorization sources/call budget, loaders and policy. A contract MAY name a mode (`page`, `card`, `enrich`, `search`, `patient`): the mode sets rows, value sizes and policy, and the byte budgets are calculated so that the largest answer fits. The mode `search` also makes the browser store send an input only after it has rested; a run MAY replace that time. The mode `patient` keeps the root deadline and raises maxDurationMs to 20000 ms for a group that waits for a slow service. Sources for databases MUST NOT accept a call longer than 1500 ms; an own listener MUST keep a silent connection open for as long as its running query may take. Single limits and policy fields replace those of the mode and pass the same validation. Both sides read the mode from the shared contract, so the client never applies other limits than the server. Fields that follow from the contract and the policy MAY be left out of `defineQuery`; authorization never has a default. Validate the registry at startup, then freeze it. No reload mutates running executions. The private compiled package and its declarations are locally qualified artifacts; no external publication is implied.
 
 ```ts
 const productsContract = defineContract({
@@ -539,7 +539,7 @@ Clock scheduling accepts a finite delay and delivers asynchronously at most once
 | terminalWriteGraceMs |  100 | Bounded writing after logical finish                                                |
 | cleanupGraceMs       | 1000 | Local cleanup before quarantine/escalation                                          |
 
-These are test-profile hypotheses, not universal safe settings or measured latency. In particular, 250 ms write idle may be too strict for real networks.
+The mode `patient` replaces only maxDurationMs, with 20000. These are test-profile hypotheses, not universal safe settings or measured latency. In particular, 250 ms write idle may be too strict for real networks.
 
 ### 9.3. Formulas
 

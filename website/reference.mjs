@@ -7,7 +7,7 @@ export const overview = {
   ContractOptions:
     "Describe the input of defineContract. Name a mode and replace single limits, or leave the mode out and state every limit. Not in 0.7.2 or earlier.",
   QueryMode:
-    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets, enrich for details of known IDs and search for a field that follows typing. Not in 0.7.2 or earlier.",
+    "Name the shape of a screen. Use page for a list with slow details, card for one entity with several widgets, enrich for details of known IDs, search for a field that follows typing and patient for a card with one part that takes seconds. Not in 0.7.2 or earlier.",
   queryModes:
     "Read the row count, value sizes, policy and rest of each mode. Name a mode in defineContract instead of copying the numbers. Not in 0.7.2 or earlier.",
   QueryModeDefinition:
@@ -686,7 +686,8 @@ export const meanings = {
   endpoint: "Same-origin path or verified service URL.",
   groupsSchema: "Map each deferred field name to its public value schema.",
   previousData: "Keep the previous completed page visible while refreshing.",
-  clientBudgetMs: "Local client deadline, an integer from 1 to 10000 milliseconds.",
+  clientBudgetMs:
+    "Local client deadline, an integer from 1 to 30000 milliseconds, or to 10000 in 0.7.2 and earlier.",
   initialSnapshot: "Validated public state for the first render.",
   transport: "Owner of request opening and response cleanup.",
   policy: "Scheduling and deadline policy enforced by the engine.",
@@ -813,7 +814,7 @@ export const failures = {
   defineContract:
     "UNKNOWN_QUERY_MODE rejects a mode that does not exist. TOO_MANY_GROUPS means the declared map exceeds maxGroups. Validate IDs, schemas and publication byte reservations before registering.",
   createPqe:
-    "INVALID_DRAIN_POLICY, SOURCE_PLAN_EXCEEDS_CAPABILITY or a failed source verification rejects the start after every source is closed. SOURCE_CLOSE_FAILED means that closing failed too and carries all errors.",
+    "INVALID_DRAIN_POLICY, SOURCE_PLAN_EXCEEDS_CAPABILITY or a failed source verification rejects the start after every source is closed. SOURCE_PLAN_EXCEEDS_CAPABILITY means that a page or group may take longer, or ask for more rows, than its source accepts: shorten its timeoutMs or raise maxDurationMs of the source. SOURCE_CLOSE_FAILED means that closing failed too and carries all errors.",
   defineQuery:
     "MISSING_ROOT_DEFINITION means that a query without enrichment has no root. GROUPS_CANNOT_RUN_TOGETHER means that the buffer cannot hold the parallel groups of the mode. Allow fewer rows or smaller values, or set maxConcurrentGroups to the real number. Check MISSING_GROUP_DEFINITION, MISSING_GROUP_SCHEMA and INVALID_GROUP_DEFINITION against the contract. Review source names for INVALID_AUTHORIZATION_SOURCES and budgets for INVALID_CALL_OR_DEADLINE_POLICY. Group batch size must cover the maximum page size. INVALID_GROUP_ORDER means groupOrder repeats a name or lists an undeclared group.",
   QueryRegistry:

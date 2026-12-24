@@ -529,7 +529,7 @@ CLIENT_INTERRUPTED means completion is missing. Keep validated rows visible and 
 
 ## The store does not update
 
-Check the subscription lifetime and the current generation. INVALID_STORE_OPTIONS can mean duplicate groups, unknown groups or a client budget outside 1–10000 ms. Do not reuse a disposed store. For MISSING_PQE_PROVIDER mount the component inside its provider or configure Angular injection.
+Check the subscription lifetime and the current generation. INVALID_STORE_OPTIONS can mean duplicate groups, unknown groups or a client budget outside 1–30000 ms (1–10000 in 0.7.2 and earlier). Do not reuse a disposed store. For MISSING_PQE_PROVIDER mount the component inside its provider or configure Angular injection.
 
 ## The worker stays unready
 

@@ -78,8 +78,8 @@ jobs:
             }
       - name: Reference workspace and delivery comparison accessibility in stock Chromium and WebKit
         run: npm run test:accessibility
-      - name: Typing against the real HTTPS query server in stock Chromium and WebKit
-        run: node --test tests/browser/typing.test.ts
+      - name: Typing and slow cards against the real HTTPS query server in stock Chromium and WebKit
+        run: node --test --test-concurrency=1 tests/browser/typing.test.ts tests/browser/patient.test.ts
       - name: Keep consumer evidence
         if: always()
         uses: actions/upload-artifact@v7

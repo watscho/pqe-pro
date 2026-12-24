@@ -13,7 +13,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 34 and the mode `search` of item 35 are in `main`. The other mode of item 35, `patient`, is only designed: it [raises documented limits](../adr/013-search-and-patient-modes.md#what-patient-would-change), and its numbers need an explicit decision before any code. Item 36, tests in Express and Fastify, needs approval of two development dependencies.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 34 and the mode `search` of item 35 are in `main`. The other mode of item 35, `patient`, is implemented on `codex/patient` with the [higher limits that the owner approved](../adr/013-search-and-patient-modes.md#what-patient-would-change); merging it needs the owner's word. Item 36, tests in Express and Fastify, needs approval of two development dependencies.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 
@@ -24,7 +24,7 @@ Open owner decisions:
 
 ## Branches
 
-`main` is the base for new work. `coordination-stress`, `coordination-stress-2`, `install-stress` and `adapter-stress*` hold only repeated CI runs and are never merged. Deleting a branch needs the owner's word.
+`main` is the base for new work. `codex/patient` holds the mode `patient` and is not merged. `coordination-stress`, `coordination-stress-2`, `install-stress` and `adapter-stress*` hold only repeated CI runs and are never merged. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 

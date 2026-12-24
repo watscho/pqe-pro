@@ -1,6 +1,6 @@
 # High-level API
 
-Status: **the first version is implemented and not released**: `createPqe()`, the handler and the modes `page`, `card`, `enrich` and `search`. [ADR 009](adr/009-create-pqe-and-modes.md) has the decision, [the package guide](../packages/README.md#less-wiring-with-createpqe) the usage. Where this page differs, they are right: it keeps the first draft. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
+Status: **the first version is implemented and not released**: `createPqe()`, the handler and the modes `page`, `card`, `enrich`, `search` and `patient`. [ADR 009](adr/009-create-pqe-and-modes.md) has the decision, [the package guide](../packages/README.md#less-wiring-with-createpqe) the usage. Where this page differs, they are right: it keeps the first draft. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
 
 ## Problem
 
@@ -30,12 +30,13 @@ app.use("/v1", pqe.handler);
 
 The numbers of the first three modes follow from the budgets and were not measured under load. Those of `search` come from [a model of typing users](adr/013-search-and-patient-modes.md#evidence-for-search).
 
-| Mode     | Screen                                                   | Rows | Groups / parallel | Required / total | Order       |
-| -------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ----------- |
-| `page`   | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | Implemented |
-| `card`   | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | Implemented |
-| `enrich` | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | Implemented |
-| `search` | A field that follows typing; each input rests for 300 ms |   10 |             4 / 2 |    800 / 1500 ms | Implemented |
+| Mode      | Screen                                                   | Rows | Groups / parallel | Required / total | Order                  |
+| --------- | -------------------------------------------------------- | ---: | ----------------: | ---------------: | ---------------------- |
+| `page`    | A list with slow independent details                     |   18 |             4 / 2 |    800 / 1500 ms | Implemented            |
+| `card`    | One entity with widgets from several systems             |    1 |             4 / 4 |    800 / 1500 ms | Implemented            |
+| `enrich`  | Details for IDs the caller already has, authorized again |   50 |             4 / 2 |    800 / 1500 ms | Implemented            |
+| `search`  | A field that follows typing; each input rests for 300 ms |   10 |             4 / 2 |    800 / 1500 ms | Implemented            |
+| `patient` | A card with one part that takes seconds                  |    1 |             4 / 4 |    800 ms / 20 s | Implemented, in review |
 
 A `card` value may use up to 24 KiB. At 32 KiB the event buffer lets only three groups run at once, and at 50 rows of the reference size only one. The facade must reject or report such settings.
 
@@ -44,7 +45,7 @@ These are options, not modes:
 - **`scarce` source profile** for a weak dependency: two slots, no queue, circuit breaker, optional work skipped when busy. Implemented in [ADR 011](adr/011-simpler-sources.md).
 - **`single` or `fleet` deployment.** `fleet` needs a configured coordination service.
 
-**`patient`** is a proposed fifth mode for results after 10 to 20 seconds, such as AI summaries. It needs higher limits in three adapters, the own server and the browser store. [ADR 013](adr/013-search-and-patient-modes.md#what-patient-would-change) lists the numbers for the owner's decision.
+`patient` raises limits of three adapters, the own server and the browser store. [ADR 013](adr/013-search-and-patient-modes.md#what-patient-would-change) has the numbers, and the guide says what it needs from the browser and the proxy.
 
 ## Use cases
 
@@ -78,5 +79,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
 8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Done.
 9. [ADR 012](adr/012-web-request-handler.md): a handler for Web `Request` and `Response`, first for Next.js. Done.
-10. [ADR 013](adr/013-search-and-patient-modes.md): the mode `search` is done; `patient` waits for a decision on its limits.
+10. [ADR 013](adr/013-search-and-patient-modes.md): the modes `search`, done, and `patient`, implemented and in review.
 11. Tests of the handler in Express and Fastify: [roadmap item 36](roadmap.md#high-level-api), which needs two development dependencies.

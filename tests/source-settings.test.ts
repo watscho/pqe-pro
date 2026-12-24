@@ -26,6 +26,8 @@ interface Kind {
   /** Everything a host has to say: the address, the credentials and the proofs. */
   readonly needed: Settings;
   readonly capacity: number;
+  /** Services may take longer than databases. */
+  readonly longestMs: number;
   readonly create: (settings: Settings) => SourceAdapter;
 }
 // The tests also pass incomplete settings, as a plain JavaScript host can.
@@ -33,16 +35,19 @@ const kinds = {
   rest: {
     needed: { id, url: "https://shop.example", routes: { list: "GET /products" } },
     capacity: 8,
+    longestMs: 20_000,
     create: (settings) => new RestSource(settings as never, host),
   },
   http: {
     needed: { id, endpoint: "https://shop.example/batch", ca, token: "t".repeat(32) },
     capacity: 8,
+    longestMs: 20_000,
     create: (settings) => new HttpSource(settings as never, host),
   },
   grpc: {
     needed: { id, endpoint: "https://shop.example", ca },
     capacity: 6,
+    longestMs: 20_000,
     create: (settings) => new GrpcSource(settings as never, []),
   },
   redis: {
@@ -54,6 +59,7 @@ const kinds = {
       tenants: [{ tenantId: "acme", namespace: "acme", username: "acme", password }],
     },
     capacity: 6,
+    longestMs: 1500,
     create: (settings) =>
       new RedisSource(settings as never, [{ id: "name", command: "GET", key: "name" }]),
   },
@@ -66,6 +72,7 @@ const kinds = {
       tenants: [{ tenantId: "acme", user: "acme", database: "acme", password }],
     },
     capacity: 6,
+    longestMs: 1500,
     create: (settings) => new MysqlSource(settings as never, []),
   },
   postgres: {
@@ -81,6 +88,7 @@ const kinds = {
       rlsRelations: ["shop.products"],
     },
     capacity: 6,
+    longestMs: 1500,
     create: (settings) => new PostgresSource(settings as never, [], host),
   },
 } satisfies Readonly<Record<string, Kind>>;
@@ -94,7 +102,7 @@ const sizes = (source: SourceAdapter) => ({
   breaker: source.breaker,
 });
 
-for (const [name, { needed, capacity, create }] of Object.entries(kinds)) {
+for (const [name, { needed, capacity, longestMs, create }] of Object.entries(kinds)) {
   void test(`${name}: only the address, credentials and proofs are required`, () => {
     assert.deepEqual(sizes(create(needed)), {
       capacity,
@@ -137,11 +145,12 @@ for (const [name, { needed, capacity, create }] of Object.entries(kinds)) {
     // An absent setting written as `undefined` is still absent, and one slot has no reserve.
     assert.equal(create({ ...needed, capacity: undefined }).capacity, capacity);
     assert.equal(create({ ...needed, capacity: 1 }).rootReserve, 0);
+    assert.equal(create({ ...needed, maxDurationMs: longestMs }).maxDurationMs, longestMs);
     for (const wrong of [
       { profile: "fast" },
       { capacity: 33 },
       { capacity: 0 },
-      { maxDurationMs: 1501 },
+      { maxDurationMs: longestMs + 1 },
       { maxQueuedTasks: 129 },
       { breaker: { samples: 0, failureRatio: 0.5, cooldownMs: 1 } },
       { unknown: true },
@@ -162,6 +171,20 @@ void test("without the host of createPqe the caller names the generation, as bef
     () => new PostgresSource(kinds.postgres.needed as never, [], physical),
     /generation/u,
   );
+});
+
+void test("an HTTP provider with proven settlement keeps the bound of its contract", () => {
+  const remote = {
+    ...kinds.http.needed,
+    capacityScope: "local_and_remote",
+    providerId: randomUUID(),
+    conformanceDigest: "a".repeat(64),
+    remoteDurationMs: 1000,
+    guardMs: 100,
+  };
+  const duration = (maxDurationMs: number) => kinds.http.create({ ...remote, maxDurationMs });
+  assert.equal(duration(1500).maxDurationMs, 1500);
+  assert.throws(() => duration(1501), /maxDurationMs/u);
 });
 
 void test("the exported schemas still demand a complete configuration", () => {

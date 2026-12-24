@@ -21,6 +21,8 @@ import type { ProgressiveEvent } from "../../../protocol/progressive.ts";
 const ndjsonMediaType = "application/x-ndjson; charset=utf-8";
 const jsonMediaType = "application/json; charset=utf-8";
 const problemMediaType = "application/problem+json";
+/** Room for admission and the last write; one second together with the reference preparation. */
+const silenceMarginMs = 800;
 const protocolHeaders = Object.freeze({ "x-pqe-protocol-version": "1" });
 export interface QueryServerOptions extends DrainOptions {
   readonly tls: { readonly cert: string; readonly key: string };
@@ -134,6 +136,15 @@ export class QueryRequestHandler {
     this.#engine = engine;
     this.#options = options;
   }
+  /** The engine validates the envelope afterwards; until then an unknown query gets no time. */
+  #longestSilence(envelope: unknown): number {
+    const { limits, options } = this.#engine;
+    const query =
+      typeof envelope === "object" && envelope !== null && "query" in envelope
+        ? options.registry.values().find(({ id }) => id === envelope.query)
+        : undefined;
+    return query ? limits.preparationTimeoutMs + query.policy.maxDurationMs + silenceMarginMs : 0;
+  }
   #phase(record: TelemetryPhase): void {
     if (!this.#options.onPhase) {
       this.#engine.phase(record);
@@ -163,7 +174,7 @@ export class QueryRequestHandler {
     const { clock } = this.#engine.options;
     const { evidence } = this.#options;
     return this.serve(
-      new NodeExchange(request, response, clock),
+      new NodeExchange(request, response, clock, true),
       draining,
       evidence && ((context) => evidence.call(this.#options, request, context)),
     );
@@ -326,7 +337,9 @@ export class QueryRequestHandler {
           if (!accepts(exchange.header("accept"), mediaType)) {
             throw new TaskFailure("NOT_ACCEPTABLE");
           }
-          return await exchange.readBody(context);
+          const envelope = await exchange.readBody(context);
+          exchange.allowSilence(this.#longestSilence(envelope));
+          return envelope;
         },
         readIdentity: (context: CallContext) => {
           context.throwIfExpired();

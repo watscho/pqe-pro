@@ -114,6 +114,9 @@ export class WebExchange implements QueryExchange {
   endConnection(): void {
     /* The connection belongs to the host. */
   }
+  allowSilence(): void {
+    /* The connection belongs to the host. */
+  }
   start(status: number, headers: Readonly<Record<string, string>>): void {
     if (this.#end) {
       throw new TaskFailure("WRITE_FAILED");

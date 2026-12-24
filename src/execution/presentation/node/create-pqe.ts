@@ -233,8 +233,8 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
         : undefined;
     drain.own(requests.serve(exchange, drain.draining, evidence), response);
   };
-  const serveNode = (request: IncomingMessage, response: ServerResponse) => {
-    serve(new NodeExchange(request, response, systemClock), request, response);
+  const serveNode = (request: IncomingMessage, response: ServerResponse, ownListener: boolean) => {
+    serve(new NodeExchange(request, response, systemClock, ownListener), request, response);
   };
   const reportRequest = (error: Error) => {
     const requestId = uuidV7();
@@ -268,7 +268,7 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
         }
         return;
       }
-      serveNode(request, response);
+      serveNode(request, response, false);
     },
     fetch(request) {
       const route = request.method === "POST" ? queryRouteOf(request.url) : undefined;
@@ -286,7 +286,9 @@ export async function createPqe<R extends HostRequest = IncomingMessage>(
       if (listener || closing) {
         throw new Error("LISTEN_NOT_AVAILABLE");
       }
-      const server = createQueryListener(tls, serveNode);
+      const server = createQueryListener(tls, (request, response) => {
+        serveNode(request, response, true);
+      });
       listener = server;
       listening = listenOn(server, host, port);
       try {

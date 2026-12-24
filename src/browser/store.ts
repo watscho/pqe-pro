@@ -125,7 +125,7 @@ export class QueryStore<I, B extends Entity, S extends Schemas> {
     if (
       !Number.isSafeInteger(options.clientBudgetMs) ||
       options.clientBudgetMs <= 0 ||
-      options.clientBudgetMs > 10000 ||
+      options.clientBudgetMs > 30_000 ||
       this.#restMs >= options.clientBudgetMs ||
       (options.previousData !== undefined && typeof options.previousData !== "boolean") ||
       new Set(options.groups).size !== options.groups.length ||

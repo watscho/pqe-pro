@@ -11,6 +11,12 @@ export interface SourceHost {
 /** `scarce` suits a dependency that is slow, small or often down, and only optional groups. */
 export type SourceProfile = "standard" | "scarce";
 
+/**
+ * The longest call that a source for a service accepts; the default stays 1,500 ms. Databases stop
+ * there, because a longer call holds a connection and its transaction.
+ */
+export const maxServiceCallMs = 20_000;
+
 /** Policies that only the registration of a source can choose; part of every source schema. */
 export const sourcePolicyShape = {
   /** `reject_if_busy` skips an optional group at once instead of queueing its call. */

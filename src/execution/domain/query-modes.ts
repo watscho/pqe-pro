@@ -21,7 +21,12 @@ export interface QueryModeDefinition {
   readonly restMs: number;
 }
 const rowShape = { maxBaseItemBytes: 1024, maxGroupValueBytes: 768 };
-export type QueryMode = "page" | "card" | "enrich" | "search";
+const cardShape = Object.freeze({
+  maxPageSize: 1,
+  maxBaseItemBytes: 8192,
+  maxGroupValueBytes: 24576,
+});
+export type QueryMode = "page" | "card" | "enrich" | "search" | "patient";
 export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Object.freeze({
   /** A list with slow details. */
   page: Object.freeze({
@@ -31,7 +36,7 @@ export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Obje
   }),
   /** One entity with widgets from several systems. */
   card: Object.freeze({
-    shape: Object.freeze({ maxPageSize: 1, maxBaseItemBytes: 8192, maxGroupValueBytes: 24576 }),
+    shape: cardShape,
     policy: Object.freeze({ ...referencePolicy, maxConcurrentGroups: 4 }),
     restMs: 0,
   }),
@@ -46,6 +51,16 @@ export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Obje
     shape: Object.freeze({ maxPageSize: 10, ...rowShape }),
     policy: referencePolicy,
     restMs: 300,
+  }),
+  /** A card with a widget that takes seconds, such as an AI summary. The page stays fast. */
+  patient: Object.freeze({
+    shape: cardShape,
+    policy: Object.freeze({
+      ...referencePolicy,
+      maxConcurrentGroups: 4,
+      maxDurationMs: 20_000,
+    }),
+    restMs: 0,
   }),
 });
 

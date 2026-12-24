@@ -74,7 +74,9 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
       { stdio: "ignore" },
     );
     const certificate = readFileSync(cert);
-    const pending = new Map([2, 3, 8].map((id) => [id, { entered: latch(), cancelled: latch() }]));
+    const pending = new Map(
+      [2, 3, 8, 9].map((id) => [id, { entered: latch(), cancelled: latch() }]),
+    );
     let requests = 0;
     server.addService(definition, {
       get(call, respond) {
@@ -84,6 +86,10 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         if (waiting) {
           call.once("cancelled", () => waiting.cancelled.resolve());
           waiting.entered.resolve(call.getDeadline());
+          if (id === 9) {
+            // Longer than any source accepted before.
+            setTimeout(() => respond(null, encode({ id })), 1700);
+          }
         } else if (id === 4) {
           respond(null, Buffer.alloc(65537));
         } else if (id === 5) {
@@ -285,6 +291,18 @@ test("gRPC source over real TLS and HTTP/2", { timeout: 15_000 }, async (t) => {
         assert.equal(requests, 8);
       },
     );
+    await t.test("a slow method gets the longer time that its source allows", async () => {
+      const slow = makeFacade(new GrpcSource({ ...config, maxDurationMs: 20_000 }, [method]));
+      const sent = Date.now();
+      const operation = call({ method: "get", input: { id: 9 } }, 19_200, slow);
+      const allowedMs = (await pending.get(9).entered.promise).valueOf() - sent;
+      assert.ok(allowedMs > 18_000 && allowedMs < 20_000, `${allowedMs} ms`);
+      assert.deepEqual(await operation.result, { id: 9 });
+      assert.deepEqual(await operation.settlement(), {
+        state: "settled",
+        unknownRemoteOutcomes: 0,
+      });
+    });
     await t.test("only a status about the request itself has a reason", async () => {
       for (const [name, category] of [
         ["INVALID_ARGUMENT", "rejected"],
