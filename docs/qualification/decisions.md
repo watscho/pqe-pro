@@ -623,3 +623,5 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved preparing 0.8.0 on `codex/release-0.8.0` with the missing parts of the site ("Подготовить 0.8.0"). This does not cover a push to `main`, the publication or the tag.
 - The owner approved merging `codex/release-0.8.0` into `main` and releasing 0.8.0 in full ("Выпустить 0.8.0"): all 15 packages on npm with `latest`, the tag `v0.8.0` and the GitHub Release. This does not cover later versions.
 - The owner approved merging the record of the publication and the corrected transport cutoff test into `main` ("Влить в main"), and then starting roadmap item 37 on a new branch ("Начать"). This does not cover a merge of that branch, item 4 or a release.
+- The owner approved merging `codex/fast-shutdown` into `main` ("влить в main"). This does not cover item 4 or a release.
+- The owner asked for the design of how an application ends up with one copy of `zod`, without changes to the code ("Подготовь дизайн"). The result is [ADR 014](../adr/014-one-copy-of-zod.md). This does not yet approve its implementation.
