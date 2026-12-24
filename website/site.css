@@ -650,6 +650,9 @@ td div {
 .data-table th:first-child {
   width: auto;
 }
+.data-table th {
+  overflow-wrap: normal;
+}
 .data-table code {
   white-space: nowrap;
 }
