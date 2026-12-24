@@ -631,3 +631,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/release-0.8.1` into `main` and releasing 0.8.1 in full ("Выпустить 0.8.1"): all 15 packages on npm with `latest`, the tag `v0.8.1` and the GitHub Release, as for 0.8.0. This does not cover later versions.
 - The owner approved merging the record of the publication of 0.8.1 into `main` ("Влить в main"). This does not cover items 39 and 40.
 - The owner approved items 39 (short README) and 40 (CommonJS) on a new branch ("Начать оба"), without a change to the packages. This does not cover a merge into `main` or a release.
+- The owner approved merging `codex/readme-commonjs` into `main` ("Влить в main"). This does not cover a release.
