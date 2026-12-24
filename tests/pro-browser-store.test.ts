@@ -729,6 +729,16 @@ void test("the mode search lets an input rest unless the run says otherwise", as
   createQueryStore({ ...options, clientBudgetMs: 301 }).dispose();
 });
 
+void test("the client budget is at most 30 seconds", () => {
+  const { transport } = heldTransport();
+  const create = (clientBudgetMs: number) =>
+    createQueryStore({ ...heldOptions, clientBudgetMs, transport });
+  create(30_000).dispose();
+  for (const wrong of [30_001, 0, 0.5, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => create(wrong), /INVALID_STORE_OPTIONS/u);
+  }
+});
+
 void test("a new input aborts the running one at once, also while the new one rests", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   let signal: AbortSignal | undefined;

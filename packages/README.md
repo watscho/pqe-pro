@@ -301,13 +301,15 @@ export function onError({ error, requestId, query, stage, group }: ErrorReport) 
 
 A mode describes a screen. It sets the number of rows, the size of the values and the policy. The byte budgets for events, response and buffer are calculated from them. The browser reads the same contract, so both sides agree on the sizes.
 
-| Mode     | For                                                                    | Rows | One row / one group value | Groups at once | Page / whole answer |
-| -------- | ---------------------------------------------------------------------- | ---: | ------------------------: | -------------: | ------------------: |
-| `page`   | A list with slow details                                               |   18 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
-| `card`   | One entity with widgets from several systems                           |    1 |            8 KiB / 24 KiB |              4 |    800 ms / 1500 ms |
-| `enrich` | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
-| `search` | Suggestions or a filter that follows typing                            |   10 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| Mode      | For                                                                    | Rows | One row / one group value | Groups at once | Page / whole answer |
+| --------- | ---------------------------------------------------------------------- | ---: | ------------------------: | -------------: | ------------------: |
+| `page`    | A list with slow details                                               |   18 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `card`    | One entity with widgets from several systems                           |    1 |            8 KiB / 24 KiB |              4 |    800 ms / 1500 ms |
+| `enrich`  | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `search`  | Suggestions or a filter that follows typing                            |   10 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `patient` | A card with one part that takes seconds                                |    1 |            8 KiB / 24 KiB |              4 |       800 ms / 20 s |
 
+- **`patient`** gives one slow part up to 20 seconds without delaying the rest. [Read what it needs](#a-part-that-takes-seconds) before you use it.
 - **Change single values** with `limits` in the contract and `policy` in `defineQuery`. They pass the same checks as the raw values.
 - **Fields you may leave out** of `defineQuery`: `policy`; the `timeoutMs` of the root (the time for the page) and of a group (the rest of the whole answer, 700 ms); `maxBatchSize` and `pageSize` (the rows of the contract); `maxBusinessCalls`; and the two authorization fields if authorization calls no source. `authorize` always has to be written.
 - **`GROUPS_CANNOT_RUN_TOGETHER`** refuses a query whose groups do not fit in the buffer side by side, for example two groups of a `page` with 50 rows. Allow fewer rows or smaller values, or set `policy: { maxConcurrentGroups: 1 }`.
@@ -355,7 +357,7 @@ A source needs its address, its credentials and what proves that the right serve
 | `MysqlSource`    | `id`, `serverId`, `host`, `ca`, `tenants`, and the statements                                               |        6 |
 | `PostgresSource` | `id`, `serverId`, `host`, `database`, `user`, `password`, `ca`, `expectedMajor`, `rlsRelations`, statements |        6 |
 
-- **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms. `pqe.explain()` shows the result, and every field you set wins.
+- **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms, and up to 20,000 ms in the three service sources if you set it. `pqe.explain()` shows the result, and every field you set wins.
 - **Capacity costs connections.** A full `PostgresSource` holds 7 connections per process and a `MysqlSource` opens up to 12. Multiply by the number of processes before you raise it.
 - The defaults are the values of the reference deployment. They were not measured in your application.
 
@@ -435,6 +437,77 @@ export const recommendations = (host: SourceHost) =>
 - With two places the third simultaneous page has no such group. That is the purpose; raise `capacity` if the service can take more.
 - `breaker` and `optionalAdmission` also work alone, on every source and on your own `SourceAdapter`.
 - `PostgresSource` checks its connections at the start, so the database must be up then, even with `scarce`.
+
+### A part that takes seconds
+
+Some answers need 10 to 20 seconds, for example a summary from an AI service. The mode `patient` is a `card` in which one group may take that long, while the page and the other groups arrive as usual:
+
+```ts
+// customer-summary.ts
+import { defineContract, defineQuery, type SourceHost, type TaskContext } from "@pqe-pro/core";
+import { RestSource } from "@pqe-pro/source-http";
+import { z } from "zod";
+
+const text = z.strictObject({ text: z.string() });
+const row = z.strictObject({ id: z.string(), name: z.string() });
+const contract = defineContract({
+  id: "customer.v1",
+  mode: "patient",
+  input: z.strictObject({ id: z.string() }),
+  base: row,
+  groups: { orders: text, summary: text },
+});
+
+const load =
+  (source: string, route: string) =>
+  async ({ ids }: { readonly ids: readonly string[] }, context: TaskContext<unknown>) => {
+    const id = ids[0] ?? "";
+    const value = await context.call(source, { route, path: { id } }, text);
+    return [{ id, result: { status: "ready" as const, value } }];
+  };
+
+export const customer = defineQuery({
+  contract,
+  identityContext: z.null(),
+  authorizationOutput: z.null(),
+  authorize: async () => null, // your check of the user's rights
+  root: {
+    source: "shop",
+    async load({ id }, context) {
+      const customer = await context.call("shop", { route: "customer", path: { id } }, row);
+      return { items: [customer], pageInfo: { endCursor: null, hasNextPage: false } };
+    },
+  },
+  groups: {
+    orders: { source: "shop", timeoutMs: 700, load: load("shop", "orders") },
+    summary: { source: "ai", load: load("ai", "summary") }, // up to 19.2 seconds
+  },
+});
+
+export const ai = (host: SourceHost) =>
+  new RestSource(
+    {
+      id: "ai",
+      url: "https://ai.example.com",
+      routes: { summary: "GET /customers/{id}/summary" },
+      profile: "scarce",
+      capacity: 8,
+      maxDurationMs: 20_000,
+    },
+    host,
+  );
+```
+
+- **Give every fast group its `timeoutMs`.** A group without one gets the whole rest, 19.2 seconds, and a source with the usual 1500 ms then stops the start with `SOURCE_PLAN_EXCEEDS_CAPABILITY`.
+- **Only `RestSource`, `HttpSource` and `GrpcSource`** accept up to 20,000 ms. Databases and Redis stay at 1500, because a longer call holds a connection. So does an `HttpSource` for a [provider](#an-https-provider) with proven settlement.
+- **Use `scarce`.** Its places limit how many requests wait and hold memory at once. The others are told `overloaded` immediately and still show the rest of the card.
+- **In the browser**, set `clientBudgetMs` to about 22,000. The maximum is 30,000.
+- **Serve it over HTTP/2.** Over HTTP/1.1 a browser opens six connections to one server for all its tabs, so six waiting cards block every other request. `pqe.listen()` speaks only HTTP/1.1; put a proxy with HTTP/2 in front.
+- **A proxy needs a longer read timeout** than the silence before the slow group, for Nginx `proxy_read_timeout 25s`. The server of `pqe.listen()` waits as long as the query needs; for a mounted handler, your server decides.
+- **Leave the slow group out of server rendering**, or the page waits for it. Request it from the browser.
+- **Leaving the page cancels the call**, and `pqe.close()` cancels it after the drain time. Neither proves that the service stopped working or charging.
+
+A result that several people read, or that must survive a closed tab, belongs in a background job. Store it there and read it with a normal query. The mode `patient` is not in 0.7.2 or earlier.
 
 ### PostgreSQL
 

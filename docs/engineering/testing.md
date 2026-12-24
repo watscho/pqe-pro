@@ -4,23 +4,24 @@ What each test suite proves and does not prove, what it needs, which ports and l
 
 ## Overview
 
-| Suite                                                             | Proves                                                                                  | Starts services                      | Run lock | Duration class                 |
-| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ | -------- | ------------------------------ |
-| [`npm test`](#npm-test)                                           | Domain, contract and adapter logic with doubles                                         | No                                   | No       | Minutes (not timed)            |
-| [`npm run test:qualification`](#test-qualification)               | The qualification tooling's own contracts                                               | No                                   | No       | Minutes (not timed)            |
-| [`npm run check:spec`](#check-spec)                               | The specification's structure and its executable appendices                             | No                                   | No       | Seconds                        |
-| [`npm run test:postgres`](#test-postgres)                         | Row-level security, pooling, deadlines and cancellation on real PostgreSQL              | No; needs the local database         | No       | Minutes (not timed)            |
-| [`npm run test:resilience`](#test-resilience)                     | Bounded load and faults through Nginx, including a real database restart                | Comparison, Nginx; restarts database | Yes      | Minutes                        |
-| [`npm run test:fleet`](#test-fleet)                               | Three workers under one connection envelope, with process and backend faults            | Workers, coordinator, Nginx          | Yes      | Minutes                        |
-| [`npm run test:coordinator-recovery`](#test-coordinator-recovery) | Explicit recovery of a killed coordinator without losing debt                           | As fleet                             | Yes      | Minutes                        |
-| [`npm run test:e2e`](#test-e2e)                                   | Browser journeys of the comparison through Nginx in Chromium and WebKit                 | Comparison, Nginx, browsers          | Yes      | Minutes                        |
-| [`npm run test:consumers`](#test-consumers)                       | The packed packages install and work for Node, React 18 and React 19 consumers          | Browsers, a local HTTP server        | Yes      | Minutes                        |
-| [`npm run test:accessibility`](#test-accessibility)               | Both workspaces, keyboard navigation, roles, labels and contrast in Chromium and WebKit | Browsers, local HTTP servers         | No       | Seconds                        |
-| [`tests/browser/typing.test.ts`](#browser-typing)                 | The browser store sends only the latest input to the real HTTPS query server            | Browsers, a local HTTPS server       | No       | Seconds                        |
-| [`npm run benchmark`](#benchmark)                                 | A small B/C/D comparison in one browser against a running comparison server             | Browser; needs a running comparison  | Yes      | Minutes                        |
-| [`npm run test:soak`](#local-soak)                                | Thirty minutes of mixed load on the comparison without leaks or stuck work              | Application process, Nginx           | Yes      | Over 32 minutes                |
-| [`npm run test:soak:smoke`](#local-soak)                          | That the soak harness starts and stops; nothing about leaks                             | As soak                              | Yes      | A few minutes                  |
-| [`npm run test:pro <suite>`](#pro-suites)                         | One component or performance suite on the active qualification stand                    | What the suite needs                 | Yes      | Minutes to more than two hours |
+| Suite                                                             | Proves                                                                                    | Starts services                      | Run lock | Duration class                 |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ | -------- | ------------------------------ |
+| [`npm test`](#npm-test)                                           | Domain, contract and adapter logic with doubles                                           | No                                   | No       | Minutes (not timed)            |
+| [`npm run test:qualification`](#test-qualification)               | The qualification tooling's own contracts                                                 | No                                   | No       | Minutes (not timed)            |
+| [`npm run check:spec`](#check-spec)                               | The specification's structure and its executable appendices                               | No                                   | No       | Seconds                        |
+| [`npm run test:postgres`](#test-postgres)                         | Row-level security, pooling, deadlines and cancellation on real PostgreSQL                | No; needs the local database         | No       | Minutes (not timed)            |
+| [`npm run test:resilience`](#test-resilience)                     | Bounded load and faults through Nginx, including a real database restart                  | Comparison, Nginx; restarts database | Yes      | Minutes                        |
+| [`npm run test:fleet`](#test-fleet)                               | Three workers under one connection envelope, with process and backend faults              | Workers, coordinator, Nginx          | Yes      | Minutes                        |
+| [`npm run test:coordinator-recovery`](#test-coordinator-recovery) | Explicit recovery of a killed coordinator without losing debt                             | As fleet                             | Yes      | Minutes                        |
+| [`npm run test:e2e`](#test-e2e)                                   | Browser journeys of the comparison through Nginx in Chromium and WebKit                   | Comparison, Nginx, browsers          | Yes      | Minutes                        |
+| [`npm run test:consumers`](#test-consumers)                       | The packed packages install and work for Node, React 18 and React 19 consumers            | Browsers, a local HTTP server        | Yes      | Minutes                        |
+| [`npm run test:accessibility`](#test-accessibility)               | Both workspaces, keyboard navigation, roles, labels and contrast in Chromium and WebKit   | Browsers, local HTTP servers         | No       | Seconds                        |
+| [`tests/browser/typing.test.ts`](#browser-typing)                 | The browser store sends only the latest input to the real HTTPS query server              | Browsers, a local HTTPS server       | No       | Seconds                        |
+| [`tests/browser/patient.test.ts`](#browser-patient)               | A slow group does not delay the rest of a card, over the own HTTPS server and over HTTP/2 | Browsers, two local HTTPS servers    | No       | Seconds                        |
+| [`npm run benchmark`](#benchmark)                                 | A small B/C/D comparison in one browser against a running comparison server               | Browser; needs a running comparison  | Yes      | Minutes                        |
+| [`npm run test:soak`](#local-soak)                                | Thirty minutes of mixed load on the comparison without leaks or stuck work                | Application process, Nginx           | Yes      | Over 32 minutes                |
+| [`npm run test:soak:smoke`](#local-soak)                          | That the soak harness starts and stops; nothing about leaks                               | As soak                              | Yes      | A few minutes                  |
+| [`npm run test:pro <suite>`](#pro-suites)                         | One component or performance suite on the active qualification stand                      | What the suite needs                 | Yes      | Minutes to more than two hours |
 
 <a id="run-lock"></a>
 
@@ -47,8 +48,8 @@ When a run leaves the lock behind, it could not prove that its cleanup finished.
 | `PQE_PG_BIN`                | `db:up`, `db:status`, `db:down`, `db:check`, `test:resilience`                                                           | Absolute directory of the PostgreSQL binaries; `scripts/postgres.mjs` requires it on the reference checkout.                                                              |
 | `PQE_NGINX_BIN`             | `dev`, `test:e2e`, `test:resilience`, `test:fleet`, `test:coordinator-recovery`, `test:soak`, proxy suites of `test:pro` | Falls back to `nginx` on `PATH`.                                                                                                                                          |
 | Reference browser           | Local `test:e2e`, `test:consumers` by default, `benchmark`, browser and performance suites of `test:pro`                 | A locally patched Chromium pinned in `scripts/qualification/reference-browser-contract.ts`; its bundle is verified with `/usr/bin/python3` before and after each session. |
-| Stock Chromium              | `test:accessibility`, portable `test:consumers` and hosted `test:e2e`, `tests/browser/typing.test.ts`                    | The Playwright build for the locked version, cached under `.cache/playwright` by `npx playwright install chromium` (a download; ask first).                               |
-| WebKit                      | `test:e2e`, `test:consumers`, `test:accessibility`, `tests/browser/typing.test.ts`                                       | Cached under `.cache/playwright` by `npm run browsers:install`, which downloads it (ask first).                                                                           |
+| Stock Chromium              | `test:accessibility`, portable `test:consumers` and hosted `test:e2e`, `tests/browser/*.test.ts`                         | The Playwright build for the locked version, cached under `.cache/playwright` by `npx playwright install chromium` (a download; ask first).                               |
+| WebKit                      | `test:e2e`, `test:consumers`, `test:accessibility`, `tests/browser/*.test.ts`                                            | Cached under `.cache/playwright` by `npm run browsers:install`, which downloads it (ask first).                                                                           |
 
 Current values of these variables on the reference host are in [host.md](../qualification/host.md#environment). Ambient `DATABASE_URL` and `PG*` variables are refused there.
 
@@ -65,7 +66,7 @@ Current values of these variables on the reference host are in [host.md](../qual
 | 9680             | `test:fleet` and `test:coordinator-recovery`: Nginx                                           |
 | 9681, 9691, 9701 | The three fleet workers; each worker's simulator listens on the next port                     |
 
-The stand ports used by `test:pro` are in [stands.md](../qualification/stands.md). `test:consumers`, `test:accessibility` and `tests/browser/typing.test.ts` listen on ephemeral loopback ports.
+The stand ports used by `test:pro` are in [stands.md](../qualification/stands.md). `test:consumers`, `test:accessibility` and `tests/browser/*.test.ts` listen on ephemeral loopback ports.
 
 ## Fast suites
 
@@ -178,6 +179,12 @@ Runs four tests per browser in stock Chromium and WebKit from `.cache/playwright
 ### Typing in real browsers
 
 `node --test tests/browser/typing.test.ts` types into a page in stock Chromium and WebKit from `.cache/playwright`. The page uses the browser client against the real `QueryServer` and engine over HTTPS on an ephemeral loopback port, with a temporary certificate made by `openssl`. The source answers from memory, because the test counts requests: one after the field rests, one for Enter without waiting, several without a delay, at most three for 50 runs in one turn, and exactly one for the same burst with the mode `search` and no option. Each time the page must show the last input. It needs no run lock, database or build. It proves nothing about real typing speed or Firefox.
+
+<a id="browser-patient"></a>
+
+### A slow card in real browsers
+
+`node --test tests/browser/patient.test.ts` opens cards of the mode `patient` in stock Chromium and WebKit. One group takes 3.6 seconds, longer than the 3 seconds after which the own server closes a silent connection. The first page talks to `pqe.listen()` directly and must show the fast group before the slow one arrives. The second page goes through a small proxy that speaks only HTTP/2 to the browser; eight slow cards are open there, and a fast one must finish before any of them. The source is held in memory. It proves nothing about Nginx or a real AI service.
 
 <a id="benchmark"></a>
 

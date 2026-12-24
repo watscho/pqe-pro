@@ -101,10 +101,18 @@ export class NodeExchange implements QueryExchange {
   readonly #request: IncomingMessage;
   readonly #response: ServerResponse;
   readonly #clock: Pick<Clock, "schedule">;
-  constructor(request: IncomingMessage, response: ServerResponse, clock: Pick<Clock, "schedule">) {
+  readonly #ownListener: boolean;
+  /** `ownListener`: the connection comes from `createQueryListener`, not from a server of the host. */
+  constructor(
+    request: IncomingMessage,
+    response: ServerResponse,
+    clock: Pick<Clock, "schedule">,
+    ownListener: boolean,
+  ) {
     this.#request = request;
     this.#response = response;
     this.#clock = clock;
+    this.#ownListener = ownListener;
   }
   get method(): string | undefined {
     return this.#request.method;
@@ -132,6 +140,13 @@ export class NodeExchange implements QueryExchange {
   }
   endConnection(): void {
     this.#response.setHeader("connection", "close");
+  }
+  allowSilence(ms: number): void {
+    const { socket } = this.#request;
+    // Node restores the limit of the server with the next request on this connection.
+    if (this.#ownListener && (socket.timeout ?? 0) < ms) {
+      socket.setTimeout(ms);
+    }
   }
   start(status: number, headers: Readonly<Record<string, string>>): void {
     this.#response.writeHead(status, headers);

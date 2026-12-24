@@ -254,7 +254,7 @@ The build guards that keep test code out of the package and server code out of b
 | Base item bytes, group value bytes                 | 1,024; 768                                                                              | `referenceLimits`                                              |
 | Public value structure                             | Depth 6, 64 keys, 200 array items, 256 nodes                                            | `publicValueStructure`                                         |
 | Framing JSON structure                             | Depth 12, 4,096 keys, 200 array items                                                   | `parseNdjson`                                                  |
-| Client budget                                      | Integer 1 to 10,000 ms, required; aborts with `CLIENT_DEADLINE`                         | `StoreOptions.clientBudgetMs`                                  |
+| Client budget                                      | Integer 1 to 30,000 ms, required; aborts with `CLIENT_DEADLINE`                         | `StoreOptions.clientBudgetMs`                                  |
 | Open transports, waiting runs, subscribers, owners | 2; 1; 64; 64                                                                            | `QueryStore` (`STORE_SUBSCRIPTION_LIMIT`, `STORE_OWNER_LIMIT`) |
 | Input rest before a request                        | `delayMs`, 0 to below the client budget; default 300 for the mode `search`, otherwise 0 | `ClientRunOptions` of `QueryStore.run`                         |
 | Run input                                          | 16,384 bytes                                                                            | `QueryStore.run`                                               |

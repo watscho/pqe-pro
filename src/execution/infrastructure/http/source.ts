@@ -10,6 +10,7 @@ import type {
 import { boundary, deferred, TaskFailure } from "../../application/task-boundary.ts";
 import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
 import {
+  maxServiceCallMs,
   sourcePolicyShape,
   withSourceDefaults,
   type SourceHost,
@@ -35,16 +36,21 @@ const common = {
   /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
   tenantCapacity: z.number().int().min(1).max(32).optional(),
   maxQueuedTasks: z.number().int().nonnegative().max(128),
-  maxDurationMs: z.number().int().min(1).max(1500),
   maxBodyBytes: z.number().int().min(128).max(65536),
   ...sourcePolicyShape,
 };
 export const httpSourceConfigSchema = z
   .discriminatedUnion("capacityScope", [
-    z.strictObject({ ...common, capacityScope: z.literal("local_io") }),
+    z.strictObject({
+      ...common,
+      capacityScope: z.literal("local_io"),
+      maxDurationMs: z.number().int().min(1).max(maxServiceCallMs),
+    }),
     z.strictObject({
       ...common,
       capacityScope: z.literal("local_and_remote"),
+      // The provider contract bounds its operations the same way.
+      maxDurationMs: z.number().int().min(1).max(1500),
       providerId: z.uuid(),
       conformanceDigest: z.string().regex(/^[a-f0-9]{64}$/u),
       remoteDurationMs: z.number().int().min(1).max(1500),

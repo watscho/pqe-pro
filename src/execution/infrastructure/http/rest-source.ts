@@ -9,6 +9,7 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { defaultPreparationCapacity } from "../../application/admission.ts";
 import {
+  maxServiceCallMs,
   sourcePolicyShape,
   withSourceDefaults,
   type SourceHost,
@@ -57,7 +58,7 @@ const settingsSchema = z
     preparationCapacity: slots.optional(),
     tenantCapacity: slots.optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
-    maxDurationMs: z.number().int().min(1).max(1500),
+    maxDurationMs: z.number().int().min(1).max(maxServiceCallMs),
     failureScope: z.enum(["engine", "source"]).optional(),
     ...sourcePolicyShape,
   })

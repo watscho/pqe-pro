@@ -207,7 +207,7 @@ void test("a wrong registration stops the start", () => {
     [{ headers: { "x-key": "a\r\nb: c" } }, /invalid_format/u],
     [{ capacity: 2, rootReserve: 2 }, /root reserve below capacity/u],
     [{ capacity: 33 }, /too_big/u],
-    [{ maxDurationMs: 1501 }, /too_big/u],
+    [{ maxDurationMs: 20_001 }, /too_big/u],
   ] as const satisfies readonly (readonly [Partial<RestSourceOptions>, RegExp])[]) {
     assert.throws(() => new RestSource({ id: "shop", url, routes, ...options }, host()), reason);
   }

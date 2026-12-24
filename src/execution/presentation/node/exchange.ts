@@ -23,6 +23,8 @@ export interface QueryExchange {
   setHeader(name: string, value: string): void;
   /** Asks the server to close the connection after this response, where that is ours to decide. */
   endConnection(): void;
+  /** Lets the connection stay silent for this long, where its idle limit is ours to decide. */
+  allowSilence(ms: number): void;
   start(status: number, headers: Readonly<Record<string, string>>): void;
   /** Settles once the chunk was taken; fails after `idleMs` without progress. */
   write(bytes: Uint8Array, idleMs: number, observe?: WriteObserver): Promise<void>;

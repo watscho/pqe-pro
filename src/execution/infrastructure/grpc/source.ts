@@ -8,6 +8,7 @@ import type {
 } from "../../application/generic-contracts.ts";
 import { SourceFailure } from "../../application/source-failure.ts";
 import {
+  maxServiceCallMs,
   sourcePolicyShape,
   withSourceDefaults,
   type WithDefaults,
@@ -50,7 +51,7 @@ export const grpcSourceConfigSchema = z
     /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
     tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
-    maxDurationMs: z.number().int().min(1).max(1500),
+    maxDurationMs: z.number().int().min(1).max(maxServiceCallMs),
     ...sourcePolicyShape,
   })
   .refine(
