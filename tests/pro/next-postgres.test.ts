@@ -13,13 +13,18 @@ const id = "00000000-0000-4000-8000-000000000500";
 const imageOf = (tenant: number) => `https://images.pqe.example/${tenant}/500.webp`;
 const eventSchema = z.looseObject({ type: z.string(), group: z.string().optional() });
 
-/** One row for each open connection of the application: the name holds the generation of its PQE. */
+/** The generation of the instance that owns it, for each open connection of the application. */
 async function connections(owner: Client): Promise<string[]> {
   const { rows } = await owner.query<{ application_name: string }>(
     `SELECT application_name FROM pg_stat_activity
      WHERE usename = 'pqe_pro_reader' AND application_name LIKE 'pqe.%'`,
   );
-  return rows.map((row) => row.application_name);
+  // The name also says whether the connection reads data or observes the others.
+  return rows.map(({ application_name: name }) => {
+    const generation = /^pqe\.(?:pro|probe)\.([0-9a-f-]{36})$/u.exec(name)?.[1];
+    assert.ok(generation, `unexpected connection ${name}`);
+    return generation;
+  });
 }
 
 for (const [profile, bundler] of [
