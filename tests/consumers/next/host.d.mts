@@ -1,7 +1,7 @@
 export interface NextServer {
   readonly origin: string;
   readonly exited: Promise<number | null>;
-  output(): string;
+  printed(pattern: RegExp): Promise<void>;
   stop(): Promise<number | null>;
 }
 export interface NextApp {
