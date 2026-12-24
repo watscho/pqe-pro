@@ -594,3 +594,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - After CI passed, the owner approved merging `codex/group-order` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner asked for the design of the next step, sending only the latest input from the browser store ("Подготовь дизайн"). The result is [ADR 008](../adr/008-latest-input-in-the-browser-store.md). This does not yet approve its implementation.
 - The owner approved [ADR 008](../adr/008-latest-input-in-the-browser-store.md) and its implementation on `codex/latest-input` ("Утверждаю"). This covers the waiting input instead of `STORE_RUN_LIMIT`, the option `delayMs` of `run`, and the changed assertions in two existing tests. It does not cover a push to `main` or a release.
+- The owner approved merging `codex/latest-input` into `main` and pushing it ("Влить в main"). This does not cover a release.
