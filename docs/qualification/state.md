@@ -7,8 +7,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 ## Now
 
 - **Published:** 0.8.1, all 15 `@pqe-pro` packages with `latest`, from commit `aeadae8`, tag `v0.8.1`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and imported on Node 24.13.0 with one copy of `zod`.
-- **`main`:** has no unreleased product change.
-- **`codex/readme-commonjs`:** roadmap items 39 and 40: a short [README](../../README.md), [the repository guide](../repository.md) with what moved out of it, and [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) with checks in CI. Not merged. The packages did not change, but their page on npm shows the new section only after the next release.
+- **`main`:** has no unreleased product change. The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched. [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618 on a commit that changed only documentation: the request had ended before the worker handled `SIGTERM`, so there was nothing left to cut off. The worker behaved correctly and kept the reservation. The test now signals sooner and prints both times; what delayed the signal in that run is not known. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it. Twice on 24 December the Ubuntu package mirror was too slow for a browser job (`No result in 3 attempts of 120 s`); no test had started, and a rerun passed.
 
