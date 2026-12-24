@@ -82,7 +82,7 @@ The goal, the use cases and the draft modes are in [the proposal](high-level-api
 |  33 | [Defaults for sources, `RestSource`, the `scarce` profile and reasons for wrong requests](adr/011-simpler-sources.md) | Done, not released | A source needs only its address and credentials; `GET` with a path works.                                                                                   |
 |  34 | [A handler for Web `Request` and `Response`, first for Next.js route handlers](adr/012-web-request-handler.md)        | Done, not released | Backpressure and proven delivery or cancellation over Web streams, in a real Next.js build.                                                                 |
 |  35 | [The modes `search` and `patient`](adr/013-search-and-patient-modes.md)                                               | Done, not released | `search`: one request per rested input, in two browsers. `patient`: a slow group arrives while fast requests keep their time, also in browsers over HTTP/2. |
-|  36 | Tests of the handler in Express and Fastify                                                                           | In review          | The documented setup works in both, from the first event to shutdown.                                                                                       |
+|  36 | Tests of the handler in Express and Fastify                                                                           | Done               | The documented setup works in both, from the first event to shutdown.                                                                                       |
 
 ## Source adapters
 
