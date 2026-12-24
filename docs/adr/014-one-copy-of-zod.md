@@ -54,9 +54,9 @@ This fits a patch release: no public name, type or default changes, and existing
 
 **Browser.** The client of the Board example without React, minified, with gzip:
 
-| Bundler                   |  Today | One copy | One copy and `import * as z` |
-| ------------------------- | -----: | -------: | ---------------------------: |
-| esbuild                   | 193 KB |   101 KB |                    **35 KB** |
+| Bundler                          |  Today | One copy | One copy and `import * as z` |
+| -------------------------------- | -----: | -------: | ---------------------------: |
+| esbuild                          | 193 KB |   101 KB |                    **35 KB** |
 | webpack, as packed in Next.js 16 |  76 KB |    43 KB |                        43 KB |
 
 With esbuild the last column needs the new import form in the application's contract as well; one `import { z }` brings everything back. Error messages of `zod` stay the same.
