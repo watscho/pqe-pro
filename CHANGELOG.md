@@ -2,7 +2,9 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
-## Unreleased
+## 0.8.0
+
+This version makes PQE easier to integrate: `createPqe()`, modes for common screens, handlers for existing servers and Next.js, and sources with defaults. Protocol v1 and the raw API stay. Some defaults behave differently; the [migration guide](website/guides.md#from-07-to-08) lists what to check when upgrading from 0.7.
 
 - Add `createPqe()` to `@pqe-pro/node`. It builds the engine from your queries, sources, identity and a memory budget, verifies the sources, and closes them at the end. `pqe.handler` answers the query routes inside an existing Node server, for example as Express middleware; `pqe.listen()` starts an own HTTPS server. `identity` can be a function of the request, so a cookie session works. `pqe.explain()` shows the effective settings, how many groups really run at once and how many requests fit in memory. The raw classes stay as they are.
 - Add `pqe.fetch` to `createPqe()`. It takes a Web `Request` and returns a `Response`, so a Next.js route handler streams a query without a second server. The request type of your `identity` function decides whether the instance has `fetch` or `handler`. A chunk counts as delivered when the host asks for the next one; a response that the host does not read for 250 ms is interrupted and its work cancelled.

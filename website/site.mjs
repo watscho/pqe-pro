@@ -246,7 +246,7 @@ Expect one \`initial\` with board items, one \`patch\` for activity and one \`co
 
 ## Use your own data
 
-Start with [the query definition](#a-query). Replace the contract schemas, register a source and call it from your loaders. Keep the example's fixed identity on loopback. Authenticate real callers on the server and authorize each query. Then connect [a React client](#a-react-client) or use [the browser store](#api/browser).
+Start with [createPqe](#less-wiring-with-createpqe), which Board uses, or wire [the engine yourself](#a-query). Replace the contract schemas, register a source and call it from your loaders. Keep the example's fixed identity on loopback. Authenticate real callers on the server and authorize each query. Then connect [a React client](#a-react-client) or use [the browser store](#api/browser).
 
 Use ESM and keep all @pqe-pro packages on the same version. Check framework peer requirements in the [API reference](#api).`,
   };

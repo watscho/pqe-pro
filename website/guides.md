@@ -347,7 +347,7 @@ Check that the browser sends items.list.v1 with an empty defer array. Expect ini
 
 # MySQL and gRPC
 
-Register adapters in EngineOptions.sources. Use each configured ID as the loader's source and first argument to context.call. Check that the source duration covers the configured loader timeout. After 0.7.2 sizes such as capacity [have defaults](#sources).
+Register adapters in EngineOptions.sources. Use each configured ID as the loader's source and first argument to context.call. Check that the source duration covers the configured loader timeout. Since 0.8.0 sizes such as capacity [have defaults](#sources).
 
 ## MySQL 8.4
 
@@ -535,6 +535,29 @@ Check the subscription lifetime and the current generation. INVALID_STORE_OPTION
 
 Inspect source health, quarantined executions, cancellation debt and transport acknowledgement. DIRECT_POSTGRES_BACKEND_REQUIRED calls for a direct session to the configured PostgreSQL backend. Check the marker, expected major, role and forced RLS. Keep uncertain capacity charged. See [recovery](#coordination-and-recovery).
 
+## Find the reason in the log
+
+The client only ever sees a fixed code. Pass onError to createPqe or to the engine: its error carries that code, and error.cause the reason. Without onError, createPqe writes both to console.error.
+
+| Reason                                         | What to do                                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| PAGE_SIZE_EXCEEDED                             | The root loader returned more rows than the page asked for. Pass the requested size on to the source.                                      |
+| INVALID_PAGE_INFO_OR_BYTE_LIMIT                | An empty page says that a next one exists, a cursor is longer than 2 KiB, or the page is larger than maxMaterializedBytes of the contract. |
+| JSON_ARRAY_LIMIT                               | A REST or HTTP service answered with a list of more than 200 elements. Request smaller pages.                                              |
+| UNEXPECTED_CONTENT_TYPE_OR_ENCODING            | The service did not answer with JSON, or compressed it with something other than gzip. A login or error page in HTML looks like this.      |
+| REST_TOKEN_NOT_A_HEADER_VALUE                  | The token function of a RestSource returned a promise, an empty text or a line break. It has to return the token itself.                   |
+| UNREGISTERED_LOOKUP, INVALID_LOOKUP_IDS        | A Redis loader named a lookup that is not registered, passed no or repeated IDs, or more than one ID to a GET.                             |
+| UNREGISTERED_GRPC_METHOD                       | A gRPC loader named a method that is not registered with its source.                                                                       |
+| DUPLICATE_COLUMN_NAME, EXPECTED_ONE_RESULT_SET | A MySQL statement returned two columns with one name, or not exactly one result. Name the columns with AS.                                 |
+
+For refused requests, such as wrong SQL or HTTP 400, see [when a source refuses your request](#sources).
+
+## The server refuses to start
+
+REQUIRED_SOURCE_CANNOT_CONTAIN_FAILURE means that identity, authorization or a page loader uses a source with failureScope "source", for example through the profile scarce. Give that work a source of its own, because a page cannot continue without it. SOURCE_PLAN_EXCEEDS_CAPABILITY means that a page or group may take longer, or ask for more rows, than its source accepts.
+
+MYSQL_SERVER_ID_DIFFERS means that serverId in the configuration is not the server_id of the database that answered. Check that the address leads to the intended server. SOURCE_VERIFICATION_FAILED appears only when a verify function of your own rejects with something that is not an Error.
+
 # Migration guide
 
 ## Before changing versions
@@ -554,6 +577,25 @@ npm install --save-exact @pqe-pro/core@0.7.2 @pqe-pro/node@0.7.2 @pqe-pro/source
 Check [memory estimates](#planning-memory) for both stream and aggregate delivery. Opt into [previous data](#keeping-the-previous-page-visible) only when appropriate. Review terminal metrics because an explicit onTerminal replaces automatic forwarding.
 
 From 0.7.2, a generation transition with an unexpected update count returns CONTROL_REJECTED instead of GENERATION_FENCED. Handle both codes and read the current generation before deciding. Neither permits releasing a reservation.
+
+## From 0.7 to 0.8
+
+```sh
+npm install --save-exact @pqe-pro/core@0.8.0 @pqe-pro/node@0.8.0 @pqe-pro/source-postgres@0.8.0 @pqe-pro/browser@0.8.0 @pqe-pro/react@0.8.0
+```
+
+Protocol v1 is unchanged, and complete query definitions and source configurations stay valid. These changes apply without an edit of yours:
+
+| Change                                                                                           | Check                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| A timeout, HTTP 408 and HTTP 429 now count as failures for the breaker.                          | Only sources with a breaker of their own. A slow service can now open it, and its groups are skipped with circuit_open during the cooldown. |
+| The optional group with the shortest timeoutMs starts first. Before, the order of defer decided. | Patches can arrive in another order. Name groups in groupOrder if they have to start before all others.                                     |
+| A contract with small declared values reserves less memory.                                      | The same memoryBytes admits more requests at once. Check that the capacity of your databases and services fits.                             |
+| The browser store keeps the latest input instead of throwing STORE_RUN_LIMIT for a third run.    | Remove code that catches it to try again. It now means that the store is disposed.                                                          |
+| RuntimeQuery.root is optional in TypeScript.                                                     | Check for undefined where your code reads it.                                                                                               |
+| Phase records have the new reason rate_limited.                                                  | Accept it if you validate the reasons yourself.                                                                                             |
+
+Nothing has to move to the new, shorter API. To use it, start with [createPqe](#less-wiring-with-createpqe): it replaces the clock, encoder, authority and shutdown that a server wires by hand.
 
 ## Verify both sides
 
