@@ -2,17 +2,17 @@
 
 The current baseline is [0.8.1](../CHANGELOG.md#081). It contains items 26 to 38 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 4, [Resilience, Fleet, Coordinator recovery and the soak smoke](#reliability-and-ci), are done; the owner put items 6 and 7 off. Items 39 and 40 followed as documentation and CI work. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 4, [Resilience, Fleet, Coordinator recovery and the soak smoke](#reliability-and-ci), are done; the owner put items 6 and 7 off. Items 39 and 40 followed as documentation and CI work, item 41 as a repair. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                    |   Hours |
-| ------ | ------------------------------------------------------------------------ | ------: |
-| **B**  | **Recommended.** Finish item 41, the repair of the breaker, then release | **2–4** |
-| C      | Finish items 6–7, the full soak and benchmark, then release              |    5–10 |
-| D      | Finish items 6–13 including the architecture work, then release          |   12–25 |
-| E      | Start with MongoDB (17), with publication planned separately             |    8–16 |
-| F      | Start with GraphQL (18), with publication planned separately             |    5–10 |
+| Choice | Scope                                                              |   Hours |
+| ------ | ------------------------------------------------------------------ | ------: |
+| **B**  | **Recommended.** Release 0.8.2 with the repair of the breaker (41) | **1–2** |
+| C      | Finish items 6–7, the full soak and benchmark, then release        |    5–10 |
+| D      | Finish items 6–13 including the architecture work, then release    |   12–25 |
+| E      | Start with MongoDB (17), with publication planned separately       |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately       |    5–10 |
 
 ### Proposed releases
 
@@ -28,7 +28,7 @@ For each release, follow [the release procedure](engineering/releasing.md). Revi
 
 ## Reliability and CI
 
-Items 1–5 and 37 are done. Items 6–7 take **4–8 hours** and item 41 **1–2 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
+Items 1–5, 37 and 41 are done. Items 6–7 take **4–8 hours**. Keep the existing budgets, timeouts and assertions. Use project-owned, disposable PostgreSQL and Nginx processes and respect the [shared run lock](engineering/testing.md#run-lock).
 
 |  ID | Work                                                                     | Hours | Completion check                                                                                                                                                                                                                                                                                                                    |
 | --: | ------------------------------------------------------------------------ | ----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -40,7 +40,7 @@ Items 1–5 and 37 are done. Items 6–7 take **4–8 hours** and item 41 **1–
 |   6 | [Full delivery soak](soak-plan.md)                                       |   2–4 | Run the 30-minute active profile manually or on a schedule. Retain all checkpoints and review heap drift, scheduling lag, cancellation and zero backends at teardown.                                                                                                                                                               |
 |   7 | [Browser benchmark](engineering/testing.md#benchmark)                    |   2–4 | Agree on the browser environment first. Run separately from routine CI, rotate JSON, NDJSON and two requests, and record versions, sample counts and timing distributions. Keep reference measurements separate.                                                                                                                    |
 |  37 | Open connections at shutdown                                             |  Done | In 0.8.1. Unused connections and those that a client keeps after its last answer no longer hold `pqe.listen()`, `QueryServer`, `ControlServer` and the provider server for 2 to 5 seconds. `tests/listener-shutdown.test.ts` checks it over real TLS.                                                                               |
-|  41 | Breaker misses some timeouts                                             |   1–2 | A call that runs out of time counts as a failure of the service whichever of the two timers with the same deadline runs first: that of the group or that of the source. Today the second order counts as nothing, against [the documented rule](domains/query-execution.md). A test fixes the order.                                |
+|  41 | Breaker missed some timeouts                                             |  Done | Repaired after 0.8.1. A call that runs out of time counts as a failure of the service whichever of the two timers with the same deadline runs first, that of the group or that of the source. `tests/pro-source-breaker.test.ts` fixes the order.                                                                                   |
 
 ## Architecture
 
