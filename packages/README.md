@@ -306,14 +306,16 @@ A mode describes a screen. It sets the number of rows, the size of the values an
 | `page`   | A list with slow details                                               |   18 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
 | `card`   | One entity with widgets from several systems                           |    1 |            8 KiB / 24 KiB |              4 |    800 ms / 1500 ms |
 | `enrich` | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `search` | Suggestions or a filter that follows typing                            |   10 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
 
 - **Change single values** with `limits` in the contract and `policy` in `defineQuery`. They pass the same checks as the raw values.
 - **Fields you may leave out** of `defineQuery`: `policy`; the `timeoutMs` of the root (the time for the page) and of a group (the rest of the whole answer, 700 ms); `maxBatchSize` and `pageSize` (the rows of the contract); `maxBusinessCalls`; and the two authorization fields if authorization calls no source. `authorize` always has to be written.
 - **`GROUPS_CANNOT_RUN_TOGETHER`** refuses a query whose groups do not fit in the buffer side by side, for example two groups of a `page` with 50 rows. Allow fewer rows or smaller values, or set `policy: { maxConcurrentGroups: 1 }`.
 - **An `enrich` query** needs `enrichment: true` and may leave out `root`. The two page routes then answer 404 for it.
+- **`search`** also changes the browser: the store sends an input only after it has [rested for 300 ms](#searching-while-the-user-types).
 - **Without a mode** a contract keeps the reference limits, as before.
 
-The numbers come from the size of the budgets, not from measurements of a real application.
+The sizes come from the budgets, and the rest of `search` from a model of typing users. Neither was measured in a real application.
 
 ### Knowing what you get
 
@@ -701,7 +703,12 @@ Use one store per access scope. Dispose it and mount a fresh one before switchin
 
 ## Searching while the user types
 
-Without a delay, every key sends a request that the next key cancels. Pass `delayMs` to send an input only after it has rested. The delay belongs to the call, so the same store can wait while the user types and send at once on Enter:
+Without a delay, every key sends a request that the next key cancels. There are two ways to send an input only after it has rested:
+
+- **`mode: "search"` in the contract** lets every input rest for 300 ms. Pass `{ delayMs: 0 }` where nobody types: for Enter, the first page and the next page.
+- **`delayMs` in the call** does the same for any other contract, or replaces the 300 ms.
+
+This list has the mode `page`, so it states the delay itself:
 
 ```tsx
 // board-search.tsx
@@ -742,7 +749,7 @@ export function BoardSearch() {
         value={board}
         onChange={(event) => {
           setBoard(event.target.value);
-          search(event.target.value, 200);
+          search(event.target.value, 300);
         }}
       />
       <p role="status">{snapshot.status}</p>
@@ -752,11 +759,11 @@ export function BoardSearch() {
 }
 ```
 
-The old request is cancelled at the first new key, not after the delay. While an input waits, `status` is `running` and `previousData` stays visible. The delay counts towards `clientBudgetMs` and must be shorter. The page for the final input arrives later by the delay. A value below the pause between two keys saves little; 200 ms is a reasonable start.
+The old request is cancelled at the first new key, not after the delay. While an input waits, `status` is `running` and `previousData` stays visible. The delay counts towards `clientBudgetMs` and must be shorter. The page for the final input arrives later by the delay. A value below the pause between two keys saves little. The average pause is about 240 ms, so 300 ms is a reasonable start.
 
 A store opens at most two transports. When both are still closing, it keeps only the latest input and sends it as soon as one is free, so several `run` calls in a row always end with the last one. The server counts a cancelled request until its cleanup is proven. If you set `principalRequests`, leave room for a few of them.
 
-`delayMs` and the waiting input are not in 0.7.2 or earlier. There, a third `run` throws `STORE_RUN_LIMIT` while two earlier ones are closing.
+The mode `search`, `delayMs` and the waiting input are not in 0.7.2 or earlier. There, a third `run` throws `STORE_RUN_LIMIT` while two earlier ones are closing.
 
 ## Next.js App Router
 

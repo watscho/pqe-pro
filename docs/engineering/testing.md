@@ -177,7 +177,7 @@ Runs four tests per browser in stock Chromium and WebKit from `.cache/playwright
 
 ### Typing in real browsers
 
-`node --test tests/browser/typing.test.ts` types into a page in stock Chromium and WebKit from `.cache/playwright`. The page uses the browser client against the real `QueryServer` and engine over HTTPS on an ephemeral loopback port, with a temporary certificate made by `openssl`. The source answers from memory, because the test counts requests: one after the field rests, one for Enter without waiting, several without a delay, and at most three for 50 runs in one turn. Each time the page must show the last input. It needs no run lock, database or build. It proves nothing about real typing speed or Firefox.
+`node --test tests/browser/typing.test.ts` types into a page in stock Chromium and WebKit from `.cache/playwright`. The page uses the browser client against the real `QueryServer` and engine over HTTPS on an ephemeral loopback port, with a temporary certificate made by `openssl`. The source answers from memory, because the test counts requests: one after the field rests, one for Enter without waiting, several without a delay, at most three for 50 runs in one turn, and exactly one for the same burst with the mode `search` and no option. Each time the page must show the last input. It needs no run lock, database or build. It proves nothing about real typing speed or Firefox.
 
 <a id="benchmark"></a>
 

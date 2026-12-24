@@ -13,7 +13,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 34 are in `main`. The owner also asked for item 35, the modes `search` and `patient`. It is next and needs its own design and approval; `patient` raises documented deadlines and needs an explicit decision. Item 36, tests in Express and Fastify, needs approval of two development dependencies.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 34 are in `main`. Item 35 is on `codex/search-patient`: [ADR 013](../adr/013-search-and-patient-modes.md) covers both modes, and `search` is implemented there. Merging it needs the owner's word. `patient` is only designed, because it [raises documented limits](../adr/013-search-and-patient-modes.md#what-patient-would-change); its numbers need an explicit decision before any code. Item 36, tests in Express and Fastify, needs approval of two development dependencies.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 
@@ -24,7 +24,7 @@ Open owner decisions:
 
 ## Branches
 
-`main` is the base for new work. `coordination-stress`, `coordination-stress-2`, `install-stress` and `adapter-stress*` hold only repeated CI runs and are never merged. Deleting a branch needs the owner's word.
+`main` is the base for new work. `codex/search-patient` holds item 35 and is not merged. `coordination-stress`, `coordination-stress-2`, `install-stress` and `adapter-stress*` hold only repeated CI runs and are never merged. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 

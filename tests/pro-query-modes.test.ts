@@ -11,6 +11,7 @@ import {
   limitsForMode,
   policyForMode,
   queryModes,
+  restForMode,
   type QueryMode,
 } from "../src/execution/domain/query-modes.ts";
 import {
@@ -23,7 +24,7 @@ import {
 } from "../src/execution/domain/query-model.ts";
 import { executionMemoryAllowance } from "../src/execution/application/memory-plan.ts";
 
-const modes: readonly QueryMode[] = ["page", "card", "enrich"];
+const modes: readonly QueryMode[] = ["page", "card", "enrich", "search"];
 const cell = z.strictObject({ text: z.string() });
 const names = ["a", "b", "c", "d"] as const;
 const groupsOf = <T>(count: number, value: (name: string) => T): Record<string, T> =>
@@ -87,7 +88,10 @@ void test("each mode sets the sizes, the parallel groups and the deadlines of it
     ["page", 18, 1024, 768, 2, 800, 1500],
     ["card", 1, 8192, 24576, 4, 800, 1500],
     ["enrich", 50, 1024, 768, 2, 800, 1500],
+    ["search", 10, 1024, 768, 2, 800, 1500],
   ]);
+  assert.deepEqual(modes.map(restForMode), [0, 0, 0, 300]);
+  assert.equal(restForMode(undefined), 0);
   assert.ok(
     Object.isFrozen(queryModes) && modes.every((mode) => Object.isFrozen(queryModes[mode])),
   );
@@ -251,6 +255,7 @@ void test("a mode refuses groups that the event buffer cannot hold together", ()
     { mode: "page", limits: { maxPageSize: 50, maxGroupValueBytes: 700 } },
     { mode: "card", limits: { maxGroupValueBytes: 32768 }, groups: 3 },
     { mode: "enrich", root: false },
+    { mode: "search" },
   ];
   for (const options of accepted) {
     const query = define(options);
