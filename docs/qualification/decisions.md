@@ -601,3 +601,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner asked for the design of reporting errors of host code, roadmap item 32 ("Подготовь дизайн"). The result is [ADR 010](../adr/010-errors-of-host-code.md). This does not yet approve its implementation.
 - The owner approved [ADR 010](../adr/010-errors-of-host-code.md) and its implementation on `codex/host-errors` ("Утверждаю"). This covers `onError`, the closed list of expected failures, the default log of `createPqe()` with its limit, and the reasons that adapters attach. It does not cover a push to `main` or a release.
 - The owner approved merging `codex/host-errors` into `main` and pushing it ("Влить в main"). This does not cover a release.
+- The owner asked for the design of simpler sources, roadmap item 33 ("Подготовь дизайн"). The result is [ADR 011](../adr/011-simpler-sources.md). This does not yet approve its implementation.
