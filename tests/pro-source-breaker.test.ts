@@ -290,6 +290,34 @@ for (const code of ["GROUP_TIMEOUT", "DEADLINE_EXCEEDED"] as const) {
   });
 }
 
+// The group and the source have the same deadline here, so either timer can run first.
+void test("a timeout opens the breaker when the timer of the source runs before that of the group", async () => {
+  const run = fixture();
+  async function interrupted(after?: TaskFailure) {
+    const value = deferred<unknown>();
+    const cleanup = deferred<SourceSettlement>();
+    const controller = new AbortController();
+    run.behavior(() => ({
+      result: value.promise,
+      settled: cleanup.promise,
+      cancel: () => value.reject(new TaskFailure("CANCELLED")),
+    }));
+    const rejected = assert.rejects(run.call(controller), /UPSTREAM_TIMEOUT/u);
+    await flush();
+    run.clock.advance(1000);
+    await rejected;
+    if (after) {
+      controller.abort(after);
+    }
+    cleanup.resolve(settled);
+    await run.physical();
+    return run.sources.snapshot()[0]?.breaker.state;
+  }
+  assert.equal(await interrupted(), "closed");
+  // A client that leaves after the deadline does not excuse the service.
+  assert.equal(await interrupted(new TaskFailure("CANCELLED")), "open");
+});
+
 void test("an adapter that reports its own timeout counts as a failure of the service", async () => {
   const run = fixture();
   run.behavior(() => ({
