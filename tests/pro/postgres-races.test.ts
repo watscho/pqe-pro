@@ -64,6 +64,17 @@ async function observeUntil<T>(read: () => Promise<T>, accepts: (value: T) => bo
 }
 
 /**
+ * Settlement proves that the backend is gone. The event of the local socket may follow a moment
+ * later, so it is observed on its own.
+ */
+async function connectionClosed(hook: { closed(): boolean }): Promise<void> {
+  await observeUntil(
+    async () => hook.closed(),
+    (closed) => closed,
+  );
+}
+
+/**
  * A collected failure on one bounded line for the test message and the evidence file: its name,
  * its message with whitespace collapsed, and the lines of this file that raised it.
  */
@@ -744,7 +755,7 @@ for (const profile of ["pg17", "pg18"] as const) {
       hook.resume.release();
       await assert.rejects(first.operation.result, /CANCELLED/u);
       assert.equal((await first.operation.settled).state, "settled");
-      assert.equal(hook.closed(), true);
+      await connectionClosed(hook);
       await observeUntil(
         () => run.exactBackend(identity),
         (values) => values.length === 0,
@@ -781,7 +792,7 @@ for (const profile of ["pg17", "pg18"] as const) {
       await assert.rejects(first.operation.result, /CANCELLED/u);
       assert.equal((await first.operation.settled).state, "settled");
       assert.equal(run.source.snapshot().cancelRequests, 0);
-      assert.equal(hook.closed(), true);
+      await connectionClosed(hook);
       await observeUntil(
         () => run.exactBackend(identity),
         (values) => values.length === 0,
