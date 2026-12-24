@@ -13,7 +13,7 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 31 are in `main`. The owner also asked for what the first version leaves out, items 32 to 35: errors of host code, simpler sources, Web `Request` and `Response` for Next.js, the modes `search` and `patient`. Each needs its own design and approval. Item 32 comes first: today an exception in a loader leaves no trace for the host.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. Items 26 to 31 are in `main`. The owner also asked for what the first version leaves out, items 32 to 35: errors of host code, simpler sources, Web `Request` and `Response` for Next.js, the modes `search` and `patient`. Each needs its own design and approval. Item 32 comes first: today an exception in a loader leaves no trace for the host. Its design, [ADR 010](../adr/010-errors-of-host-code.md), waits for the owner on `codex/host-errors`; no product code has changed there. After approval, follow its implementation plan.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 
