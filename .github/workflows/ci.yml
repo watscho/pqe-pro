@@ -186,6 +186,21 @@ jobs:
         env:
           PQE_E2E_BROWSER: playwright
         run: npm run test:e2e
+      # The command of `npm run test:resilience` with a second reporter for the annotations. It stops
+      # and restarts the cluster, so it comes last.
+      - name: Load and faults through Nginx, with a database restart
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/delivery/resilience
+          node --expose-gc --test --test-concurrency=1 \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=tap --test-reporter-destination=artifacts/delivery/resilience.tap \
+            tests/resilience/*.test.ts || {
+              node scripts/ci-annotate-tap.mjs artifacts/delivery/resilience.tap
+              exit 1
+            }
+      - name: Confirm the eight scenarios, the retained debt and the cleanup
+        run: node scripts/check-resilience.mjs
       - name: Stop the cluster
         if: always() && hashFiles('.runtime/postgres/owner.json') != ''
         run: npm run db:down
@@ -197,6 +212,8 @@ jobs:
           path: |
             artifacts/delivery/postgres/qualification.json
             artifacts/delivery/e2e/stock-browser.json
+            artifacts/delivery/resilience.tap
+            artifacts/delivery/resilience/
             artifacts/e2e/*/output/*/delivery-*.png
             .runtime/postgres/server.log
           include-hidden-files: true
