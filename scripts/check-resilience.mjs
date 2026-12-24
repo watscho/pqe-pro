@@ -42,4 +42,4 @@ const load = [
   const name = slow ? "C with a slow source" : results[0].variant;
   return `${name}: ${counts.full} full, ${counts.partial} partial, ${counts.rejected} rejected of ${offered}`;
 });
-process.stdout.write(`::notice title=resilience, 8 of 8 scenarios::${load.join("; ")}\n`);
+process.stdout.write(`::notice title=8 of 8 resilience scenarios::${load.join("; ")}\n`);
