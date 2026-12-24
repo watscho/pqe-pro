@@ -207,7 +207,7 @@ for (const bundler of ["webpack", "turbopack"]) {
       await t.test("a failed start is tried again by the next request", async () => {
         assert.equal((await post(origin)).status, 500);
         assert.equal((await post(origin)).status, 200);
-        assert.match(server.output(), /SERVICE_NOT_READY/u);
+        await server.printed(/SERVICE_NOT_READY/u);
       });
       await t.test("events arrive one by one and uncompressed", () => checkStreams(origin));
       await t.test("refused requests get their problem document", () => checkRefusals(origin));
@@ -233,7 +233,7 @@ for (const bundler of ["webpack", "turbopack"]) {
         const code = server.stop();
         assert.match((await answer).text, /"type":"complete"/u);
         assert.equal(await code, 143);
-        assert.match(server.output(), /pqe closed/u);
+        await server.printed(/pqe closed/u);
       });
     } finally {
       await server?.stop();

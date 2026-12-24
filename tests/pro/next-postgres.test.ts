@@ -81,10 +81,7 @@ for (const [profile, bundler] of [
         .map((line) => eventSchema.parse(JSON.parse(line)))
         .find((event) => event.group === "broken");
       assert.match(JSON.stringify(broken), /"code":"UPSTREAM_ERROR"/u);
-      assert.match(
-        server.output(),
-        /\[test\] broken: .*SQLSTATE 42703: column "prise" does not exist/u,
-      );
+      await server.printed(/\[test\] broken: .*SQLSTATE 42703: column "prise" does not exist/u);
 
       const open = await connections(owner);
       assert.ok(open.length > 0);

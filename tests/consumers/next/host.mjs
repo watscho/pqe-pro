@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { cp, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
 const cli = resolve("node_modules/next/dist/bin/next");
@@ -79,7 +81,17 @@ async function startServer(cwd, env, developmentBundler) {
     return {
       origin,
       exited,
-      output: () => output,
+      /**
+       * Asserts that the server printed the text. It may arrive after the answer to the request that
+       * printed it, or after the exit, because a pipe and a socket have no common order.
+       */
+      async printed(pattern) {
+        const deadline = performance.now() + 5000;
+        while (!pattern.test(output) && performance.now() < deadline) {
+          await sleep(10);
+        }
+        assert.match(output, pattern);
+      },
       /** The exit code after a normal request to stop. */
       stop() {
         server.kill("SIGTERM");
