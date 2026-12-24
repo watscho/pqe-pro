@@ -1,6 +1,6 @@
 # High-level API: proposal
 
-Status: **direction agreed, details open**. No code exists. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
+Status: **direction agreed; [ADR 009](adr/009-create-pqe-and-modes.md) proposes the details of the first version and waits for approval**. No code exists. Where the two pages differ, the ADR is the newer one. On 24 December 2026 the owner agreed that integration should become easier through a facade with configurable modes, and excluded redesigning the core. This page keeps the analysis so that the work can continue from the repository.
 
 ## Problem
 
@@ -73,4 +73,4 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Done.
 4. [ADR 007](adr/007-server-chosen-group-order.md): the server chooses the start order of groups. Done.
 5. [ADR 008](adr/008-latest-input-in-the-browser-store.md): the browser store sends only the latest input, after an optional delay per call. Done.
-6. `createPqe()`, the handler and the first modes.
+6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Proposed.
