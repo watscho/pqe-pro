@@ -42,7 +42,14 @@ export function installGracefulShutdown(
         await app.waitForIdle();
         await app.close();
         simulator.release();
-        await new Promise<void>((resolve) => simulator.server.close(() => resolve()));
+        const simulatorClosed = new Promise<void>((resolve) =>
+          simulator.server.close(() => resolve()),
+        );
+        // The application has ended, so nothing waits for an answer. After cancellations its HTTP
+        // client opens connections that never carry a request; close() does not count them as idle
+        // and would wait four seconds until the client gives them up.
+        simulator.server.closeAllConnections();
+        await simulatorClosed;
         const current = app.snapshot().catalog;
         options.onClosed?.({
           hardCutoff,
