@@ -562,7 +562,7 @@ MYSQL_SERVER_ID_DIFFERS means that serverId in the configuration is not the serv
 
 ## Before changing versions
 
-Inventory the installed @pqe-pro packages and peer frameworks. Pin the complete set to one release. Use ESM and Node 22.12 or later while respecting stricter framework requirements. For Angular 22.3.2 on Node 24 use at least 24.15.0. Rebuild both the shared contract and the server definition.
+Inventory the installed @pqe-pro packages and peer frameworks. Pin the complete set to one release. Use Node 22.12 or later while respecting stricter framework requirements. A CommonJS application needs [matching TypeScript settings](#commonjs-and-typescript). For Angular 22.3.2 on Node 24 use at least 24.15.0. Rebuild both the shared contract and the server definition.
 
 ## From 0.5 to 0.6
 

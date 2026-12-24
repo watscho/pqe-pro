@@ -1,6 +1,7 @@
 // Installs every packed @pqe-pro package alone (`npm run pack:private` first), as an application
-// that names only this one package, and imports all of its entries. Kept free of syntax and APIs
-// newer than the oldest Node the packages claim, so the CI matrix can run it with each Node and npm.
+// that names only this one package, and loads all of its entries with import and with require().
+// Kept free of syntax and APIs newer than the oldest Node the packages claim, so the CI matrix can
+// run it with each Node and npm.
 //
 //   node scripts/test-install.mjs [<package directory name>]...
 import assert from "node:assert/strict";
@@ -16,19 +17,28 @@ const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 // Four installations at once keep the run short without filling a small runner.
 const parallel = 4;
 
-const importEntries = `
-import { readFile } from "node:fs/promises";
+// Loads every entry as an ES module and with require(), which has to give the same instance.
+const loadEntries = `
+const { readFileSync } = require("node:fs");
 const name = process.argv[2];
-const manifest = JSON.parse(await readFile("node_modules/" + name + "/package.json", "utf8"));
-let count = 0;
-for (const subpath of Object.keys(manifest.exports)) {
-  if (!subpath.includes("*")) {
+const manifest = JSON.parse(readFileSync("node_modules/" + name + "/package.json", "utf8"));
+const entries = Object.keys(manifest.exports).filter((subpath) => !subpath.includes("*"));
+(async () => {
+  for (const subpath of entries) {
     const entry = name + subpath.slice(1);
-    if (!Object.keys(await import(entry)).length) throw new Error("EMPTY_ENTRY: " + entry);
-    count++;
+    const imported = await import(entry);
+    const required = require(entry);
+    const names = Object.keys(imported);
+    if (!names.length) throw new Error("EMPTY_ENTRY: " + entry);
+    if (names.some((key) => required[key] !== imported[key])) {
+      throw new Error("REQUIRE_DIFFERS: " + entry);
+    }
   }
-}
-process.stdout.write(String(count));
+  process.stdout.write(String(entries.length));
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
 `;
 
 const registry = await startPackageRegistry();
@@ -51,7 +61,7 @@ async function check(name) {
     }),
   );
   await writeFile(join(directory, ".npmrc"), registry.npmrc);
-  await writeFile(join(directory, "import.mjs"), importEntries);
+  await writeFile(join(directory, "load.cjs"), loadEntries);
   const options = { cwd: directory, maxBuffer: 16 * 1024 * 1024, timeout: 300000 };
   await execute(npm, ["install", "--ignore-scripts", "--no-audit", "--no-fund"], options);
 
@@ -66,7 +76,7 @@ async function check(name) {
     }
   }
   assert.equal(copies.get("zod")?.length, 1, `${name}: one installed copy of zod`);
-  const { stdout } = await execute(process.execPath, ["import.mjs", name], options);
+  const { stdout } = await execute(process.execPath, ["load.cjs", name], options);
   process.stdout.write(`${name}: ${stdout} entries, ${copies.size} installed packages\n`);
 }
 
@@ -91,7 +101,7 @@ try {
   await registry.close();
   await rm(root, { recursive: true, force: true });
 }
-assert.deepEqual(failures, [], "every package installs and imports alone");
+assert.deepEqual(failures, [], "every package installs and loads alone");
 process.stdout.write(
   `${names.length} packages work when installed alone on Node ${process.version}\n`,
 );

@@ -6,7 +6,7 @@ Progressive Query Engine (PQE) runs registered queries under strict deadlines an
 
 A page often needs one required result quickly and several optional, slower ones, for example a product list from PostgreSQL and delivery terms from a slow HTTP provider. PQE answers with one `initial` event carrying the required page, at most one `patch` per optional group, then one `complete`. A stream that ends without `complete` is an interruption, never a short success.
 
-PQE requires Node 22.12 or later and ESM. Every package ships TypeScript declarations. Framework bindings also require a Node version supported by the host framework. For example, Angular 22.3.2 requires Node `^22.22.3 || ^24.15.0 || >=26.0.0`.
+PQE requires Node 22.12 or later. The packages are ES modules with TypeScript declarations; [CommonJS applications can load them too](#commonjs-and-typescript). Framework bindings also require a Node version supported by the host framework. For example, Angular 22.3.2 requires Node `^22.22.3 || ^24.15.0 || >=26.0.0`.
 
 Version 0.8.0 adds [`createPqe()`](#less-wiring-with-createpqe) with ready-made modes, handlers for Express, Fastify and [Next.js](#nextjs-app-router), [`RestSource`](#a-rest-service) and [limits per tenant](#keeping-one-busy-tenant-from-crowding-out-the-others). Read [what changes for existing code](https://watscho.github.io/pqe-pro/docs.html#migration-guide) before upgrading from 0.7. When upgrading from before 0.6.0, add a `"redis"` case to any exhaustive switch on `SourceAdapter.kind`.
 
@@ -1121,6 +1121,29 @@ export function injectBoard(initialSnapshot?: unknown) {
 ```
 
 Read `snapshot()` from the component template. Pass the same `initialSnapshot` when rendering and hydrating. The first browser render reads it immediately. Subscriptions and store ownership begin after the first browser render, and destruction releases both.
+
+## CommonJS and TypeScript
+
+The packages are ES modules. A CommonJS application loads them with `require()` as well, on every supported Node version; Node 22.12 prints an `ExperimentalWarning` when it does. `require()` and `import` give the same instance.
+
+```js
+const { createPqe } = require("@pqe-pro/node");
+```
+
+TypeScript 5.7 or later finds the types. What `module` has to be depends on what your application compiles to:
+
+| Your application                  | `module` in `tsconfig.json`                                          |
+| --------------------------------- | -------------------------------------------------------------------- |
+| ES modules, run by Node           | `node16`, `node18`, `node20` or `nodenext`                           |
+| Built by a bundler or a framework | `esnext` or `preserve` with `"moduleResolution": "bundler"`          |
+| CommonJS                          | `nodenext` from TypeScript 5.8, `node20` from 5.9                    |
+| CommonJS, keeping `commonjs`      | `commonjs` with `"moduleResolution": "bundler"`, from TypeScript 6.0 |
+
+- **TS1479** ("the referenced file is an ECMAScript module and cannot be imported with 'require'"): a CommonJS application with `node16` or `node18`, or with TypeScript 5.7. Change `module`, or load the package inside an async function with `await import("@pqe-pro/node")`.
+- **TS2307** ("cannot find module"): `"moduleResolution": "node"`, also called `node10`, does not read the entries of a package. Use one of the settings above.
+- **TS1295**: a CommonJS application cannot use `verbatimModuleSyntax` with `import` statements. Turn it off.
+- **Jest 30** loads ES modules with `require()` only on Node 24.9 or later, and only when started with `NODE_OPTIONS=--experimental-vm-modules`. Otherwise it reports "Must use import to load ES Module".
+- **`zod`** has a CommonJS build of its own, which your `require("zod")` gets. Schemas from it work in PQE, but the process loads both builds.
 
 ## Stability
 

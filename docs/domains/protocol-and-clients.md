@@ -210,7 +210,7 @@ Vue is a peer dependency of `@pqe-pro/vue` (`>=3.5.47 <4`). The packed consumer 
 
 ## Package entries
 
-The library is split into public, ESM-only `@pqe-pro` packages on npm. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](package-surface.md); this page owns the client entries and the entry mechanism.
+The library is split into public `@pqe-pro` packages on npm. They are ES modules; CommonJS applications load them with `require()`. Each package subpath is backed by one barrel file `src/exports/<entry>.ts` that only re-exports. The full list of packages, their dependencies and what each entry exposes is in [the public package surface](package-surface.md); this page owns the client entries and the entry mechanism.
 
 | Entry                                                                                                                                                          | Contents described in                           |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
