@@ -75,4 +75,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 5. [ADR 008](adr/008-latest-input-in-the-browser-store.md): the browser store sends only the latest input, after an optional delay per call. Done.
 6. [ADR 009](adr/009-create-pqe-and-modes.md): `createPqe()`, the handler and the first modes. Done.
 7. [ADR 010](adr/010-errors-of-host-code.md): errors of host code reach the host. Done.
-8. What else the first version leaves out: [roadmap items 33 to 36](roadmap.md#high-level-api). Each needs a design.
+8. [ADR 011](adr/011-simpler-sources.md): sources with defaults, REST services and weak dependencies. Proposed.
+9. What else the first version leaves out: [roadmap items 34 to 36](roadmap.md#high-level-api). Each needs a design.
