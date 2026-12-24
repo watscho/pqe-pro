@@ -4,28 +4,29 @@ The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordinati
 
 **In `main`, not released.** Items 26 to 34 and the mode `search` of item 35 of the [high-level API work](#high-level-api).
 
-**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the recommended next ones are item 4, Soak smoke, and item 37, a slow shutdown found on the way. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 3, [Resilience, Fleet and Coordinator recovery](#reliability-and-ci), are done; the owner put items 4, 6, 7 and 37 off until after the next release. That release needs no further feature: it publishes what is in `main`. It has not been approved yet. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                       |   Hours |
-| ------ | --------------------------------------------------------------------------- | ------: |
-| **B**  | **Recommended.** Finish items 4 and 37, then release the reliability fixes  | **3–6** |
-| C      | Finish items 4–7 and 37 including the full soak and benchmark, then release |    7–14 |
-| D      | Finish items 4–13 and 37 including the architecture work, then release      |   14–29 |
-| E      | Start with MongoDB (17), with publication planned separately                |    8–16 |
-| F      | Start with GraphQL (18), with publication planned separately                |    5–10 |
+| Choice | Scope                                                                               |   Hours |
+| ------ | ----------------------------------------------------------------------------------- | ------: |
+| **B**  | **Recommended.** Release what is in `main` as 0.8.0; items 4 and 37 follow in 0.8.1 | **1–2** |
+| C      | Finish items 4–7 and 37 including the full soak and benchmark, then release         |    7–14 |
+| D      | Finish items 4–13 and 37 including the architecture work, then release              |   14–29 |
+| E      | Start with MongoDB (17), with publication planned separately                        |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately                        |    5–10 |
 
 ### Proposed sequence for option B
 
 | Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.7.3     | [4, 37](#reliability-and-ci)                                                                | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |   3–6 |
-| 0.8.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 20–41 |
-| 0.9.0     | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
+| 0.8.0     | Items 26–36 of the [high-level API](#high-level-api), already in `main`                     | After the owner approves the version and the publication. A minor version, because the public API grows and some defaults behave differently.            |   1–2 |
+| 0.8.1     | [4, 37](#reliability-and-ci)                                                                | After the fault scenarios pass on disposable runners and the public API review confirms patch compatibility.                                             |   3–6 |
+| 0.9.0     | [6–7](#reliability-and-ci), [8–13](#architecture) and [MongoDB](#source-adapters) (17)      | Once the measurement workflows are separate from routine CI and the selected adapter passes its real-service and package checks.                         | 20–41 |
+| 0.10.0    | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
 | 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
 
-The versions are proposals. Each of the first three estimates includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. Architecture changes can be reviewed and merged independently. **Ask first** before updating `main` or publishing.
+The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. Architecture changes can be reviewed and merged independently. **Ask first** before updating `main` or publishing.
 
 For each release, follow [the release procedure](engineering/releasing.md). Review public exports, behavior and pinned sibling versions. Run branch and main CI, compare the dry run and publication archives, then verify registry tags, integrity, provenance and clean imports for every package. Obtain explicit owner approval for publication, the tag push and the public GitHub Release. Register any new package and its Trusted Publisher with separate approval.
 

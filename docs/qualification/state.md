@@ -13,9 +13,9 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. All of them are in `main`. The next step is the owner's choice: the other reliability items or a release.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 36](../roadmap.md#high-level-api) track it. All of them are in `main`. No feature is left to build for the next version. The next step is the release itself, proposed as 0.8.0 because the public API grows and some defaults behave differently.
 
-[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The recommended next items are Soak smoke (4) and the slow shutdown with unused connections (37). No release is approved.
+[Resilience, Fleet and Coordinator recovery](../roadmap.md#reliability-and-ci) (roadmap items 1 to 3) are in `main` and run on every push. The owner put the remaining tests off: Soak smoke (4), the full soak, the benchmark and the slow shutdown with unused connections (37) come after the release. No release is approved.
 
 Open owner decisions:
 
@@ -24,7 +24,7 @@ Open owner decisions:
 
 ## Branches
 
-`main` is the base for new work. `coordination-stress`, `coordination-stress-2`, `install-stress`, `adapter-stress*` and `codex/patient-http2-probe` hold only repeated CI runs or a measurement and are never merged. Deleting a branch needs the owner's word.
+`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 
