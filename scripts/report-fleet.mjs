@@ -149,6 +149,8 @@ console.log(
     sourceMatch: audit.listedSourceHashesMatch,
     samples: samples.length,
     peakReader,
+    drainExitMs: Math.round(scenario(3)?.exitedMs),
+    proxyReloadMs: result.proxyReloadMs?.map(Math.round),
     history: history.length,
   }),
 );

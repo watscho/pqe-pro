@@ -337,6 +337,7 @@ after(async () => {
         monitorError: monitorError instanceof Error ? monitorError.message : (monitorError ?? null),
         runtimeFailures,
         proxyErrors: proxy?.errors ?? [],
+        proxyReloadMs: proxy?.reloadMs ?? [],
         journalFile,
         limitations: [
           "Single host and one canonical local coordinator journal; no distributed HA or power-loss qualification",
@@ -562,7 +563,8 @@ qualify(
     assert.equal(closed.report.hardCutoff, false);
     assert.equal(closed.report.ownedRequests, 0);
     assert.equal(closed.report.catalogDebt, 0);
-    assert.ok(performance.now() - start < 5000);
+    const exitedMs = performance.now() - start;
+    assert.ok(exitedMs < 5000);
     assert.equal(reservedCapacity(await coordinator.snapshot()), 18);
     await retire(worker);
     assert.equal(reservedCapacity(await coordinator.snapshot()), 12);
@@ -573,6 +575,7 @@ qualify(
       policy: { drainMs: 1500, hardMs: 5000 },
       survivor,
       closed,
+      exitedMs,
       elapsedMs: performance.now() - start,
       replacement: replacement.reservation,
     };

@@ -3,6 +3,7 @@ import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { open, mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { performance } from "node:perf_hooks";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { envelopeSchema, workerSnapshotSchema, type Envelope } from "./contracts.ts";
@@ -256,6 +257,8 @@ export class FleetProxy {
   #runtime = resolve(localPostgresTarget().directory, "..", "nginx-9680");
   #child: ChildProcess | undefined;
   readonly errors: string[] = [];
+  /** For each reload, how long the old Nginx workers still ran; `configure` allows 5 seconds. */
+  readonly reloadMs: number[] = [];
   async configure(slots: readonly number[], reload = false) {
     if (!slots.length) {
       throw new Error("EMPTY_PROXY_FLEET");
@@ -289,6 +292,7 @@ export class FleetProxy {
         .map((row) => row[0])
         .filter((pid): pid is number => pid !== undefined && Number.isSafeInteger(pid) && pid > 0);
       assert.ok(previous.length > 0, "Owned Nginx worker must be observed before reload");
+      const started = performance.now();
       await command(["tests/fleet/reload-nginx.ts", this.#runtime]);
       // A new config header on one connection does not fence every old Nginx worker.
       await until(
@@ -307,6 +311,7 @@ export class FleetProxy {
         Boolean,
         5000,
       );
+      this.reloadMs.push(performance.now() - started);
     } else {
       await freePort(9680);
       this.#child = spawn(
