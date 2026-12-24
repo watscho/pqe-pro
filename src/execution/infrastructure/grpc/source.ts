@@ -42,10 +42,15 @@ export const grpcSourceConfigSchema = z
     rootReserve: z.number().int().min(0).max(5),
     /** "source" keeps an unproven settlement from closing the engine; optional groups only. */
     failureScope: z.enum(["engine", "source"]).optional(),
+    /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
+    tenantCapacity: z.number().int().min(1).max(6).optional(),
     maxQueuedTasks: z.number().int().nonnegative().max(128),
     maxDurationMs: z.number().int().min(1).max(1500),
   })
-  .refine(({ rootReserve, capacity }) => rootReserve < capacity);
+  .refine(
+    ({ rootReserve, capacity, tenantCapacity = capacity }) =>
+      rootReserve < capacity && tenantCapacity <= capacity,
+  );
 export type GrpcSourceConfig = z.infer<typeof grpcSourceConfigSchema>;
 
 export interface GrpcMethod {
@@ -70,6 +75,7 @@ export class GrpcSource implements SourceAdapter {
   readonly capacity: number;
   readonly rootReserve: number;
   readonly failureScope: "engine" | "source";
+  readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly #config: GrpcSourceConfig;
@@ -83,6 +89,7 @@ export class GrpcSource implements SourceAdapter {
     this.capacity = this.#config.capacity;
     this.rootReserve = this.#config.rootReserve;
     this.failureScope = this.#config.failureScope ?? "engine";
+    this.tenantCapacity = this.#config.tenantCapacity ?? this.#config.capacity;
     this.maxQueuedTasks = this.#config.maxQueuedTasks;
     this.maxDurationMs = this.#config.maxDurationMs;
     for (const method of methods) {

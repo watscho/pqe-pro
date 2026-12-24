@@ -26,6 +26,8 @@ const common = {
   failureScope: z.enum(["engine", "source"]).optional(),
   /** Concurrent identity/authorization leases; defaults to `max(1, capacity - rootReserve)`. */
   preparationCapacity: z.number().int().min(1).max(32).optional(),
+  /** Leases one tenant may hold; defaults to `capacity`. The reserve and queue scale with it. */
+  tenantCapacity: z.number().int().min(1).max(32).optional(),
   maxQueuedTasks: z.number().int().nonnegative().max(128),
   maxDurationMs: z.number().int().min(1).max(1500),
   maxBodyBytes: z.number().int().min(128).max(65536),
@@ -43,12 +45,10 @@ export const httpSourceConfigSchema = z
     }),
   ])
   .superRefine((config, issue) => {
-    if (config.preparationCapacity !== undefined && config.preparationCapacity > config.capacity) {
-      issue.addIssue({
-        code: "custom",
-        path: ["preparationCapacity"],
-        message: "exceeds capacity",
-      });
+    for (const field of ["preparationCapacity", "tenantCapacity"] as const) {
+      if ((config[field] ?? 0) > config.capacity) {
+        issue.addIssue({ code: "custom", path: [field], message: "exceeds capacity" });
+      }
     }
   });
 export type HttpSourceConfig = z.infer<typeof httpSourceConfigSchema>;
@@ -79,6 +79,7 @@ export class HttpSource implements SourceAdapter {
   readonly rootReserve: number;
   readonly failureScope: "engine" | "source";
   readonly preparationCapacity: number;
+  readonly tenantCapacity: number;
   readonly maxQueuedTasks: number;
   readonly maxDurationMs: number;
   readonly capacityScope: "local_io" | "local_and_remote";
@@ -131,6 +132,7 @@ export class HttpSource implements SourceAdapter {
     this.failureScope = config.failureScope ?? "engine";
     this.preparationCapacity =
       config.preparationCapacity ?? defaultPreparationCapacity(config.capacity, config.rootReserve);
+    this.tenantCapacity = config.tenantCapacity ?? config.capacity;
     this.maxQueuedTasks = config.maxQueuedTasks;
     this.maxDurationMs = config.maxDurationMs;
     this.capacityScope = config.capacityScope;

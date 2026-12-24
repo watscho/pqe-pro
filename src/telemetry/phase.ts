@@ -104,6 +104,7 @@ export const phaseRecordSchema = z
             "not_found",
             "not_applicable",
             "overloaded",
+            "rate_limited",
             "feature_disabled",
             "circuit_open",
           ].includes(record.reason))
@@ -170,7 +171,7 @@ export const phaseRecordSchema = z
     }
     if (
       record.outcome === "rejected" &&
-      !["overloaded", "circuit_open", "feature_disabled"].includes(record.reason)
+      !["overloaded", "rate_limited", "circuit_open", "feature_disabled"].includes(record.reason)
     ) {
       return false;
     }

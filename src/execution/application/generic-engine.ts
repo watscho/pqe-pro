@@ -14,6 +14,7 @@ import type { QueryRegistry } from "./query-definition.ts";
 import { AdmissionError, FairAdmission, MemoryBudget } from "./admission.ts";
 import { planQueryMemory, type MemoryPlanInput, type QueryMemoryPlan } from "./memory-plan.ts";
 import type { Encoded, EventEncoder } from "./bounded-event-channel.ts";
+import { RequestScopes } from "./request-scopes.ts";
 import { SourceFacades } from "./source-facade.ts";
 import { ExecutionOwner } from "./execution-owner.ts";
 import type { ExecutionTracing } from "./execution-tracing.ts";
@@ -30,6 +31,10 @@ export const engineLimitsSchema = z
     memoryBytes: z.number().int().positive(),
     materializationOverheadFactor: z.number().int().min(1).max(8),
     quarantine: z.number().int().positive().max(1024),
+    /** Active requests of one verified tenant (§10.1); above it 429 RATE_LIMITED. No default. */
+    tenantRequests: z.number().int().positive().max(1024).optional(),
+    /** Active requests of one verified principal inside its tenant. No default. */
+    principalRequests: z.number().int().positive().max(1024).optional(),
   })
   .superRefine((limits, issue) => {
     const timeout = limits.preparationAdmissionTimeoutMs;
@@ -125,6 +130,7 @@ export class GenericQueryEngine {
   readonly preparations: FairAdmission;
   readonly executions: FairAdmission;
   readonly memory: MemoryBudget;
+  readonly scopes: RequestScopes;
   readonly sources: SourceFacades;
   #quarantine = 0;
   #draining = false;
@@ -146,6 +152,7 @@ export class GenericQueryEngine {
       options.clock,
     );
     this.memory = new MemoryBudget(this.limits.memoryBytes);
+    this.scopes = new RequestScopes(this.limits);
     this.sources = new SourceFacades(
       options.sources,
       options.clock,

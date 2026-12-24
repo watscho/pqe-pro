@@ -35,6 +35,7 @@ import {
 function snapshotAdapter(source: SourceAdapter): SourceAdapter {
   const {
     preparationCapacity,
+    tenantCapacity,
     optionalAdmission,
     failureScope,
     cancellation,
@@ -54,6 +55,7 @@ function snapshotAdapter(source: SourceAdapter): SourceAdapter {
     maxDurationMs: source.maxDurationMs,
     capacityScope: source.capacityScope,
     ...(preparationCapacity === undefined ? {} : { preparationCapacity }),
+    ...(tenantCapacity === undefined ? {} : { tenantCapacity }),
     ...(optionalAdmission === undefined ? {} : { optionalAdmission }),
     ...(failureScope === undefined ? {} : { failureScope }),
     ...(cancellation === undefined ? {} : { cancellation }),
@@ -96,7 +98,7 @@ function validFailureScope(value: unknown): boolean {
   return value === undefined || value === "engine" || value === "source";
 }
 
-function validPreparationCapacity(value: unknown, capacity: number): boolean {
+function validPartialCapacity(value: unknown, capacity: number): boolean {
   return (
     value === undefined ||
     (typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= capacity)
@@ -172,7 +174,8 @@ export class SourceFacades {
         adapter.maxQueuedTasks > 128 ||
         !validOptionalAdmission(adapter.optionalAdmission) ||
         !validFailureScope(adapter.failureScope) ||
-        !validPreparationCapacity(adapter.preparationCapacity, adapter.capacity) ||
+        !validPartialCapacity(adapter.preparationCapacity, adapter.capacity) ||
+        !validPartialCapacity(adapter.tenantCapacity, adapter.capacity) ||
         ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
           adapter.capacityScope !== "local_and_remote") ||
         ((adapter.kind === "grpc" || adapter.kind === "redis") &&
@@ -208,6 +211,7 @@ export class SourceFacades {
           "root_priority",
           adapter.preparationCapacity ??
             defaultPreparationCapacity(adapter.capacity, adapter.rootReserve),
+          adapter.tenantCapacity,
         ),
         failures: [],
         openUntil: 0,
@@ -457,6 +461,8 @@ export class SourceFacades {
     const lease = await this.#timed(context, "source_queue", () =>
       entry.admission.acquire({
         tenant: context.tenantId,
+        // An identity call still carries the placeholder tenant that all of them have in common.
+        tenantShare: context.kind !== "identity",
         root: context.kind !== "group" && !preparing(context.kind),
         preparation: preparing(context.kind),
         deadline: context.deadlineAtMs,

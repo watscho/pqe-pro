@@ -34,6 +34,8 @@ Nothing here composes itself. `createReferenceRuntime` in `src/reference/runtime
 
 Every packaged source accepts `failureScope` in its configuration and defaults to `"engine"`. An adapter with unproven work stays unhealthy; the setting decides whether that closes the engine or only the source ([contained debt](query-execution.md#debt-quarantine-and-why-a-timeout-proves-nothing)). `PostgresSource` takes its `PhysicalOperations` from the composition, so a contained one needs its own instance.
 
+Every packaged source also accepts `tenantCapacity`, from 1 to `capacity`, which is the default. It limits [the share of one tenant](query-execution.md#two-admissions-and-the-transfer-between-them). Only the engine enforces it; the adapter passes the number on.
+
 ## Redis
 
 The [Redis example](../../packages/README.md#redis-reads) shows the server registry. Each tenant in `redisSourceConfigSchema` needs a unique namespace and a distinct non-default ACL user. Allow only the registered reads on that namespace, for example `~blue:* +get +hmget` for blue. The trusted context selects the tenant. Authorize each ID before calling the source. Use a direct IP and a DNS name matching the server certificate.
@@ -146,21 +148,22 @@ Every response carries `x-pqe-request-id` (a server-generated UUIDv7), `cache-co
 
 **Rejections.** Before the first event, a failure becomes one `application/problem+json` body built by `publicProblem`, sent with `connection: close` (and `www-authenticate: Bearer` for 401). Only the codes below can appear; messages, causes, SQL and upstream bodies have no path to the client.
 
-| Status | Codes                                                                                              | Internal causes mapped to them                                                                          |
-| -----: | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-|    400 | `INVALID_REQUEST`, `INVALID_CURSOR`, `UNSUPPORTED_PROTOCOL`                                        | Malformed body or groups; a `QueryRejection` with that code                                             |
-|    401 | `UNAUTHENTICATED`                                                                                  | `AUTHENTICATION_FAILED`, oversized identity evidence                                                    |
-|    403 | `FORBIDDEN`                                                                                        | `QueryRejection`                                                                                        |
-|    404 | `QUERY_NOT_FOUND`, `NOT_FOUND`                                                                     | `QueryRejection` for an unregistered query; `NOT_FOUND` for a path or method no route serves            |
-|    406 | `NOT_ACCEPTABLE`                                                                                   | `Accept` excludes the route's media type                                                                |
-|    413 | `REQUEST_TOO_LARGE`                                                                                | Body over the limit                                                                                     |
-|    415 | `UNSUPPORTED_MEDIA_TYPE`                                                                           | Not `application/json`, or any `content-encoding`                                                       |
-|    502 | `UPSTREAM_ERROR`                                                                                   | Root source failure or invalid source result                                                            |
-|    503 | `OVERLOADED`                                                                                       | Admission overload, source debt, open breaker, disabled feature, engine not ready, any `AuthorityError` |
-|    504 | `PREPARATION_TIMEOUT`, `ROOT_TIMEOUT`                                                              | Preparation or admission deadline; a root, upstream or task deadline                                    |
-|    500 | `INVALID_IDENTITY_RESULT`, `INVALID_AUTHORIZATION_RESULT`, `INVALID_ROOT_RESULT`, `INTERNAL_ERROR` | `QueryRejection`; anything unrecognised becomes `INTERNAL_ERROR`                                        |
+| Status | Codes                                                                                              | Internal causes mapped to them                                                                           |
+| -----: | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+|    400 | `INVALID_REQUEST`, `INVALID_CURSOR`, `UNSUPPORTED_PROTOCOL`                                        | Malformed body or groups; a `QueryRejection` with that code                                              |
+|    401 | `UNAUTHENTICATED`                                                                                  | `AUTHENTICATION_FAILED`, oversized identity evidence                                                     |
+|    403 | `FORBIDDEN`                                                                                        | `QueryRejection`                                                                                         |
+|    404 | `QUERY_NOT_FOUND`, `NOT_FOUND`                                                                     | `QueryRejection` for an unregistered query; `NOT_FOUND` for a path or method no route serves             |
+|    406 | `NOT_ACCEPTABLE`                                                                                   | `Accept` excludes the route's media type                                                                 |
+|    413 | `REQUEST_TOO_LARGE`                                                                                | Body over the limit                                                                                      |
+|    415 | `UNSUPPORTED_MEDIA_TYPE`                                                                           | Not `application/json`, or any `content-encoding`                                                        |
+|    429 | `RATE_LIMITED`                                                                                     | The tenant or principal has as many active requests as the engine limits allow. No `Retry-After` is sent |
+|    502 | `UPSTREAM_ERROR`                                                                                   | Root source failure or invalid source result                                                             |
+|    503 | `OVERLOADED`                                                                                       | Admission overload, source debt, open breaker, disabled feature, engine not ready, any `AuthorityError`  |
+|    504 | `PREPARATION_TIMEOUT`, `ROOT_TIMEOUT`                                                              | Preparation or admission deadline; a root, upstream or task deadline                                     |
+|    500 | `INVALID_IDENTITY_RESULT`, `INVALID_AUTHORIZATION_RESULT`, `INVALID_ROOT_RESULT`, `INTERNAL_ERROR` | `QueryRejection`; anything unrecognised becomes `INTERNAL_ERROR`                                         |
 
-`RATE_LIMITED` (429) is declared in the status table of `problem.ts`, but no cause maps to it. After the response headers are sent the status cannot change: any later failure destroys the socket, and the client observes an interruption.
+After the response headers are sent the status cannot change: any later failure destroys the socket, and the client observes an interruption.
 
 **NDJSON framing.** `ndjsonEncoder` implements the application port `EventEncoder`: one `JSON.stringify` of the event followed by a line feed. It is injected into the engine, which encodes each event once and hands the server the event together with its bytes; the server only writes them. The stream response is `application/x-ndjson` with `x-accel-buffering: no`. The wire events and the client parser are in [Protocol and clients](protocol-and-clients.md).
 

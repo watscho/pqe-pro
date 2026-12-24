@@ -69,6 +69,7 @@ export class ExecutionOwner {
   #preparation: Lease | undefined;
   #execution: Lease | undefined;
   #memory: MemoryReservation | undefined;
+  #scope: Lease | undefined;
   #started: number | null = null;
   #initial = false;
   #rootElapsed: number | null = null;
@@ -418,6 +419,11 @@ export class ExecutionOwner {
       });
     } finally {
       this.engine.sources.close(identityContext);
+    }
+    // §10.2: the place is taken before any further call and held until this execution is released.
+    this.#scope = this.engine.scopes.acquire(verified);
+    if (!this.#scope) {
+      throw new TaskFailure("RATE_LIMITED");
     }
     const authContext = this.engine.sources.context(
       this.#context(
@@ -1110,6 +1116,7 @@ export class ExecutionOwner {
     this.#preparation?.release();
     this.#execution?.release();
     this.#memory?.release();
+    this.#scope?.release();
     this.retire();
   }
 }

@@ -11,6 +11,8 @@ import {
 } from "../src/execution/application/query-definition.ts";
 import {
   GenericQueryEngine,
+  referenceEngineLimits,
+  type EngineLimits,
   type ExecutionHandle,
   type ExecutionInput,
 } from "../src/execution/application/generic-engine.ts";
@@ -49,6 +51,7 @@ function dechunk(body: string): string {
 function server(
   telemetry: Telemetry = { emit: () => undefined },
   options: Pick<QueryServerOptions, "onTerminal"> = {},
+  limits: Partial<EngineLimits> = {},
 ) {
   const contract = defineContract({
     id: "headers.v1",
@@ -134,6 +137,7 @@ function server(
     authority,
     encoder: ndjsonEncoder(),
     telemetry,
+    limits: { ...referenceEngineLimits, ...limits },
     identity: {
       sources: [],
       maxBusinessCalls: 0,
@@ -303,6 +307,53 @@ void test("QueryServer sends one terminal per handle to the engine collector by 
   assert.equal(snapshot.counters["headers.v1:full"], 2);
   assert.match(telemetry.prometheus(), /pqe_http_terminal_seconds_count\{operation="json"\} 2/u);
   assert.equal(engine.owned, 0);
+  assert.equal(queryServer.snapshot().handlers, 0);
+});
+
+void test("every route answers 429 while the tenant's place is taken", async () => {
+  const telemetry = new BoundedTelemetry(["headers.v1"]);
+  const { exchange, engine, queryServer } = server(telemetry, {}, { tenantRequests: 1 });
+  const first = engine.execute({
+    requestId: "first",
+    async readRequest() {
+      return JSON.parse(envelope) as unknown;
+    },
+  });
+  for await (const { event } of first.events) {
+    assert.equal(event.requestId, "first");
+  }
+  const enrichment = JSON.stringify({
+    ...JSON.parse(envelope),
+    ids: ["item-1"],
+    defer: ["details"],
+  });
+  const routes = [
+    ["/v1/query/ndjson", streamHeaders, envelope],
+    ["/v1/query/json", jsonHeaders, envelope],
+    ["/v1/enrichment", jsonHeaders, enrichment],
+  ] as const;
+  // The first answer is complete, but its connection has not confirmed the last byte.
+  for (const [url, headers, body] of routes) {
+    const refused = await exchange("POST", url, headers, body);
+    assert.equal(refused.status, "HTTP/1.1 429 Too Many Requests", url);
+    assert.equal(refused.headers.get("content-type"), "application/problem+json", url);
+    assert.equal(refused.headers.has("retry-after"), false, url);
+    assert.deepEqual(problemSchema.parse(JSON.parse(refused.body)), {
+      type: "about:blank",
+      title: "Too Many Requests",
+      status: 429,
+      code: "RATE_LIMITED",
+      requestId: refused.headers.get("x-pqe-request-id"),
+    });
+  }
+  assert.equal(engine.scopes.snapshot().tenantRejections, 3);
+  assert.equal(telemetry.snapshot().rejectedTelemetry, 0);
+  first.transportClosed();
+  await first.cleanupDone;
+  for (const [url, headers, body] of routes) {
+    assert.equal((await exchange("POST", url, headers, body)).status, "HTTP/1.1 200 OK", url);
+  }
+  assert.equal(engine.scopes.snapshot().activeTenants, 0);
   assert.equal(queryServer.snapshot().handlers, 0);
 });
 

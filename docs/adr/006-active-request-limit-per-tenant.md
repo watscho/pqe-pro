@@ -1,10 +1,10 @@
 # ADR 006: limit the active requests of one tenant
 
-Date: 24 December 2026. Status: **proposed**. Nothing is implemented; the owner's approval is needed because the change adds limits and a new outcome.
+Date: 24 December 2026. Status: **accepted** by the owner and implemented.
 
 ## Context
 
-One busy customer can take the whole process away from the others. Today a tenant only affects the order of waiting work: queues are served tenant by tenant. Nothing counts what a tenant already holds, and the resource that runs out first, memory, has no queue at all.
+One busy customer can take the whole process away from the others. Before this change a tenant only affected the order of waiting work: queues are served tenant by tenant. Nothing counted what a tenant already held, and the resource that runs out first, memory, has no queue at all. "Today" in the tables below means that state, which is still the default.
 
 Simulated on the real engine with virtual time: five small tenants send 2 requests per second each, one large tenant sends 100. Each request reads 18 rows, authorization, root and reviews from one database (20 slots) and delivery from a small service (6 slots). Values are averages of three seeds.
 
@@ -17,7 +17,7 @@ Simulated on the real engine with virtual time: five small tenants send 2 reques
 
 The large tenant gains too. At 512 MiB it completes 867 full pages in 45 simulated seconds with a limit of 8 and 95 today, because the engine no longer starts requests whose groups then find no free slot.
 
-The specification already asks for this: "trusted tenant/principal quotas" (§10.1), applied after the identity is verified (§10.2), with the answer 429 `RATE_LIMITED` (§13). The code is in the public list, but nothing produces it.
+The specification already asked for this: "trusted tenant/principal quotas" (§10.1), applied after the identity is verified (§10.2), with the answer 429 `RATE_LIMITED` (§13). The code was in the public list, but nothing produced it.
 
 ## Decision
 
@@ -48,15 +48,16 @@ The second limit is needed because the first one alone moves the problem inside 
 The share behaves like a smaller copy of the source, so one number is enough:
 
 - the tenant holds at most `tenantCapacity` leases of all classes together;
+- the bound of identity and authorization calls scales with it too;
 - the root reserve scales with it, rounded up, but at least one lease stays usable for other work. Without this a tenant's slow groups delay its own pages: with groups of 600 ms the 95th percentile of its first pages was 191 ms instead of 99;
 - its waiting calls may fill the same share of the queue, so one tenant cannot fill it;
 - a call waiting only for its own tenant's share does not block other tenants, including calls that never wait (`optionalAdmission: "reject_if_busy"`).
 
 Refused calls keep their existing outcomes: groups are `skipped / overloaded`, a refused root is 503.
 
-**3. Identity calls are outside both limits.** The tenant is not known yet. They stay bounded by the preparation limits. The implementation must mark them explicitly, because today they all carry the placeholder tenant `preparation` and would share one tenant's slots.
+**3. Identity calls are outside both limits.** The tenant is not known yet. They stay bounded by the preparation limits. They are marked explicitly, because they all carry the placeholder tenant `preparation` and would otherwise share one tenant's slots.
 
-**4. Tenant names stay out of telemetry.** The telemetry reasons gain `rate_limited`. A new `engine.scopes.snapshot()` returns counts only: active tenants and principals, and refusals by each limit. The host knows who received a 429 from its own access log.
+**4. Tenant names stay out of telemetry.** The telemetry reasons gain `rate_limited`. `engine.scopes.snapshot()` returns counts only: active tenants and principals, and refusals by each limit. The host knows who received a 429 from its own access log.
 
 ## Choosing the number
 
@@ -94,19 +95,10 @@ The price is unused capacity when only one tenant is active. A tenant alone at 3
 | 503 instead of 429                                     | The operator could not tell a busy tenant from an overloaded server                                                                                                                             |
 | Leave it to the host                                   | A limiter in front of the engine does not see late cleanup, so it would count cancelled and quarantined requests as finished                                                                    |
 
-## Implementation plan
+## Verification
 
-Each step ends with its tests green. Steps 1 to 3 are one commit.
-
-1. **Tests first**, `tests/pro-tenant-limit.test.ts`: refusal with 429 before any source call; the place held through cancellation, cleanup and quarantine and returned exactly once on every exit; tenant and principal limits together; the same principal name in two tenants; `null` principal; enrichment; unchanged behaviour without the settings. For the share: lease and queue bounds, scaled reserve, no obstruction of other tenants with and without a queue, identity calls outside it, and a randomized check that no slot stays idle while a call could use it.
-2. **Core**: `engineLimitsSchema` and the counters in `generic-engine.ts`; the place in `execution-owner.ts`; the share in `admission.ts`; `tenantCapacity` in `generic-contracts.ts` and `source-facade.ts`.
-3. **Outcomes**: 429 in `problem.ts`, the reason in `telemetryReasons`, the snapshot.
-4. **Adapters**: optional `tenantCapacity` in the five configurations and in `optionalSourcePolicy`.
-5. **Real boundary**: over HTTPS with real sources, a large tenant is refused with 429 while another receives full pages; the PostgreSQL case checks the number of running statements per tenant.
-6. **Documents**: specification §10.1 to §10.3, §13 and test U-20; [query execution](../domains/query-execution.md); [execution adapters](../domains/execution-adapters.md), which says that nothing maps to `RATE_LIMITED`; the package readme with the rule above; the changelog.
-
-Checks: `npm run check`, `npm test`, `npm run check:spec`, then the PostgreSQL suites in CI.
-
-## Evidence so far
-
-A prototype outside the repository, on commit `86fe7d3`, implements the two limits and the source share, without the exemption of identity calls, the 429 mapping, telemetry and adapters. The server program type-checks. Of 1,264 existing `tests/pro-*.test.ts` cases 1,263 pass; the other one reads `ops/`, which the copy does not contain. A randomized check of 80,000 states of the source gate found no broken bound and no idle slot that a waiting call could have used. The load numbers above use in-memory sources and virtual time, so they compare settings and do not predict the throughput of a real installation.
+- `tests/pro-tenant-limit.test.ts`: refusal before authorization and any source call; the place held through cancellation, cleanup and quarantine and returned once on every exit; both limits together, equal names in two tenants, requests without a principal, enrichment, and unchanged behaviour without the settings. For the share: every bound, no obstruction of other tenants, identity calls outside it, all five adapters, and 9,000 random steps that find no broken bound, no idle slot that a waiting call could use and no refusal of a usable slot to a root.
+- `tests/pro-query-server-headers.test.ts`: the three routes answer 429 with a problem document and without `Retry-After`.
+- `tests/pro/postgres-tenant-limit.test.ts`, PostgreSQL 17 and 18 over TLS in CI: six clients of one tenant repeat their requests over HTTPS. They get pages and 429, never more than two of their statements run on a source with a share of two, and every request of a second tenant returns a full page.
+- The numbers above were measured on a prototype and repeated on the implementation for the first table and the small source, with the same results. They use in-memory sources and virtual time, so they compare settings and do not predict the throughput of a real installation.
+- The change touches frozen qualification sources, which is acceptable while that programme is parked.
