@@ -369,7 +369,7 @@ export function createApp(pqe: Pqe) {
 
 ### Stopping
 
-`pqe.close()` refuses new requests, lets the running ones finish for 2 seconds, then cancels them, cuts the rest after 5, and closes the sources last. Change the times with `shutdown`. If a source cannot prove that its work has ended, `close()` rejects with `DRAIN_OWNERSHIP_UNCONFIRMED` and leaves the sources open. Report it before the process exits.
+`pqe.close()` refuses new requests, lets the running ones finish for 2 seconds, then cancels them, cuts the rest after 5, and closes the sources last. Connections that clients keep open without a running request do not delay it. Change the times with `shutdown`. If a source cannot prove that its work has ended, `close()` rejects with `DRAIN_OWNERSHIP_UNCONFIRMED` and leaves the sources open. Report it before the process exits.
 
 ### What stays by hand
 

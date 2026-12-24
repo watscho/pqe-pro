@@ -7,6 +7,7 @@ import type { Clock } from "../../../execution/application/ports.ts";
 import { FairAdmission } from "../../../execution/application/admission.ts";
 import { boundary } from "../../../execution/application/task-boundary.ts";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+import { ListenerConnections } from "../../../shared/infrastructure/listener-connections.ts";
 import { dispatchSchema } from "../../domain/model.ts";
 
 async function completeEmptyGet(request: IncomingMessage, signal: AbortSignal): Promise<void> {
@@ -28,6 +29,7 @@ async function completeEmptyGet(request: IncomingMessage, signal: AbortSignal): 
 
 export class ProviderServer {
   readonly server: Server;
+  readonly #connections: ListenerConnections;
   #provider: CooperativeProvider;
   #clock: Clock;
   #tokenHash: Buffer;
@@ -79,6 +81,7 @@ export class ProviderServer {
     this.server.keepAliveTimeout = 5000;
     this.server.setTimeout(2000, (socket) => socket.destroy());
     this.server.on("clientError", (_error, socket) => socket.destroy());
+    this.#connections = new ListenerConnections(this.server);
   }
   async #handle(req: IncomingMessage, res: ServerResponse, receivedAt: number): Promise<void> {
     const json = (value: unknown, status = 200) => {
@@ -264,22 +267,12 @@ export class ProviderServer {
   async close(): Promise<void> {
     this.#draining = true;
     this.#preparations.drain();
-    const closed = new Promise<void>((resolve, reject) =>
-      this.server.close((error) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve();
-        }
-      }),
-    );
-    this.server.closeIdleConnections();
+    const closed = this.#connections.close();
     const drain = async () => {
       try {
         await this.#provider.drain();
       } finally {
         await Promise.allSettled([...this.#handlers]);
-        this.server.closeIdleConnections();
       }
     };
     const [jobs, listener] = await Promise.allSettled([drain(), closed]);
