@@ -261,7 +261,7 @@ const pqe = await createPqe({
   ],
 });
 
-// Your existing server. In Express: app.use(pqe.handler), before express.json().
+// Your existing server. Express and Fastify: see "In an existing server" below.
 const server = createServer((request, response) => {
   pqe.handler(request, response, (error) => {
     response.writeHead(error ? 500 : 404).end();
@@ -328,11 +328,44 @@ The sizes come from the budgets, and the rest of `search` from a model of typing
 `pqe.handler(request, response, next)` answers `POST` on `/v1/query/ndjson`, `/v1/query/json` and `/v1/enrichment`. Everything else goes to `next()`, or gets 404 without one. It serves no health or metrics route; read `pqe.ready` in your own.
 
 - **Mount it before any body parser.** Otherwise it passes `REQUEST_BODY_ALREADY_READ` to `next`. Its own parser needs the original text to bound its size and find duplicate keys.
-- **Mounted under a prefix**, it needs the request path without that prefix. Express removes it.
+- **Mounted under a prefix**, it needs the request path without that prefix. Express removes it; Fastify does not.
 - **`identity`** receives the request and returns a verified user, or `null` for 401. An `IdentityPort`, such as `OidcIdentityPort`, also fits and receives the `Authorization` header. If the function never settles, the request ends after 200 ms, but its place stays taken. Four such places make the engine unready.
 - **Cookies.** Only `application/json` is accepted, which a browser sends to another origin only after a CORS preflight. Do not allow foreign origins with credentials.
 - **Your server keeps its own duties**: TLS, connection limits and timeouts. To have them set, call `pqe.listen({ host, port, tls })` instead. It starts an own HTTPS server, which also answers `/health/live` and `/health/ready`.
 - The handler uses the request and response of Node. For Next.js route handlers, which use the Web `Request` and `Response`, there is [`pqe.fetch`](#nextjs-app-router). The request type of your `identity` function decides which of the two you get; with an `IdentityPort` write `createPqe<Request>`.
+
+**Express 5** takes the handler as middleware. `identity` gets the same request object, so it can read what your session middleware added:
+
+```js
+const app = express();
+app.use(session); // sets request.user
+app.use("/api", pqe.handler); // the browser then uses /api/v1/query/ndjson
+app.use(express.json()); // after the handler
+```
+
+**Fastify 5** needs a hook, because it reads the body before a route runs:
+
+```ts
+// fastify-server.ts
+import Fastify from "fastify";
+import type { Pqe } from "@pqe-pro/node";
+
+export function createApp(pqe: Pqe) {
+  const app = Fastify({ logger: true });
+  app.addHook("onRequest", (request, reply, done) => {
+    pqe.handler(request.raw, reply.raw, (error) => {
+      done(error as Error | undefined);
+    });
+  });
+  app.addHook("preClose", () => pqe.close());
+  return app;
+}
+```
+
+- **Add the hook to the root instance.** Inside a plugin it does not see these paths, which are not routes of Fastify.
+- **`identity` gets the raw request**, without what plugins add to Fastify's own. Read the session from its cookie.
+- **Headers from `reply.header()` are not sent** with these answers. Use `reply.raw.setHeader()`.
+- **`preClose`, not `onClose`**, which waits for the running requests first.
 
 ### Stopping
 
