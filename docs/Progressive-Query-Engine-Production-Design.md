@@ -289,7 +289,7 @@ The shipped `QueryServer` serves three POST routes: `/v1/query/ndjson` (progress
 }
 ```
 
-defer selects optional groups. Omission normalizes to []; [] runs root only. Duplicate groups are 400 INVALID_REQUEST, never silently deduplicated. Array order does not determine completion order.
+defer selects optional groups. Omission normalizes to []; [] runs root only. Duplicate groups are 400 INVALID_REQUEST, never silently deduplicated. Array order does not determine completion order. The server also chooses the start order (§9.3); array order only decides between groups that the server ranks equal.
 
 Clients cannot supply source URLs, SQL/projection columns, timeouts, priorities, tenant/principal IDs, cache scope, or retry counts. Server registry and trusted middleware own these decisions.
 
@@ -553,7 +553,11 @@ Dgroup = min(tgroupQueue + group.timeoutMs, Dtotal)
 remaining(task) = max(0, Dtask - now())
 ```
 
-Queue/pool waits, cache lookup, reconnection, and any future retry are included; no clock restart. Expired means now>=deadline. Preparation queue is absent by default; a deployment queue has a separate bounded admission timeout inside ingress budget. At Dprepare, reject the authorized result, start no root, supervise cleanup, and return pre-initial 504 PREPARATION_TIMEOUT when transport permits.
+Queue/pool waits, cache lookup, reconnection, and any future retry are included; no clock restart. Expired means now>=deadline.
+
+All requested groups are enqueued together when the root is accepted, so a group that waits for its turn spends its own budget. Start them by timeoutMs, the shortest first; equal timeouts keep the request's order. A registered groupOrder names groups that start before all others, in its own order. The rule changes no deadline, no concurrency limit and nothing in the protocol: pendingGroups and enrichment results keep the request's order.
+
+Preparation queue is absent by default; a deployment queue has a separate bounded admission timeout inside ingress budget. At Dprepare, reject the authorized result, start no root, supervise cleanup, and return pre-initial 504 PREPARATION_TIMEOUT when transport permits.
 
 ### 9.4. Boundary races
 
@@ -1501,6 +1505,7 @@ Inject clock and timers together. Use controlled promises/latches for ordering, 
 | U-18 | Timeout/disconnect during preparation | Hold accounted slot/lease; ignore late context            |
 | U-19 | Preparation→execution handoff race    | Exactly one retained-memory owner                         |
 | U-20 | Tenant skew/untrusted header          | Shared cap and verified-identity quotas                   |
+| U-21 | Long groups requested before a short  | Short one starts first and keeps its budget               |
 
 ### 25.2. Protocol/property tests
 
@@ -2095,6 +2100,8 @@ export interface QueryDefinition<
   readonly groups: {
     readonly [K in GroupName<G>]: GroupDefinition<I, B, G[K], A>;
   };
+  /** Groups that start before all others; the rest start by timeoutMs, the shortest first. */
+  readonly groupOrder?: readonly GroupName<G>[];
   readonly policy: ExecutionPolicy;
   readonly limits: QueryLimits;
 }

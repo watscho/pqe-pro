@@ -155,6 +155,11 @@ export interface QueryDefinition<I, B extends Entity, S extends Schemas, A, H> {
     load(input: I, context: TaskContext<A, H>): Promise<Page<B>>;
   };
   readonly groups: { readonly [K in keyof S]: GroupDefinition<I, B, InferSchema<S[K]>, A, H> };
+  /**
+   * Requested groups that start before all others, in this order. The others start by their
+   * `timeoutMs`, the shortest first, and with equal timeouts in the order of the request.
+   */
+  readonly groupOrder?: readonly GroupName<S>[];
   readonly policy: Readonly<ExecutionPolicy>;
 }
 export interface RuntimeQuery {
@@ -171,6 +176,8 @@ export interface RuntimeQuery {
       { readonly source: string; readonly timeoutMs: number; readonly maxBatchSize: number }
     >
   >;
+  /** The requested groups in the order in which they start; the client's order decides only ties. */
+  startOrder(requested: readonly string[]): readonly string[];
   prepare(
     raw: unknown,
     groups: readonly string[],

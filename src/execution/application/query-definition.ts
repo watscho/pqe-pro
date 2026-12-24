@@ -113,6 +113,13 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
   if (Object.keys(groupMetadata).length !== Object.keys(contract.groups).length) {
     throw new Error("MISSING_GROUP_DEFINITION");
   }
+  const listed: readonly string[] = [...(definition.groupOrder ?? [])];
+  if (
+    new Set(listed).size !== listed.length ||
+    listed.some((name) => !Object.hasOwn(groupMetadata, name))
+  ) {
+    throw new Error("INVALID_GROUP_ORDER");
+  }
   identifier.parse(definition.root.source);
   definition.authorizationSources.forEach((source) => identifier.parse(source));
   const rootLoad = definition.root.load.bind(definition.root);
@@ -192,6 +199,15 @@ export function defineQuery<I, B extends Entity, S extends Schemas, A, H>(
     authorizationMaxBusinessCalls: definition.authorizationMaxBusinessCalls,
     root: Object.freeze({ source: definition.root.source, timeoutMs: definition.root.timeoutMs }),
     groups: Object.freeze(groupMetadata),
+    startOrder(requested: readonly string[]) {
+      const timeout = (name: string) => groupMetadata[name]?.timeoutMs ?? 0;
+      return [
+        ...listed.filter((name) => requested.includes(name)),
+        ...requested
+          .filter((name) => !listed.includes(name))
+          .sort((left, right) => timeout(left) - timeout(right)),
+      ];
+    },
     async prepare(
       raw: unknown,
       names: readonly string[],

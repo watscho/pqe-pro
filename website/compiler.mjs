@@ -103,6 +103,7 @@ const defaults = {
   "MemoryPlanInput.deliveryMode": "stream",
   "MemoryPlanInput.defer": "[]",
   "QueryDefinition.enrichment": "disabled",
+  "QueryDefinition.groupOrder": "[]",
   "PostgresSourceConfig.cleanupReserveMs": "50",
   "PostgresSourceConfig.preparationCapacity": "max(1, capacity − rootReserve)",
   "HttpSourceConfig.preparationCapacity": "max(1, capacity − rootReserve)",
