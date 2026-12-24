@@ -714,8 +714,9 @@ export class SourceFacades {
         /* Settlement still owns a broken cancel adapter. */
       }
     };
-    task.signal.addEventListener("abort", cancel, { once: true });
-    if (task.signal.aborted) {
+    const callSignal = task.signal;
+    callSignal.addEventListener("abort", cancel, { once: true });
+    if (callSignal.aborted) {
       cancel();
     }
     let healthSample: boolean | undefined;
@@ -744,7 +745,7 @@ export class SourceFacades {
     const physical = Promise.allSettled([classifiedResult, operation.settled]).then(
       async (results) => {
         // Completed adapter I/O needs no further cancellation while its ACK remains owned.
-        task.signal.removeEventListener("abort", cancel);
+        callSignal.removeEventListener("abort", cancel);
 
         const settlement = results[1];
         const parsed =
@@ -835,9 +836,11 @@ export class SourceFacades {
             return { ...report, state: "debt" as const };
           }
 
+          // The signal of this call also ends at its own deadline. The caller has the same one, and
+          // its timer may run later.
           this.#outcome(
             entry,
-            context.signal.aborted ? interruptedSample(context.signal, healthSample) : healthSample,
+            callSignal.aborted ? interruptedSample(callSignal, healthSample) : healthSample,
             breakerAttempt,
           );
           lease.release();
@@ -869,10 +872,10 @@ export class SourceFacades {
       },
     );
     try {
-      const value = await untilAborted(operation.result, task.signal);
+      const value = await untilAborted(operation.result, callSignal);
       context.throwIfExpired();
       const parsed = snapshot(schema, value, resultBudget.bytes, resultBudget.structure);
-      const settlement = await untilAborted(physical, task.signal);
+      const settlement = await untilAborted(physical, callSignal);
       if (settlement.state !== "settled") {
         throw new TaskFailure("SOURCE_DEBT");
       }
