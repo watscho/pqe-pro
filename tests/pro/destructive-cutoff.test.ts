@@ -25,7 +25,7 @@ const drainSchema = z.strictObject({
 void test(
   "compiled destructive transport cutoff preserves uncertain cleanup until trusted runtime fencing and source settlement",
   { timeout: 30000 },
-  async () => {
+  async (t) => {
     const fixture = await applicationFixture("pg17", {
       compiledControl: true,
       controlFaults: true,
@@ -39,9 +39,28 @@ void test(
     try {
       await observer.connect();
       const worker = await fixture.launch({ drainMs: 0, hardCutoffMs: 50 });
+      const target = z
+        .array(
+          z.object({
+            Id: z.literal(worker.binding.containerId),
+            Image: z.literal(fixture.artifacts.worker.image),
+            Config: z.object({ Labels: z.record(z.string(), z.string()) }),
+            State: z.object({ Running: z.literal(true) }),
+          }),
+        )
+        .length(1)
+        .parse(
+          JSON.parse((await execute("docker", ["inspect", worker.binding.containerId])).stdout),
+        )[0];
+      assert.equal(target?.Config.Labels["org.pqe.project"], "progressive-query-engine");
+      assert.equal(target?.Config.Labels["org.pqe.generation"], worker.binding.generation);
+      assert.equal(target?.Config.Labels["org.pqe.artifact"], fixture.artifactHash);
       await fixture.admin.query("BEGIN");
       blocked = true;
       await fixture.admin.query("LOCK TABLE work_items.enrichment IN ACCESS EXCLUSIVE MODE");
+      // The groups give up after 900 ms. A signal that arrives later finds no request to cut off.
+      const requestedAt = performance.now();
+      const sinceRequest = () => Math.round(performance.now() - requestedAt);
       execution = Promise.allSettled([
         fixture.call(
           worker.origin,
@@ -72,25 +91,14 @@ void test(
         await setTimeout(2);
       }
       assert.equal(originalBackends.length, 2);
-      const target = z
-        .array(
-          z.object({
-            Id: z.literal(worker.binding.containerId),
-            Image: z.literal(fixture.artifacts.worker.image),
-            Config: z.object({ Labels: z.record(z.string(), z.string()) }),
-            State: z.object({ Running: z.literal(true) }),
-          }),
-        )
-        .length(1)
-        .parse(
-          JSON.parse((await execute("docker", ["inspect", worker.binding.containerId])).stdout),
-        )[0];
-      assert.equal(target?.Config.Labels["org.pqe.project"], "progressive-query-engine");
-      assert.equal(target?.Config.Labels["org.pqe.generation"], worker.binding.generation);
-      assert.equal(target?.Config.Labels["org.pqe.artifact"], fixture.artifactHash);
       relay.partition();
+      const signalAt = sinceRequest();
+      const ended = execution.then(sinceRequest);
       await execute("docker", ["kill", "--signal", "TERM", worker.binding.containerId]);
-      await execution;
+      const signalledAt = sinceRequest();
+      t.diagnostic(
+        `After the request: SIGTERM sent between ${signalAt} and ${signalledAt} ms, response ended at ${await ended} ms`,
+      );
       let drains: z.infer<typeof drainSchema>[] = [];
       let stderr = "";
       const drainDeadline = performance.now() + 3000;
