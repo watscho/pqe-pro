@@ -139,6 +139,7 @@ The contract supplies the item and group value schemas (any object with a `parse
 | 12  | An enrichment response names the contract and the request id, carries exactly the requested groups and ids, and its summary and status equal a recomputation                     | `validateEnrichment`                                                                                               | `tests/pro-public-structure.test.ts`                                                                              |
 | 13  | Only the current generation of a store changes its state                                                                                                                         | `isCurrent` checks in `QueryStore.run`                                                                             | `tests/pro-browser-store.test.ts`                                                                                 |
 | 14  | A run stays owned until the transport's `close` has settled                                                                                                                      | `finally` block of `QueryStore.run`                                                                                | `tests/pro-browser-store.test.ts`                                                                                 |
+| 15  | At most two transports are open, one input waits, no input is sent twice and the last one is always sent unless it is cancelled                                                  | `#openWaiting` in `QueryStore`                                                                                     | `tests/pro-browser-store.test.ts`, `tests/browser/typing.test.ts`                                                 |
 
 These are enforced at run time by the named functions; no static tool checks them. Where the last column says "accepted sequences only", the test proves that every legal combination is accepted and no test asserts the rejection.
 
@@ -156,7 +157,9 @@ These are enforced at run time by the named functions; no static tool checks the
 | `error`       | The run failed with `REJECTED`, `PROTOCOL_ERROR` or `TRANSPORT_ERROR`                                    |
 | `disposed`    | Terminal; `run`, `subscribe` and `retainOwner` throw                                                     |
 
-**Generations.** `run(input)` checks capacity and disposal before and after validating input. It publishes a fresh `running` snapshot and registers the new generation before aborting previous runs or calling `open`. A synchronous callback can cancel the new run, dispose the store or wait for its cleanup via `settled()`. The store checks the generation, disposal and cancellation again after validating each response event. A stale run only closes its transport. `run` returns `{generation, settled, cancel}`.
+**Generations.** `run(input, options?)` checks disposal before and after validating input. It publishes a fresh `running` snapshot and registers the new generation before aborting previous runs or calling `open`. A synchronous callback can cancel the new run, dispose the store or wait for its cleanup via `settled()`. The store checks the generation, disposal and cancellation again after validating each response event. A stale run only closes its transport. `run` returns `{generation, settled, cancel}`.
+
+**Latest input only.** At most two transports are open, and an aborted run counts until its `close` has settled. A run that finds both taken waits without a request; the next free place opens it. A newer run replaces the waiting one, so a burst sends its last input and skips those between. `run(input, { delayMs })` also waits until no newer run has started for that time; it must be an integer from 0, the default, to below `clientBudgetMs`, otherwise `INVALID_RUN_OPTIONS`. The replaced run is aborted at once in every case. While a run waits, the status is `running`, `previousData` stays visible and the client budget counts. Cancel, disposal, a newer run and the budget end it without a request. [ADR 008](../adr/008-latest-input-in-the-browser-store.md) records the decision.
 
 **Error classification.** An aborted run reports `CLIENT_DEADLINE` if the client budget expired and `CANCELLED` otherwise. A `TransportRejection` sets `REJECTED` and exposes the public HTTP status and code in `rejection`. Other failures before the store accepts the response and request ID are transport errors. During parsing, EOF or a `TransportInterruption` preserves a completed execution or interrupts an incomplete one. Invalid framing and reducer errors produce `PROTOCOL_ERROR`. A rejected `close` on a run that was not aborted produces `TRANSPORT_ERROR`, even after `complete`.
 
@@ -237,32 +240,33 @@ The build guards that keep test code out of the package and server code out of b
 
 ## Bounds, deadlines and cancellation
 
-| Bound                               | Value                                                           | Set by                                        |
-| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------------- |
-| Events per stream                   | Requested groups plus 2, at most 6                              | `ProgressiveReducer.accept`, `parseNdjson`    |
-| Event bytes, response bytes         | `maxEventBytes` 65,536; `maxResponseBytes` 524,288              | `referenceLimits`; hard caps in `parseNdjson` |
-| Page size, groups                   | `maxPageSize` 50; `maxGroups` 4                                 | `referenceLimits`, `limitsSchema`             |
-| Base item bytes, group value bytes  | 1,024; 768                                                      | `referenceLimits`                             |
-| Public value structure              | Depth 6, 64 keys, 200 array items, 256 nodes                    | `publicValueStructure`                        |
-| Framing JSON structure              | Depth 12, 4,096 keys, 200 array items                           | `parseNdjson`                                 |
-| Client budget                       | Integer 1 to 10,000 ms, required; aborts with `CLIENT_DEADLINE` | `StoreOptions.clientBudgetMs`                 |
-| Unsettled runs, subscribers, owners | 2; 64; 64                                                       | `QueryStore` (`STORE_RUN_LIMIT` and related)  |
-| Run input                           | 16,384 bytes                                                    | `QueryStore.run`                              |
-| Endpoint                            | Same-origin path or `https://` URL, at most 2,048 characters    | `fetchTransport`, `twoRequestTransport`       |
+| Bound                                              | Value                                                           | Set by                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| Events per stream                                  | Requested groups plus 2, at most 6                              | `ProgressiveReducer.accept`, `parseNdjson`                     |
+| Event bytes, response bytes                        | `maxEventBytes` 65,536; `maxResponseBytes` 524,288              | `referenceLimits`; hard caps in `parseNdjson`                  |
+| Page size, groups                                  | `maxPageSize` 50; `maxGroups` 4                                 | `referenceLimits`, `limitsSchema`                              |
+| Base item bytes, group value bytes                 | 1,024; 768                                                      | `referenceLimits`                                              |
+| Public value structure                             | Depth 6, 64 keys, 200 array items, 256 nodes                    | `publicValueStructure`                                         |
+| Framing JSON structure                             | Depth 12, 4,096 keys, 200 array items                           | `parseNdjson`                                                  |
+| Client budget                                      | Integer 1 to 10,000 ms, required; aborts with `CLIENT_DEADLINE` | `StoreOptions.clientBudgetMs`                                  |
+| Open transports, waiting runs, subscribers, owners | 2; 1; 64; 64                                                    | `QueryStore` (`STORE_SUBSCRIPTION_LIMIT`, `STORE_OWNER_LIMIT`) |
+| Input rest before a request                        | `delayMs`, 0 to below the client budget; default 0              | `ClientRunOptions` of `QueryStore.run`                         |
+| Run input                                          | 16,384 bytes                                                    | `QueryStore.run`                                               |
+| Endpoint                                           | Same-origin path or `https://` URL, at most 2,048 characters    | `fetchTransport`, `twoRequestTransport`                        |
 
 The client budget uses the browser timer and is cleared when the run settles. Cancelling a run aborts the fetch and cancels the local reader; it proves nothing about the server. The general rules are in [resource ownership](../engineering/resource-ownership.md).
 
 ## How to change it
 
-| Change                                   | Read first                                                                                                            | Tests that cover it                                                                |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| An event field or a completion rule      | `progressive.ts`, `QueryPublication` in `query-model.ts`, `execution-owner.ts`                                        | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                   |
-| The cell vocabulary                      | `failureSchema` and `parseCell` in `query-model.ts`; `src/telemetry/phase.ts`                                         | `tests/pro-engine.test.ts`, `tests/pro-telemetry.test.ts`                          |
-| A size or structure limit                | `limitsSchema`, `json-structure.ts`, the caps in `parseNdjson`                                                        | `tests/pro-public-structure.test.ts`, `tests/pro-registration.test.ts`             |
-| Framing                                  | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                                                            | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
-| Store status, generations, error mapping | `store.ts`                                                                                                            | `tests/pro-browser-store.test.ts`                                                  |
-| A transport                              | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                                                      | `tests/pro-public-structure.test.ts`                                               |
-| A symbol of an entry or a new entry      | `src/exports/<entry>.ts`, `packages/<name>/package.json` `exports`, `tests/qualification/package-boundaries.test.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
+| Change                                                  | Read first                                                                                                            | Tests that cover it                                                                |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| An event field or a completion rule                     | `progressive.ts`, `QueryPublication` in `query-model.ts`, `execution-owner.ts`                                        | `tests/pro-engine.test.ts`, `tests/pro-public-structure.test.ts`                   |
+| The cell vocabulary                                     | `failureSchema` and `parseCell` in `query-model.ts`; `src/telemetry/phase.ts`                                         | `tests/pro-engine.test.ts`, `tests/pro-telemetry.test.ts`                          |
+| A size or structure limit                               | `limitsSchema`, `json-structure.ts`, the caps in `parseNdjson`                                                        | `tests/pro-public-structure.test.ts`, `tests/pro-registration.test.ts`             |
+| Framing                                                 | `byte-parser.ts`, `src/shared/application/bounded-json.ts`                                                            | `tests/core.test.ts`, `tests/pro-public-structure.test.ts`                         |
+| Store status, generations, error mapping, waiting input | `store.ts`                                                                                                            | `tests/pro-browser-store.test.ts`, `tests/browser/typing.test.ts`                  |
+| A transport                                             | `fetch-transport.ts`, `comparison-transport.ts`, `enrichment.ts`                                                      | `tests/pro-public-structure.test.ts`                                               |
+| A symbol of an entry or a new entry                     | `src/exports/<entry>.ts`, `packages/<name>/package.json` `exports`, `tests/qualification/package-boundaries.test.mjs` | The packed consumer suite; see [testing](../engineering/testing.md) before running |
 
 Protocol v1 is fixed: a change to event shapes or sequence rules is a new protocol version and needs a human decision, not an edit. Every file named here is frozen source in the PRO qualification ([AGENTS.md](../../AGENTS.md), "PRO qualification").
 

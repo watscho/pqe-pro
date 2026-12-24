@@ -106,6 +106,8 @@ export const overview = {
     "Read the HTTP status and allowlisted problem code after a rejected request. Never display raw upstream bodies.",
   ClientRun:
     "Cancel just one generation or await its settlement before teardown. Read results from the store snapshot.",
+  ClientRunOptions:
+    "Let an input rest before it is sent, for example while the user types. Not in 0.7.2 or earlier.",
   createPqeClient:
     "Configure a reusable browser client for one endpoint. Create independent stores for each owner.",
   PqeClient:
@@ -622,6 +624,7 @@ export const meanings = {
   authorizationMaxBusinessCalls: "Maximum admitted calls during authorization.",
   identityContext: "Schema for the projected trusted claims.",
   authorizationOutput: "Schema for the scope delivered to loaders.",
+  runOptions: "How long the input rests before it is sent.",
   root: "Required page loader, declared source, call count and deadline.",
   enrichment: "Allow a second authorized request for existing IDs.",
   groupOrder:
@@ -746,7 +749,7 @@ export const failures = {
   AuthorityClient:
     "WORKER_GRANT_MISMATCH or WORKER_NOT_ADMITTED must stop startup. Reconcile uncertain operations before reusing a generation.",
   QueryStore:
-    "INVALID_STORE_OPTIONS rejects duplicate or unknown groups and invalid budgets. STORE_RUN_LIMIT means earlier reads still occupy run slots.",
+    "INVALID_STORE_OPTIONS rejects duplicate or unknown groups and invalid budgets. STORE_RUN_LIMIT means the store is disposed. In 0.7.2 and earlier it can also mean that two earlier reads are still closing.",
   fetchTransport:
     "INVALID_QUERY_ENDPOINT rejects unsafe paths. Check the response protocol version, request ID and content type before consuming.",
   writeBounded:

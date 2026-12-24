@@ -5,6 +5,7 @@
     "playwright.config.ts",
     "tests/e2e/**/*.ts",
     "tests/accessibility/**/*.ts",
+    "tests/browser/**/*.ts",
     "tests/pro/browser.test.ts"
   ]
 }

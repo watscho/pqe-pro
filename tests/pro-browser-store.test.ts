@@ -117,7 +117,7 @@ void test("a PQE client shares configuration across independent stores and reads
 });
 
 void test("browser store rejects stale generations and bounds unsettled replacement ownership", async () => {
-  const gates = [deferred<undefined>(), deferred<undefined>()];
+  const gates = [1, 2, 3, 4, 5].map(() => deferred<undefined>());
   let opens = 0;
   let closes = 0;
   const transport: BrowserTransport<{ size: number }> = {
@@ -159,7 +159,6 @@ void test("browser store rejects stale generations and bounds unsettled replacem
   const stable = store.getSnapshot();
   assert.equal(stable.generation, second.generation);
   assert.equal(Object.is(stable, store.getSnapshot()), true);
-  assert.throws(() => store.run({ size: 1 }), /STORE_RUN_LIMIT/u);
   assert.equal(opens, 2);
   gates[0]?.resolve(undefined);
   await first.settled;
@@ -170,6 +169,31 @@ void test("browser store rejects stale generations and bounds unsettled replacem
   assert.equal(closes, 2);
   assert.equal(store.diagnostics().activeRuns, 0);
   assert.ok(notifications <= 8);
+
+  // Two held transports are the bound: a third run waits without opening one.
+  const third = store.run({ size: 1 });
+  await flush();
+  const fourth = store.run({ size: 1 });
+  await flush();
+  const fifth = store.run({ size: 1 });
+  await flush();
+  assert.equal(opens, 4);
+  assert.equal(store.diagnostics().activeRuns, 2);
+  assert.equal(store.diagnostics().waitingRuns, 1);
+  assert.equal(store.getSnapshot().generation, fifth.generation);
+  assert.equal(store.getSnapshot().execution.phase, "connecting");
+  gates[2]?.resolve(undefined);
+  await third.settled;
+  assert.equal(opens, 5);
+  assert.equal(store.diagnostics().activeRuns, 2);
+  assert.equal(store.diagnostics().waitingRuns, 0);
+  gates[3]?.resolve(undefined);
+  gates[4]?.resolve(undefined);
+  await Promise.all([fourth.settled, fifth.settled]);
+  assert.equal(store.getSnapshot().status, "complete");
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "browser-4");
+  assert.equal(closes, 5);
+  assert.equal(store.diagnostics().activeRuns, 0);
   unsubscribeSecond();
   store.dispose();
   assert.equal(store.diagnostics().subscribers, 0);
@@ -476,10 +500,12 @@ void test("rapid replacements keep one page until the current initial, without m
   const stale = deferred<undefined>();
   const initial = deferred<undefined>();
   const patches = deferred<undefined>();
+  const opened: number[] = [];
   const store = createQueryStore({
     ...refreshOptions(),
     transport: {
       async open({ input }) {
+        opened.push(input.size);
         if (input.size === 1) {
           await stale.promise;
           return refreshResponse("superseded");
@@ -511,7 +537,6 @@ void test("rapid replacements keep one page until the current initial, without m
   assert.equal(connecting.previousData?.patches.length, 1);
   assert.equal(Object.isFrozen(connecting.previousData), true);
   assert.equal(Object.hasOwn(seed, "previousData"), false);
-  assert.throws(() => store.run({ size: 3 }), /STORE_RUN_LIMIT/u);
   stale.resolve(undefined);
   await first.settled;
   assert.equal(store.getSnapshot(), connecting);
@@ -523,12 +548,377 @@ void test("rapid replacements keep one page until the current initial, without m
   assert.equal(streaming.previousData, undefined);
   const third = store.run({ size: 3 });
   assert.equal(store.getSnapshot().previousData, undefined);
+  await flush();
+  // Both transports are taken: the newest input waits and never opens a third one.
+  const fourth = store.run({ size: 4 });
+  await flush();
+  assert.deepEqual(opened, [1, 2, 3]);
+  assert.equal(store.diagnostics().activeRuns, 2);
+  assert.equal(store.diagnostics().waitingRuns, 1);
   patches.resolve(undefined);
-  await Promise.all([second.settled, third.settled]);
+  await Promise.all([second.settled, third.settled, fourth.settled]);
+  assert.deepEqual(opened, [1, 2, 3, 4]);
   assert.equal(store.getSnapshot().status, "complete");
-  assert.equal(store.getSnapshot().execution.initial?.requestId, "current-3");
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "current-4");
   assert.equal(store.diagnostics().activeRuns, 0);
   store.dispose();
+});
+
+/** A transport that stays open until released, whatever its signal says. */
+function heldTransport() {
+  const opened: number[] = [];
+  const held: ReturnType<typeof deferred<undefined>>[] = [];
+  let open = 0;
+  let peak = 0;
+  const transport: BrowserTransport<{ size: number }> = {
+    async open({ input }) {
+      opened.push(input.size);
+      peak = Math.max(peak, ++open);
+      const gate = deferred<undefined>();
+      held.push(gate);
+      const response = refreshResponse(`held-${input.size}`);
+      return {
+        ...response,
+        chunks: (async function* () {
+          await gate.promise;
+          yield* response.chunks;
+        })(),
+        async close() {
+          await gate.promise;
+          open--;
+        },
+      };
+    },
+  };
+  return { transport, opened, held, peak: () => peak };
+}
+const heldOptions = { contract, groups: ["owner"] as const, clientBudgetMs: 1000 };
+
+void test("a burst within one turn sends the last input and opens at most two transports", async () => {
+  for (const count of [3, 20, 100]) {
+    let open = 0;
+    let peak = 0;
+    const opened: number[] = [];
+    const store = createQueryStore({
+      ...heldOptions,
+      transport: {
+        async open({ input }) {
+          opened.push(input.size);
+          peak = Math.max(peak, ++open);
+          return {
+            ...refreshResponse(`burst-${input.size}`),
+            async close() {
+              open--;
+            },
+          };
+        },
+      },
+    });
+    const runs = Array.from({ length: count }, (_, index) => store.run({ size: index + 1 }));
+    await Promise.all(runs.map((run) => run.settled));
+    assert.deepEqual(opened, [1, 2, count]);
+    assert.equal(peak, 2);
+    assert.equal(store.getSnapshot().status, "complete");
+    assert.equal(store.getSnapshot().generation, count);
+    assert.equal(store.getSnapshot().execution.initial?.requestId, `burst-${count}`);
+    assert.equal(store.diagnostics().waitingRuns, 0);
+    store.dispose();
+  }
+});
+
+void test("a busy store keeps only the latest input and sends it when a transport closes", async () => {
+  const { transport, opened, held } = heldTransport();
+  const store = createQueryStore({ ...heldOptions, transport });
+  const first = store.run({ size: 1 });
+  const second = store.run({ size: 2 });
+  const replaced = store.run({ size: 3 });
+  const latest = store.run({ size: 4 });
+  await replaced.settled;
+  assert.deepEqual(opened, [1, 2]);
+  assert.equal(store.getSnapshot().generation, latest.generation);
+  assert.equal(store.getSnapshot().status, "running");
+  assert.equal(store.diagnostics().waitingRuns, 1);
+  let joined = false;
+  const all = store.settled().then(() => {
+    joined = true;
+  });
+  held[1]?.resolve(undefined);
+  await second.settled;
+  assert.deepEqual(opened, [1, 2, 4]);
+  held[0]?.resolve(undefined);
+  await first.settled;
+  await flush();
+  assert.equal(joined, false);
+  held[2]?.resolve(undefined);
+  await Promise.all([latest.settled, all]);
+  assert.deepEqual(opened, [1, 2, 4]);
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "held-4");
+  assert.equal(store.getSnapshot().status, "complete");
+  store.dispose();
+});
+
+void test("delayMs sends an input only after it has rested", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { transport, opened, held } = heldTransport();
+  const store = createQueryStore({ ...heldOptions, transport });
+  const first = store.run({ size: 1 });
+  held[0]?.resolve(undefined);
+  await first.settled;
+
+  const typed = store.run({ size: 2 }, { delayMs: 200 });
+  assert.equal(store.getSnapshot().status, "running");
+  assert.equal(store.getSnapshot().generation, typed.generation);
+  t.mock.timers.tick(199);
+  const rested = store.run({ size: 3 }, { delayMs: 200 });
+  await typed.settled;
+  t.mock.timers.tick(199);
+  assert.deepEqual(opened, [1]);
+  assert.equal(store.diagnostics().activeRuns, 0);
+  assert.equal(store.diagnostics().waitingRuns, 1);
+  t.mock.timers.tick(1);
+  assert.deepEqual(opened, [1, 3]);
+  held[1]?.resolve(undefined);
+  await rested.settled;
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "held-3");
+
+  // Without a delay the same store sends at once and drops the resting input.
+  const dropped = store.run({ size: 4 }, { delayMs: 200 });
+  const pressed = store.run({ size: 5 });
+  assert.deepEqual(opened, [1, 3, 5]);
+  await dropped.settled;
+  t.mock.timers.tick(200);
+  assert.deepEqual(opened, [1, 3, 5]);
+  held[2]?.resolve(undefined);
+  await pressed.settled;
+  store.dispose();
+});
+
+void test("a new input aborts the running one at once, also while the new one rests", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let signal: AbortSignal | undefined;
+  const { transport, opened, held } = heldTransport();
+  const store = createQueryStore({
+    ...heldOptions,
+    transport: {
+      open(request, current) {
+        signal ??= current;
+        return transport.open(request, current);
+      },
+    },
+  });
+  store.run({ size: 1 });
+  store.run({ size: 2 });
+  assert.equal(signal?.aborted, true);
+  const resting = store.run({ size: 3 }, { delayMs: 100 });
+  // The delay is over, but both transports are still closing.
+  t.mock.timers.tick(100);
+  assert.deepEqual(opened, [1, 2]);
+  held[0]?.resolve(undefined);
+  held[1]?.resolve(undefined);
+  await flush();
+  assert.deepEqual(opened, [1, 2, 3]);
+  held[2]?.resolve(undefined);
+  await resting.settled;
+  assert.equal(store.getSnapshot().execution.initial?.requestId, "held-3");
+  store.dispose();
+});
+
+void test("cancel, disposal and the client budget end a waiting run without a request", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  for (const cause of ["delay", "busy"]) {
+    for (const action of ["cancel", "store", "deadline", "dispose"]) {
+      const { transport, opened, held } = heldTransport();
+      const store = createQueryStore({ ...refreshOptions(), transport });
+      if (cause === "busy") {
+        store.run({ size: 1 });
+        store.run({ size: 2 });
+      }
+      const before = [...opened];
+      const waiting =
+        cause === "busy"
+          ? store.run({ size: 3 })
+          : store.run({ size: 3 }, { delayMs: action === "deadline" ? 999 : 200 });
+      assert.ok(store.getSnapshot().previousData);
+      let joined = false;
+      if (action === "cancel") {
+        waiting.cancel();
+      } else if (action === "store") {
+        store.cancel();
+      } else if (action === "dispose") {
+        store.dispose();
+      } else if (cause === "busy") {
+        t.mock.timers.tick(1000);
+      } else {
+        // The delay is part of the budget: one millisecond is left for the request.
+        t.mock.timers.tick(999);
+        assert.deepEqual(opened, [3]);
+        t.mock.timers.tick(1);
+      }
+      const all = store.settled().then(() => {
+        joined = true;
+      });
+      assert.equal(store.getSnapshot().previousData, undefined);
+      if (cause === "busy" || action !== "deadline") {
+        await waiting.settled;
+        assert.deepEqual(opened, before);
+        assert.equal(store.diagnostics().waitingRuns, 0);
+      }
+      if (cause === "delay" && action !== "deadline") {
+        await all;
+        assert.equal(joined, true);
+      }
+      for (const gate of held) {
+        gate.resolve(undefined);
+      }
+      await Promise.all([waiting.settled, all]);
+      t.mock.timers.tick(5000);
+      await flush();
+      assert.deepEqual(opened, action === "deadline" && cause === "delay" ? [3] : before);
+      assert.equal(store.diagnostics().activeRuns, 0);
+      const { status, error } = store.getSnapshot();
+      if (action === "dispose") {
+        assert.equal(status, "disposed");
+        assert.throws(() => store.run({ size: 4 }), /STORE_RUN_LIMIT/u);
+      } else {
+        assert.equal(status, "cancelled");
+        assert.equal(error, action === "deadline" ? "CLIENT_DEADLINE" : "CANCELLED");
+      }
+      store.dispose();
+    }
+  }
+});
+
+void test("a cancelled waiting run has its final status when the store reports settlement", async () => {
+  const { transport } = heldTransport();
+  const store = createQueryStore({ ...heldOptions, transport });
+  const timers = () =>
+    process.getActiveResourcesInfo().filter((resource) => resource === "Timeout").length;
+  const before = timers();
+  store.run({ size: 1 }, { delayMs: 500 });
+  assert.equal(timers(), before + 2);
+  store.cancel();
+  await store.settled();
+  assert.equal(store.getSnapshot().status, "cancelled");
+  assert.equal(timers(), before);
+  store.dispose();
+});
+
+void test("an invalid delay or input changes nothing, also while a run waits", async () => {
+  const { transport, opened, held } = heldTransport();
+  const store = createQueryStore({ ...heldOptions, transport });
+  store.run({ size: 1 });
+  store.run({ size: 2 });
+  const waiting = store.run({ size: 3 });
+  const before = store.getSnapshot();
+  for (const delayMs of [-1, 0.5, 1000, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.throws(() => store.run({ size: 4 }, { delayMs }), /INVALID_RUN_OPTIONS/u);
+  }
+  assert.throws(() => store.run({ size: 0 }));
+  assert.equal(store.getSnapshot(), before);
+  assert.equal(store.diagnostics().waitingRuns, 1);
+  held[0]?.resolve(undefined);
+  held[1]?.resolve(undefined);
+  await flush();
+  held[2]?.resolve(undefined);
+  await waiting.settled;
+  assert.deepEqual(opened, [1, 2, 3]);
+  assert.equal(store.getSnapshot().status, "complete");
+  store.dispose();
+});
+
+void test("a run started from an abort handler or from open replaces the one being started", async () => {
+  for (const from of ["abort", "open"]) {
+    const { transport, opened, held } = heldTransport();
+    let nested: ReturnType<typeof store.run> | undefined;
+    const store = createQueryStore({
+      ...heldOptions,
+      transport: {
+        open(request, signal) {
+          const response = transport.open(request, signal);
+          if (request.input.size === 1) {
+            if (from === "open") {
+              nested = store.run({ size: 9 });
+            } else {
+              signal.addEventListener("abort", () => (nested = store.run({ size: 9 })), {
+                once: true,
+              });
+            }
+          }
+          return response;
+        },
+      },
+    });
+    const outer = [store.run({ size: 1 })];
+    if (from === "abort") {
+      outer.push(store.run({ size: 2 }));
+    }
+    assert.ok(nested);
+    assert.deepEqual(opened, [1, 9]);
+    assert.equal(store.getSnapshot().generation, nested.generation);
+    for (const gate of held) {
+      gate.resolve(undefined);
+    }
+    await Promise.all([...outer, nested].map((run) => run.settled));
+    assert.deepEqual(opened, [1, 9]);
+    assert.equal(store.getSnapshot().execution.initial?.requestId, "held-9");
+    assert.equal(store.diagnostics().activeRuns, 0);
+    assert.equal(store.diagnostics().waitingRuns, 0);
+    store.dispose();
+  }
+});
+
+void test("random runs, delays, cancellations and slow closes keep the bound and the last input", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let seed = 20261224;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  let waited = 0;
+  for (let round = 0; round < 400; round++) {
+    const { transport, opened, held, peak } = heldTransport();
+    const store = createQueryStore({ ...heldOptions, clientBudgetMs: 10000, transport });
+    const runs: ReturnType<typeof store.run>[] = [];
+    let last: number | undefined;
+    for (let step = 1; step <= 14; step++) {
+      const action = random();
+      if (action < 0.6) {
+        runs.push(store.run({ size: step }, { delayMs: random() < 0.5 ? 0 : 100 }));
+        last = step;
+      } else if (action < 0.7) {
+        store.cancel();
+        last = undefined;
+      } else if (action < 0.85) {
+        held[Math.floor(random() * held.length)]?.resolve(undefined);
+      } else {
+        t.mock.timers.tick(random() < 0.5 ? 60 : 120);
+      }
+      if (random() < 0.5) {
+        await flush();
+      }
+      waited += store.diagnostics().waitingRuns;
+    }
+    for (let turn = 0; turn < 8; turn++) {
+      t.mock.timers.tick(100);
+      for (const gate of held) {
+        gate.resolve(undefined);
+      }
+      await flush();
+    }
+    await Promise.all([store.settled(), ...runs.map((run) => run.settled)]);
+    const context = `round ${round}, opened ${opened.join()}`;
+    assert.ok(peak() <= 2, context);
+    assert.equal(new Set(opened).size, opened.length, context);
+    assert.equal(store.diagnostics().activeRuns, 0, context);
+    assert.equal(store.diagnostics().waitingRuns, 0, context);
+    const { status, execution } = store.getSnapshot();
+    if (last === undefined) {
+      assert.notEqual(status, "running", context);
+    } else {
+      assert.equal(opened.at(-1), last, context);
+      assert.equal(status, "complete", context);
+      assert.equal(execution.initial?.requestId, `held-${last}`, context);
+    }
+    store.dispose();
+  }
+  assert.ok(waited > 400);
 });
 
 void test("an empty initial replaces previousData even before completion", async () => {

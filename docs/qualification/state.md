@@ -8,12 +8,12 @@ Last rewritten: 24 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.7.2, all 15 `@pqe-pro` packages with `latest`, from commit `483eeea`, tag `v0.7.2`. The registry contents, provenance and a clean installation were verified.
 - **`main`:** contains all finished work. Not released yet: the leaner documentation, which changes no product code, and four approved core changes: [memory charge by declared size](../adr/005-memory-charge-by-declared-size.md), [containment of an optional source](../adr/004-optional-source-containment.md), the [limit of active requests per tenant](../adr/006-active-request-limit-per-tenant.md) with the share of a source per tenant, and the [start order of groups chosen by the server](../adr/007-server-chosen-group-order.md). The [changelog](../../CHANGELOG.md) lists them under "Unreleased". All 13 CI jobs passed on the branch before the merge.
-- **Waiting for the owner:** approval of [ADR 008](../adr/008-latest-input-in-the-browser-store.md), sending only the latest input from the browser store, on `codex/latest-input`. It is a design only; no product code has changed.
+- **On `codex/latest-input`, not merged:** the approved change that makes the [browser store send only the latest input](../adr/008-latest-input-in-the-browser-store.md), with tests and documentation. Merging into `main` needs the owner's word.
 - **Known unstable CI tests:** none open. The causes of the earlier failures and their fixes are in the [CI reference](../engineering/continuous-integration.md) and the [history](../archive/2026-12-23-state.md). A new failure needs its own cause; a successful rerun does not close it.
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. Its first four prerequisites, items 26 to 29, are in `main`. The next step is item 30, whose design waits for approval. Item 31, `createPqe()`, needs a design first.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 31](../roadmap.md#high-level-api) track it. Its first four prerequisites, items 26 to 29, are in `main`, and item 30 is on its branch. The next step is item 31, `createPqe()` with the first modes. It needs a design and approval first.
 
 No release is approved. On 23 December the owner postponed the recommended one, [Resilience in CI](../roadmap.md#reliability-and-ci) (roadmap item 1). Ask before starting it.
 

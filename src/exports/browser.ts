@@ -11,6 +11,7 @@ export type {
   BrowserResponse,
   BrowserTransport,
   ClientRun,
+  ClientRunOptions,
   ClientError,
   ClientRejection,
 } from "../browser/store.ts";

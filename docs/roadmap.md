@@ -2,7 +2,7 @@
 
 The current baseline is [0.7.2](../CHANGELOG.md#072). It includes the coordination rejection fix, retirement of Legacy Lab, catalog image validation, response limit clarifications, the control, Nginx and browser checks, and the fixes for intermittent CI failures.
 
-**In `main`, not released.** The first four items of the [high-level API work](#high-level-api): [ADR 005](adr/005-memory-charge-by-declared-size.md), [ADR 004](adr/004-optional-source-containment.md), [ADR 006](adr/006-active-request-limit-per-tenant.md) and [ADR 007](adr/007-server-chosen-group-order.md).
+**In `main`, not released.** The first four items of the [high-level API work](#high-level-api): [ADR 005](adr/005-memory-charge-by-declared-size.md), [ADR 004](adr/004-optional-source-containment.md), [ADR 006](adr/006-active-request-limit-per-tenant.md) and [ADR 007](adr/007-server-chosen-group-order.md). The fifth, [ADR 008](adr/008-latest-input-in-the-browser-store.md), is implemented on `codex/latest-input` and not merged.
 
 **Release scope.** Choose a scope below. The recommended starting point is item 1, [Resilience](#reliability-and-ci). For the first change, run the existing `npm run test:resilience` suite on an isolated PostgreSQL 17 runner with Nginx. Keep its cluster restart separate from the browser and fleet checks. No next item or further release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
@@ -76,7 +76,7 @@ The goal, the use cases and the draft modes are in [the proposal](high-level-api
 |  27 | [Containment of an optional source](adr/004-optional-source-containment.md)            | Done, not released       | Six unproven calls close one source and nothing else; uncertain ownership still closes the engine; PostgreSQL case. |
 |  28 | [Active request limit per tenant](adr/006-active-request-limit-per-tenant.md)          | Done, not released       | One busy tenant cannot hold every lease of a source; small tenants keep full pages beside it.                       |
 |  29 | [Group start order chosen by the server](adr/007-server-chosen-group-order.md)         | Done, not released       | A fast group is not delayed by slow ones because of the client's order.                                             |
-|  30 | [Latest input only in the browser store](adr/008-latest-input-in-the-browser-store.md) | Design needs approval    | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
+|  30 | [Latest input only in the browser store](adr/008-latest-input-in-the-browser-store.md) | Done on its branch       | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
 |  31 | `createPqe()`, a mountable request handler and the modes `page`, `card`, `enrich`      | Needs design after 26–30 | The Board example loses its manual wiring and keeps its behaviour.                                                  |
 
 ## Source adapters

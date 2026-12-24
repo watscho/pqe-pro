@@ -379,6 +379,65 @@ While `previousData` is present, label the page as refreshing. Use only `snapsho
 
 Use one store per access scope. Dispose it and mount a fresh one before switching accounts, tenants, permissions or endpoints. The browser cannot detect a change to server-side permissions from a new query input.
 
+## Searching while the user types
+
+Without a delay, every key sends a request that the next key cancels. Pass `delayMs` to send an input only after it has rested. The delay belongs to the call, so the same store can wait while the user types and send at once on Enter:
+
+```tsx
+// board-search.tsx
+import { useState } from "react";
+import { useOwnedQuery, usePqeClient } from "@pqe-pro/react";
+import { boardContract } from "./contract.ts";
+
+export function BoardSearch() {
+  const client = usePqeClient();
+  const [board, setBoard] = useState("");
+  const { store, snapshot } = useOwnedQuery(() =>
+    client.createStore({
+      contract: boardContract,
+      groups: ["activity"],
+      clientBudgetMs: 3000,
+      previousData: true,
+    }),
+  );
+  const search = (name: string, delayMs: number) => {
+    // An empty name does not match the contract.
+    if (name) {
+      store.run({ board: name, size: 20 }, { delayMs });
+    } else {
+      store.cancel();
+    }
+  };
+  const visible = snapshot.previousData ?? snapshot.execution;
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        search(board, 0);
+      }}
+    >
+      <input
+        aria-label="Board"
+        maxLength={64}
+        value={board}
+        onChange={(event) => {
+          setBoard(event.target.value);
+          search(event.target.value, 200);
+        }}
+      />
+      <p role="status">{snapshot.status}</p>
+      <ul>{visible.initial?.page.items.map((item) => <li key={item.id}>{item.title}</li>)}</ul>
+    </form>
+  );
+}
+```
+
+The old request is cancelled at the first new key, not after the delay. While an input waits, `status` is `running` and `previousData` stays visible. The delay counts towards `clientBudgetMs` and must be shorter. The page for the final input arrives later by the delay. A value below the pause between two keys saves little; 200 ms is a reasonable start.
+
+A store opens at most two transports. When both are still closing, it keeps only the latest input and sends it as soon as one is free, so several `run` calls in a row always end with the last one. The server counts a cancelled request until its cleanup is proven. If you set `principalRequests`, leave room for a few of them.
+
+`delayMs` and the waiting input are not in 0.7.2 or earlier. There, a third `run` throws `STORE_RUN_LIMIT` while two earlier ones are closing.
+
 ## Next.js App Router
 
 Use the Node.js runtime. A Server Component calls `executeNextQuery` with the host engine and a factory that supplies a fresh execution input for each request. The adapter waits for the incoming request before invoking the factory. Read authentication evidence on the server. Keep the engine and the factory out of client props.
