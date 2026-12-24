@@ -184,7 +184,7 @@ Runs four tests per browser in stock Chromium and WebKit from `.cache/playwright
 
 ### A slow card in real browsers
 
-`node --test tests/browser/patient.test.ts` opens cards of the mode `patient` in stock Chromium and WebKit. One group takes 3.6 seconds, longer than the 3 seconds after which the own server closes a silent connection. The first page talks to `pqe.listen()` directly and must show the fast group before the slow one arrives. The second page goes through a small proxy that speaks only HTTP/2 to the browser; eight slow cards are open there, and a fast one must finish before any of them. The source is held in memory. It proves nothing about Nginx or a real AI service.
+`node --test tests/browser/patient.test.ts` opens cards of the mode `patient` in stock Chromium and WebKit. One group takes 3.6 seconds, longer than the 3 seconds after which the own server closes a silent connection. The first page talks to `pqe.listen()` directly and must show the fast group before the slow one arrives. The second page goes through a small proxy that speaks only HTTP/2 to the browser; eight slow cards are open there, and a fast one must finish before any of them. WebKit on Linux gets five slow cards, because it [opens a connection for each POST](../adr/013-search-and-patient-modes.md#risks-of-patient). The source is held in memory. It proves nothing about Nginx or a real AI service.
 
 <a id="benchmark"></a>
 

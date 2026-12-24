@@ -502,7 +502,7 @@ export const ai = (host: SourceHost) =>
 - **Only `RestSource`, `HttpSource` and `GrpcSource`** accept up to 20,000 ms. Databases and Redis stay at 1500, because a longer call holds a connection. So does an `HttpSource` for a [provider](#an-https-provider) with proven settlement.
 - **Use `scarce`.** Its places limit how many requests wait and hold memory at once. The others are told `overloaded` immediately and still show the rest of the card.
 - **In the browser**, set `clientBudgetMs` to about 22,000. The maximum is 30,000.
-- **Serve it over HTTP/2.** Over HTTP/1.1 a browser opens six connections to one server for all its tabs, so six waiting cards block every other request. `pqe.listen()` speaks only HTTP/1.1; put a proxy with HTTP/2 in front.
+- **Serve it over HTTP/2.** Over HTTP/1.1 a browser opens six connections to one server for all its tabs, so six waiting cards block every other request. `pqe.listen()` speaks only HTTP/1.1; put a proxy with HTTP/2 in front. WebKit on Linux keeps the limit of six even then; Chromium and WebKit on macOS do not.
 - **A proxy needs a longer read timeout** than the silence before the slow group, for Nginx `proxy_read_timeout 25s`. The server of `pqe.listen()` waits as long as the query needs; for a mounted handler, your server decides.
 - **Leave the slow group out of server rendering**, or the page waits for it. Request it from the browser.
 - **Leaving the page cancels the call**, and `pqe.close()` cancels it after the drain time. Neither proves that the service stopped working or charging.

@@ -104,12 +104,13 @@ First a copy of the repository with these limits, a REST source over TLS and a g
 The implementation repeats this with a group of 3.6 seconds, longer than the old limit of the connection:
 
 - **`tests/patient-mode.test.ts`:** the three routes over the own server, `pqe.fetch`, a client that leaves, shutdown, and the two refused starts. Without the longer connection limit, the three routes fail after 3.0 seconds.
-- **`tests/browser/patient.test.ts`:** Chromium and WebKit show the fast group while the slow one runs. Through a proxy that speaks HTTP/2, eight slow cards do not delay a fast one.
+- **`tests/browser/patient.test.ts`:** Chromium and WebKit show the fast group while the slow one runs. Through a proxy that speaks HTTP/2, eight slow cards do not delay a fast one; WebKit on Linux gets five, see the risks.
 - **gRPC:** a call of 1.7 seconds with a time limit of 19.2 seconds, which reaches the service.
 
 ### Risks of `patient`
 
-- **Six open streams block a browser.** Over HTTP/1.1 a browser opens six connections to one server, for all its tabs. With six patient streams the next fast request waited 3.6 s, until one of them ended; with five it took 53 ms. The own HTTPS server speaks only HTTP/1.1. A proxy with HTTP/2 in front solves it: with 12 slow streams the fast request took 48 ms in Chromium and 51 ms in WebKit.
+- **Six open streams block a browser.** Over HTTP/1.1 a browser opens six connections to one server, for all its tabs. With six patient streams the next fast request waited 3.6 s, until one of them ended; with five it took 53 ms. The own HTTPS server speaks only HTTP/1.1. A proxy with HTTP/2 in front solves it: with 12 slow streams the fast request took 48 ms in Chromium and 51 ms in WebKit on macOS.
+- **WebKit on Linux keeps the limit of six over HTTP/2.** Its network library, libsoup, [opens a connection for each POST](https://bugs.webkit.org/show_bug.cgi?id=259305), and every PQE request is one. With eight slow streams the server saw nine connections instead of one, and the fast request waited until a slow one ended. With five it took 4 ms. `GET` requests share one connection there, and so does everything in Chromium on Linux and in both browsers on macOS. PQE cannot change this.
 - **A cancelled call may still cost money.** Closing the connection does not prove that an AI provider stopped. PQE reports such outcomes as unknown, as it does today.
 - **Memory is held longer.** A request keeps its reservation, about 2.3 MiB, for up to 20 s instead of 1.5. The places of the slow source limit how many do so, if it uses `scarce`.
 - **Proxies need a longer read timeout.** Nginx has 60 s by default, but [our template](../../infra/nginx.conf.template) sets 5 s.
