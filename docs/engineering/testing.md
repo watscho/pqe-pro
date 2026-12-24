@@ -122,6 +122,8 @@ CI runs it on every push in [a job of its own](continuous-integration.md) and ch
 
 Runs `tests/fleet/*.test.ts`: three admitted workers behind Nginx on 9680, a canonical single-host journal, a real `SIGKILL` of a worker, a graceful coordinator restart, and `SIGSTOP` of one identity-verified owned PostgreSQL backend with an independent 15-second `SIGCONT` watchdog. Before it starts it asserts `max_connections = 64` and no other `pqe_reader` backend ("Stop the normal preview and other DB suites"). It refuses existing fleet debt rather than resetting it. It does not prove distributed availability, power loss or a surge slot.
 
+The six scenarios resume the stopped backend themselves. `watchdog.test.ts` leaves that to the watchdog: a stopped backend must run again within 5 seconds after the watchdog lost its parent, and otherwise after its deadline of 15 seconds. CI runs both files on every push in [a job of their own](continuous-integration.md).
+
 Its envelope is `localFleetPlan` in `tests/fleet/budget.ts`, checked by `connectionEnvelope`: 3 slots × (6 business + 1 probe) + 1 coordinator + 8 operations and observers = 30 authenticated connections, plus 3 × 6 transient cancel connections = 48 of 64. The `after` hook resumes the backend, terminates the workers, reconciles every reservation, writes `artifacts/delivery/fleet/<run>/` and removes the lock; a failure inside that cleanup is recorded and the lock is still removed unless writing the result fails.
 
 <a id="test-coordinator-recovery"></a>
