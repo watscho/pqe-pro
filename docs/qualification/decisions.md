@@ -621,3 +621,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/coordinator-recovery-ci` into `main` and pushing it ("Влить в main"). This does not cover items 4 and 37 or a release.
 - The owner had all finished and throwaway branches deleted and put the remaining tests off ("Удали все лишние ветки, эти тесты и т.д оставим на потом"). Fifty branches were deleted here and on GitHub; `docs/pg17-cpu-integration-analysis` was kept for its unique document. This does not cover a release.
 - The owner approved preparing 0.8.0 on `codex/release-0.8.0` with the missing parts of the site ("Подготовить 0.8.0"). This does not cover a push to `main`, the publication or the tag.
+- The owner approved merging `codex/release-0.8.0` into `main` and releasing 0.8.0 in full ("Выпустить 0.8.0"): all 15 packages on npm with `latest`, the tag `v0.8.0` and the GitHub Release. This does not cover later versions.
