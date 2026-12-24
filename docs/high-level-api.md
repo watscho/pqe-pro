@@ -72,5 +72,5 @@ Collected in two rounds with GPT-6.3 Astra and checked against the code where ma
 2. [ADR 004](adr/004-optional-source-containment.md): contain the failure of an optional source. Done.
 3. [ADR 006](adr/006-active-request-limit-per-tenant.md): limit the active requests of one tenant and of one user. Done.
 4. [ADR 007](adr/007-server-chosen-group-order.md): the server chooses the start order of groups. Done.
-5. Browser store: send only the latest input. A third quick `run()` can throw `STORE_RUN_LIMIT` while two earlier runs are closing (from the code).
+5. [ADR 008](adr/008-latest-input-in-the-browser-store.md): the browser store sends only the latest input. Three runs in one turn of the event loop lose the last input today; typing only costs extra requests. Proposed.
 6. `createPqe()`, the handler and the first modes.

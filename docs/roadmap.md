@@ -70,14 +70,14 @@ Allow **7–15 hours** for measurement and analysis. Item 14 is the open memory 
 
 The goal, the use cases and the draft modes are in [the proposal](high-level-api.md). Items 26 to 30 repair behaviour that the modes would otherwise expose. **Ask first** before starting an item that changes documented behaviour or a limit.
 
-|  ID | Work                                                                              | Status                   | Completion check                                                                                                    |
-| --: | --------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-|  26 | [Memory charge by declared size](adr/005-memory-charge-by-declared-size.md)       | Done, not released       | Reference numbers unchanged, admission equals the plan, heap growth stays below the reservation.                    |
-|  27 | [Containment of an optional source](adr/004-optional-source-containment.md)       | Done, not released       | Six unproven calls close one source and nothing else; uncertain ownership still closes the engine; PostgreSQL case. |
-|  28 | [Active request limit per tenant](adr/006-active-request-limit-per-tenant.md)     | Done, not released       | One busy tenant cannot hold every lease of a source; small tenants keep full pages beside it.                       |
-|  29 | [Group start order chosen by the server](adr/007-server-chosen-group-order.md)    | Done, not released       | A fast group is not delayed by slow ones because of the client's order.                                             |
-|  30 | Latest input only in the browser store                                            | Needs design             | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
-|  31 | `createPqe()`, a mountable request handler and the modes `page`, `card`, `enrich` | Needs design after 26–30 | The Board example loses its manual wiring and keeps its behaviour.                                                  |
+|  ID | Work                                                                                   | Status                   | Completion check                                                                                                    |
+| --: | -------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+|  26 | [Memory charge by declared size](adr/005-memory-charge-by-declared-size.md)            | Done, not released       | Reference numbers unchanged, admission equals the plan, heap growth stays below the reservation.                    |
+|  27 | [Containment of an optional source](adr/004-optional-source-containment.md)            | Done, not released       | Six unproven calls close one source and nothing else; uncertain ownership still closes the engine; PostgreSQL case. |
+|  28 | [Active request limit per tenant](adr/006-active-request-limit-per-tenant.md)          | Done, not released       | One busy tenant cannot hold every lease of a source; small tenants keep full pages beside it.                       |
+|  29 | [Group start order chosen by the server](adr/007-server-chosen-group-order.md)         | Done, not released       | A fast group is not delayed by slow ones because of the client's order.                                             |
+|  30 | [Latest input only in the browser store](adr/008-latest-input-in-the-browser-store.md) | Design needs approval    | A burst of inputs never throws `STORE_RUN_LIMIT` and never repeats a dispatched request.                            |
+|  31 | `createPqe()`, a mountable request handler and the modes `page`, `card`, `enrich`      | Needs design after 26–30 | The Board example loses its manual wiring and keeps its behaviour.                                                  |
 
 ## Source adapters
 
