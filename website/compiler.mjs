@@ -133,6 +133,22 @@ const defaults = {
   "RedisSourceConfig.failureScope": "engine",
 };
 
+/** What a class or interface inherits from a declaration that no package exports. */
+export function internalBases(checker, declaration) {
+  const bases = (declaration.heritageClauses ?? [])
+    .filter((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)
+    .flatMap((clause) => clause.types)
+    .map((type) => checker.getTypeAtLocation(type).symbol?.declarations?.[0])
+    .filter(
+      (base) =>
+        base &&
+        (ts.isClassDeclaration(base) || ts.isInterfaceDeclaration(base)) &&
+        !base.getSourceFile().isDeclarationFile &&
+        !Object.hasOwn(overview, base.name.text),
+    );
+  return bases.flatMap((base) => [base, ...internalBases(checker, base)]);
+}
+
 export function describe(checker, target) {
   const id = target.name;
   if (!Object.hasOwn(overview, id)) {
@@ -203,7 +219,13 @@ export function describe(checker, target) {
   if (ts.isFunctionDeclaration(declaration)) {
     signature(declaration, id, overview[id]);
   } else if (ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) {
-    for (const m of declaration.members) {
+    const own = new Set(declaration.members.map((m) => m.name?.getText()));
+    const inherited = ts.isClassDeclaration(declaration)
+      ? internalBases(checker, declaration)
+          .flatMap((base) => [...base.members])
+          .filter((m) => !own.has(m.name?.getText()))
+      : [];
+    for (const m of [...declaration.members, ...inherited]) {
       if (
         m.name?.getText().startsWith("#") ||
         ts.getCombinedModifierFlags(m) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)

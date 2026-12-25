@@ -247,6 +247,18 @@ export const overview = {
     "Name the service, its routes and its credentials. Sizes, breaker and admission have defaults that a profile or a single field replaces. Since 0.8.0.",
   RestCall:
     "Name a registered route and supply the values of its places, its query string and, for POST, its JSON body. Since 0.8.0.",
+  GraphqlSource:
+    "Read from a GraphQL service through queries registered at startup. An error in the answer fails the call unless it asks for a partial answer. Since 0.9.0.",
+  GraphqlSourceOptions:
+    "Name the service, its queries, its credentials and the error codes that mean an outage. Sizes, breaker and admission have defaults, as for RestSource. Since 0.9.0.",
+  GraphqlCall:
+    "Name a registered query and supply its variables. Ask with partial for what arrived next to an error. Since 0.9.0.",
+  GraphqlError:
+    "Find the place and the code of one failure in a partial answer. The message of the service is left out, because it can quote variables. Since 0.9.0.",
+  graphqlPartial:
+    "Describe the answer to a call with partial: true. It holds data, checked by your schema, and a list of errors. Since 0.9.0.",
+  graphqlErrorAt:
+    "Find the first error that affects one value: at the value, inside it or around it. An error without a place affects every value. Since 0.9.0.",
   HttpSource:
     "Send every call as a POST to one fixed HTTPS endpoint. Select local I/O accounting, or verified remote settlement for a cooperative provider. Use RestSource for an ordinary service with several addresses.",
   HttpSourceOptions:
@@ -614,6 +626,8 @@ export const meanings = {
   hash: "Digest binding this operation to its original contents.",
   host: "Server address. Use loopback for local examples.",
   id: "Stable identifier used for lookup.",
+  data: "Schema for the data of a GraphQL answer, without its envelope.",
+  errors: "The errors of a partial GraphQL answer.",
   identities: "Exact physical identities requiring independent proof.",
   identity: "Resource identity observed at acquisition.",
   idleMs: "Maximum wait for a blocked response writer, in milliseconds.",
@@ -893,6 +907,11 @@ export const examples = {
     "const source = new PostgresSource(config, [top], physical);\nawait source.verify();",
   RestSource:
     'const source = new RestSource(\n  {id: "shop", url, token, routes: {product: "GET /products/{id}"}},\n  host\n);',
+  GraphqlSource:
+    'const source = new GraphqlSource(\n  {id: "shop", url, token, operations: {product: "query Product($id: ID!) { product(id: $id) { title } }"}},\n  host\n);',
+  graphqlPartial:
+    'const {data, errors} = await context.call("shop", {operation: "prices", variables: {ids}, partial: true}, graphqlPartial(prices));',
+  graphqlErrorAt: 'const failed = graphqlErrorAt(errors, "nodes", index) !== undefined;',
   HttpSource: "const source = new HttpSource(config, systemClock);\nawait source.verify();",
   RedisSource:
     'const source = new RedisSource(config, [\n  {id: "stock", command: "HMGET", key: "stock"}\n]);',

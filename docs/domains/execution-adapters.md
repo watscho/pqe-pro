@@ -22,7 +22,9 @@ The [delivery tests](delivery-comparison.md) use a dedicated loopback PostgreSQL
 | `src/execution/infrastructure/mysql/source.ts`                                                                               | `MysqlSource`, the tenant configuration schema and the `MysqlVariant` type                                                           |
 | `src/execution/infrastructure/mysql/connection.ts`, `packet-budget.ts`                                                       | The pinned driver, its TLS socket ownership and the incoming packet budget                                                           |
 | `src/execution/infrastructure/http/source.ts`                                                                                | `HttpSource` and its configuration schema                                                                                            |
+| `src/execution/infrastructure/http/https-service.ts`                                                                         | `HttpsService`: what the REST and GraphQL sources share                                                                              |
 | `src/execution/infrastructure/http/rest-source.ts`                                                                           | `RestSource`: registered `GET` and `POST` routes of one service                                                                      |
+| `src/execution/infrastructure/http/graphql-source.ts`, `graphql-operation.ts`, `graphql-answer.ts`                           | `GraphqlSource`: registered queries of one service, and the reading of its answers                                                   |
 | `src/execution/application/source-settings.ts`                                                                               | `SourceHost`, the profiles and `withSourceDefaults`, shared by all sources                                                           |
 | `src/execution/infrastructure/http/bounded-https.ts`                                                                         | `boundedHttps`: the single bounded HTTPS request used by both HTTP sources and by the coordination client                            |
 | `src/execution/infrastructure/grpc/source.ts`, `unary.ts`                                                                    | `GrpcSource` and the bounded TLS HTTP/2 transport for unary calls                                                                    |
@@ -48,27 +50,28 @@ The exported configuration schemas are strict and complete. The constructors acc
 
 | Setting                             | `standard`                                  | `scarce`                   |
 | ----------------------------------- | ------------------------------------------- | -------------------------- |
-| `capacity`                          | 8 for HTTP and REST, 6 for the others       | 2                          |
+| `capacity`                          | 8 for HTTP, REST and GraphQL, 6 for others  | 2                          |
 | `rootReserve`                       | A quarter, at least 1; 0 with a single slot | 0                          |
 | `maxQueuedTasks`                    | 32                                          | 0                          |
 | `maxDurationMs`                     | 1500                                        | 1500                       |
 | `optionalAdmission`, `failureScope` | `queue`, `engine`                           | `reject_if_busy`, `source` |
 | `breaker`                           | None                                        | 20 samples, 0.5, 5000 ms   |
 
-`HttpSource`, `RestSource` and `PostgresSource` also accept a `SourceHost`, the argument that `createPqe` passes to `sources`. They take the generation from it, and `PostgresSource` creates its own `PhysicalOperations`. The marker, the major version and the row-level security relations have no default: they are proofs, and a guess would prove nothing. Decision: [ADR 011](../adr/011-simpler-sources.md).
+`HttpSource`, `RestSource`, `GraphqlSource` and `PostgresSource` also accept a `SourceHost`, the argument that `createPqe` passes to `sources`. They take the generation from it, and `PostgresSource` creates its own `PhysicalOperations`. The marker, the major version and the row-level security relations have no default: they are proofs, and a guess would prove nothing. Decision: [ADR 011](../adr/011-simpler-sources.md).
 
 ## Reasons for wrong requests
 
 An `UPSTREAM_ERROR` in the category `rejected` carries a `cause` when the service says that the request itself is wrong. The engine [reports it to the host](query-execution.md#rejections-and-error-codes); the client sees the bare code, and the breaker does not count it.
 
-| Adapter                 | With a cause                                                                                     | Text                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| HTTP, REST              | 3xx and 4xx except 408 and 429                                                                   | `HTTP 400`, for REST with the registered route     |
-| HTTP, REST, gRPC, Redis | A refused certificate (`certificateFailure`)                                                     | The error code of Node, such as `CERT_HAS_EXPIRED` |
-| gRPC                    | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`                      | Status and method path                             |
-| Redis                   | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`                                                     | The code                                           |
-| MySQL                   | The closed lists `accessMistakes` and `statementMistakes` in `connection.ts`; a different server | The code, and the message only for statements      |
-| PostgreSQL              | SQLSTATE class 42                                                                                | `SQLSTATE` with code and message                   |
+| Adapter                          | With a cause                                                                                     | Text                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| HTTP, REST                       | 3xx and 4xx except 408 and 429                                                                   | `HTTP 400`, for REST with the registered route          |
+| GraphQL                          | A refused query; a field that failed with a code that is not the service's; the statuses above   | `GRAPHQL_FIELD_FAILED: product product.price NOT_FOUND` |
+| HTTP, REST, GraphQL, gRPC, Redis | A refused certificate (`certificateFailure`)                                                     | The error code of Node, such as `CERT_HAS_EXPIRED`      |
+| gRPC                             | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`                      | Status and method path                                  |
+| Redis                            | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`                                                     | The code                                                |
+| MySQL                            | The closed lists `accessMistakes` and `statementMistakes` in `connection.ts`; a different server | The code, and the message only for statements           |
+| PostgreSQL                       | SQLSTATE class 42                                                                                | `SQLSTATE` with code and message                        |
 
 MySQL needs lists because its SQLSTATE class 42 also holds "too many connections of this user", which is overload. 408, 429 and 5xx count as failures of the service and have no cause.
 
@@ -145,7 +148,7 @@ The pinned mysql2 driver receives at most 64 KiB of uncompressed MySQL packet da
 
 **One fixed endpoint.** The upstream allowlist is the configuration itself: a single `https:` URL without credentials, query or fragment, rejected otherwise at construction. No request input contributes to the host or path. The bearer token, CA and optional server name also come from configuration.
 
-**Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure, classified `server` for 408, 429 and 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` (for `RestSource` also `application/*+json`) with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
+**Transport.** `boundedHttps` sends one request and never follows a redirect: any status other than 200 is a failure ([GraphQL](#graphql-source) reads more), classified `server` for 408, 429 and 5xx and `rejected` otherwise. It asks for `accept-encoding: identity`, accepts only `application/json` (for `RestSource` and `GraphqlSource` also `application/*+json`) with identity or gzip encoding, counts decoded bytes while reading and fails with `RESPONSE_LIMIT` at the cap, then parses with bounded depth, key count and array length. It writes the request only on an authorized TLS socket, and its promise settles only after the request and response streams have closed.
 
 A rejected acquisition skips dispatch and decoding even if the rejection carries no reason. The source detaches the abort listener, releases the active slot and accounts for any debt before resolving `settled`.
 
@@ -162,16 +165,29 @@ For `local_and_remote`, readiness (`verify()`) requires the provider's `/v1/capa
 
 **Codec injection.** The constructor's third argument is a codec with `encode` and `decode`. `encode` runs on the task input before the request is built and `decode` on the upstream value before it is returned. This is the point where a context adapts its own wire shape without `src/execution` importing it; the reference runtime passes `catalogDeliveryCodec`.
 
-### REST source
+### Sources for one HTTPS service
 
-`RestSource` reads JSON from one service with `capacityScope: "local_io"`. It uses the same `boundedHttps`, and adds only the way from a call to a request.
+`RestSource` and `GraphqlSource` extend `HttpsService`, which holds what they share: the settings with `httpsServiceShape`, the connections, `capacityScope: "local_io"`, the token, and the start, settlement and close of a call. It uses the same `boundedHttps`. Each source adds only the way from a call to a request, and `GraphqlSource` the reading of the answer.
+
+- **Refusals before dispatch** are `INVALID_RESULT` with a `cause` that names the registered route or query, never a value. They reach the host.
+- **A failure after dispatch** counts one unknown remote outcome, as for `HttpSource`. An answer that arrived leaves nothing unknown, even if its content fails the call.
+- **`token`** may be a function. It runs once per call and must return at once; a promise or an invalid header value is refused.
+
+### REST source
 
 - **Routes are registered text**, such as `product: "GET /products/{id}"`. `parseRoute` accepts `GET` and `POST`, refuses a path that a URL parser would change, and keeps the literal parts apart from the names.
 - **A call names a route and supplies values.** Every place needs exactly one value. `#pathname` encodes it and refuses one that would change the route ([security rules](../engineering/security.md#upstream-http-calls)). Query values are appended in order; a list repeats its name.
 - **404 is `null`**, read to the end so that the connection survives. The loader decides with its schema whether that is allowed.
-- **Refusals before dispatch** are `INVALID_RESULT` with a `cause` that names the registered route, never the value. They reach the host.
-- **A failure after dispatch** counts one unknown remote outcome, as for `HttpSource`.
-- **`token`** may be a function. It runs once per call and must return at once; a promise or an invalid header value is refused.
+
+### GraphQL source
+
+`GraphqlSource` posts registered queries to one address. Decision: [ADR 015](../adr/015-graphql-source.md).
+
+- **Operations are registered text.** `queryName` in `graphql-operation.ts` scans each one at construction: exactly one operation, a `query`, with balanced brackets. It is no parser; the service validates the rest. A call names an operation and supplies `variables`.
+- **The body decides.** `boundedHttps` hands over every 2xx, and a 4xx except 408 and 429 only with `application/graphql-response+json`, because another body can come from a proxy. `readGraphqlAnswer` in `graphql-answer.ts` turns it into `data` or a failure.
+- **An error fails the call**, unless the call asks for `partial`. Then the loader gets `data` and the path and code of every error. The call still fails if `data` is missing or `null`, or if every root field is `null` and every error is the service's, so that an outage counts for the breaker.
+- **The code decides the category.** `server` if every error has one of the codes in `serviceErrors`, there or in the settings, or no code after the query ran; otherwise `rejected` with a `cause`. The code comes from `extensions.code` or `type`.
+- **No text of the service is passed on.** Messages can quote variables. Paths, codes and locations are kept only in the form of names and numbers.
 
 ### Identity adapter
 
@@ -269,13 +285,15 @@ All of these are enforced in code at the named symbol. Test files directly under
 | 14  | Shutdown reports `released` only when the engine owns no execution                                                                       | `RequestDrain.close`                                   | `tests/pro/destructive-cutoff.test.ts`, `tests/pro/startup.test.ts`, `tests/pro-create-pqe.test.ts` |
 | 15  | Sources are closed exactly once, after a failed start or after the engine owns nothing                                                   | `createPqe`                                            | `tests/pro-create-pqe.test.ts`                                                                      |
 | 16  | A value of a call never changes a registered REST route, and no refusal repeats the value                                                | `RestSource` (`#pathname`)                             | `tests/rest-source.test.ts`                                                                         |
+| 17  | An error in a GraphQL answer never becomes missing data unless the call asks for `partial`, and no reason repeats a text of the service  | `readGraphqlAnswer`                                    | `tests/graphql-source.test.ts`                                                                      |
+| 18  | A `GraphqlSource` starts only with queries                                                                                               | `queryName`                                            | `tests/graphql-source.test.ts`                                                                      |
 
 ## Ports and adapters
 
 | Application port                                              | Adapter                                                    | External system                                |
 | ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
 | `SourceAdapter`, `SourceReservation` (`generic-contracts.ts`) | `PostgresSource`                                           | PostgreSQL 17 or 18 over TLS, through `pg`     |
-| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`, `RestSource`                                 | One HTTPS upstream, through `node:https`       |
+| `SourceAdapter` (`generic-contracts.ts`)                      | `HttpSource`, `RestSource`, `GraphqlSource`                | One HTTPS upstream, through `node:https`       |
 | `IdentityPort` (`generic-engine.ts`)                          | `OidcIdentityPort`                                         | None; local key set, through `jose`            |
 | `EventEncoder` (`bounded-event-channel.ts`)                   | `ndjsonEncoder`                                            | None                                           |
 | `ExecutionInput` callbacks `readRequest`, `readIdentity`      | `QueryRequestHandler`, for `QueryServer` and `Pqe.handler` | Node `https` server, or the server of the host |

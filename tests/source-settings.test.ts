@@ -7,7 +7,12 @@ import type { SourceHost } from "../src/execution/application/source-settings.ts
 import { systemClock } from "../src/execution/infrastructure/clock.ts";
 import { processAuthority } from "../src/execution/presentation/node/create-pqe.ts";
 import { GrpcSource } from "../src/exports/grpc.ts";
-import { HttpSource, httpSourceConfigSchema, RestSource } from "../src/exports/http.ts";
+import {
+  GraphqlSource,
+  HttpSource,
+  httpSourceConfigSchema,
+  RestSource,
+} from "../src/exports/http.ts";
 import { MysqlSource } from "../src/exports/mysql.ts";
 import { PostgresSource } from "../src/exports/postgres.ts";
 import { RedisSource } from "../src/exports/redis.ts";
@@ -37,6 +42,12 @@ const kinds = {
     capacity: 8,
     longestMs: 20_000,
     create: (settings) => new RestSource(settings as never, host),
+  },
+  graphql: {
+    needed: { id, url: "https://shop.example/graphql", operations: { list: "{ products }" } },
+    capacity: 8,
+    longestMs: 20_000,
+    create: (settings) => new GraphqlSource(settings as never, host),
   },
   http: {
     needed: { id, endpoint: "https://shop.example/batch", ca, token: "t".repeat(32) },

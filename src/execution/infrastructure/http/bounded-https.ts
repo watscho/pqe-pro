@@ -17,10 +17,14 @@ export interface HttpsCall {
   /** Sent as `Authorization: Bearer`. */
   readonly token?: string;
   /**
-   * The registered route of an ordinary REST service, for error reasons. Its 404 is the value
-   * `null`, and its `application/*+json` answers are JSON.
+   * An ordinary service, whose `application/*+json` answers are JSON too. The label is the
+   * registered name of the call, for error reasons.
+   *
+   * - `rest`: 404 is the value `null`.
+   * - `graphql`: the body tells whether the call succeeded, so every 2xx is read. A 4xx is read only
+   *   with the media type of GraphQL; otherwise it can come from a proxy.
    */
-  readonly route?: string;
+  readonly service?: { readonly form: "rest" | "graphql"; readonly label: string };
   readonly method: "GET" | "POST";
   readonly input?: unknown;
   readonly headers?: Readonly<Record<string, string>>;
@@ -43,14 +47,26 @@ const plainJson = /^application\/json(?:;|$)/iu;
 const { maxDepth, maxKeys, maxArrayItems } = sourceAnswerStructure;
 const answerLimits = { maxDepth, maxKeys, maxArrayItems };
 const answerLimitCodes = ["JSON_ARRAY_LIMIT", "JSON_KEY_LIMIT"] as const;
+const graphqlJson = /^application\/graphql-response\+json(?:;|$)/iu;
 const structuredJson = /^application\/(?:[\w.-]+\+)?json(?:;|$)/iu;
 
 /** 408, 429 and 5xx speak about the service; every other status about the request of the host. */
-function statusFailure(status: number, route: string | undefined): SourceFailure {
-  if (status >= 500 || status === 429 || status === 408) {
+function serviceAtFault(status: number): boolean {
+  return status >= 500 || status === 429 || status === 408;
+}
+
+function readable(status: number, contentType: string, graphql: boolean): boolean {
+  return graphql
+    ? (status >= 200 && status < 300) ||
+        (status >= 400 && !serviceAtFault(status) && graphqlJson.test(contentType))
+    : status === 200;
+}
+
+function statusFailure(status: number, label: string | undefined): SourceFailure {
+  if (serviceAtFault(status)) {
     return new SourceFailure("server", "UPSTREAM_ERROR");
   }
-  const cause = new Error(`HTTP ${String(status)}${route === undefined ? "" : `: ${route}`}`);
+  const cause = new Error(`HTTP ${String(status)}${label === undefined ? "" : `: ${label}`}`);
   return new SourceFailure("rejected", "UPSTREAM_ERROR", { cause });
 }
 
@@ -70,6 +86,8 @@ export function isHttpsNotDispatchedFailure(error: unknown): error is Error {
 /** One request, no redirect/retry. Result settles only after owned response/request streams close. */
 export function boundedHttps(options: HttpsCall): Promise<unknown> {
   const dispatchDeadline = options.dispatchDeadline ?? options.deadline;
+  const { service } = options;
+  const graphql = service?.form === "graphql";
 
   if (
     options.url.protocol !== "https:" ||
@@ -136,7 +154,9 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
         headers: {
           ...options.headers,
           ...(options.token === undefined ? {} : { authorization: `Bearer ${options.token}` }),
-          accept: "application/json",
+          accept: graphql
+            ? "application/graphql-response+json, application/json;q=0.9"
+            : "application/json",
           "accept-encoding": "identity",
           ...(body
             ? { "content-type": "application/json", "content-length": body.byteLength }
@@ -210,18 +230,19 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
       options.milestones?.mark("responseHeadersMs");
       response = res;
       const status = res.statusCode ?? 0;
-      if (status === 404 && options.route !== undefined) {
+      const contentType = res.headers["content-type"] ?? "";
+      if (status === 404 && service?.form === "rest") {
         readMissing(res);
         return;
       }
-      if (status !== 200) {
-        failure = statusFailure(status, options.route);
+      if (!readable(status, contentType, graphql)) {
+        failure = statusFailure(status, service?.label);
         fail();
         return;
       }
-      const json = options.route === undefined ? plainJson : structuredJson;
+      const json = service ? structuredJson : plainJson;
       if (
-        !json.test(res.headers["content-type"] ?? "") ||
+        !json.test(contentType) ||
         ![undefined, "identity", "gzip"].includes(res.headers["content-encoding"])
       ) {
         failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
