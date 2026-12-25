@@ -7,11 +7,10 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 ## Now
 
 - **Published:** 0.8.1, all 15 `@pqe-pro` packages with `latest`, from commit `aeadae8`, tag `v0.8.1`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and imported on Node 24.13.0 with one copy of `zod`.
-- **`main`:** has no unreleased product change. The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
-- **`codex/breaker-timeouts`:** repairs the breaker, which missed some timeouts since 0.8.0 ([roadmap item 41](../roadmap.md#reliability-and-ci)), and the PostgreSQL race test that checked the closed socket too early. It waits for the owner's word to merge.
+- **`main`:** has one unreleased product change, the repair of the breaker, which missed some timeouts since 0.8.0 ([roadmap item 41](../roadmap.md#reliability-and-ci)). The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured, until the repair is released.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
-- **Known unstable CI tests:** one is watched, two are repaired on `codex/breaker-timeouts`.
+- **Known unstable CI tests:** one is watched, two are repaired on `main`.
   - `a scarce source skips at once when it is busy` in [the REST tests](../../tests/rest-source.test.ts) failed once, in run 51673271020, because of the breaker defect above. With 1 to 3 ms between the two timers it failed in 7 of 20 runs before the repair and in none of 40 after it.
   - [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618: the request had ended before the worker handled `SIGTERM`. The worker behaved correctly. The test now signals sooner and prints both times; what delayed the signal is not known.
   - `pg18: direct cancellation during a held rollback` in [the PostgreSQL race tests](../../tests/pro/postgres-races.test.ts) failed once, in run 51675178435. The backend was gone, with no debt, but the local socket had not emitted `close` yet. The test now waits up to 750 ms for it.
