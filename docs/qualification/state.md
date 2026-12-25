@@ -22,11 +22,11 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Open owner decision: release 0.9.0 or add more first ([release options](../roadmap.md#release-options)). The owner postponed the release of 0.9.0 to add more first; GraphQL was the first addition.
+Open owner decision: [ADR 016](../adr/016-mongodb-source.md), a source for MongoDB, proposed on `codex/mongodb-source`. Nothing of it is implemented. The owner put MongoDB before the release of 0.9.0 ([release options](../roadmap.md#release-options)).
 
 ## Branches
 
-`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word.
+`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. `codex/mongodb-prototype` is a throwaway: its workflow measured the facts in ADR 016. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 
