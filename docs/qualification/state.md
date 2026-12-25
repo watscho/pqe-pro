@@ -10,8 +10,8 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 - **`main`:** has no unreleased product change.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
-- **`codex/ci-ports`, not merged:** hosted CI [keeps the ports of its test databases free](../engineering/continuous-integration.md), and a failed Docker command of `tests/pro/profiles.mjs` names its reason. This repairs the start of the coordination job, which failed once in run 51797927877 before any test. The packages do not change.
-- **Known unstable CI tests:** one is watched, two are repaired on `main`.
+- **Known unstable CI tests:** one is watched, three are repaired on `main`.
+  - The coordination job failed once before any test, in run 51797927877: `docker start` found the port of a database taken. Jobs now [reserve these ports](../engineering/continuous-integration.md), and a failed Docker command of `tests/pro/profiles.mjs` names its reason.
   - `a scarce source skips at once when it is busy` in [the REST tests](../../tests/rest-source.test.ts) failed once, in run 51673271020, because of the breaker defect above. With 1 to 3 ms between the two timers it failed in 7 of 20 runs before the repair and in none of 40 after it.
   - [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618: the request had ended before the worker handled `SIGTERM`. The worker behaved correctly. The test now signals sooner and prints both times; what delayed the signal is not known.
   - `pg18: direct cancellation during a held rollback` in [the PostgreSQL race tests](../../tests/pro/postgres-races.test.ts) failed once, in run 51675178435. The backend was gone, with no debt, but the local socket had not emitted `close` yet. The test now waits up to 750 ms for it.
