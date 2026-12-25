@@ -7,7 +7,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 ## Now
 
 - **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
-- **`main`, not released:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers, and [item 18](../roadmap.md#source-adapters), `GraphqlSource` ([ADR 015](../adr/015-graphql-source.md)). Items 42 and 43 change defaults, so all belong to 0.9.0. Its section of the migration guide is written when the release is prepared.
+- **`main`, not released:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers, and [items 17 and 18](../roadmap.md#source-adapters), `MongodbSource` in the 16th package `@pqe-pro/source-mongodb` ([ADR 016](../adr/016-mongodb-source.md)) and `GraphqlSource` ([ADR 015](../adr/015-graphql-source.md)). Items 42 and 43 change defaults, so all belong to 0.9.0. Its section of the migration guide is written when the release is prepared.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
@@ -22,7 +22,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Finished on `codex/mongodb-source`, waiting for the owner's merge: [ADR 016](../adr/016-mongodb-source.md), the 16th package `@pqe-pro/source-mongodb`. It is not in npm yet; its entry and Trusted Publisher need the owner before 0.9.0. The owner does not want a release for now ([release options](../roadmap.md#release-options)).
+Open owner decision: what to add next ([release options](../roadmap.md#release-options)). The owner does not want a release for now. `@pqe-pro/source-mongodb` is not in npm yet; its entry and Trusted Publisher need the owner before 0.9.0.
 
 ## Branches
 
