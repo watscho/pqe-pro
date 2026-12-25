@@ -49,6 +49,62 @@ void test("shared application may not import an execution or telemetry module", 
   }
 });
 
+void test("shared code may import other shared code and packages, but no context", async () => {
+  for (const context of [
+    "execution/domain/query-model.ts",
+    "telemetry/metrics.ts",
+    "catalog/domain/public-model.ts",
+    "provider/domain/ledger.ts",
+    "protocol/contract.ts",
+    "reference/runtime.ts",
+  ]) {
+    await assert.rejects(
+      check({ "shared/infrastructure/helper.ts": `import { x } from "../../${context}";\n` }),
+      /Shared infrastructure depends on a context/u,
+      context,
+    );
+    await assert.rejects(
+      check({ "shared/application/helper.ts": `import type { X } from "../../${context}";\n` }),
+      /Shared application depends on a context/u,
+      context,
+    );
+  }
+  await check({
+    "shared/infrastructure/helper.ts":
+      'import { createHash } from "node:crypto";\nimport * as z from "zod";\nimport { x } from "../application/bounded-json.ts";\nimport { y } from "./other.ts";\n',
+  });
+});
+
+void test("a consumer reaches the engine only through its domain and application code", async () => {
+  for (const [file, text] of [
+    [
+      "catalog/infrastructure/registered-sql.ts",
+      'import type { SqlVariant } from "../../execution/infrastructure/postgres/source.ts";\n',
+    ],
+    [
+      "work-items/infrastructure/sql.ts",
+      'export { x } from "../../execution/presentation/node/query-server.ts";\n',
+    ],
+    ["catalog/domain/model.ts", 'import { x } from "../../work-items/domain/model.ts";\n'],
+    [
+      "work-items/infrastructure/sql.ts",
+      'const x = await import("../../catalog/domain/public-model.ts");\n',
+    ],
+  ] as const) {
+    await assert.rejects(
+      check({ [file]: text }),
+      /Consumer depends on an adapter or another consumer/u,
+      text,
+    );
+  }
+  await check({
+    "catalog/infrastructure/registered-sql.ts":
+      'import type { SqlVariant } from "../../execution/application/sql-variant.ts";\nimport { exactIds } from "../../execution/domain/query-model.ts";\n',
+    "work-items/infrastructure/sql.ts":
+      'import type { SqlVariant } from "../../execution/application/sql-variant.ts";\n',
+  });
+});
+
 void test("production code cannot import delivery support from the test tree", async () => {
   await assert.rejects(
     check({

@@ -6,6 +6,8 @@ import ts from "typescript";
 const nodeModules = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 // An explicit root lets tests check the rules against negative fixtures.
 const sourceRoot = resolve(process.argv[2] ?? "src");
+// The contexts that register queries with the engine.
+const consumers = ["catalog", "work-items"];
 
 async function sourceFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -89,11 +91,30 @@ function checkDependency(file, target) {
     throw new Error(`Outward telemetry dependency: ${file} -> ${target}`);
   }
 
+  // Shared code serves every context, so it may import only packages, Node and other shared code.
+  const shared = join(sourceRoot, "shared") + "/";
   if (
-    file.startsWith(join(sourceRoot, "shared", "application") + "/") &&
-    /\/src\/(?:execution|telemetry)\//u.test(imported)
+    file.startsWith(shared) &&
+    imported.startsWith(sourceRoot + "/") &&
+    !imported.startsWith(shared)
   ) {
-    throw new Error(`Shared application depends on a context: ${file} -> ${target}`);
+    const layer = file.startsWith(join(shared, "application") + "/")
+      ? "application"
+      : "infrastructure";
+    throw new Error(`Shared ${layer} depends on a context: ${file} -> ${target}`);
+  }
+
+  // A consumer uses the engine through its domain and application code, and knows no other consumer.
+  const consumer = consumers.find((name) => file.startsWith(join(sourceRoot, name) + "/"));
+  if (
+    consumer !== undefined &&
+    [
+      join("execution", "infrastructure"),
+      join("execution", "presentation"),
+      ...consumers.filter((name) => name !== consumer),
+    ].some((path) => imported.startsWith(join(sourceRoot, path) + "/"))
+  ) {
+    throw new Error(`Consumer depends on an adapter or another consumer: ${file} -> ${target}`);
   }
 
   if (
