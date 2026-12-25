@@ -18,6 +18,11 @@ export type QualificationSet =
   | "candidate-20261112-m5-rc12";
 export const qualificationSet: QualificationSet;
 export function certificateAuthorityArguments(directory: string): string[];
+export function commandFailure(
+  name: string,
+  args: readonly string[],
+  result: { readonly status: number | null; readonly stderr?: string },
+): Error;
 export interface ProfileResources {
   readonly NanoCpus: 1000000000 | 2000000000;
   readonly Memory: 536870912;

@@ -306,9 +306,15 @@ function command(name, args, input) {
     maxBuffer: 2 * 1024 * 1024,
   });
   if (value.status !== 0) {
-    throw new Error(`${name} ${args[0] ?? ""} failed (${value.status ?? "unavailable"})`);
+    throw commandFailure(name, args, value);
   }
   return value.stdout.trim();
+}
+/** Docker gives the reason only on stderr, for example a port that another program holds. */
+export function commandFailure(name, args, { status, stderr }) {
+  const reason = name === "docker" ? (stderr ?? "").replace(/\s+/gu, " ").trim().slice(0, 500) : "";
+  const failure = `${name} ${args[0] ?? ""} failed (${status ?? "unavailable"})`;
+  return new Error(reason ? `${failure}: ${reason}` : failure);
 }
 
 /** Do not inherit the host OpenSSL configuration's certificate extension defaults. */
