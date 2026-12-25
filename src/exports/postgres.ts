@@ -5,5 +5,5 @@ export {
 export type {
   PostgresSourceConfig,
   PostgresSourceOptions,
-  SqlVariant,
 } from "../execution/infrastructure/postgres/source.ts";
+export type { SqlVariant } from "../execution/application/sql-variant.ts";

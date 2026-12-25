@@ -1,12 +1,7 @@
 import * as z from "zod";
-import type { SqlVariant } from "../../execution/infrastructure/postgres/source.ts";
-import {
-  workRootRow,
-  workMemberships,
-  workEnrichment,
-  workId,
-  workCursorKey,
-} from "../domain/model.ts";
+import type { SqlVariant } from "../../execution/application/sql-variant.ts";
+import { workRootRow, workMemberships, workEnrichment } from "../application/source-rows.ts";
+import { workId, workCursorKey } from "../domain/model.ts";
 /** The authorized tenant from the server-side identity; every business statement filters by it. */
 const tenantParameter = z.string().min(1).max(128);
 const enrichmentText =

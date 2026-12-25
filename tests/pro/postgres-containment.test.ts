@@ -19,10 +19,8 @@ import {
 } from "../../src/execution/application/query-definition.ts";
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";
-import {
-  PostgresSource,
-  type SqlVariant,
-} from "../../src/execution/infrastructure/postgres/source.ts";
+import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
 import { sourceConfig } from "./config.ts";
 import { connectionConfig, qualificationSet } from "./profiles.mjs";

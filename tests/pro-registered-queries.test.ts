@@ -14,7 +14,8 @@ import { QueryRejection } from "../src/execution/application/query-rejection.ts"
 import { callContext } from "../src/execution/application/task-boundary.ts";
 import { signedCursor } from "../src/shared/infrastructure/signed-cursor.ts";
 import { defineWorkItemsQuery } from "../src/work-items/application/registered-query.ts";
-import { workCursor, workEnrichment, workMemberships } from "../src/work-items/domain/model.ts";
+import { workEnrichment, workMemberships } from "../src/work-items/application/source-rows.ts";
+import { workCursor } from "../src/work-items/domain/model.ts";
 import { reviewValue } from "../src/catalog/domain/public-query.ts";
 import { workSqlVariants } from "../src/work-items/infrastructure/sql.ts";
 import { ManualClock } from "./helpers.ts";

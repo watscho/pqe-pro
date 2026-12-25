@@ -6,12 +6,10 @@ import {
   workBase,
   workIdentity,
   workAuthorization,
-  workMemberships,
-  workEnrichment,
-  workRootRows,
   workCursor,
   type WorkCursor,
 } from "../domain/model.ts";
+import { workMemberships, workEnrichment, workRootRows } from "./source-rows.ts";
 export { workItemsContract } from "./public-contract.ts";
 import { workItemsContract } from "./public-contract.ts";
 export function defineWorkItemsQuery(source: string, cursors: CursorCodec<WorkCursor>) {

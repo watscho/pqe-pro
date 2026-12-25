@@ -8,10 +8,8 @@ import { TLSSocket } from "node:tls";
 import { Client } from "pg";
 import { z } from "zod";
 import { BoundedPostgresClient } from "../../src/execution/infrastructure/postgres/bounded-client.ts";
-import {
-  PostgresSource,
-  type SqlVariant,
-} from "../../src/execution/infrastructure/postgres/source.ts";
+import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import { postgresPreparationDiagnosticSchema } from "../../src/execution/infrastructure/postgres/preparation-diagnostic.ts";
 import {

@@ -10,8 +10,8 @@ import { executeSsr } from "../../src/execution/application/ssr.ts";
 import {
   PostgresSource,
   type PostgresSourceOptions,
-  type SqlVariant,
 } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { createPqe, type PqeOptions } from "../../src/execution/presentation/node/create-pqe.ts";
 import { sourceConfig } from "./config.ts";
 import { guardProfile, qualificationSet } from "./profiles.mjs";
