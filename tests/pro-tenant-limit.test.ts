@@ -34,7 +34,7 @@ import { RedisSource } from "../src/execution/infrastructure/redis/source.ts";
 import { publicProblem } from "../src/execution/presentation/node/problem.ts";
 import { RequestScopes } from "../src/execution/application/request-scopes.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
-import { optionalSourcePolicy } from "../src/reference/optional-policy.ts";
+import { optionalSourcePolicy } from "../src/reference/application/optional-policy.ts";
 import { phaseRecordSchema } from "../src/telemetry/phase.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 

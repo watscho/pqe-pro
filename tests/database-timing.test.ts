@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   BoundedDatabaseTimings,
   databaseTimingSnapshotSchema,
-} from "../src/shared/infrastructure/database-timing.ts";
+} from "../src/execution/infrastructure/postgres/database-timing.ts";
 import { processMetrics } from "../src/shared/infrastructure/component-metrics.ts";
 import { FencedPostgresPool } from "../src/execution/infrastructure/postgres/fenced-pool.ts";
 

@@ -83,7 +83,7 @@ import { resolveCpuProfiling, resolveControlCpuProfiling } from "../runtime-prof
 import { resolveWorkerProviderTransport } from "../provider-worker-endpoint.ts";
 import { captureRuntimeResourceBoundary, type RuntimeResourceTarget } from "./runtime-resources.ts";
 import { FirstDatabaseFailure } from "../../../src/shared/infrastructure/database-diagnostic.ts";
-import { referenceMetricsSummarySchema } from "../../../src/reference/metrics-summary.ts";
+import { referenceMetricsSummarySchema } from "../../../src/reference/infrastructure/metrics-summary.ts";
 
 type SamplingPhase =
   | "worker_0_metrics"

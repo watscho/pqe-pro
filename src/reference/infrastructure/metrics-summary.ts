@@ -1,10 +1,10 @@
 import * as z from "zod";
-import { terminalRecordSchema, sourceTraceSchema } from "../telemetry/bounded.ts";
-import { phaseRecordSchema } from "../telemetry/phase.ts";
-import { preDispatchDebtSchema } from "../telemetry/pre-dispatch-debt.ts";
-import { metadataDispatchSnapshotSchema } from "../execution/infrastructure/coordination/metadata-redispatch.ts";
-import { postgresAcquisitionFailureSchema } from "../execution/infrastructure/postgres/source.ts";
-import { parseBoundedJson } from "../shared/application/bounded-json.ts";
+import { terminalRecordSchema, sourceTraceSchema } from "../../telemetry/bounded.ts";
+import { phaseRecordSchema } from "../../telemetry/phase.ts";
+import { preDispatchDebtSchema } from "../../telemetry/pre-dispatch-debt.ts";
+import { metadataDispatchSnapshotSchema } from "../../execution/infrastructure/coordination/metadata-redispatch.ts";
+import { postgresAcquisitionFailureSchema } from "../../execution/infrastructure/postgres/source.ts";
+import { parseBoundedJson } from "../../shared/application/bounded-json.ts";
 
 export const referenceMetricsSummaryMaxBytes = 65536;
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

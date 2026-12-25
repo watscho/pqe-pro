@@ -20,7 +20,7 @@ import { PostgresSource } from "../../src/execution/infrastructure/postgres/sour
 import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
 import { OidcIdentityPort } from "../../src/execution/infrastructure/identity/oidc.ts";
-import { signedCursor } from "../../src/shared/infrastructure/signed-cursor.ts";
+import { signedCursor } from "../../src/reference/infrastructure/signed-cursor.ts";
 import {
   defineCatalogQuery,
   catalogContract,

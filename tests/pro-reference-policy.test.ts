@@ -5,7 +5,7 @@ import type {
   SourceAdapter,
   SourceReservation,
 } from "../src/execution/application/generic-contracts.ts";
-import { optionalSourcePolicy } from "../src/reference/optional-policy.ts";
+import { optionalSourcePolicy } from "../src/reference/application/optional-policy.ts";
 import { callContext } from "../src/execution/application/task-boundary.ts";
 import { systemClock } from "../src/execution/infrastructure/clock.ts";
 

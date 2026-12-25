@@ -12,7 +12,7 @@ import {
   FirstDatabaseFailure,
   databaseDiagnosticNow,
 } from "../../../shared/infrastructure/database-diagnostic.ts";
-import { BoundedDatabaseTimings } from "../../../shared/infrastructure/database-timing.ts";
+import { BoundedDatabaseTimings } from "./database-timing.ts";
 
 /** No client or SQL operation was acquired by this rejected checkout. */
 export class PostgresPoolOverloadedError extends Error {

@@ -4,7 +4,7 @@ import {
   referenceMetricsSummary,
   referenceMetricsSummarySchema,
   referenceMetricsSummaryMaxBytes,
-} from "../src/reference/metrics-summary.ts";
+} from "../src/reference/infrastructure/metrics-summary.ts";
 import { parseBoundedJson } from "../src/shared/application/bounded-json.ts";
 import { metrics } from "./pro/performance/observer.ts";
 

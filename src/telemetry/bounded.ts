@@ -4,7 +4,8 @@ import {
   terminalRecordSchema,
   type TerminalRecord,
 } from "../execution/application/terminal-record.ts";
-import { Histogram, increment, metricLine } from "./metrics.ts";
+import { Histogram, increment } from "./metrics.ts";
+import { metricLine } from "../shared/application/metric-line.ts";
 import { phaseRecordSchema, timedPhases, type PhaseRecord } from "./phase.ts";
 import { plainFields, plainTelemetryTree } from "./validation.ts";
 import { PreparationDiagnostics } from "./preparation-diagnostic.ts";

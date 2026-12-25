@@ -12,7 +12,7 @@ import type {
 } from "../src/execution/application/generic-contracts.ts";
 import { QueryRejection } from "../src/execution/application/query-rejection.ts";
 import { callContext } from "../src/execution/application/task-boundary.ts";
-import { signedCursor } from "../src/shared/infrastructure/signed-cursor.ts";
+import { signedCursor } from "../src/reference/infrastructure/signed-cursor.ts";
 import { defineWorkItemsQuery } from "../src/work-items/application/registered-query.ts";
 import { workEnrichment, workMemberships } from "../src/work-items/application/source-rows.ts";
 import { workCursor } from "../src/work-items/domain/model.ts";

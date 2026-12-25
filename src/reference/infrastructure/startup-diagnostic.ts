@@ -1,6 +1,6 @@
 import * as z from "zod";
-import { postgresAcquisitionFailureSchema } from "../execution/infrastructure/postgres/source.ts";
-import { physicalFailureSchema } from "../execution/domain/physical-failure.ts";
+import { postgresAcquisitionFailureSchema } from "../../execution/infrastructure/postgres/source.ts";
+import { physicalFailureSchema } from "../../execution/domain/physical-failure.ts";
 
 export const workerPostgresStartupFailureSchema = z
   .strictObject({

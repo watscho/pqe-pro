@@ -26,7 +26,7 @@ import { systemClock } from "../../src/execution/infrastructure/clock.ts";
 import { workerControllerStartupDiagnosticSchema } from "./worker-startup-evidence.ts";
 import { metadataDispatchSnapshotSchema } from "../../src/execution/infrastructure/coordination/metadata-redispatch.ts";
 import { providerTransactionSnapshotSchema } from "../../src/provider/infrastructure/transaction-observation.ts";
-import { referenceMetricsSummarySchema } from "../../src/reference/metrics-summary.ts";
+import { referenceMetricsSummarySchema } from "../../src/reference/infrastructure/metrics-summary.ts";
 import { rawHttps } from "./http-client.ts";
 import {
   imageFailureMetricsSchema,

@@ -10,7 +10,7 @@ import type {
 import { SourceFacades } from "../src/execution/application/source-facade.ts";
 import { callContext } from "../src/execution/application/task-boundary.ts";
 import type { SourceOperationSettlement } from "../src/execution/application/source-operation-settlement.ts";
-import { optionalSourcePolicy } from "../src/reference/optional-policy.ts";
+import { optionalSourcePolicy } from "../src/reference/application/optional-policy.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 
 void test("immediate admission refuses saturation and existing waiters without consuming queue ownership", async () => {

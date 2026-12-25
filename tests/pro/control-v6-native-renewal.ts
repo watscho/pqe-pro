@@ -7,7 +7,7 @@ import {
   databaseFailureSchema,
   type DatabaseFailure,
 } from "../../src/shared/infrastructure/database-diagnostic.ts";
-import { databaseTimingSnapshotSchema } from "../../src/shared/infrastructure/database-timing.ts";
+import { databaseTimingSnapshotSchema } from "../../src/execution/infrastructure/postgres/database-timing.ts";
 
 const renewalSnapshotSchema = z.strictObject({
   scope: z.literal("native_sql_function_conformance"),

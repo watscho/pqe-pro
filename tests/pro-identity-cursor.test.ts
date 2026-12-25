@@ -5,7 +5,7 @@ import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { z } from "zod";
 import { OidcIdentityPort } from "../src/execution/infrastructure/identity/oidc.ts";
 import { callContext } from "../src/execution/application/task-boundary.ts";
-import { signedCursor } from "../src/shared/infrastructure/signed-cursor.ts";
+import { signedCursor } from "../src/reference/infrastructure/signed-cursor.ts";
 import { ManualClock } from "./helpers.ts";
 const issuer = "https://identity.pqe.local";
 const audience = "pqe-reference";

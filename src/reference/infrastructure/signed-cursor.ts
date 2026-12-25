@@ -1,7 +1,7 @@
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import * as z from "zod";
-import { parseBoundedJson } from "../application/bounded-json.ts";
-import type { CursorCodec } from "../application/cursor.ts";
+import { parseBoundedJson } from "../../shared/application/bounded-json.ts";
+import type { CursorCodec } from "../../shared/application/cursor.ts";
 import { snapshot, type Schema } from "../../execution/domain/query-model.ts";
 const envelope = z.strictObject({
   version: z.literal(1),

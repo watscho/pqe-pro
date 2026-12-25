@@ -1,12 +1,12 @@
 import {
   workerPostgresStartupFailureSchema,
   type WorkerPostgresStartupFailure,
-} from "../../src/reference/startup-diagnostic.ts";
+} from "../../src/reference/infrastructure/startup-diagnostic.ts";
 import { z } from "zod";
 import { databaseFailureSchema } from "../../src/shared/infrastructure/database-diagnostic.ts";
 import { connectionTimingSchema, type ConnectionTiming } from "./connection-timing-schema.ts";
 import { controlAdmissionDiagnosticSchema } from "../../src/execution/presentation/node/control-admission-diagnostic.ts";
-import { databaseTimingSnapshotSchema } from "../../src/shared/infrastructure/database-timing.ts";
+import { databaseTimingSnapshotSchema } from "../../src/execution/infrastructure/postgres/database-timing.ts";
 
 import { controlWriteDiagnosticsSchema } from "../../src/execution/infrastructure/coordination/control-write-coalescer.ts";
 

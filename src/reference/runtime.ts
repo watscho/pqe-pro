@@ -29,13 +29,13 @@ import {
 } from "../work-items/application/registered-query.ts";
 import { workCursor, workIdentity } from "../work-items/domain/model.ts";
 import { workSqlVariants } from "../work-items/infrastructure/sql.ts";
-import { signedCursor } from "../shared/infrastructure/signed-cursor.ts";
+import { signedCursor } from "./infrastructure/signed-cursor.ts";
 import { BoundedTelemetry } from "../telemetry/bounded.ts";
 import { ResourceMetrics } from "../telemetry/resources.ts";
 import { QueryRejection } from "../execution/application/query-rejection.ts";
-import { optionalSourcePolicy } from "./optional-policy.ts";
-import { workerPostgresStartupFailureSchema } from "./startup-diagnostic.ts";
-import { referenceMetricsSummary } from "./metrics-summary.ts";
+import { optionalSourcePolicy } from "./application/optional-policy.ts";
+import { workerPostgresStartupFailureSchema } from "./infrastructure/startup-diagnostic.ts";
+import { referenceMetricsSummary } from "./infrastructure/metrics-summary.ts";
 const jwkCommon = {
   kid: z.string().regex(/^[a-zA-Z0-9_-]{1,32}$/u),
   use: z.literal("sig").default("sig"),

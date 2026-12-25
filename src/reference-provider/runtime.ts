@@ -7,7 +7,7 @@ import {
   privateMetricsConfigSchema,
 } from "../shared/infrastructure/private-metrics.ts";
 import { processMetrics, poolMetrics } from "../shared/infrastructure/component-metrics.ts";
-import { metricLine } from "../telemetry/metrics.ts";
+import { metricLine } from "../shared/application/metric-line.ts";
 import {
   providerStartupDiagnostic,
   type ProviderStartupStage,
