@@ -223,7 +223,7 @@ Beyond the port, the store exposes owner-only methods with no wire command: `con
 ## Dependencies
 
 - Enforced by `scripts/check-architecture.mjs`: domain and application files import no Node, adapter or presentation code, and nothing under `src/execution` imports Catalog, Work Items or the reference directories.
-- Convention: the coordination adapters import the sibling `infrastructure/http` and `infrastructure/postgres` helpers and `src/shared`. They are imported by the two composition roots above, `src/reference-provider/runtime.ts` (receipt verifier and `commandHash`), `src/reference/metrics-summary.ts` and `src/exports/coordination.ts`.
+- Convention: the coordination adapters import the sibling `infrastructure/http` and `infrastructure/postgres` helpers and `src/shared`. They are imported by the two composition roots above, `src/reference-provider/runtime.ts` (receipt verifier and `commandHash`), `src/reference/infrastructure/metrics-summary.ts` and `src/exports/coordination.ts`.
 
 ## Bounds, deadlines and ownership
 

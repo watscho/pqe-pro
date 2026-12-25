@@ -1,10 +1,10 @@
 # Shared and telemetry
 
-This page describes the two technical modules that serve every context: `src/shared` (bounded JSON parsing, the cursor port and a set of infrastructure helpers) and `src/telemetry` (the bounded adapter of the engine's `Telemetry` port and the worker resource gauges). Read it before changing anything in either directory, before adding a metric or a label, and before reaching for a "shared" helper from a new context. How operators scrape and read the metrics is in the [telemetry runbook](../operations/telemetry.md).
+This page describes the two technical modules that serve every context: `src/shared` (bounded JSON parsing, the cursor port, the Prometheus line and a set of infrastructure helpers) and `src/telemetry` (the bounded adapter of the engine's `Telemetry` port and the worker resource gauges). Read it before changing anything in either directory, before adding a metric or a label, and before reaching for a "shared" helper from a new context. How operators scrape and read the metrics is in the [telemetry runbook](../operations/telemetry.md).
 
 ## Purpose and scope
 
-- `src/shared` owns no business decision and is not a bounded context. Its `application/` folder holds the only two pure, cross-context pieces: `parseBoundedJson` and the `CursorCodec` port. Its `infrastructure/` folder holds Node-bound helpers that the reference runtimes and the PostgreSQL and coordination adapters reuse: the signed cursor, UUIDv7 identifiers, the process shell, the private configuration reader, the private metrics listener and sanitized database diagnostics. The [domain map](README.md) calls the module a shared kernel; only the `application/` half fits that name.
+- `src/shared` owns no business decision and is not a bounded context. Its `application/` folder holds the three pure, cross-context pieces: `parseBoundedJson`, the `CursorCodec` port and `metricLine`. Its `infrastructure/` folder holds Node-bound helpers that the reference runtimes and the PostgreSQL and coordination adapters reuse: UUIDv7 identifiers, the process shell, the private configuration reader, the private metrics listener and sanitized database diagnostics. The [domain map](README.md) calls the module a shared kernel; only the `application/` half fits that name. Code with one owner does not belong here: it lives with its owner.
 - `src/telemetry` decides metric names, label domains, ring sizes and which first records are retained. It turns observer calls from the engine and the host into strict, frozen, bounded records and fixed-label Prometheus text. It owns no grant, lease, timer, retry or settlement, and an observer failure never changes execution.
 
 Not covered here: the `Telemetry` port and its phase, outcome and reason vocabularies, which belong to [query execution](query-execution.md); the authenticated metrics routes of the worker ([execution adapters](execution-adapters.md)) and the composition that wires them ([reference runtime](reference-runtime.md)); the meaning of each metric for operators, dashboards and alerts ([telemetry runbook](../operations/telemetry.md)).
@@ -13,33 +13,31 @@ Not covered here: the `Telemetry` port and its phase, outcome and reason vocabul
 
 Neither directory is a composition root. `src/telemetry` has no layer subfolders.
 
-| Path                                                      | Contents                                                                                            |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `src/shared/application/bounded-json.ts`                  | `parseBoundedJson`, `JsonLimits`                                                                    |
-| `src/shared/application/cursor.ts`                        | `CursorCodec<T>`: `seal(payload, binding)`, `open(token, binding)`                                  |
-| `src/shared/infrastructure/signed-cursor.ts`              | `signedCursor`: HMAC-SHA-256 implementation of `CursorCodec`                                        |
-| `src/shared/infrastructure/uuid-v7.ts`                    | `uuidV7`, `encodeUuidV7`                                                                            |
-| `src/shared/infrastructure/runtime-process.ts`            | `runConfiguredRuntime`: configuration, listen, signals, ready line, exit code                       |
-| `src/shared/infrastructure/private-configuration.ts`      | `readPrivateConfiguration`                                                                          |
-| `src/shared/infrastructure/listener-connections.ts`       | `ListenerConnections`: closes an HTTPS server without waiting for connections that carry no request |
-| `src/shared/infrastructure/private-metrics.ts`            | `PrivateMetricsServer`, `privateMetricsConfigSchema`                                                |
-| `src/shared/infrastructure/component-metrics.ts`          | `processMetrics`, `poolMetrics` for the control and provider processes                              |
-| `src/shared/infrastructure/postgres-durability.ts`        | Durability facts schema, SQL projection and the `synchronous_commit=on` connection option           |
-| `src/shared/infrastructure/database-diagnostic.ts`        | `FirstDatabaseFailure`, `createDatabaseFailure`, `databaseDiagnosticNow`                            |
-| `src/shared/infrastructure/database-query-observation.ts` | `DatabaseQueryObservation`: per-checkout backend correlation                                        |
-| `src/shared/infrastructure/database-timing.ts`            | `BoundedDatabaseTimings`: slow-statement ring                                                       |
-| `src/shared/infrastructure/startup-diagnostic.ts`         | `providerStartupDiagnostic`                                                                         |
-| `src/execution/application/terminal-record.ts`            | `terminalRecordSchema` and its inferred `TerminalRecord` type                                       |
-| `src/telemetry/bounded.ts`                                | `BoundedTelemetry`, `sourceTraceSchema` and terminal re-exports                                     |
-| `src/telemetry/phase.ts`                                  | `phaseRecordSchema`, `timedPhases`                                                                  |
-| `src/telemetry/resources.ts`                              | `ResourceMetrics`, `workerMetricsSchema`                                                            |
-| `src/telemetry/metrics.ts`                                | `metricLine`, `Histogram`, `durationBucketsSeconds`, `increment`                                    |
-| `src/telemetry/export.ts`                                 | `TelemetryMetricsExporter` and the exported metric names                                            |
-| `src/telemetry/opentelemetry.ts`                          | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`             |
-| `src/telemetry/opentelemetry-tracing.ts`                  | `openTelemetryTracing`, the structural adapter over the host's tracer and context                   |
-| `src/telemetry/validation.ts`                             | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                                     |
-| `src/telemetry/pre-dispatch-debt.ts`                      | `preDispatchDebtSchema`                                                                             |
-| `src/telemetry/preparation-diagnostic.ts`                 | `PreparationDiagnostics`: per-operation identity and authorization diagnostics                      |
+| Path                                                 | Contents                                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/shared/application/bounded-json.ts`             | `parseBoundedJson`, `JsonLimits`                                                                    |
+| `src/shared/application/cursor.ts`                   | `CursorCodec<T>`: `seal(payload, binding)`, `open(token, binding)`                                  |
+| `src/shared/application/metric-line.ts`              | `metricLine`: one escaped Prometheus sample                                                         |
+| `src/shared/infrastructure/uuid-v7.ts`               | `uuidV7`, `encodeUuidV7`                                                                            |
+| `src/shared/infrastructure/runtime-process.ts`       | `runConfiguredRuntime`: configuration, listen, signals, ready line, exit code                       |
+| `src/shared/infrastructure/private-configuration.ts` | `readPrivateConfiguration`                                                                          |
+| `src/shared/infrastructure/listener-connections.ts`  | `ListenerConnections`: closes an HTTPS server without waiting for connections that carry no request |
+| `src/shared/infrastructure/private-metrics.ts`       | `PrivateMetricsServer`, `privateMetricsConfigSchema`                                                |
+| `src/shared/infrastructure/component-metrics.ts`     | `processMetrics`, `poolMetrics` for the control and provider processes                              |
+| `src/shared/infrastructure/postgres-durability.ts`   | Durability facts schema, SQL projection and the `synchronous_commit=on` connection option           |
+| `src/shared/infrastructure/database-diagnostic.ts`   | `FirstDatabaseFailure`, `createDatabaseFailure`, `databaseDiagnosticNow`                            |
+| `src/shared/infrastructure/startup-diagnostic.ts`    | `providerStartupDiagnostic`, `controlStartupDiagnostic`                                             |
+| `src/execution/application/terminal-record.ts`       | `terminalRecordSchema` and its inferred `TerminalRecord` type                                       |
+| `src/telemetry/bounded.ts`                           | `BoundedTelemetry`, `sourceTraceSchema` and terminal re-exports                                     |
+| `src/telemetry/phase.ts`                             | `phaseRecordSchema`, `timedPhases`                                                                  |
+| `src/telemetry/resources.ts`                         | `ResourceMetrics`, `workerMetricsSchema`                                                            |
+| `src/telemetry/metrics.ts`                           | `Histogram`, `durationBucketsSeconds`, `increment`                                                  |
+| `src/telemetry/export.ts`                            | `TelemetryMetricsExporter` and the exported metric names                                            |
+| `src/telemetry/opentelemetry.ts`                     | `openTelemetryMetrics`, `openTelemetryInstruments`, the structural `OpenTelemetryMeter`             |
+| `src/telemetry/opentelemetry-tracing.ts`             | `openTelemetryTracing`, the structural adapter over the host's tracer and context                   |
+| `src/telemetry/validation.ts`                        | `plainFields`, `plainTelemetryTree`: accessor-safe input guards                                     |
+| `src/telemetry/pre-dispatch-debt.ts`                 | `preDispatchDebtSchema`                                                                             |
+| `src/telemetry/preparation-diagnostic.ts`            | `PreparationDiagnostics`: per-operation identity and authorization diagnostics                      |
 
 ## What `src/shared` exports, and to whom
 
@@ -49,10 +47,10 @@ The four kinds of abstraction a shared module usually offers, as they exist here
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Clock       | None. The `Clock` port is in `src/execution/application/ports.ts` and `systemClock` in `src/execution/infrastructure/clock.ts`. `databaseDiagnosticNow` is only a validated `performance.now()` read for diagnostic records | `databaseDiagnosticNow`: the fenced pool, the coordination store and write coalescer, the provider store                                                                                                             |
 | Identifiers | `uuidV7()` (wall-clock timestamp plus 16 random bytes); `encodeUuidV7` is exported for tests                                                                                                                                | `QueryServer` (request ids), `AuthorityClient` (command ids)                                                                                                                                                         |
-| Errors      | No error classes. Functions throw `new Error("CODE")` with a fixed code. Sanitized diagnostic projections: `FirstDatabaseFailure`, `providerStartupDiagnostic`                                                              | Database failures: the fenced pool, the coordination store, the provider store. Startup diagnostic: `src/reference-provider/runtime.ts` only                                                                         |
+| Errors      | No error classes. Functions throw `new Error("CODE")` with a fixed code. Sanitized diagnostic projections: `FirstDatabaseFailure`, `providerStartupDiagnostic`, `controlStartupDiagnostic`                                  | Database failures: the fenced pool, the coordination store, the provider store. Startup diagnostics: the provider and control runtimes                                                                               |
 | Limits      | No shared numeric constants. `JsonLimits` is an interface; each caller passes its own numbers to `parseBoundedJson`                                                                                                         | `parseBoundedJson`: Modules in `src/browser`, `src/protocol`, the execution adapters, servers and coordination files, the provider server, `src/reference`, `src/shared/infrastructure`, and the comparison fixtures |
 
-Other exports and their users: `CursorCodec` (Catalog and Work Items application code); `signedCursor` (`src/reference/runtime.ts` only); `runConfiguredRuntime` (the three `main.ts` entries); `PrivateMetricsServer`, `processMetrics` and `poolMetrics` (the control and provider runtimes); `durablePostgresConnectionOption` and the durability facts (the coordination and provider stores); `BoundedDatabaseTimings` (the fenced pool); `DatabaseQueryObservation` (the coordination store). How the runtimes use the process shell and the private configuration is in [reference runtime](reference-runtime.md).
+Other exports and their users: `CursorCodec` (Catalog and Work Items application code); `metricLine` (`src/telemetry`, `component-metrics.ts`, the control and provider runtimes); `runConfiguredRuntime` (the three `main.ts` entries); `PrivateMetricsServer`, `processMetrics` and `poolMetrics` (the control and provider runtimes); `durablePostgresConnectionOption` and the durability facts (the coordination and provider stores). How the runtimes use the process shell and the private configuration is in [reference runtime](reference-runtime.md).
 
 ## Language
 
@@ -145,10 +143,10 @@ A new label needs a fixed domain or a registry fixed at startup. A label whose v
 
 ## Ports and adapters
 
-| Port             | Defined in                                       | Implemented by                                                 |
-| ---------------- | ------------------------------------------------ | -------------------------------------------------------------- |
-| `CursorCodec<T>` | `src/shared/application/cursor.ts`               | `signedCursor` in `src/shared/infrastructure/signed-cursor.ts` |
-| `Telemetry`      | `src/execution/application/generic-contracts.ts` | `BoundedTelemetry` in `src/telemetry/bounded.ts`               |
+| Port             | Defined in                                       | Implemented by                                                    |
+| ---------------- | ------------------------------------------------ | ----------------------------------------------------------------- |
+| `CursorCodec<T>` | `src/shared/application/cursor.ts`               | `signedCursor` in `src/reference/infrastructure/signed-cursor.ts` |
+| `Telemetry`      | `src/execution/application/generic-contracts.ts` | `BoundedTelemetry` in `src/telemetry/bounded.ts`                  |
 
 The engine calls the optional `phase` method through `emitTelemetryPhase`, which contains observer exceptions. The [Node query server](execution-adapters.md#presentation) calls the optional `terminal` method after the logical result and the first cleanup report are available. An explicit `onTerminal` callback replaces this default. Both paths run synchronously and observer errors stay local. The reference worker uses the default. The [package example](../../packages/README.md#http-terminal-observations) shows a custom observer.
 
@@ -156,10 +154,9 @@ External systems touched by `src/shared/infrastructure` include Node crypto, the
 
 ## Dependencies
 
-- `src/shared/application` imports nothing. Enforced by `scripts/check-architecture.mjs`, which applies the application-layer rule to any path containing `/application/`.
-- `src/shared/infrastructure` imports Node built-ins, `zod`, `src/shared/application`, `snapshot` from `src/execution/domain/query-model.ts` (in `signed-cursor.ts`) and `metricLine` from `src/telemetry/metrics.ts` (in `component-metrics.ts`). No tool restricts this folder.
-- `src/telemetry` imports `zod`, the vocabularies and the `Telemetry` type from `src/execution/application/generic-contracts.ts`, the terminal schema from `terminal-record.ts`, the authority error schemas from `authority-error.ts` and `assertPlain` from `src/execution/domain/query-model.ts`. The architecture check excludes Node, presentation and infrastructure dependencies.
-- `src/telemetry` is imported by `src/exports/telemetry.ts`, `src/reference/runtime.ts`, `src/reference/metrics-summary.ts`, the control and provider runtimes (`metricLine`) and `component-metrics.ts`. `src/execution` does not import it.
+- `src/shared` is a leaf: it imports no context. `src/shared/application` imports nothing at all; `src/shared/infrastructure` imports Node built-ins, `zod` and `src/shared/application`. Enforced by `scripts/check-architecture.mjs`; see [layering checks](layering.md).
+- `src/telemetry` imports `zod`, `metricLine`, the vocabularies and the `Telemetry` type from `src/execution/application/generic-contracts.ts`, the terminal schema from `terminal-record.ts`, the authority error schemas from `authority-error.ts` and `assertPlain` from `src/execution/domain/query-model.ts`. The architecture check excludes Node, presentation and infrastructure dependencies.
+- `src/telemetry` is imported by `src/exports/telemetry.ts`, `src/reference/runtime.ts` and `src/reference/infrastructure/metrics-summary.ts`. `src/execution` does not import it.
 
 ## Bounds
 
@@ -187,9 +184,9 @@ Neither module starts a timer that owns business work. The private metrics liste
 | Cursor format, rotation or lifetime      | `signed-cursor.ts`, `cursor.ts`, the keyring in `src/reference/runtime.ts`, the bindings in Catalog and Work Items | `tests/pro-identity-cursor.test.ts`                                                        |
 | A phase, outcome or reason               | the vocabularies in `generic-contracts.ts`, the matrix in `phase.ts`, `timedPhases`                                | `tests/pro-telemetry.test.ts`, `tests/pro-instrumentation.test.ts`                         |
 | A metric family or label                 | the rules above, `bounded.ts` or `resources.ts`, the [runbook](../operations/telemetry.md), `ops/observability/`   | `tests/pro-telemetry.test.ts`, `tests/qualification/operations.test.mjs`                   |
-| Ring sizes or first-record retention     | `bounded.ts`, `src/reference/metrics-summary.ts`, which mirrors the ring sizes                                     | `tests/pro-telemetry.test.ts`, `tests/reference-metrics-summary.test.ts`                   |
+| Ring sizes or first-record retention     | `bounded.ts`, `src/reference/infrastructure/metrics-summary.ts`, which mirrors the ring sizes                      | `tests/pro-telemetry.test.ts`, `tests/reference-metrics-summary.test.ts`                   |
 | Pre-dispatch debt or preparation records | `pre-dispatch-debt.ts`, `preparation-diagnostic.ts`, `authority-error.ts`                                          | `tests/pro-pre-dispatch-debt-telemetry.test.ts`, `tests/pro-preparation-telemetry.test.ts` |
-| Database diagnostics or timings          | `database-diagnostic.ts`, `database-timing.ts` (statement allowlist)                                               | `tests/pro-database-diagnostic.test.ts`, `tests/database-timing.test.ts`                   |
+| Database diagnostics or timings          | `database-diagnostic.ts`, `database-timing.ts` next to the fenced pool (statement allowlist)                       | `tests/pro-database-diagnostic.test.ts`, `tests/database-timing.test.ts`                   |
 
 Every file on this page is frozen source in the PRO qualification ([AGENTS.md](../../AGENTS.md), "PRO qualification"). A new metric that dashboards or alert rules read also changes files under `ops/`.
 
@@ -199,6 +196,4 @@ In [the design specification](../Progressive-Query-Engine-Production-Design.md):
 
 ## Known divergences
 
-1. **Cursor lifetime.** Section 18.1 names a 15-minute reference lifetime with current and previous keys. The reference worker enforces it (`referenceRuntimeConfigSchema`: at most 2 keys and 900,000 ms); `signedCursor` itself, as a package API, accepts up to 24 hours and four keys so that a host can choose its own policy.
-2. **"Shared" holds single-user code.** `database-timing.ts` and `database-query-observation.ts` name control statements of the coordination adapter, and `signed-cursor.ts` has one caller.
-3. **Layer checks.** `scripts/check-architecture.mjs` has rules for `src/telemetry` and `src/shared/application` but none for `src/shared/infrastructure`, and `src/shared` is not a leaf module (see the known tensions in [the domain map](README.md)).
+1. **Cursor lifetime.** Section 18.1 names a 15-minute reference lifetime with current and previous keys. The reference worker enforces it (`referenceRuntimeConfigSchema`: at most 2 keys and 900,000 ms); `signedCursor` itself accepts up to 24 hours and four keys.

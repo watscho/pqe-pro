@@ -68,16 +68,14 @@ Each dependency between contexts, its kind and the code that shows it are in [re
 
 ### Enforced by tooling
 
-`npm run check:architecture` keeps domain code pure, application code on ports and the engine free of consumer domains. The package build refuses undeclared or unrelated imports. Every rule and its exact reach are in [layering checks](layering.md).
+`npm run check:architecture` keeps domain code pure, application code on ports, the engine free of consumer domains, Catalog and Work Items free of adapters and of each other, and shared code free of every context. The package build refuses undeclared or unrelated imports. Every rule and its exact reach are in [layering checks](layering.md).
 
 ### Conventions
 
 No tool checks these. A review does.
 
-- Catalog and Work Items never import each other.
-- A consumer domain reaches the engine through its application API. The type-only import of `SqlVariant` from the PostgreSQL adapter is the one accepted exception.
 - Domain and application code use only `zod` as a third-party package. The script bans Node builtins and React, not other packages.
-- Directories without a `domain/` or `application/` segment get no layer rule from the script: `src/protocol`, `src/browser`, `src/react`, `src/vue`, `src/telemetry`, `src/shared/infrastructure`, the composition roots, and the infrastructure and presentation layers of `src/execution`. Keep protocol and client code free of Node, database and adapter imports; the last two [layering checks](layering.md) catch part of this.
+- Directories without a `domain/` or `application/` segment get no layer rule from the script: `src/protocol`, `src/browser`, `src/react`, `src/vue`, the composition roots, and the infrastructure and presentation layers of `src/execution`. Keep protocol and client code free of Node, database and adapter imports; the last two [layering checks](layering.md) catch part of this.
 - Framing and HTTP status belong to adapters. Application code throws a `QueryRejection` that carries only a code; `publicProblem` in `src/execution/presentation/node/problem.ts` chooses the status. Domain events and DTOs are not socket writes.
 - Introduce an aggregate or value object only where it protects a real invariant.
 - A provider's wire names never enter the Catalog model. Translation happens in `catalogDeliveryCodec`.
@@ -103,13 +101,6 @@ The entry points, exported names, ownership rules and dependencies of the 16 `@p
 These are facts of the current code, not rules. Do not copy them, and do not remove them as a side effect of other work.
 
 1. `src/execution` and `src/protocol` import each other at directory level. The tooling allows it, because the application rule does not forbid `/protocol/`.
-2. `src/shared` is not a leaf: `infrastructure/signed-cursor.ts` imports `src/execution/domain/query-model.ts`, and `infrastructure/component-metrics.ts` imports `src/telemetry/metrics.ts`, which belongs to a module that itself depends on the engine.
-3. Infrastructure imports infrastructure across contexts: the `SqlVariant` type in both consumer domains, and `FencedPostgresPool` in the store of the Delivery Provider. The provider's composition root also takes `commandHash` and `PublicRuntimeReceiptVerifier` from the coordination adapters.
-4. The reference compositions (`createReferenceRuntime`, `createControlRuntime`, `createProviderRuntime`) and the provider classes import package modules from source, not through the `@pqe-pro` packages, so the build of the reference images does not exercise the package boundaries.
-5. The `pqe.tenant_id` setting is a contract between the generic PostgreSQL adapter and consumer schemas that no type expresses.
-
-## Known divergences
-
-Where the specification `docs/Progressive-Query-Engine-Production-Design.md` and the code disagree, this page describes the code.
-
-- Section 28 says Execution and Catalog communicate through application ports. The `SqlVariant` type import in Catalog's and Work Items' SQL modules is an infrastructure-to-infrastructure dependency.
+2. Infrastructure imports infrastructure across contexts: `FencedPostgresPool` in the store of the Delivery Provider. The provider's composition root also takes `commandHash` and `PublicRuntimeReceiptVerifier` from the coordination adapters.
+3. The reference compositions (`createReferenceRuntime`, `createControlRuntime`, `createProviderRuntime`) and the provider classes import package modules from source, not through the `@pqe-pro` packages, so the build of the reference images does not exercise the package boundaries.
+4. The `pqe.tenant_id` setting is a contract between the generic PostgreSQL adapter and consumer schemas that no type expresses.

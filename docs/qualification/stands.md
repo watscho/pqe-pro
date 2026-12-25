@@ -173,7 +173,7 @@ Afterwards rewrite [state.md](state.md) and append the outcome to [decisions.md]
 
 The `legacy-*` pipeline stages and the npm suites they run (`test:postgres`, `test:e2e`, `test:resilience`, `test:fleet`, `test:coordinator-recovery`) use a native PostgreSQL cluster on `127.0.0.1:55432`, database `pqe_local_test`, managed by `scripts/postgres.mjs`. Its schema and roles are described in [the data model](../domains/data-model.md) and its suites in [the suite reference](../engineering/testing.md).
 
-`localPostgresTarget` in `src/catalog/infrastructure/local-postgres-target.ts` chooses the directory:
+`localPostgresTarget` in `tests/postgres/target.ts` chooses the directory; `tests/postgres/qualification-target.ts` names the active set and its cluster:
 
 | Checkout               | `PQE_PRO_QUALIFICATION_SET` | Target                                                                                       |
 | ---------------------- | --------------------------- | -------------------------------------------------------------------------------------------- |

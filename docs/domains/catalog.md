@@ -20,16 +20,17 @@ The reference runtime registers `products.list.v1` through `defineCatalogQuery`.
 
 ### Files of the registered reference query
 
-| File                               | Role                                                                                    |
-| ---------------------------------- | --------------------------------------------------------------------------------------- |
-| `domain/public-query.ts`           | Browser-safe input schema, `reviewValue`, and the group schemas                         |
-| `domain/registered-model.ts`       | Identity context, authorization output, cursor shape, and the row schemas of the SQL    |
-| `application/public-contract.ts`   | `catalogContract`: identifier, input, base item and groups, built with `defineContract` |
-| `application/registered-query.ts`  | `defineCatalogQuery`: authorization, root loader, `reviews` loader, `delivery` loader   |
-| `infrastructure/registered-sql.ts` | `catalogSqlVariants`: the four fixed SQL statements with parameter, row and size bounds |
-| `infrastructure/delivery-codec.ts` | `catalogDeliveryCodec`: provider wire names in and out; the only place they appear      |
-| `domain/authorization.ts`          | Server-only delivery authorization schema shared with the test fixtures                 |
-| `domain/public-model.ts`           | Product, delivery, identifier and money schemas                                         |
+| File                               | Role                                                                                                |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `domain/public-query.ts`           | Browser-safe input schema, `reviewValue`, and the group schemas                                     |
+| `domain/registered-model.ts`       | Identity context, authorization output and cursor shape                                             |
+| `application/public-contract.ts`   | `catalogContract`: identifier, input, base item and groups, built with `defineContract`             |
+| `application/registered-query.ts`  | `defineCatalogQuery`: authorization, root loader, `reviews` loader, `delivery` loader               |
+| `application/source-rows.ts`       | What the sources return: the row schemas of the SQL, with its column names, and the delivery result |
+| `infrastructure/registered-sql.ts` | `catalogSqlVariants`: the four fixed SQL statements with parameter, row and size bounds             |
+| `infrastructure/delivery-codec.ts` | `catalogDeliveryCodec`: provider wire names in and out; the only place they appear                  |
+| `domain/authorization.ts`          | Server-only delivery authorization schema shared with the test fixtures                             |
+| `domain/public-model.ts`           | Product, delivery, identifier and money schemas                                                     |
 
 ## Language
 
@@ -41,7 +42,7 @@ The reference runtime registers `products.list.v1` through `defineCatalogQuery`.
 | Delivery               | `estimatedDays`, `feeMinor` and the fee's `currency`                                                        | `deliverySchema`, `domain/public-model.ts`               |
 | Delivery context       | A destination the caller owns: `contextId`, `contextVersion`, `providerDestinationToken`. Server-only       | `authorizationSchema`, `domain/authorization.ts`         |
 | Authorization snapshot | The validated, frozen result of authorization that loaders receive as `context.authorized`                  | `catalogAuthorization`, `domain/registered-model.ts`     |
-| Membership             | The row that proves a principal belongs to a tenant, with its `scope_version`                               | `catalogMembershipRows`, `domain/registered-model.ts`    |
+| Membership             | The row that proves a principal belongs to a tenant, with its `scope_version`                               | `catalogMembershipRows`, `application/source-rows.ts`    |
 | Auth scope version     | A version string in the identity; authorization fails when it differs from the membership row               | `authorize` in `application/registered-query.ts`         |
 | Cursor                 | Keyset position `{ id, key }`; `key` is the creation time in microseconds or the price, as a decimal string | `catalogCursor`, `domain/registered-model.ts`            |
 | SQL variant            | A named, fixed SQL statement with a parameter schema, a row schema and row and byte limits                  | `catalogSqlVariants`, `infrastructure/registered-sql.ts` |
@@ -83,7 +84,7 @@ The [coordination and domains CI job](../engineering/continuous-integration.md) 
 | Port                                    | Defined in                          | Implemented by                                                                  |
 | --------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------- |
 | `context.call(source, command, schema)` | Engine (`defineQuery` task context) | `PostgresSource` for the SQL variants; `HttpSource` with `catalogDeliveryCodec` |
-| `CursorCodec<CatalogCursor>`            | `src/shared/application/cursor.ts`  | `signedCursor` in `src/shared/infrastructure/signed-cursor.ts`                  |
+| `CursorCodec<CatalogCursor>`            | `src/shared/application/cursor.ts`  | `signedCursor` in `src/reference/infrastructure/signed-cursor.ts`               |
 | HTTP source codec (`encode`, `decode`)  | `HttpSource` constructor            | `catalogDeliveryCodec`                                                          |
 
 The codec is an anti-corruption layer: the provider described in [the delivery provider page](delivery-provider.md) speaks `product_ids`, `destination_token`, `context_version` and `quotes`, and none of those names exists outside `infrastructure/delivery-codec.ts`.
@@ -94,9 +95,9 @@ Every registered Catalog statement filters by the tenant ID from the verified id
 
 - `domain/` imports `zod` and domain text validators. `scripts/check-architecture.mjs` rejects a Node built-in, React, application, infrastructure, presentation, server, web or protocol import from a domain file; the `no-restricted-imports` rule for `src/**/domain/**` in `eslint.config.mjs` repeats most of that. Other third-party packages are kept out by convention.
 - `application/` imports the engine's application and domain modules, `src/shared/application/cursor.ts` and `src/protocol/`. It may not import infrastructure, presentation, server, web, Node built-ins or React. Enforced by `scripts/check-architecture.mjs`, and in part by the matching ESLint rule.
-- `infrastructure/` uses the engine's domain helpers and the `SqlVariant` type from its PostgreSQL adapter.
+- `infrastructure/` uses the engine's domain helpers and its port `SqlVariant`. It may not import the engine's adapters. Enforced by the same script.
 - Nothing under `src/execution/` may import Catalog. Enforced by `scripts/check-architecture.mjs`.
-- Catalog and [Work Items](work-items.md) do not import each other. Convention only; no tool checks it.
+- Catalog and [Work Items](work-items.md) do not import each other. Enforced by the same script.
 - The reference runtime, its UI and the delivery tests consume Catalog contracts.
 
 ## Bounds, deadlines, cancellation and ownership
@@ -117,14 +118,14 @@ Registered query. Timing and cancellation are enforced by the engine; Catalog on
 
 ## How to change it
 
-| Change                                    | Read first                                                                                                               | Tests that cover it                                                           |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| A field of a product or a delivery quote  | `domain/public-model.ts`, `registered-sql.ts`, `delivery-codec.ts` and the [comparison fixtures](delivery-comparison.md) | `tests/core.test.ts`, `tests/pro/domains.test.ts`                             |
-| A sort order or the cursor                | `domain/public-query.ts`, `domain/registered-model.ts`, `root.load`, `rootSql` in `registered-sql.ts`                    | `tests/pro/catalog-pagination.ts`, run by `tests/pro/domains.test.ts`         |
-| A new optional group                      | `catalogGroupSchemas`, `defineCatalogQuery`, a new SQL variant or source; the contract allows at most four groups        | `tests/pro/domains.test.ts`, `tests/pro/feature-containment.test.ts`          |
-| The authorization rule                    | `authorize`, variant `catalog.authorize`, the reference schema in the [data model](data-model.md)                        | `tests/pro/domains.test.ts`                                                   |
-| The provider wire                         | `infrastructure/delivery-codec.ts` and [the delivery provider page](delivery-provider.md)                                | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`       |
-| Local transaction and settlement handling | `tests/postgres/reader.ts`, [ADR 001](../adr/001-local-postgres-adapter.md)                                              | `tests/postgres/qualification.test.ts`, `tests/resilience/resilience.test.ts` |
+| Change                                    | Read first                                                                                                                          | Tests that cover it                                                           |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| A field of a product or a delivery quote  | `domain/public-model.ts`, `registered-sql.ts`, `delivery-codec.ts` and the [comparison fixtures](delivery-comparison.md)            | `tests/core.test.ts`, `tests/pro/domains.test.ts`                             |
+| A sort order or the cursor                | `domain/public-query.ts`, `domain/registered-model.ts`, `application/source-rows.ts`, `root.load`, `rootSql` in `registered-sql.ts` | `tests/pro/catalog-pagination.ts`, run by `tests/pro/domains.test.ts`         |
+| A new optional group                      | `catalogGroupSchemas`, `defineCatalogQuery`, a new SQL variant or source; the contract allows at most four groups                   | `tests/pro/domains.test.ts`, `tests/pro/feature-containment.test.ts`          |
+| The authorization rule                    | `authorize`, variant `catalog.authorize`, the reference schema in the [data model](data-model.md)                                   | `tests/pro/domains.test.ts`                                                   |
+| The provider wire                         | `infrastructure/delivery-codec.ts` and [the delivery provider page](delivery-provider.md)                                           | `tests/pro/provider.test.ts`, `tests/pro/provider-cancellation.test.ts`       |
+| Local transaction and settlement handling | `tests/postgres/reader.ts`, [ADR 001](../adr/001-local-postgres-adapter.md)                                                         | `tests/postgres/qualification.test.ts`, `tests/resilience/resilience.test.ts` |
 
 Every file under `src/` is frozen source during a qualification; read [the qualification process](../qualification/process.md) before editing while a candidate is frozen. The PRO, PostgreSQL, resilience, fleet and recovery suites start services and are run only in an agreed testing stage.
 
@@ -133,9 +134,3 @@ The [registered query tests](../../tests/pro-registered-queries.test.ts) cover t
 ## Specification sections
 
 In `docs/Progressive-Query-Engine-Production-Design.md`: [section 4](../Progressive-Query-Engine-Production-Design.md#section-4) (root and groups, invariants, values), [section 5](../Progressive-Query-Engine-Production-Design.md#section-5) (bounded contexts), [section 6](../Progressive-Query-Engine-Production-Design.md#section-6) (request and input limits), [section 13](../Progressive-Query-Engine-Production-Design.md#section-13) (error codes), [section 14](../Progressive-Query-Engine-Production-Design.md#section-14) (PostgreSQL adapter, reference read model, reviews batch, the local slice and its debt recovery), [section 15](../Progressive-Query-Engine-Production-Design.md#section-15) (HTTP batch adapter), [section 18](../Progressive-Query-Engine-Production-Design.md#section-18) (keyset cursor), [section 20](../Progressive-Query-Engine-Production-Design.md#section-20) (security and multi-tenancy) and [Appendix C](../Progressive-Query-Engine-Production-Design.md#appendix-c) (request schema and output rules).
-
-## Known divergences and open questions
-
-Each item was checked in the code and in the specification. The code is what runs; none of these is decided here.
-
-1. **SQL shapes.** `domain/registered-model.ts` holds row shapes with SQL column names.
