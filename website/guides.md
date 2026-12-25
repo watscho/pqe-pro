@@ -407,6 +407,71 @@ export function loadCount(context: TaskContext<{board: string}>) {
 
 Bound request messages to 16 KiB and responses to 64 KiB. Cancellation closes local I/O. A missing terminal status leaves the remote outcome unknown. Use this adapter for reads where local accounting is appropriate.
 
+# MongoDB
+
+Since 0.9.0. `@pqe-pro/source-mongodb` reads documents from MongoDB 7.0, 8.0, 8.3 and 9.0, from a replica set or a single server. Queries are registered at startup; a loader names one and supplies values.
+
+## Read documents
+
+Install `@pqe-pro/source-mongodb` and `zod`. Create one user per tenant, with the role `read` on the database of that tenant and nothing else.
+
+```ts
+// prices.ts
+import { MongodbSource, param, type MongodbVariant } from "@pqe-pro/source-mongodb";
+import type { TaskContext } from "@pqe-pro/core";
+import * as z from "zod";
+
+declare function secret(name: string): string;
+
+const price = z.strictObject({productId: z.string(), amount: z.string(), currency: z.string()});
+const prices: MongodbVariant = {
+  id: "prices",
+  collection: "prices",
+  find: {productId: {$in: param("ids", "objectId")}},
+  project: {_id: 0, productId: 1, amount: 1, currency: 1},
+  parameters: z.strictObject({ids: z.array(z.string()).max(50)}),
+  row: price, maxRows: 50, maxBytes: 16384
+};
+export const catalog = new MongodbSource({
+  id: "catalog",
+  hosts: ["m1.example.com:27017", "m2.example.com:27017", "m3.example.com:27017"],
+  replicaSet: "rs0",
+  tenants: [{tenantId: "acme", user: "pqe_acme", password: secret("acme"), database: "acme"}]
+}, [prices]);
+
+export function loadPrices(ids: readonly string[], context: TaskContext<unknown>) {
+  return context.call("catalog", {variant: "prices", parameters: {ids}}, z.array(price));
+}
+```
+
+- **A value is only a value.** `param("ids", "objectId")` takes one text or a list of texts and turns each into an `ObjectId`. The other types are `date`, `uuid`, `decimal` and `long`; without a type, texts, numbers and booleans stay as they are. An object such as `{ "$ne": null }` is refused.
+- **Compare with the stored type.** MongoDB finds nothing when a text is compared with an `ObjectId` or a date. Without the right type an answer is empty, not wrong.
+- **Documents arrive as JSON.** `ObjectId`, UUID, `Decimal128` and 64-bit integers become text and dates become ISO text, so no digit is lost. Other binary data fails the call; leave it out with `project`.
+- **Use `aggregate` for more.** It takes a list of stages, for example `$match`, `$group` and `$lookup`. Stages that write, server-side JavaScript and unknown stages stop the start.
+- **Create the collections yourself.** MongoDB answers a query on a misspelled collection with an empty list. The source checks every name once and reports `MONGODB_COLLECTION_MISSING`. A collection that appears only with its first document is missing until then.
+
+## One collection for all tenants
+
+If tenants share a collection, give each of them a view and a role that can only read this view:
+
+```js
+db.createView("prices_acme", "prices", [{ $match: { tenant: "acme" } }]);
+db.createRole({
+  role: "acme",
+  roles: [],
+  privileges: [{ resource: { db: "shop", collection: "prices_acme" }, actions: ["find"] }],
+});
+```
+
+Then name the view in the settings of the tenant: `views: { prices: "prices_acme" }`. The query still says `prices`. The source reads the privileges of every user before the first query. It refuses a user that can write, read another database, or read the shared collection itself. Whether the view filters correctly is for you to test.
+
+## Connections, cancellation and outages
+
+- **Up to 12 connections per process.** One connection per slot stays open for 10 seconds after its last query. Cancelling opens a second one for a moment. The capacity holds for all tenants together.
+- **Cancellation stops the query on the server**, and the slot is free when the server has confirmed it. MongoDB 7.0 cannot interrupt one long computation; if it takes a second longer than the deadline, the source reports SOURCE_DEBT and stops.
+- **During an election** the calls fail and are not repeated. A planned restart leaves no debt, a crash during a query does. Use `failureScope: "source"` for optional groups, so that such a debt closes the source and not the engine.
+- **Not supported:** sharded clusters, Atlas Free and Flex, `mongodb+srv` addresses, and databases that imitate MongoDB. Atlas from M10 fits the documented requirements but has not been tested.
+
 # Coordination and recovery
 
 Use a shared authority when multiple workers consume one physical connection budget. Board's in-process example cannot arbitrate across replicas. Keep the controller, ledger and runtime signing service on private infrastructure.
@@ -539,22 +604,29 @@ Inspect source health, quarantined executions, cancellation debt and transport a
 
 The client only ever sees a fixed code. Pass onError to createPqe or to the engine: its error carries that code, and error.cause the reason. Without onError, createPqe writes both to console.error.
 
-| Reason                                                          | What to do                                                                                                                                               |
-| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PAGE_SIZE_EXCEEDED                                              | The root loader returned more rows than the page asked for. Pass the requested size on to the source.                                                    |
-| INVALID_PAGE_INFO_OR_BYTE_LIMIT                                 | An empty page says that a next one exists, a cursor is longer than 2 KiB, or the page is larger than maxMaterializedBytes of the contract.               |
-| JSON_ARRAY_LIMIT                                                | A REST or HTTP service answered with a list of more than 200 elements. Request smaller pages.                                                            |
-| JSON_KEY_LIMIT, DTO_KEY_LIMIT, DTO_NODE_LIMIT                   | An answer holds more than 4096 object keys or 16384 values, counted before the schema of the loader drops any. Ask the service for fewer fields or rows. |
-| UNEXPECTED_CONTENT_TYPE_OR_ENCODING                             | The service did not answer with JSON, or compressed it with something other than gzip. A login or error page in HTML looks like this.                    |
-| REST_TOKEN_NOT_A_HEADER_VALUE, GRAPHQL_TOKEN_NOT_A_HEADER_VALUE | The token function of the source returned a promise, an empty text or a line break. It has to return the token itself.                                   |
-| GRAPHQL_REQUEST_REFUSED                                         | The GraphQL service refused a registered query before it ran. The reason names the query, line, column and code. Correct its text or the variables.      |
-| GRAPHQL_FIELD_FAILED                                            | A field of a GraphQL answer failed. The reason names the query, the place and the code. If the code means an outage, add it to serviceErrors.            |
-| NOT_A_GRAPHQL_RESPONSE                                          | The service answered with JSON that has neither data nor errors. Check the address.                                                                      |
-| GRAPHQL_REQUEST_TOO_LARGE                                       | The query and its variables together are larger than 16 KiB. Pass fewer IDs or a shorter query.                                                          |
-| UNREGISTERED_GRAPHQL_OPERATION                                  | A loader named a query that is not registered with its GraphqlSource.                                                                                    |
-| UNREGISTERED_LOOKUP, INVALID_LOOKUP_IDS                         | A Redis loader named a lookup that is not registered, passed no or repeated IDs, or more than one ID to a GET.                                           |
-| UNREGISTERED_GRPC_METHOD                                        | A gRPC loader named a method that is not registered with its source.                                                                                     |
-| DUPLICATE_COLUMN_NAME, EXPECTED_ONE_RESULT_SET                  | A MySQL statement returned two columns with one name, or not exactly one result. Name the columns with AS.                                               |
+| Reason                                                                           | What to do                                                                                                                                               |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PAGE_SIZE_EXCEEDED                                                               | The root loader returned more rows than the page asked for. Pass the requested size on to the source.                                                    |
+| INVALID_PAGE_INFO_OR_BYTE_LIMIT                                                  | An empty page says that a next one exists, a cursor is longer than 2 KiB, or the page is larger than maxMaterializedBytes of the contract.               |
+| JSON_ARRAY_LIMIT                                                                 | A REST or HTTP service answered with a list of more than 200 elements. Request smaller pages.                                                            |
+| JSON_KEY_LIMIT, DTO_KEY_LIMIT, DTO_NODE_LIMIT                                    | An answer holds more than 4096 object keys or 16384 values, counted before the schema of the loader drops any. Ask the service for fewer fields or rows. |
+| UNEXPECTED_CONTENT_TYPE_OR_ENCODING                                              | The service did not answer with JSON, or compressed it with something other than gzip. A login or error page in HTML looks like this.                    |
+| REST_TOKEN_NOT_A_HEADER_VALUE, GRAPHQL_TOKEN_NOT_A_HEADER_VALUE                  | The token function of the source returned a promise, an empty text or a line break. It has to return the token itself.                                   |
+| GRAPHQL_REQUEST_REFUSED                                                          | The GraphQL service refused a registered query before it ran. The reason names the query, line, column and code. Correct its text or the variables.      |
+| GRAPHQL_FIELD_FAILED                                                             | A field of a GraphQL answer failed. The reason names the query, the place and the code. If the code means an outage, add it to serviceErrors.            |
+| NOT_A_GRAPHQL_RESPONSE                                                           | The service answered with JSON that has neither data nor errors. Check the address.                                                                      |
+| GRAPHQL_REQUEST_TOO_LARGE                                                        | The query and its variables together are larger than 16 KiB. Pass fewer IDs or a shorter query.                                                          |
+| UNREGISTERED_GRAPHQL_OPERATION                                                   | A loader named a query that is not registered with its GraphqlSource.                                                                                    |
+| UNREGISTERED_LOOKUP, INVALID_LOOKUP_IDS                                          | A Redis loader named a lookup that is not registered, passed no or repeated IDs, or more than one ID to a GET.                                           |
+| UNREGISTERED_GRPC_METHOD                                                         | A gRPC loader named a method that is not registered with its source.                                                                                     |
+| DUPLICATE_COLUMN_NAME, EXPECTED_ONE_RESULT_SET                                   | A MySQL statement returned two columns with one name, or not exactly one result. Name the columns with AS.                                               |
+| MONGODB_REFUSED                                                                  | MongoDB refused the sign-in or a query. The reason names the query, the number and the name of the error, for example 13 Unauthorized.                   |
+| MONGODB_COLLECTION_MISSING                                                       | A collection of the named query does not exist, or this user cannot see it. Check the spelling, the views and the role.                                  |
+| MONGODB_USER_TOO_POWERFUL                                                        | The user of a tenant can write, or read more than its tenant. Give it the role read on its own database only, or find on its own views.                  |
+| MONGODB_PARAMETER_MISSING, MONGODB_PARAMETER_UNUSED, MONGODB_PARAMETER_INVALID   | A loader passed too few or too many values to a MongoDB query, or a value that does not fit the type of its param.                                       |
+| MONGODB_VALUE_UNSUPPORTED                                                        | A document holds a value without a JSON form, such as binary data. Leave the field out with project.                                                     |
+| MONGODB_SHARDED_CLUSTER, MONGODB_SERVER_UNSUPPORTED, MONGODB_REPLICA_SET_DIFFERS | The address leads to a mongos, to a server before 7.0 or one that imitates MongoDB, or to another replica set.                                           |
+| MONGODB_SERVER_UNKNOWN                                                           | The server signed the user in without knowing the password. Check the address and the certificate.                                                       |
 
 For refused requests, such as wrong SQL or HTTP 400, see [when a source refuses your request](#sources).
 

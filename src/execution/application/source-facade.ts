@@ -193,7 +193,7 @@ export class SourceFacades {
         !validFailureScope(adapter.failureScope) ||
         !validPartialCapacity(adapter.preparationCapacity, adapter.capacity) ||
         !validPartialCapacity(adapter.tenantCapacity, adapter.capacity) ||
-        ((adapter.kind === "postgres" || adapter.kind === "mysql") &&
+        ((adapter.kind === "postgres" || adapter.kind === "mysql" || adapter.kind === "mongodb") &&
           adapter.capacityScope !== "local_and_remote") ||
         ((adapter.kind === "grpc" || adapter.kind === "redis") &&
           adapter.capacityScope !== "local_io") ||

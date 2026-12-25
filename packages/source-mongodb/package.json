@@ -1,0 +1,53 @@
+{
+  "name": "@pqe-pro/source-mongodb",
+  "version": "0.8.2",
+  "description": "Tenant-scoped, bounded MongoDB source for the Progressive Query Engine.",
+  "license": "MIT",
+  "keywords": [
+    "progressive",
+    "query",
+    "streaming",
+    "ndjson",
+    "deadline",
+    "typescript",
+    "mongodb",
+    "bson"
+  ],
+  "homepage": "https://watscho.github.io/pqe-pro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/watscho/pqe-pro.git",
+    "directory": "packages/source-mongodb"
+  },
+  "bugs": {
+    "url": "https://github.com/watscho/pqe-pro/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/exports/mongodb.d.ts",
+      "import": "./dist/exports/mongodb.js",
+      "default": "./dist/exports/mongodb.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "NOTICE.md",
+    "dependency-notices.json",
+    "sbom.cdx.json"
+  ],
+  "dependencies": {
+    "@pqe-pro/core": "0.8.2",
+    "bson": "7.4.0",
+    "zod": "^4.4.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
