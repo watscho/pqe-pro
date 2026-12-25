@@ -20,7 +20,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 40](../roadmap.md#high-level-api) track it. Items 26 to 40 are done and released.
 
-[Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the benchmark (7) are open.
+[Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
 Open owner decisions:
 

@@ -4,7 +4,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
-- CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). The packages did not change.
+- CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). Both passed on 0.8.2. The packages did not change.
 
 ## 0.8.2
 
