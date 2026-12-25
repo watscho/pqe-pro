@@ -453,6 +453,18 @@ void test("a replica set is searched for its primary, also after a change", asyn
   const reading = sourceFor(t, [dead, one.address], { read: "secondary" });
   assert.deepEqual(await call(reading).result, [plainRow]);
   assert.deepEqual(one.commands.at(-1)?.$readPreference, { mode: "secondaryPreferred" });
+
+  // The connection that cancels a command asks the same secondary.
+  one.script.query = (received) => {
+    received.onKill = () => {
+      received.answer(refusal(11601, "Interrupted"));
+    };
+  };
+  const long = call(reading);
+  await wait(40);
+  long.cancel(new TaskFailure("CANCELLED"));
+  await assert.rejects(long.result, /CANCELLED/u);
+  assert.equal((await long.settled).state, "settled");
 });
 
 void test("a cancelled call that never sent its query leaves nothing behind", async (t) => {

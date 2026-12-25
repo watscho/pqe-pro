@@ -337,10 +337,7 @@ export class MongodbSource implements SourceAdapter {
       checked.add(tenantId);
       this.#check(call);
     }
-    const preference = this.#config.read === "secondary" && {
-      $readPreference: { mode: "secondaryPreferred" },
-    };
-    const command = { ...call.command, maxTimeMS: remainingMs(), ...preference };
+    const command = { ...call.command, maxTimeMS: remainingMs() };
     const answer = await untilAborted(session.run(command, database, variant.id), signal);
     const parsed = answerSchema.safeParse(answer);
     if (!parsed.success) {
