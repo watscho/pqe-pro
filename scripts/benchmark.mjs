@@ -5,8 +5,10 @@ import {
 } from "./qualification/reference-browser.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { platform, release, arch } from "node:os";
+import { platform, release, arch, cpus, totalmem } from "node:os";
 import { driverVersion } from "./observed-versions.mjs";
+import { claimRunLock } from "./run-lock.mjs";
+import { stockBrowser, useStockBrowsers } from "../tests/e2e/ci.ts";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH = resolve(".cache/playwright");
 const { chromium } = await import("@playwright/test");
@@ -15,7 +17,26 @@ const samples = Number(process.env.PQE_BENCH_SAMPLES ?? 30);
 if (!Number.isSafeInteger(samples) || samples < 3 || samples > 300) {
   throw new Error("Samples must be 3..300");
 }
-const browserSession = await referenceBrowserSession();
+// Only the reference host has the patched reference browser. CI measures with the stock browser of
+// Playwright, says so in the report and never writes into the directory of the reference results.
+const stock = useStockBrowsers();
+const directory = `artifacts/delivery/${stock ? "benchmark-stock" : "benchmark"}`;
+const launch = () =>
+  stock ? chromium.launch({ headless: true }) : launchQualificationBrowser(chromium);
+const close = (owned) => (stock ? owned.close() : closeQualificationBrowser(owned));
+
+async function stockBrowserSession() {
+  const lock = await claimRunLock("benchmark-stock-playwright");
+  return {
+    before: stockBrowser,
+    async finish() {
+      await lock.release();
+      return stockBrowser;
+    },
+  };
+}
+
+const browserSession = await (stock ? stockBrowserSession() : referenceBrowserSession());
 let browser;
 try {
   const health = await fetch(`${baseUrl}/health`);
@@ -35,7 +56,7 @@ try {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ profile: "slow" }),
   });
-  browser = await launchQualificationBrowser(chromium);
+  browser = await launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -61,6 +82,14 @@ try {
   const quantile = (values, percentile) =>
     [...values].sort((a, b) => a - b)[Math.max(0, Math.ceil(values.length * percentile) - 1)] ??
     null;
+  const distribution = (values) => ({
+    minimum: quantile(values, 0),
+    p25: quantile(values, 0.25),
+    median: quantile(values, 0.5),
+    p75: quantile(values, 0.75),
+    p95: quantile(values, 0.95),
+    maximum: quantile(values, 1),
+  });
   const summary = variants.map((variant) => {
     const rows = results.filter((row) => row.variant === variant);
     const initial = rows.map((row) => row.firstCardsCommitMs).filter((value) => value !== null);
@@ -69,10 +98,8 @@ try {
       variant,
       samples: rows.length,
       full: rows.filter((row) => row.status === "full").length,
-      firstCardsMedianMs: quantile(initial, 0.5),
-      firstCardsP95Ms: quantile(initial, 0.95),
-      completeMedianMs: quantile(complete, 0.5),
-      completeP95Ms: quantile(complete, 0.95),
+      firstCardsMs: distribution(initial),
+      completeMs: distribution(complete),
       httpRequests: rows.reduce((sum, row) => sum + row.httpRequests, 0),
     };
   });
@@ -111,6 +138,12 @@ try {
     browser: await browser.version(),
     referenceBrowser: browserSession.before,
     os: `${platform()} ${release()} ${arch()}`,
+    host: {
+      processor: cpus()[0]?.model ?? "unknown",
+      processors: cpus().length,
+      memoryGiB: Math.round(totalmem() / 1024 ** 3),
+      runnerImage: process.env.ImageVersion ?? null,
+    },
     baseUrl,
     nginxHeader: health.headers.get("x-pqe-proxy"),
     catalog: after.catalog,
@@ -133,6 +166,9 @@ try {
       after.catalog.kind === "postgres"
         ? `Real local PostgreSQL ${String(after.catalog.serverVersion)} with seeded synthetic data and fixed test identity`
         : "Fixture catalog and fixed local demo identity",
+      stock
+        ? "Stock Playwright Chromium on a shared CI runner: compare the variants of one run, not the times of two runs"
+        : "The patched reference Chromium of the reference host",
       "Local HTTP/1.1 Nginx route, not a production CDN/WAF topology",
       "Delivery remains a same-process HTTP simulator, not a real provider",
       "Closed-loop sequential development benchmark, not load/capacity or SLO qualification",
@@ -140,22 +176,24 @@ try {
       "CPU/request, peak memory, confidence intervals and repeated traffic envelopes are not qualified",
     ],
   };
-  await mkdir("artifacts/delivery/benchmark", { recursive: true });
-  await writeFile(
-    "artifacts/delivery/benchmark/benchmark.json",
-    JSON.stringify(report, null, 2) + "\n",
-  );
+  await mkdir(directory, { recursive: true });
+  await writeFile(`${directory}/benchmark.json`, JSON.stringify(report, null, 2) + "\n");
   const fmt = (value) => (value === null ? "n/a" : value.toFixed(1));
-  const table = summary
-    .map(
-      (row) =>
-        `| ${row.variant} | ${row.samples} | ${row.full} | ${fmt(row.firstCardsMedianMs)} | ${fmt(row.firstCardsP95Ms)} | ${fmt(row.completeMedianMs)} | ${fmt(row.completeP95Ms)} | ${row.httpRequests} |`,
+  const table = [
+    ["First cards", "firstCardsMs"],
+    ["Complete", "completeMs"],
+  ]
+    .flatMap(([label, field]) =>
+      summary.map(
+        (row) =>
+          `| ${label} | ${row.variant} | ${row.samples} | ${row.full} | ${Object.values(row[field]).map(fmt).join(" | ")} | ${row.httpRequests} |`,
+      ),
     )
     .join("\n");
-  const markdown = `# Local ${after.catalog.kind} browser/proxy comparison\n\nDate: ${dateLabel} (Asia/Tbilisi). Generated at ${report.generatedAt}.\n\nB = ordinary JSON; C = progressive NDJSON; D = root JSON followed by independently authorized enrichment by ID.\n\nExecuted in Chromium ${report.browser}, Node ${report.node}, ${report.os}, through ${baseUrl} with the verified Nginx response header. Catalog: ${after.catalog.kind}${after.catalog.kind === "postgres" ? ` ${after.catalog.serverVersion}, ${driver}, direct read-only/RLS connection` : ""}. Artificial root delay: ${report.artificialRootDelayMs} ms. HTTP simulator delay: 600 ms. Shared client end-to-end budget: 1500 ms. Three warmup runs per variant; ${samples} sequential measured rounds per variant, with order rotated each round.\n\n| Variant | Samples | Full | First cards median ms | First cards p95 ms | Complete median ms | Complete p95 ms | HTTP requests |\n|---|---:|---:|---:|---:|---:|---:|---:|\n${table}\n\nMeasured application counter deltas: ${JSON.stringify(counterDelta)}. PostgreSQL deltas: ${JSON.stringify(postgresDelta)}. Both D boundaries and reauthorization are included. Final local resources: ${JSON.stringify(after.active)}. Final catalog pool: ${JSON.stringify(after.catalog)}. Browser page errors: ${pageErrors.length}.\n\nThe latch E2E proves ordering independently of these timings. This is no production SLO, capacity claim, statistical C/D superiority or architecture sign-off. The earlier fixture run is preserved separately; its artificial 25 ms root delay prevents attributing the between-stage difference solely to PostgreSQL.\n\n## Evidence limits\n\n${report.limitations.map((value) => `- ${value}`).join("\n")}\n\nRaw observations: [benchmark.json](benchmark.json).\n`;
-  await writeFile("artifacts/delivery/benchmark/benchmark.md", markdown);
-  await page.screenshot({ path: "artifacts/delivery/benchmark/comparison.png", fullPage: true });
-  const archive = `artifacts/delivery/benchmark/${after.catalog.kind}`;
+  const markdown = `# Local ${after.catalog.kind} browser/proxy comparison\n\nDate: ${dateLabel} (Asia/Tbilisi). Generated at ${report.generatedAt}.\n\nB = ordinary JSON; C = progressive NDJSON; D = root JSON followed by independently authorized enrichment by ID.\n\nExecuted in ${stock ? "stock Playwright" : "the reference"} Chromium ${report.browser}, Node ${report.node}, ${report.os}, ${report.host.processors} × ${report.host.processor} with ${report.host.memoryGiB} GiB, through ${baseUrl} with the verified Nginx response header. Catalog: ${after.catalog.kind}${after.catalog.kind === "postgres" ? ` ${after.catalog.serverVersion}, ${driver}, direct read-only/RLS connection` : ""}. Artificial root delay: ${report.artificialRootDelayMs} ms. HTTP simulator delay: 600 ms. Shared client end-to-end budget: 1500 ms. Three warmup runs per variant; ${samples} sequential measured rounds per variant, with order rotated each round.\n\nTimes in milliseconds from the start of the request.\n\n| Measure | Variant | Samples | Full | Minimum | p25 | Median | p75 | p95 | Maximum | HTTP requests |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n${table}\n\nMeasured application counter deltas: ${JSON.stringify(counterDelta)}. PostgreSQL deltas: ${JSON.stringify(postgresDelta)}. Both D boundaries and reauthorization are included. Final local resources: ${JSON.stringify(after.active)}. Final catalog pool: ${JSON.stringify(after.catalog)}. Browser page errors: ${pageErrors.length}.\n\nThe latch E2E proves ordering independently of these timings. This is no production SLO, capacity claim, statistical C/D superiority or architecture sign-off. The earlier fixture run is preserved separately; its artificial 25 ms root delay prevents attributing the between-stage difference solely to PostgreSQL.\n\n## Evidence limits\n\n${report.limitations.map((value) => `- ${value}`).join("\n")}\n\nRaw observations: [benchmark.json](benchmark.json).\n`;
+  await writeFile(`${directory}/benchmark.md`, markdown);
+  await page.screenshot({ path: `${directory}/comparison.png`, fullPage: true });
+  const archive = `${directory}/${after.catalog.kind}`;
   await mkdir(archive, { recursive: true });
   if (after.catalog.kind === "postgres") {
     await writeFile(`${archive}/benchmark.json`, JSON.stringify(report, null, 2) + "\n");
@@ -169,13 +207,13 @@ try {
 } finally {
   try {
     if (browser) {
-      await closeQualificationBrowser(browser);
+      await close(browser);
     }
   } finally {
     const verification = await browserSession.finish();
-    await mkdir("artifacts/delivery/benchmark", { recursive: true });
+    await mkdir(directory, { recursive: true });
     await writeFile(
-      "artifacts/delivery/benchmark/benchmark-reference-browser.json",
+      `${directory}/${stock ? "stock-browser" : "benchmark-reference-browser"}.json`,
       JSON.stringify(verification, null, 2) + "\n",
     );
   }
