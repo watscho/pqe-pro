@@ -24,6 +24,8 @@ export const policySchema = z
     requiredDeadlineMs: z.number().int().positive(),
     maxDurationMs: z.number().int().positive(),
     maxConcurrentGroups: z.number().int().min(1).max(4),
+    /** Groups beyond `maxConcurrentGroups` that may start while their source has a free place. */
+    extraGroups: z.number().int().min(0).max(3).optional(),
     writeIdleTimeoutMs: z.number().int().positive(),
     terminalWriteGraceMs: z.number().int().positive(),
     cleanupGraceMs: z.number().int().positive(),
@@ -35,6 +37,9 @@ export const policySchema = z
       p.admissionTimeoutMs >= p.requiredDeadlineMs
     ) {
       context.addIssue({ code: "custom", message: "Invalid deadline ordering" });
+    }
+    if (p.maxConcurrentGroups + (p.extraGroups ?? 0) > 4) {
+      context.addIssue({ code: "custom", message: "At most four groups may run at once" });
     }
   });
 export type ExecutionPolicy = z.infer<typeof policySchema>;
@@ -100,7 +105,7 @@ export function patchByteBudget(
 ): number {
   return 1024 + count * (limits.maxGroupValueBytes + 448);
 }
-/** A group starts only after its whole patch has room in the event buffer. */
+/** The groups that may always run at once: each starts only after its whole patch has room. */
 export function streamedTogether(
   limits: Readonly<QueryLimits>,
   policy: Readonly<ExecutionPolicy>,

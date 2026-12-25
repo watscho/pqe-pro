@@ -253,6 +253,11 @@ export class SourceFacades {
     }
     this.validate(source, batch, duration);
   }
+  /** Places that a group of this tenant could take now. None while the breaker is not closed. */
+  optionalRoom(source: string, tenant: string): number {
+    const entry = this.#get(source);
+    return entry.openUntil ? 0 : entry.admission.optionalRoom(tenant);
+  }
   get healthy() {
     return (
       this.authority.healthy() &&

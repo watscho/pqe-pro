@@ -1,11 +1,11 @@
 # Where the time of a request goes
 
-A split of the time of an answer into waiting for services, scheduling, PQE itself, transport and rendering, with the bottlenecks in order. Measured on 25 December 2026 for [roadmap item 16](roadmap.md#performance-and-memory), after 0.8.2. It changes no limit, default or behaviour; [items 44 to 46](roadmap.md#performance-and-memory) are proposals that follow from it.
+A split of the time of an answer into waiting for services, scheduling, PQE itself, transport and rendering, with the bottlenecks in order. Measured on 25 December 2026 for [roadmap item 16](roadmap.md#performance-and-memory), after 0.8.2. It changed nothing itself. [Item 44](#1-groups-wait-for-their-turn) has removed the first bottleneck since; items 45 and 46 are proposals. The tables show the state before.
 
 ## Result
 
-- **PQE adds 3.5 to 5.5 ms to an answer** at 60 requests a second, and 7 to 10 ms or more to the slowest 5 %. The rest is the time of the services and, in `page`, a wait that a setting removes.
-- **A third of the time of a `page` is groups waiting for their turn.** Two groups run at once, so with four groups 203 of 617 ms pass before the last one starts. With all four at once the answer takes 415 ms, and the same memory serves 38 instead of 25 pages a second.
+- **PQE adds 3.5 to 5.5 ms to an answer** at 60 requests a second, and 7 to 10 ms or more to the slowest 5 %. The rest is the time of the services and, in `page`, a wait that is gone now.
+- **A third of the time of a `page` is groups waiting for their turn.** Two groups ran at once, so with four groups 203 of 617 ms passed before the last one started. Now up to four run while their sources are free: the answer takes 416 ms, and the same memory serves 38 instead of 26 pages a second.
 - **Checking values, most of them again and again, is the largest part of the processor time:** 47 to 71 % of the JavaScript in the four modes, and 90 % for values of many small objects.
 - **Transport and rendering are not a bottleneck.** On a device four times slower, a group is on the screen 8 ms after the server has published it.
 
@@ -65,7 +65,7 @@ On the slower device all six events of a `page` together occupy the main thread 
 
 ### 1. Groups wait for their turn
 
-**Measured.** `page`, `enrich` and `search` run two groups at once, `card` and `patient` four. With the setting `policy: { maxConcurrentGroups: 4 }`:
+**Measured.** `page`, `enrich` and `search` ran two groups at once, `card` and `patient` four. With the setting `policy: { maxConcurrentGroups: 4 }`:
 
 | `page`, four groups                 | Two at once | Four at once |
 | ----------------------------------- | ----------: | -----------: |
@@ -75,9 +75,9 @@ On the slower device all six events of a `page` together occupy the main thread 
 
 The processor time of an answer stays the same. The wait depends on the services: it is the time of the groups that run before the last one. It also counts against the timeout of the waiting group.
 
-**Proposal, item 44.** The first idea, four at once as the default, failed its check: a full source then returns fewer values, 54 instead of 60 % at 10 requests a second, and one with the profile `scarce` never returns the third and fourth group. [ADR 017](adr/017-more-groups-while-the-source-is-free.md) proposes to start them only while their source has a free place. A prototype answered in 417 ms and lost nothing on a full source. Until then the setting is available to every host whose sources have room.
+**Done, item 44.** Four at once as the default failed its check: a full source then returned fewer values, 54 instead of 60 % at 10 requests a second, and one with the profile `scarce` never returned the third and fourth group. Now a third and fourth group start only while their source has a free place ([ADR 017](adr/017-more-groups-while-the-source-is-free.md)). The turn is 1.3 ms with free sources, and nothing is lost on a full one.
 
-**How to verify.** `npm run profile:stages -- --workload page --slowdown none` shows a turn below 3 ms. A second load sends all groups to one source at 5, 10 and 15 requests a second, and to a `scarce` one; the share of ready values must not fall below that of two at once. A `page` with 50 rows, whose groups do not fit side by side, must still start.
+**How to verify.** `npm run profile:stages -- --workload page --slowdown none` shows a turn below 3 ms. The ADR describes the load test with one busy source.
 
 ### 2. Values are checked many times
 

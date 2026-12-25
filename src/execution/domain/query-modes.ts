@@ -21,6 +21,8 @@ export interface QueryModeDefinition {
   readonly restMs: number;
 }
 const rowShape = { maxBaseItemBytes: 1024, maxGroupValueBytes: 768 };
+/** Two groups always run, and two more while their source has a free place. */
+const rowPolicy = Object.freeze({ ...referencePolicy, extraGroups: 2 });
 const cardShape = Object.freeze({
   maxPageSize: 1,
   maxBaseItemBytes: 8192,
@@ -31,7 +33,7 @@ export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Obje
   /** A list with slow details. */
   page: Object.freeze({
     shape: Object.freeze({ maxPageSize: 18, ...rowShape }),
-    policy: referencePolicy,
+    policy: rowPolicy,
     restMs: 0,
   }),
   /** One entity with widgets from several systems. */
@@ -43,13 +45,13 @@ export const queryModes: Readonly<Record<QueryMode, QueryModeDefinition>> = Obje
   /** Details for IDs that the caller already has. */
   enrich: Object.freeze({
     shape: Object.freeze({ maxPageSize: 50, ...rowShape }),
-    policy: referencePolicy,
+    policy: rowPolicy,
     restMs: 0,
   }),
   /** Suggestions or a filter that follows typing. Longer than the usual pause between two keys. */
   search: Object.freeze({
     shape: Object.freeze({ maxPageSize: 10, ...rowShape }),
-    policy: referencePolicy,
+    policy: rowPolicy,
     restMs: 300,
   }),
   /** A card with a widget that takes seconds, such as an AI summary. The page stays fast. */
@@ -110,11 +112,15 @@ export function restForMode(mode: QueryMode | undefined): number {
   return mode === undefined ? 0 : definitionOf(mode).restMs;
 }
 
-/** The policy of the mode, or the reference policy without one; `changes` win. */
+/**
+ * The policy of the mode, or the reference policy without one; `changes` win. A host that sets
+ * `maxConcurrentGroups` gets exactly that number, unless it sets `extraGroups` as well.
+ */
 export function policyForMode(
   mode: QueryMode | undefined,
   changes: Readonly<Partial<ExecutionPolicy>> = {},
 ): ExecutionPolicy {
   const policy = mode === undefined ? referencePolicy : definitionOf(mode).policy;
-  return policySchema.parse({ ...policy, ...changes });
+  const exact = changes.maxConcurrentGroups === undefined ? {} : { extraGroups: 0 };
+  return policySchema.parse({ ...policy, ...exact, ...changes });
 }

@@ -113,7 +113,7 @@ Every input, queue, pool and response has an explicit limit that is checked befo
 | Active requests per tenant and principal | `tenantRequests` and `principalRequests` in `engineLimitsSchema`, counted by `RequestScopes` until the execution is released. No default.                       |
 | Source concurrency and queue             | `capacity`, `rootReserve`, `tenantCapacity` and `maxQueuedTasks` in `postgresSourceConfigSchema` and `httpSourceConfigSchema`.                                  |
 | Physical operations                      | `PhysicalOperations` (`maxActive`); the connection budget arithmetic is in `src/execution/domain/physical-budget.ts`.                                           |
-| Concurrent groups                        | `maxConcurrentGroups` in `policySchema`.                                                                                                                        |
+| Concurrent groups                        | `maxConcurrentGroups` and `extraGroups` in `policySchema`, together at most four.                                                                               |
 | Writer buffers                           | See the next section.                                                                                                                                           |
 | Telemetry records                        | Strict schemas with bounded identifiers and enumerated labels in `src/telemetry/bounded.ts`.                                                                    |
 | Browser runs and subscribers             | `QueryStore` in `src/browser/store.ts`; the NDJSON parser limits are passed to `parseNdjson` in `src/protocol/byte-parser.ts`.                                  |

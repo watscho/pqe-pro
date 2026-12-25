@@ -1,13 +1,13 @@
 # Memory and load of each mode
 
-How much memory the requests of each mode really keep, next to what the engine reserves for them. Measured on 25 December 2026 for [roadmap items 14, 15, 42 and 43](roadmap.md#performance-and-memory), with the copy factor of 2 that follows 0.8.2. The advice that follows from it is in the package guide under [Choosing memoryBytes](../packages/README.md#choosing-memorybytes).
+How much memory the requests of each mode really keep, next to what the engine reserves for them. Measured on 25 December 2026 for [roadmap items 14, 15, 42 and 43](roadmap.md#performance-and-memory), with the copy factor of 2 that follows 0.8.2. The rows of `page` were measured again after [item 44](adr/017-more-groups-while-the-source-is-free.md), which lets up to four of its groups run at once. The advice that follows from it is in the package guide under [Choosing memoryBytes](../packages/README.md#choosing-memorybytes).
 
 ## Result
 
 - **The reservation holds.** Live memory never passed 44 % of what was reserved at that moment, in 48 measurements with 36,862 requests. With the factor 4 of 0.8.2 it was 19 %, so half of the budget was wasted.
 - **Twice as many requests fit.** With 128 MiB, 17 pages or 105 cards run at once instead of 8 or 55, and 25 instead of 12 can have the user's rights checked.
 - **Cleanup is complete.** After every measurement no request, reservation or quarantined place was left.
-- **The processor is the next limit**, not memory. A typical page costs about 10 ms and a card 4 ms when the process is half idle. Under a steady load they get cheaper: on the machine below one process answered 200 pages a second with 59 % of a core. The [performance analysis](performance-analysis.md) shows where that time goes.
+- **The processor is the next limit**, not memory. A typical page costs about 9 ms and a card 4 ms when the process is half idle. Under a steady load they get cheaper: on the machine below one process answered 200 pages a second with 59 % of a core. The [performance analysis](performance-analysis.md) shows where that time goes.
 
 ## Every mode
 
@@ -15,8 +15,8 @@ The largest page with all its groups. "Live" is what a forced garbage collection
 
 | Mode           | Rows × groups | Reserved |   Live, typical / largest | Largest share of the reservation | Answer, typical | Processor time per answer |
 | -------------- | ------------- | -------: | ------------------------: | -------------------------------: | --------------: | ------------------------: |
-| `page`         | 18 × 4        |  7.4 MiB | 0.22 / 1.35 MiB (`dense`) |                             18 % |           26 KB |                     10 ms |
-| `page` as JSON | 18 × 4        |  7.6 MiB | 0.29 / 1.60 MiB (`dense`) |                             21 % |           26 KB |                     11 ms |
+| `page`         | 18 × 4        |  7.4 MiB | 0.27 / 1.92 MiB (`dense`) |                             26 % |           26 KB |                      9 ms |
+| `page` as JSON | 18 × 4        |  7.6 MiB | 0.31 / 2.18 MiB (`dense`) |                             29 % |           26 KB |                     12 ms |
 | `search`       | 10 × 1        |  1.8 MiB | 0.12 / 0.47 MiB (`dense`) |                             26 % |            6 KB |                    2.5 ms |
 | `enrich`       | 50 × 2        | 12.4 MiB |  0.27 / 0.73 MiB (`full`) |                              6 % |           28 KB |                      6 ms |
 | `card`         | 1 × 4         |  1.2 MiB |  0.33 / 0.52 MiB (`full`) |                             44 % |           32 KB |                      4 ms |
@@ -26,8 +26,8 @@ As many clients as requests fit, at most 128, each asking again after its answer
 
 | Mode           | Time of an answer | 128 MiB: clients, answers per second | 512 MiB: clients, answers per second | Largest process (RSS) at 128 / 512 MiB |
 | -------------- | ----------------: | -----------------------------------: | -----------------------------------: | -------------------------------------: |
-| `page`         |             0.6 s |                             17, 25.8 |                             69, 88.4 |                          326 / 355 MiB |
-| `page` as JSON |             0.6 s |                             16, 24.4 |                             67, 87.5 |                          325 / 355 MiB |
+| `page`         |             0.4 s |                             17, 38.5 |                              69, 130 |                          359 / 420 MiB |
+| `page` as JSON |             0.4 s |                             16, 36.1 |                              67, 109 |                          310 / 369 MiB |
 | `search`       |             0.2 s |                              68, 256 |                             128, 311 |                          315 / 333 MiB |
 | `enrich`       |             0.2 s |                             10, 42.7 |                              41, 158 |                          291 / 382 MiB |
 | `card`         |             0.4 s |                             105, 165 |                             128, 181 |                          405 / 437 MiB |
@@ -41,7 +41,7 @@ Twelve seconds of independent users with typical values.
 
 | Mode      | Requests per second | Budget by the rule | Refused | With less  |
 | --------- | ------------------: | -----------------: | ------: | ---------- |
-| `page`    |                  20 |            192 MiB |     0 % | 128: 2.9 % |
+| `page`    |                  20 |            128 MiB |     0 % | 96: 0.9 %  |
 | `enrich`  |                  50 |            256 MiB |     0 % | 192: 3.0 % |
 | `search`  |                 100 |             96 MiB |     0 % | 64: 1.4 %  |
 | `card`    |                 100 |            128 MiB |     0 % | 96: 0.1 %  |
@@ -49,7 +49,7 @@ Twelve seconds of independent users with typical values.
 
 ## Before and after
 
-The same load at 128 MiB with the factor 4 of 0.8.2 and with 2:
+The same load at 128 MiB with the factor 4 of 0.8.2 and with 2, both with two groups at once:
 
 | Mode           | Reserved, before and after | Clients that fit | Typical answers per second |
 | -------------- | -------------------------: | ---------------: | -------------------------: |
