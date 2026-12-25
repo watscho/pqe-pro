@@ -5,6 +5,7 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 ## Unreleased
 
 - CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). Both passed on 0.8.2. The packages did not change.
+- Describe [how to choose `memoryBytes`](packages/README.md#choosing-memorybytes) for each mode, from [a measurement](docs/memory-profiles.md) that `npm run profile:modes` repeats, and how many fields a source answer may hold. No limit changed.
 
 ## 0.8.2
 

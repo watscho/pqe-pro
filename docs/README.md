@@ -30,6 +30,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [engineering/continuous-integration.md](engineering/continuous-integration.md) | The CI jobs, how to reproduce them, how to read a failure.                             |
 | [engineering/commands.md](engineering/commands.md)                             | What every npm script runs, needs, locks and writes.                                   |
 | [engineering/ui.md](engineering/ui.md)                                         | Browser comparison rules.                                                              |
+| [memory-profiles.md](memory-profiles.md)                                       | Memory and processor time of each mode, measured.                                      |
 | [soak-plan.md](soak-plan.md)                                                   | Predeclared gates of the local thirty-minute soak.                                     |
 
 ## Qualification and operations
