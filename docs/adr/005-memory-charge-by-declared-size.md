@@ -60,6 +60,11 @@ The queue also added states between preparation and execution. It can be reconsi
 - `tests/pro-public-structure.test.ts`: 20,000 generated values and the densest hand-written ones stay within the two bounds.
 - `npm run profile:memory`: the table above.
 
-## Follow-up of 25 December 2026
+## Follow-up of 25 December 2026: factor 2
 
-[The profiles of the modes](../memory-profiles.md) measured the open question of decision 3 over real HTTP. The heap growth in the table above is mostly garbage: after a forced collection a request keeps at most 19 % of its reservation. The factor is still 4. Halving it needs the owner's decision ([roadmap item 42](../roadmap.md#performance-and-memory)).
+[The profiles of the modes](../memory-profiles.md) measured the open question of decision 3 over real HTTP. The heap growth in the table above is mostly garbage: after a forced collection a request kept at most 19 % of its reservation. The owner therefore approved a default `materializationOverheadFactor` of 2, planned for 0.9.0. All charges and ceilings above are those of factor 4.
+
+- With factor 2 a request keeps at most 44 % of its reservation, for every mode and kind of value.
+- `npm run profile:memory` still passes. The reservation is 2.1 to 2.5 times the sampled heap growth, garbage included. The growth per request is smaller than in the table above, because more requests share one collection.
+- The bounds of source answers no longer follow the rows: 4096 keys and 16384 nodes for every page size, slightly more than 50 rows had. The charge does not contain them separately. The largest accepted answers are the `trimmed` values of the profiles; they stay within the reservation.
+- `limits: { materializationOverheadFactor: 4 }` restores the earlier admission.

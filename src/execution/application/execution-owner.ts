@@ -401,7 +401,6 @@ export class ExecutionOwner {
       identity.sources,
       identity.maxBusinessCalls,
       this.#observe,
-      undefined,
       this.#trace,
       this.#trackCall,
     );
@@ -453,7 +452,6 @@ export class ExecutionOwner {
       query.authorizationSources,
       query.authorizationMaxBusinessCalls,
       this.#observe,
-      undefined,
       this.#trace,
       this.#trackCall,
     );
@@ -637,7 +635,6 @@ export class ExecutionOwner {
           [root.source],
           1,
           this.#observe,
-          prepared.pageSize,
           this.#trace,
           this.#trackCall,
         );
@@ -777,7 +774,6 @@ export class ExecutionOwner {
             [group.source],
             1,
             this.#observe,
-            prepared.pageSize,
             this.#trace,
             this.#trackCall,
           );
@@ -996,7 +992,6 @@ export class ExecutionOwner {
           [group.source],
           1,
           this.#observe,
-          prepared.pageSize,
           this.#trace,
           this.#trackCall,
         );

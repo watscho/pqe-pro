@@ -19,7 +19,7 @@ const { values: options } = parseArgs({
     budget: { type: "string", default: "128" },
     workload: { type: "string", default: Object.keys(workloads).join(",") },
     values: { type: "string", default: valueKinds.join(",") },
-    copies: { type: "string", default: "4" },
+    copies: { type: "string" },
     heap: { type: "string" },
     rate: { type: "string" },
     seconds: { type: "string", default: "4" },
@@ -151,7 +151,7 @@ async function measure({ workload, values, budget }) {
         workload,
         values,
         memoryBytes: budget * mib,
-        copies: Number(options.copies),
+        copies: options.copies ? Number(options.copies) : undefined,
         url: `https://localhost:${service.address().port}`,
         ca: tls.cert,
       }),
@@ -213,6 +213,7 @@ async function measure({ workload, values, budget }) {
     answerBytes: median(done.map(({ bytes }) => bytes)),
     cpuMsPerAnswer: natural.observed.cpuMs / natural.results.length,
     processorShare: natural.observed.cpuMs / natural.observed.elapsedMs,
+    busiestShare: natural.observed.busiestShare,
     live: collected.observed.live,
     collectedOutcomes: count(collected.results),
     burst: count(burst),
@@ -290,13 +291,13 @@ process.stdout.write(
 // The accounting must always hold. As long as the processor keeps up, every request must also be
 // answered in full or refused for lack of memory; without it requests run out of time.
 const broken = rows.filter(
-  ({ processorShare, outcomes, live, afterwards, errors }) =>
+  ({ busiestShare, outcomes, live, afterwards, errors }) =>
     live.bytes > live.reserved ||
     afterwards.owned ||
     afterwards.reserved ||
     afterwards.quarantined ||
     errors.length ||
-    (processorShare < 0.8 &&
+    (busiestShare < 0.9 &&
       Object.keys(outcomes).some((outcome) => outcome !== "full" && outcome !== "503")),
 );
 if (broken.length) {

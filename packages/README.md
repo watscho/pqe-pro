@@ -331,7 +331,7 @@ The sizes come from the budgets, and the rest of `search` from a model of typing
 
 ### Knowing what you get
 
-`pqe.explain()` returns plain data that is safe to log: the limits, policy and timeouts of every query, how many groups really run at once (`streamedTogether`), how many of its largest requests fit in memory (`requestsInMemory`), and the sources. With 128 MiB, 8 full `page` requests with four groups run at the same time; the ninth gets 503. A request whose rights are being checked needs more for that moment: [choosing `memoryBytes`](#choosing-memorybytes).
+`pqe.explain()` returns plain data that is safe to log: the limits, policy and timeouts of every query, how many groups really run at once (`streamedTogether`), how many of its largest requests fit in memory (`requestsInMemory`), and the sources. With 128 MiB, 17 full `page` requests with four groups run at the same time; the next one gets 503. A request whose rights are being checked needs more for that moment: [choosing `memoryBytes`](#choosing-memorybytes).
 
 ### In an existing server
 
@@ -442,7 +442,7 @@ export async function loadDiscount({ ids }: { readonly ids: readonly string[] },
 - **Values never change a route.** They are encoded, and a value such as `..` is refused. A list in `query` repeats its name: `{ id: ["1", "2"] }` becomes `?id=1&id=2`; `null` leaves the name out.
 - **404 gives `null`.** Accept it with `nullable()` only where missing data is normal. Otherwise the group fails and the error is reported, so a wrong address does not look like missing data.
 - **`GET` and `POST` only**, `POST` with a `body` for searches. There are no redirects and no retries, and an answer has at most 64 KiB and 200 elements per list. Use it for reading.
-- **Ask the service for few fields.** An answer for the page or a group may hold at most 256 + 68 × rows object keys and 512 + 264 × rows values, counted before your schema drops anything. A `card` has one row, so a list of 33 orders with ten fields each is too much. That part then fails, and `onError` receives `DTO_KEY_LIMIT` or `DTO_NODE_LIMIT`.
+- **Ask the service for few fields.** An answer may hold at most 4096 object keys and 16384 values, counted before your schema drops anything. A list of 200 orders with 20 fields each fits. Above that the page or group fails, and `onError` receives `JSON_KEY_LIMIT` or `DTO_NODE_LIMIT`. Up to 0.8.2 the limits were lower for few rows: a `card` could not read 33 orders with ten fields.
 - **`ca`** is needed only for a private certificate authority.
 - **A `token` function must not wait.** Renew the token in the background and return the current one.
 - **One call per group.** For a list, the service must accept several IDs in one request. A `card` has one row and works with `/products/{id}`.
@@ -642,13 +642,15 @@ The charge follows the page size, the groups and the value sizes that the contra
 
 | Rows | Base / group bytes       | One stream | In 128 MiB | In 512 MiB | In 1 GiB |
 | ---: | ------------------------ | ---------: | ---------: | ---------: | -------: |
-|   50 | 1024 / 768 (the default) |   41.0 MiB |          3 |         12 |       24 |
-|   50 | 512 / 256                |   28.0 MiB |          4 |         18 |       36 |
-|   50 | 256 / 128                |   17.2 MiB |          7 |         29 |       59 |
-|   18 | 1024 / 768 (the default) |   17.7 MiB |          7 |         28 |       57 |
-|   18 | 256 / 128                |    9.1 MiB |         13 |         55 |      111 |
+|   50 | 1024 / 768 (the default) |   20.6 MiB |          6 |         24 |       49 |
+|   50 | 512 / 256                |   14.1 MiB |          9 |         36 |       72 |
+|   50 | 256 / 128                |    8.7 MiB |         14 |         58 |      117 |
+|   18 | 1024 / 768 (the default) |    9.0 MiB |         14 |         56 |      113 |
+|   18 | 256 / 128                |    4.7 MiB |         27 |        108 |      128 |
 
-A value above its declared limit is rejected, so leave room for growth.
+A value above its declared limit is rejected, so leave room for growth. The ceiling of 128 is `limits.executions`, not memory.
+
+**From 0.9.0 every reservation is about half as large.** The same `memoryBytes` admits about twice as many requests, so check that your databases and services can take them. To keep the admission of 0.8, pass `limits: { materializationOverheadFactor: 4 }`.
 
 The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `peakBytes`. `reserveRejections` counts refused initial reservations and `transferRejections` counts failed resizes. Reading the counters leaves them intact. A quarantined request keeps its charge until cleanup is proven. These diagnostics describe logical reservations. Measure process memory separately.
 
@@ -656,21 +658,21 @@ The snapshot reports `usedBytes`, `capacityBytes` and the engine's lifetime `pea
 
 Take twice the average need, so that random peaks fit:
 
-`memoryBytes = 2 × requests per second × (seconds of the rights check × 10 MiB + seconds of the answer × reservation)`
+`memoryBytes = 2 × requests per second × (seconds of the rights check × 5 MiB + seconds of the answer × reservation)`
 
 | Mode      | Reservation | Example load                  | `memoryBytes` | Processor time per answer |
 | --------- | ----------: | ----------------------------- | ------------: | ------------------------: |
-| `page`    |    14.5 MiB | 20 a second, 0.6 s per answer |       384 MiB |                     10 ms |
-| `card`    |     2.2 MiB | 100 a second, 0.4 s           |       256 MiB |                      4 ms |
-| `enrich`  |    24.5 MiB | 50 a second, 0.2 s            |       512 MiB |                      6 ms |
-| `search`  |     3.6 MiB | 100 a second, 0.14 s          |       192 MiB |                    2.5 ms |
-| `patient` |     2.2 MiB | 10 a second, 5 s              |       256 MiB |                      6 ms |
+| `page`    |     7.4 MiB | 20 a second, 0.6 s per answer |       192 MiB |                     10 ms |
+| `card`    |     1.2 MiB | 100 a second, 0.4 s           |       128 MiB |                      4 ms |
+| `enrich`  |    12.4 MiB | 50 a second, 0.2 s            |       256 MiB |                      6 ms |
+| `search`  |     1.8 MiB | 100 a second, 0.14 s          |        96 MiB |                    2.5 ms |
+| `patient` |     1.2 MiB | 10 a second, 5 s              |       128 MiB |                      7 ms |
 
 The table holds for the largest page with all groups (four, two for `enrich`, one for `search`) and a rights check of 20 ms. With random arrivals none of these loads was refused. Add up the queries of one process, and take `executionBytes` from the plan above for your own sizes.
 
-- **`memoryBytes` limits reservations and allocates nothing.** Requests really kept less than a fifth of it. With 512 MiB the whole process stayed below 470 MiB, so a container with 1 GiB is a good start.
-- **Keep the rights check short.** `identity` and `authorize` reserve 10 MiB per request while they run. With 128 MiB, 12 requests can be checked at the same time, and never more than 32. A burst above that gets 503.
-- **More memory does not help a busy processor.** At 10 ms per answer one process ends at about 100 pages a second. Start more processes then. Values made of many small objects can cost ten times as much.
+- **`memoryBytes` limits reservations and allocates nothing.** Requests really kept less than half of it. With 512 MiB the whole process stayed below 440 MiB, so a container with 1 GiB is a good start.
+- **Keep the rights check short.** `identity` and `authorize` reserve 5 MiB per request while they run. With 128 MiB, 25 requests can be checked at the same time, and never more than 32. A burst above that gets 503.
+- **More memory does not help a busy processor.** At 10 ms per answer one process ends at about 100 pages a second. Start more processes then. Values made of many small objects can cost ten times as much, and every service answer of 64 KB full of small values about 5 ms.
 
 These are results of [one machine and synthetic data](https://github.com/watscho/pqe-pro/blob/main/docs/memory-profiles.md). Watch `transferRejections` and the 503 answers in your own service.
 

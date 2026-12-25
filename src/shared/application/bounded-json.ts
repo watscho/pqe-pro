@@ -66,8 +66,11 @@ export function parseBoundedJson(text: string, limits: JsonLimits): unknown {
             fail();
           }
           const key = string();
-          if (seen.has(key) || ++keys > limits.maxKeys) {
+          if (seen.has(key)) {
             fail();
+          }
+          if (++keys > limits.maxKeys) {
+            throw new Error("JSON_KEY_LIMIT");
           }
           seen.add(key);
           whitespace();

@@ -30,6 +30,17 @@ export const internalDtoStructure: Readonly<JsonStructureLimits> = Object.freeze
   maxNodes: 131072,
 });
 
+/**
+ * What a source may answer for a page or a group. It does not follow the requested rows: a card with
+ * one row may read a list of two hundred orders to count them.
+ */
+export const sourceAnswerStructure: Readonly<JsonStructureLimits> = Object.freeze({
+  maxDepth: 12,
+  maxKeys: 4096,
+  maxArrayItems: 200,
+  maxNodes: 16384,
+});
+
 export const preparationStructure: Readonly<JsonStructureLimits> = Object.freeze({
   maxDepth: 8,
   maxKeys: 1024,

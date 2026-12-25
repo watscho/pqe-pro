@@ -769,22 +769,22 @@ void test("memory planning uses the registered query without taking leases or ru
   const plan = run.engine.memoryPlan(largest);
   assert.ok(Object.isFrozen(plan));
   assert.deepEqual(plan, {
-    envelopeBytes: 2_621_440,
-    authorizationBytes: 10_485_760,
-    executionBytes: 42_960_896,
-    peakBytes: 42_960_896,
+    envelopeBytes: 1_310_720,
+    authorizationBytes: 5_242_880,
+    executionBytes: 21_627_904,
+    peakBytes: 21_627_904,
     maxEnvelopes: 32,
-    maxAuthorizations: 12,
-    maxExecutions: 3,
+    maxAuthorizations: 25,
+    maxExecutions: 6,
   });
   assert.deepEqual(run.engine.memoryPlan({ ...largest, deliveryMode: "aggregate" }), {
     ...plan,
-    executionBytes: 45_058_048,
-    peakBytes: 45_058_048,
-    maxExecutions: 2,
+    executionBytes: 22_676_480,
+    peakBytes: 22_676_480,
+    maxExecutions: 5,
   });
-  assert.equal(run.engine.memoryPlan({ ...largest, defer: [] }).maxExecutions, 10);
-  assert.equal(run.engine.memoryPlan({ ...largest, pageSize: 18 }).maxExecutions, 7);
+  assert.equal(run.engine.memoryPlan({ ...largest, defer: [] }).maxExecutions, 21);
+  assert.equal(run.engine.memoryPlan({ ...largest, pageSize: 18 }).maxExecutions, 14);
   for (const invalid of [
     { pageSize: 0 },
     { pageSize: 1.5 },
@@ -806,9 +806,9 @@ void test("memory planning accounts for a larger authorization phase and configu
   const small = { query: contract.id, pageSize: 1 };
   const run = harness({ limits: referenceEngineLimits });
   const plan = run.engine.memoryPlan(small);
-  assert.equal(plan.executionBytes, 4_969_472);
-  assert.equal(plan.peakBytes, 10_485_760);
-  assert.equal(plan.maxExecutions, 25);
+  assert.equal(plan.executionBytes, 2_632_192);
+  assert.equal(plan.peakBytes, 5_242_880);
+  assert.equal(plan.maxExecutions, 49);
   const capacity = plan.authorizationBytes + plan.executionBytes;
   for (const [bytes, expected] of [
     [plan.authorizationBytes - 1, 0],
@@ -842,7 +842,7 @@ void test("memory planning uses a query's own page and materialization limits", 
   });
   assert.throws(() => local.memoryPlan({ ...largest, pageSize: 11 }), /INVALID_MEMORY_PLAN/u);
   const plan = local.memoryPlan({ ...largest, pageSize: 10 });
-  assert.equal(plan.executionBytes, 9_299_968);
+  assert.equal(plan.executionBytes, 4_797_440);
   const handle = local.execute({
     requestId: "compact",
     async readRequest() {
@@ -872,11 +872,11 @@ function declaring(maxBaseItemBytes: number, maxGroupValueBytes: number) {
 
 void test("memory planning charges each value by its declared byte limit", () => {
   for (const [base, group, pageSize, stream, streams, aggregate, aggregates] of [
-    [1024, 768, 50, 42_960_896, 3, 45_058_048, 2],
-    [512, 256, 50, 29_341_696, 4, 31_438_848, 4],
-    [256, 128, 50, 18_052_096, 7, 20_149_248, 6],
-    [1024, 768, 18, 18_548_736, 7, 20_645_888, 6],
-    [256, 128, 18, 9_581_568, 13, 11_678_720, 11],
+    [1024, 768, 50, 21_627_904, 6, 22_676_480, 5],
+    [512, 256, 50, 14_818_304, 9, 15_866_880, 8],
+    [256, 128, 50, 9_173_504, 14, 10_222_080, 13],
+    [1024, 768, 18, 9_421_824, 14, 10_470_400, 12],
+    [256, 128, 18, 4_938_240, 27, 5_986_816, 22],
   ] as const) {
     const engine = declaring(base, group);
     const plan = engine.memoryPlan({ ...largest, pageSize });
@@ -926,7 +926,7 @@ void test("admission holds as many requests with small declared values as planne
     assert.equal((await handle.finished).status, "full");
     assert.equal(engine.memory.used, held.length * plan.executionBytes);
   }
-  assert.equal(held.length, 7);
+  assert.equal(held.length, 14);
   const excess = start("declared-excess");
   await assert.rejects(collect(excess), /OVERLOADED/u);
   for (const handle of [...held, excess]) {
@@ -938,9 +938,9 @@ void test("admission holds as many requests with small declared values as planne
 });
 
 for (const [deliveryMode, size, defer, capacity] of [
-  ["stream", 50, largest.defer, 3],
-  ["aggregate", 50, largest.defer, 2],
-  ["stream", 1, [], 25],
+  ["stream", 50, largest.defer, 6],
+  ["aggregate", 50, largest.defer, 5],
+  ["stream", 1, [], 49],
 ] as const) {
   void test(`memory admits exactly ${capacity} held ${deliveryMode} requests at size ${size}`, async () => {
     const run = harness({ limits: referenceEngineLimits });
@@ -995,7 +995,7 @@ for (const [deliveryMode, size, defer, capacity] of [
   });
 }
 void test("preparation memory exhaustion rejects before identity or authorization I/O", async () => {
-  const capacity = preparationMemoryAllowance(4, "envelope");
+  const capacity = preparationMemoryAllowance(2, "envelope");
   const run = harness({ memoryBytes: capacity });
   const handle = run.execute(["activity"]);
   await assert.rejects(collect(handle), /OVERLOADED/u);
@@ -1013,7 +1013,7 @@ void test("execution retains cardinality-aware plan memory until the blocked sou
   const iterator = handle.events[Symbol.asyncIterator]();
   assert.equal((await iterator.next()).value?.event.type, "initial");
   await flush();
-  assert.equal(run.engine.memory.used, executionMemoryAllowance(contract.limits, 1, 1, false, 4));
+  assert.equal(run.engine.memory.used, executionMemoryAllowance(contract.limits, 1, 1, false, 2));
   group.resolve([{ id: "work:A-01", result: { status: "ready", value: { count: 2 } } }]);
   while (!(await iterator.next()).done) {
     // Drain the accepted patch and complete before acknowledging transport closure.

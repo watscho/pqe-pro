@@ -20,7 +20,7 @@ export const workloads = {
  * What the services return. `typical` fills three tenths of the declared size with an ordinary
  * object and `full` all of it, mostly with text. `dense` holds as many small objects and keys as
  * the limits of a value allow, which costs the most memory per byte. `trimmed` are typical values in
- * an answer of 64 KB with as many numbers as the engine allows; the loader drops all the rest.
+ * the largest answer that a source accepts; the loader receives all of it and drops the rest.
  */
 export const valueKinds = ["typical", "full", "dense", "trimmed"];
 
@@ -34,6 +34,13 @@ const ordinary = z.strictObject({
 const small = z.record(z.string(), z.array(z.strictObject({})));
 /** The largest answer that a source accepts, less a little. */
 const largestAnswer = 65_000;
+/** Close to the 4096 keys and 16384 values that the engine accepts, together with the rows. */
+const ballast = {
+  objects: Array.from({ length: 6 }, (_, index) =>
+    Array(index < 5 ? 200 : 100).fill({ a: 1, b: 2, c: 3 }),
+  ),
+  numbers: Array(55).fill(Array(200).fill(7)),
+};
 /** How long the check of the user's rights takes, as a query to a database would. */
 const authorizationMs = 20;
 const encodedBytes = (value) => Buffer.byteLength(JSON.stringify(value));
@@ -78,7 +85,7 @@ export function definition(name, kind) {
   });
   const { maxPageSize: rows, maxBaseItemBytes, maxGroupValueBytes } = contract.limits;
   const enrichment = route === "enrichment";
-  const answer = (item) => z.object({ rows: z.array(item) });
+  const answer = (item) => z.object({ rows: z.array(item), ballast: z.unknown().optional() });
   const query = defineQuery({
     contract,
     identityContext: z.null(),
@@ -117,12 +124,8 @@ export function definition(name, kind) {
     if (kind !== "trimmed") {
       return { rows: values };
     }
-    // The engine also bounds how many numbers and texts an answer may hold for every row.
-    const lines = Array.from({ length: Math.floor((500 + 200 * values.length) / 201) }, () =>
-      Array(200).fill(7),
-    );
-    const free = largestAnswer - encodedBytes({ rows: values, ballast: { lines, text: "" } });
-    return { rows: values, ballast: { lines, text: "x".repeat(free) } };
+    const free = largestAnswer - encodedBytes({ rows: values, ballast: { ...ballast, text: "" } });
+    return { rows: values, ballast: { ...ballast, text: "x".repeat(free) } };
   };
   const answers = {
     root: { delayMs: rootMs, body: body(ids.map((id) => valueOf(kind, id, maxBaseItemBytes))) },

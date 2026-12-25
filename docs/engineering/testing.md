@@ -86,7 +86,7 @@ The JSON output separates the logical reservation peak from process measurements
 
 Measures one `createPqe()` process per mode, kind of value and budget: live memory after forced collections, heap and RSS without them, processor time, refusals, a burst and the cleanup. The services (HTTPS on loopback with a temporary certificate made by `openssl`) and the clients run in the parent process. It builds the library first, opens ephemeral ports, needs no database and writes `artifacts/memory/modes.json`. The 24 combinations at 128 MiB take about a minute and a half.
 
-After `--`, `--workload`, `--values`, `--budget`, `--copies`, `--heap`, `--seconds` and `--parallel` narrow or change the load, and `--rate` replaces the fixed number of clients by random arrivals. The run fails when live memory exceeds the reservation, when anything is left after the last answer, or when a request ends other than in full or refused while the processor still has room. The [results and their limits](../memory-profiles.md) are a page of their own.
+After `--`, `--workload`, `--values`, `--budget`, `--copies`, `--heap`, `--seconds` and `--parallel` narrow or change the load, and `--rate` replaces the fixed number of clients by random arrivals. The run fails when live memory exceeds the reservation, when anything is left after the last answer, or when a request ends other than in full or refused although the processor had room in every half second. Without `--copies` the engine uses its default factor. The [results and their limits](../memory-profiles.md) are a page of their own.
 
 <a id="test-qualification"></a>
 

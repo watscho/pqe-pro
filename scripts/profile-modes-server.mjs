@@ -39,7 +39,7 @@ const pqe = await createPqe({
   onError: ({ error, stage, group }) => {
     errors.push(`${stage}/${String(group)}: ${error instanceof Error ? error.message : "?"}`);
   },
-  limits: { materializationOverheadFactor: copies },
+  ...(copies ? { limits: { materializationOverheadFactor: copies } } : {}),
   sources: (host) => sources.map((id) => wideSource(id, host)),
 });
 const server = createServer((request, response) => {
@@ -60,6 +60,17 @@ function collected() {
   return heapUsed + external;
 }
 
+/** The processor share of the busiest half second. The mean hides a rush at the start. */
+let busiest;
+function watchProcessor() {
+  const at = performance.now();
+  if (at - busiest.at >= 500) {
+    const { user, system } = process.cpuUsage(busiest.cpu);
+    const share = Math.max(busiest.share, (user + system) / 1000 / (at - busiest.at));
+    busiest = { share, at, cpu: process.cpuUsage() };
+  }
+}
+
 let timer;
 let baseline = 0;
 let started;
@@ -72,6 +83,7 @@ const actions = {
     sampled = memory();
     live = { bytes: 0, reserved: 0, requests: 0 };
     started = { cpu: process.cpuUsage(), at: performance.now() };
+    busiest = { share: 0, ...started };
     timer = setInterval(
       () => {
         if (!collect) {
@@ -79,6 +91,7 @@ const actions = {
           for (const key of Object.keys(now)) {
             sampled[key] = Math.max(sampled[key], now[key]);
           }
+          watchProcessor();
           return;
         }
         const reserved = pqe.engine.memory.used;
@@ -104,6 +117,7 @@ const actions = {
       sampled,
       live,
       cpuMs: (cpu.user + cpu.system) / 1000,
+      busiestShare: busiest.share,
       elapsedMs,
       afterwards: {
         owned: pqe.engine.owned,

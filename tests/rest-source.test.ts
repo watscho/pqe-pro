@@ -290,6 +290,7 @@ void test("only bounded JSON is accepted, and a long list is not called invalid"
   const { url } = await service(t, (call, response) => answer(call, response));
   const source = restSource(t, url);
   const list = { route: "list" };
+  const wide = Object.fromEntries(Array.from({ length: 21 }, (_, index) => [`k${index}`, 0]));
   for (const type of ["application/json; charset=utf-8", "application/hal+json"]) {
     answer = (_call, response) => json(response, 200, { id: 1 }, type);
     assert.deepEqual(await read(source, list), { id: 1 });
@@ -297,6 +298,7 @@ void test("only bounded JSON is accepted, and a long list is not called invalid"
   for (const [value, type, code, reason] of [
     ["<p>", "text/html", "INVALID_RESULT", "UNEXPECTED_CONTENT_TYPE_OR_ENCODING"],
     [Array(201).fill(0), "application/json", "INVALID_RESULT", "JSON_ARRAY_LIMIT"],
+    [Array(200).fill(wide), "application/json", "INVALID_RESULT", "JSON_KEY_LIMIT"],
     ["x".repeat(65536), "application/json", "RESPONSE_LIMIT", null],
   ] as const) {
     answer = (_call, response) => json(response, 200, value, type);
@@ -432,6 +434,76 @@ void test("a card reads one row per route and tells a missing value from a wrong
     reports.map(({ group: name, stage }) => [name, stage]),
     [["wrong", "group"]],
   );
+});
+
+void test("a card may count a long list that the service returns with all its fields", async (t) => {
+  const order = {
+    ...{ id: "o-1", number: 1, date: "2026-01-01", total: 1999, currency: "EUR", status: "open" },
+    ...{ carrier: "post", tracking: null, note: "", items: 3 },
+  };
+  const { url } = await service(t, (call, response) => {
+    json(response, 200, call.url === "/api/products/42" ? { id: "42" } : Array(200).fill(order));
+  });
+  const contract = defineContract({
+    id: "orders.v1",
+    mode: "card",
+    input: z.strictObject({}),
+    base: z.strictObject({ id: z.string() }),
+    groups: { orders: z.strictObject({ open: z.number() }) },
+  });
+  const reports: ErrorReport[] = [];
+  const pqe = await createPqe({
+    memoryBytes: 64 * 1024 * 1024,
+    queries: [
+      defineQuery({
+        contract,
+        identityContext: z.null(),
+        authorizationOutput: z.null(),
+        authorize: async () => null,
+        root: {
+          source: "shop",
+          async load(_input, context) {
+            const call: RestCall = { route: "product", path: { id: "42" } };
+            const item = await context.call("shop", call, contract.base);
+            return { items: [item], pageInfo: { endCursor: null, hasNextPage: false } };
+          },
+        },
+        groups: {
+          orders: {
+            source: "shop",
+            async load({ ids }, context) {
+              const rows = z.array(z.object({ status: z.string() }));
+              const orders = await context.call("shop", { route: "list" }, rows);
+              const open = orders.filter(({ status }) => status === "open").length;
+              return ids.map((id) => ({
+                id,
+                result: { status: "ready" as const, value: { open } },
+              }));
+            },
+          },
+        },
+      }),
+    ],
+    identity,
+    sources: (sourceHost) => [
+      new RestSource({ id: "shop", url, ca: tls.cert, routes }, sourceHost),
+    ],
+    onError: (report) => {
+      reports.push(report);
+    },
+  });
+  t.after(() => pqe.close());
+  const { patches } = await executeSsr(pqe.engine, contract, ["orders"], {
+    requestId: "orders-1",
+    readRequest: async () => ({
+      protocolVersion: 1,
+      query: contract.id,
+      input: {},
+      defer: ["orders"],
+    }),
+  });
+  assert.deepEqual(reports, []);
+  assert.deepEqual(patches[0]?.items[0]?.result, { status: "ready", value: { open: 200 } });
 });
 
 void test("a scarce source skips at once when it is busy, and pauses when it keeps hanging", async (t) => {

@@ -529,7 +529,7 @@ void test("the comparison reserves the full local load without changing the pack
     32 * Math.max(plan.envelopeBytes, plan.authorizationBytes) + 128 * plan.executionBytes,
   );
   assert.ok(engine.limits.memoryBytes <= 1.8 * 1024 ** 3);
-  assert.equal(engine.limits.materializationOverheadFactor, 4);
+  assert.equal(engine.limits.materializationOverheadFactor, 2);
   assert.equal(referenceEngineLimits.memoryBytes, 128 * 1024 ** 2);
   assert.equal(engine.memory.used, 0);
 });
