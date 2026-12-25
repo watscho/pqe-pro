@@ -2,26 +2,25 @@
 
 The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 14, 15, 42 and 43, the [memory work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. No further item and no release after 0.8.2 has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 8 to 13, the [architecture work](#architecture), items 14, 15, 42 and 43, the [memory work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. No further item and no release after 0.8.2 has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                                          | Hours |
-| ------ | ---------------------------------------------------------------------------------------------- | ----: |
-| D      | Items 8–13, the architecture work, then release                                                |  8–17 |
-| E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                                   |     – |
-| F      | Release 0.9.0 with the finished items 17, 18, 42 and 43. The owner does not want a release yet |   1–2 |
+| Choice | Scope                                                                                                   | Hours |
+| ------ | ------------------------------------------------------------------------------------------------------- | ----: |
+| D      | **Done.** The architecture work (8–13)                                                                  |     – |
+| E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                                            |     – |
+| F      | Release 0.9.0 with the finished items 8 to 13, 17, 18, 42 and 43. The owner does not want a release yet |   1–2 |
 
 ### Proposed releases
 
-| Candidate | Bundle                                                                                                                    | When to release                                                                                                          | Hours |
-| --------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----: |
-| 0.9.0     | [42–43](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done. The release waits for the owner. The new MongoDB package first needs its entry and Trusted Publisher in npm.   |   1–2 |
-| 0.10.0    | [8–13](#architecture)                                                                                                     | Once the affected packages and adapters pass their checks.                                                               |  9–17 |
-| 0.11.0    | [Item 16](#performance-and-memory) and **one** of search (19) or analytics (20)                                           | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       | 11–23 |
-| 1.0.0     | Stable public contracts                                                                                                   | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
+| Candidate | Bundle                                                                                                                                           | When to release                                                                                                          | Hours |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----: |
+| 0.9.0     | [8–13](#architecture), [42–43](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done. The release waits for the owner. The new MongoDB package first needs its entry and Trusted Publisher in npm.   |   1–2 |
+| 0.10.0    | [Item 16](#performance-and-memory) and **one** of search (19) or analytics (20)                                                                  | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       | 11–23 |
+| 1.0.0     | Stable public contracts                                                                                                                          | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
 
-The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. Architecture changes can be reviewed and merged independently. **Ask first** before updating `main` or publishing.
+The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. **Ask first** before updating `main` or publishing.
 
 For each release, follow [the release procedure](engineering/releasing.md). Review public exports, behavior and pinned sibling versions. Run branch and main CI, compare the dry run and publication archives, then verify registry tags, integrity, provenance and clean imports for every package. Obtain explicit owner approval for publication, the tag push and the public GitHub Release. Register any new package and its Trusted Publisher with separate approval.
 
@@ -43,16 +42,16 @@ Items 1–7, 37 and 41 are done. Keep the existing budgets, timeouts and asserti
 
 ## Architecture
 
-Allow **7–15 hours**. Pair 8 with 9 and 12 with 13. Keep public imports working throughout. Run the [architecture checks](development-workflow.md#static-checks) and exercise the affected packages and adapters after each change.
+All items are done. The public exports did not change: every package has the same entries and types. The [layering checks](domains/layering.md) keep the result.
 
-|  ID | Work                                                                | Hours | Completion check                                                                                                                                                                                                 |
-| --: | ------------------------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|   8 | [SQL variant dependency](domains/README.md)                         |   1–2 | Catalog and Work Items consume the contract through a port. Retain the public `SqlVariant` export and verify both domains on PostgreSQL.                                                                         |
-|   9 | [Catalog layering](domains/catalog.md)                              |   1–3 | Move SQL row shapes out of `domain/registered-model.ts`. Verify authorization, both sort orders, prices and nullable image URLs.                                                                                 |
-|  10 | [PostgreSQL target guard](engineering/security.md#database-targets) |   1–2 | Separate local selection from the pinned qualification identity in `tests/postgres/target.ts`. Preserve all refusal paths using isolated test directories. **Ask first** before touching a stand or its scripts. |
-|  11 | [Reference runtime](domains/reference-runtime.md)                   |   1–2 | Assign `metrics-summary.ts`, `startup-diagnostic.ts` and `optional-policy.ts` to their layers. Verify startup, metrics access and optional admission.                                                            |
-|  12 | [Shared code](domains/shared-and-telemetry.md)                      |   2–4 | Move single-consumer code to its owner. Check the package graph and browser bundles for accidental dependencies.                                                                                                 |
-|  13 | Architecture rules                                                  |   1–2 | After 12, cover `src/shared/infrastructure` in `scripts/check-architecture.mjs`. Test both an allowed import and a forbidden dependency.                                                                         |
+|  ID | Work                                                                | Status | Completion check                                                                                                                                                                                                         |
+| --: | ------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+|   8 | [SQL variant dependency](domains/relationships.md)                  | Done   | `SqlVariant` is a port of the engine in `src/execution/application/sql-variant.ts`; Catalog and Work Items no longer import the PostgreSQL adapter. `@pqe-pro/source-postgres` exports it as before.                     |
+|   9 | [Catalog layering](domains/catalog.md)                              | Done   | The row shapes with SQL column names are in `application/source-rows.ts`, for Work Items as well. The shapes, the statements and the behaviour are the same.                                                             |
+|  10 | [PostgreSQL target guard](engineering/security.md#database-targets) | Done   | `tests/postgres/qualification-target.ts` names the pinned set and guards its paths; `target.ts` only selects. Every refusal keeps its code and is tested in isolated directories. No stand was touched.                  |
+|  11 | [Reference runtime](domains/reference-runtime.md)                   | Done   | `optional-policy.ts` is application code; `metrics-summary.ts` and `startup-diagnostic.ts` are infrastructure of the worker.                                                                                             |
+|  12 | [Shared code](domains/shared-and-telemetry.md)                      | Done   | The signed cursor moved to the worker, the statement timings to the fenced pool, and the Prometheus line to `src/shared/application`. The browser, React, Vue, Angular and Next.js packages are identical byte for byte. |
+|  13 | [Architecture rules](domains/layering.md)                           | Done   | `scripts/check-architecture.mjs` keeps shared code free of every context, and Catalog and Work Items free of adapters and of each other. Tests cover allowed and forbidden imports.                                      |
 
 ## Performance and memory
 

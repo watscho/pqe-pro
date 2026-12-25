@@ -45,9 +45,10 @@ They own no domain rule. Admission, deadlines and the wire protocol are in [quer
 | Path                                                       | Contents                                                                                                  |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `src/reference/runtime.ts`                                 | `createReferenceRuntime` and `referenceRuntimeConfigSchema`: the worker composition root                  |
-| `src/reference/optional-policy.ts`                         | `optionalSourcePolicy`, the wrapper that applies optional-group containment to a source adapter           |
-| `src/reference/metrics-summary.ts`                         | `referenceMetricsSummary` and its strict schema: the compact metrics projection                           |
-| `src/reference/startup-diagnostic.ts`                      | `workerPostgresStartupFailureSchema`: the one startup failure record the worker may print                 |
+| `src/reference/application/optional-policy.ts`             | `optionalSourcePolicy`, the wrapper that applies optional-group containment to a source adapter           |
+| `src/reference/infrastructure/metrics-summary.ts`          | `referenceMetricsSummary` and its strict schema: the compact metrics projection                           |
+| `src/reference/infrastructure/startup-diagnostic.ts`       | `workerPostgresStartupFailureSchema`: the one startup failure record the worker may print                 |
+| `src/reference/infrastructure/signed-cursor.ts`            | `signedCursor`: the HMAC-SHA-256 implementation of the `CursorCodec` port for both queries                |
 | `src/reference/browser.tsx`, `src/reference/presentation/` | The browser workspace (presentation layer)                                                                |
 | `src/reference-control/runtime.ts`                         | `createControlRuntime` and `controlRuntimeConfigSchema`: the control composition root                     |
 | `src/reference/main.ts`, `src/reference-control/main.ts`   | Process entries; both call `runConfiguredRuntime`                                                         |
@@ -55,7 +56,7 @@ They own no domain rule. Admission, deadlines and the wire protocol are in [quer
 | `infra/reference/`                                         | `index.html` and `styles.css`, the static shell of the browser workspace                                  |
 | `ops/containers/`                                          | The image template and its helpers                                                                        |
 
-Neither directory has `domain`, `application` or `infrastructure` folders. The files at the top of `src/reference` are composition and host policy, so the layer checks in `scripts/check-architecture.mjs`, which match on those folder names, do not apply to them.
+The worker has an `application/` folder for host policy, which knows only the engine's ports, and an `infrastructure/` folder for its Node-bound and adapter-bound parts. The [layer checks](layering.md) match on these names. The files at the top of `src/reference` and `src/reference-control` are composition roots and process entries, and get no layer rule.
 
 ## Language
 
@@ -197,23 +198,19 @@ The other files in `infra/` (`nginx.conf.template`, `postgres-schema.sql`) are n
 
 ## How to change it
 
-| Change                                            | Read first                                                                                          | Tests that cover it                                                                                                          |
-| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Worker configuration, source profile, grant check | `src/reference/runtime.ts`, the two source adapters, `src/execution/domain/physical-budget.ts`      | native `tests/pro/application.test.ts`, `tests/pro/startup.test.ts`                                                          |
-| Register another query or domain                  | `QueryRegistry` construction in `createReferenceRuntime`, the context's `registered-query.ts`       | native `tests/pro/domains.test.ts`                                                                                           |
-| Optional containment or admission                 | `src/reference/optional-policy.ts`, `SourceFacades` in `src/execution/application/source-facade.ts` | `tests/pro-reference-policy.test.ts`, `tests/pro-optional-admission.test.ts`, native `tests/pro/feature-containment.test.ts` |
-| Metrics summary fields                            | `src/reference/metrics-summary.ts`, `src/telemetry/bounded.ts`                                      | `tests/reference-metrics-summary.test.ts`, native `tests/pro/metrics-summary-native.test.ts`                                 |
-| Control startup, metrics or shutdown              | `src/reference-control/runtime.ts`, [coordination](coordination.md)                                 | native `tests/pro/control-runtime.test.ts`, `tests/pro/metrics.test.ts`                                                      |
-| Process lifecycle or the ready line               | `src/shared/infrastructure/runtime-process.ts`; the fixtures parse the ready line                   | the native suites that start a process through the three fixtures                                                            |
-| Image contents or launch flags                    | `scripts/qualification/image-context.mjs`, `runtime-node-policy.mjs`, `ops/containers/`             | `tests/qualification/contracts.test.mjs`, `tests/qualification/runtime-node-policy.test.mjs`                                 |
-| Browser workspace                                 | `src/reference/presentation/`, `infra/reference/`, [the UI page](../engineering/ui.md)              | native `tests/pro/browser.test.ts`                                                                                           |
+| Change                                            | Read first                                                                                                      | Tests that cover it                                                                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Worker configuration, source profile, grant check | `src/reference/runtime.ts`, the two source adapters, `src/execution/domain/physical-budget.ts`                  | native `tests/pro/application.test.ts`, `tests/pro/startup.test.ts`                                                          |
+| Register another query or domain                  | `QueryRegistry` construction in `createReferenceRuntime`, the context's `registered-query.ts`                   | native `tests/pro/domains.test.ts`                                                                                           |
+| Optional containment or admission                 | `src/reference/application/optional-policy.ts`, `SourceFacades` in `src/execution/application/source-facade.ts` | `tests/pro-reference-policy.test.ts`, `tests/pro-optional-admission.test.ts`, native `tests/pro/feature-containment.test.ts` |
+| Metrics summary fields                            | `src/reference/infrastructure/metrics-summary.ts`, `src/telemetry/bounded.ts`                                   | `tests/reference-metrics-summary.test.ts`, native `tests/pro/metrics-summary-native.test.ts`                                 |
+| Control startup, metrics or shutdown              | `src/reference-control/runtime.ts`, [coordination](coordination.md)                                             | native `tests/pro/control-runtime.test.ts`, `tests/pro/metrics.test.ts`                                                      |
+| Process lifecycle or the ready line               | `src/shared/infrastructure/runtime-process.ts`; the fixtures parse the ready line                               | the native suites that start a process through the three fixtures                                                            |
+| Image contents or launch flags                    | `scripts/qualification/image-context.mjs`, `runtime-node-policy.mjs`, `ops/containers/`                         | `tests/qualification/contracts.test.mjs`, `tests/qualification/runtime-node-policy.test.mjs`                                 |
+| Browser workspace                                 | `src/reference/presentation/`, `infra/reference/`, [the UI page](../engineering/ui.md)                          | native `tests/pro/browser.test.ts`                                                                                           |
 
 Everything named on this page under `src`, `scripts`, `infra`, `ops` and `tests` is frozen source during a qualification. A new metrics field must be added to the summary schema as well, or the strict projection rejects the snapshot.
 
 ## Specification sections
 
 In `docs/Progressive-Query-Engine-Production-Design.md`: section 7.5 (packages, reference worker configuration, `SIGUSR2`, diagnostics); section 3 (the single-threaded launch policy); section 8.2 (delivery is optional-only, with root reserve 0); section 9.2 and section 12.1 (reference policy and bounds); section 10.3 (optional admission); section 10.5 (metadata redispatch); section 21.2 (the qualification proxy); section 22 (the startup failure record and `/metrics/summary`); section 25.4 (browser and proxy tests).
-
-## Known divergences and open questions
-
-- **Unlayered files.** `metrics-summary.ts`, `startup-diagnostic.ts` and `optional-policy.ts` sit outside any layer folder, and the first two import from `src/execution/infrastructure`. No rule forbids this; it is noted so that nobody mistakes them for domain code.

@@ -26,13 +26,14 @@ In context-map terms, Work Items is downstream of Query Execution and conforms t
 
 ## Where the code is
 
-| File                              | Layer          | Role                                                                                          |
-| --------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
-| `domain/public-model.ts`          | Domain         | Browser-safe schemas: `workId`, `workInput`, `workBase`, `workGroups`                         |
-| `domain/model.ts`                 | Domain         | Server-side schemas: `workIdentity`, `workAuthorization`, `workCursor` and the SQL row shapes |
-| `application/public-contract.ts`  | Application    | `workItemsContract`, built with `defineContract`                                              |
-| `application/registered-query.ts` | Application    | `defineWorkItemsQuery`: authorization, root loader and four group loaders                     |
-| `infrastructure/sql.ts`           | Infrastructure | `workSqlVariants`: six fixed SQL statements with parameter, row and size bounds               |
+| File                              | Layer          | Role                                                                            |
+| --------------------------------- | -------------- | ------------------------------------------------------------------------------- |
+| `domain/public-model.ts`          | Domain         | Browser-safe schemas: `workId`, `workInput`, `workBase`, `workGroups`           |
+| `domain/model.ts`                 | Domain         | Server-side schemas: `workIdentity`, `workAuthorization` and `workCursor`       |
+| `application/public-contract.ts`  | Application    | `workItemsContract`, built with `defineContract`                                |
+| `application/registered-query.ts` | Application    | `defineWorkItemsQuery`: authorization, root loader and four group loaders       |
+| `application/source-rows.ts`      | Application    | What the source returns: the row schemas of the SQL, with its column names      |
+| `infrastructure/sql.ts`           | Infrastructure | `workSqlVariants`: six fixed SQL statements with parameter, row and size bounds |
 
 There is no presentation layer. The reference browser workspace renders the query with its generic panel: `src/reference/presentation/reference-app.tsx` imports only `workItemsContract`.
 
@@ -45,10 +46,10 @@ The composition root is `createReferenceRuntime` in `src/reference/runtime.ts`. 
 | Work item          | The root item: `id`, `title`, `priority` (1 to 4)                                             | `workBase`, `domain/public-model.ts`             |
 | Board              | The scope of one list. A request names a `boardId`; authorization confirms it                 | `workInput`, `domain/public-model.ts`            |
 | Workspace role     | `viewer` or `editor`, taken from the verified identity, never from the request                | `workIdentity`, `domain/model.ts`                |
-| Membership         | The row that ties a principal to a board, with its `scope_version`                            | `workMemberships`, `domain/model.ts`             |
+| Membership         | The row that ties a principal to a board, with its `scope_version`                            | `workMemberships`, `application/source-rows.ts`  |
 | Auth scope version | A version string in the identity; authorization fails when it differs from the membership row | `authorize` in `application/registered-query.ts` |
 | `auditVisible`     | Authorization result: true only for an editor                                                 | `workAuthorization`, `domain/model.ts`           |
-| Enrichment row     | One row per work item that carries the data of all four groups                                | `workEnrichment`, `domain/model.ts`              |
+| Enrichment row     | One row per work item that carries the data of all four groups                                | `workEnrichment`, `application/source-rows.ts`   |
 | Cursor             | Keyset position `{ id, key }`; `key` is the creation time in microseconds as a decimal string | `workCursor`, `domain/model.ts`                  |
 | SQL variant        | A named, fixed SQL statement with a parameter schema, a row schema and row and byte limits    | `workSqlVariants`, `infrastructure/sql.ts`       |
 
@@ -83,10 +84,10 @@ The [coordination and domains CI job](../engineering/continuous-integration.md) 
 
 Work Items defines no port of its own. It consumes two:
 
-| Port                                    | Defined in                          | Implemented by                                                 |
-| --------------------------------------- | ----------------------------------- | -------------------------------------------------------------- |
-| `context.call(source, command, schema)` | Engine (`defineQuery` task context) | `PostgresSource`, which runs the variants of `workSqlVariants` |
-| `CursorCodec<WorkCursor>`               | `src/shared/application/cursor.ts`  | `signedCursor` in `src/shared/infrastructure/signed-cursor.ts` |
+| Port                                    | Defined in                          | Implemented by                                                    |
+| --------------------------------------- | ----------------------------------- | ----------------------------------------------------------------- |
+| `context.call(source, command, schema)` | Engine (`defineQuery` task context) | `PostgresSource`, which runs the variants of `workSqlVariants`    |
+| `CursorCodec<WorkCursor>`               | `src/shared/application/cursor.ts`  | `signedCursor` in `src/reference/infrastructure/signed-cursor.ts` |
 
 The tables are `work_items.memberships`, `work_items.items` and `work_items.enrichment`, described in the [data model](data-model.md). The authorization, root and group statements all filter by the verified tenant ID. `PostgresSource` also sets `pqe.tenant_id` for the transaction so the table policies enforce row-level security. The rules are in [the security page](../engineering/security.md).
 
@@ -94,9 +95,9 @@ The tables are `work_items.memberships`, `work_items.items` and `work_items.enri
 
 - `domain/` imports only `zod`. `scripts/check-architecture.mjs` rejects a Node built-in, React, application, infrastructure, presentation, server, web or protocol import from a domain file; the `no-restricted-imports` rule for `src/**/domain/**` in `eslint.config.mjs` repeats most of that. Other third-party packages are kept out by convention.
 - `application/` imports `defineQuery`, `QueryRejection`, `exactIds` and `referencePolicy` from the engine, the `CursorCodec` type from `src/shared/`, and `defineContract` from `src/protocol/`. It may not import infrastructure, presentation, server, web, Node built-ins or React. Enforced by `scripts/check-architecture.mjs`, and in part by the matching ESLint rule.
-- `infrastructure/sql.ts` imports the `SqlVariant` type from the engine's PostgreSQL adapter. Convention only.
+- `infrastructure/sql.ts` imports the engine's port `SqlVariant` and not its PostgreSQL adapter. Enforced by the same script.
 - Nothing under `src/execution/` may import Work Items. Enforced by `scripts/check-architecture.mjs`.
-- Work Items and Catalog do not import each other. Convention only; no tool checks it.
+- Work Items and Catalog do not import each other. Enforced by the same script.
 - Importers: `src/reference/runtime.ts`, `src/reference/presentation/reference-app.tsx` and the PRO test suites.
 
 ## Bounds, deadlines, cancellation and ownership
@@ -128,7 +129,7 @@ Work Items opens no connection, starts no timer and holds no lease. It declares 
 
 Several PRO suites register this query only as a workload (`tests/pro/application.test.ts`, `fleet-control.test.ts`, `mass-cancellation.test.ts`, `metrics.test.ts`, `postgres-interruption.test.ts`, `control-acknowledgement.test.ts`, `image-conformance.test.ts`, and the browser bundle `tests/pro/performance/browser-entry.tsx`), so a change to its input or groups can break them. Every file under `src/` is frozen source during a qualification; read [the qualification process](../qualification/process.md) before editing while a candidate is frozen.
 
-To add a third consumer, copy this shape: two domain files (public and server-side), a contract, one `defineQuery` call and a list of SQL variants, then register it in a composition root. Do not import Catalog or Work Items from the new context.
+To add a third consumer, copy this shape: two domain files (public and server-side), a contract, the row schemas, one `defineQuery` call and a list of SQL variants, then register it in a composition root and add its directory to `consumers` in `scripts/check-architecture.mjs`. Do not import Catalog or Work Items from the new context.
 
 ## Specification sections
 
