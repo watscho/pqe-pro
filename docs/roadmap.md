@@ -1,25 +1,21 @@
 # Roadmap
 
-The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
+The current baseline is [0.9.0](../CHANGELOG.md#090). It contains all items marked as done below.
 
-**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 8 to 13, the [architecture work](#architecture), items 14 to 16 and 42 to 45, the [memory and performance work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. The owner has approved the release of 0.9.0 with them. No further item has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 8 to 13, the [architecture work](#architecture), items 14 to 16 and 42 to 45, the [memory and performance work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. They are released in 0.9.0. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                               | Hours |
-| ------ | ----------------------------------------------------------------------------------- | ----: |
-| D      | **Done.** The architecture work (8–13)                                              |     – |
-| E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                        |     – |
-| **F**  | **In progress.** Release 0.9.0 with the finished items 8 to 13, 17, 18 and 42 to 45 |   1–2 |
-| G      | The last of the three bottlenecks inside PQE, the reader of source answers (46)     |   2–4 |
+| Choice | Scope                                                                           | Hours |
+| ------ | ------------------------------------------------------------------------------- | ----: |
+| G      | The last of the three bottlenecks inside PQE, the reader of source answers (46) |   2–4 |
 
 ### Proposed releases
 
-| Candidate | Bundle                                                                                                                                           | When to release                                                                                                                       | Hours |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.9.0     | [8–13](#architecture), [42–45](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done and approved, prepared on `codex/release-0.9.0`. The new MongoDB package first needs its entry and Trusted Publisher in npm. |   1–2 |
-| 0.10.0    | **One** of search (19) or analytics (20), and [item 46](#performance-and-memory) if the owner wants it, 2–4 hours more                           | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                                    |  9–18 |
-| 1.0.0     | Stable public contracts                                                                                                                          | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.              |   TBD |
+| Candidate | Bundle                                                                                                                 | When to release                                                                                                          | Hours |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----: |
+| 0.10.0    | **One** of search (19) or analytics (20), and [item 46](#performance-and-memory) if the owner wants it, 2–4 hours more | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       |  9–18 |
+| 1.0.0     | Stable public contracts                                                                                                | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
 
 The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. **Ask first** before updating `main` or publishing.
 
@@ -122,6 +118,8 @@ The host paths are in `scripts/qualification/m5-profile-seal.mjs`, `scripts/qual
 Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results here or in the page they concern, the new position in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/continuous-integration.md) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
 
 ## Published milestones
+
+[Version 0.9.0](../CHANGELOG.md#090) adds MongoDB and GraphQL sources, runs up to four groups at once, checks each value once and halves the memory charge.
 
 [Version 0.8.2](../CHANGELOG.md#082) repairs the breaker, which missed some timeouts since 0.8.0, and describes the use from CommonJS.
 

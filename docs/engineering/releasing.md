@@ -17,7 +17,7 @@ Each tarball is laid out by `npm run pack:private` (`scripts/package.mjs`) and c
 
 The workflow uses the npm CLI bundled with the pinned Node toolchain, which meets npm's Trusted Publishing minimum of npm 11.5.1 and Node 22.14. The workflow obtains short-lived credentials through GitHub Actions OIDC. There is no `NPM_TOKEN` setup step.
 
-For a new package, npm requires a registry entry before a maintainer can configure its Trusted Publisher. With the owner's approval, use [npm staged publishing](https://docs.npmjs.com/staged-publishing/) to submit a metadata-only draft at a registration version such as `0.0.0-registration.0`. npm creates a public `0.0.0-stage` placeholder. Leave the registration draft unapproved. npm reserves staged version numbers, so the draft must use a different version from the first release. Verify ownership and configure Trusted Publishing before the first real publication through Release.
+For a new package, npm requires a registry entry before a maintainer can configure its Trusted Publisher. With the owner's approval, use [npm staged publishing](https://docs.npmjs.com/staged-publishing/) to submit a metadata-only draft at a registration version such as `0.0.0-registration.0`. npm creates a public `0.0.0-stage` placeholder. Leave the registration draft unapproved. npm reserves staged version numbers, so the draft must use a different version from the first release. Verify ownership and configure Trusted Publishing before the first real publication through Release. With npm 11.15 or later, `npm stage publish` submits the draft and `npm trust github` sets the publisher. The placeholder of 0.9.0 took about five minutes to appear, and a link for the sign-in or the second factor is valid for about as long.
 
 ## A release
 
