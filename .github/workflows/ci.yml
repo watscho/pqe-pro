@@ -231,7 +231,7 @@ jobs:
             check: node scripts/report-fleet.mjs "$(ls -d artifacts/delivery/fleet/*/)"
           - suite: soak
             name: soak smoke
-            check: node scripts/check-soak.mjs
+            check: node scripts/check-soak.mjs smoke
     env:
       PQE_PG_BIN: /usr/lib/postgresql/17/bin
     steps:

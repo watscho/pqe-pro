@@ -1,0 +1,134 @@
+# Measurements that take too long or vary too much for every push: the thirty-minute soak of the
+# delivery comparison and its browser benchmark. Start them from the Actions tab; a push to a working
+# branch starts them only if it changes the files that define them. The runners are shared virtual
+# machines: the limits of the soak are absolute, but compare the times of the benchmark only within
+# one run. docs/engineering/continuous-integration.md#measurements describes both.
+name: Measurements
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: What to measure
+        type: choice
+        options: [all, soak, benchmark]
+        default: all
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/measurements.yml
+      - scripts/benchmark.mjs
+      - scripts/check-soak.mjs
+      - scripts/report-soak.mjs
+      - tests/soak/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PQE_PG_BIN: /usr/lib/postgresql/17/bin
+
+jobs:
+  soak:
+    name: thirty-minute soak (PostgreSQL 17, Nginx)
+    if: github.event_name == 'push' || inputs.suite != 'benchmark'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL 17 binaries from PGDG and check Nginx
+        run: |
+          scripts/ci-install.sh postgres 17
+          nginx -v
+      - name: Start the project-owned loopback cluster
+        run: npm run db:up
+      - name: Warmup, six cycles of five minutes and seven checkpoints
+        run: npm run test:soak
+      # A failed soak still writes its result, and its check names the reason.
+      - name: Confirm the load, the checkpoints and the cleanup in the written result
+        if: success() || (failure() && hashFiles('artifacts/delivery/soak/*/result.json') != '')
+        run: node scripts/check-soak.mjs soak
+      - name: Stop the cluster
+        if: always() && hashFiles('.runtime/postgres/owner.json') != ''
+        run: npm run db:down
+      - name: Keep every observation and the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: soak
+          path: |
+            artifacts/delivery/soak/
+            .runtime/postgres/server.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # Three machines measure the same commit, which shows how much the runner itself changes the times.
+  benchmark:
+    name: browser benchmark ${{ matrix.run }} (stock Chromium, PostgreSQL 17, Nginx)
+    if: github.event_name == 'push' || inputs.suite != 'soak'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2, 3]
+    env:
+      # The patched reference browser exists only on the reference host. scripts/benchmark.mjs labels
+      # these results stock-playwright and keeps them in a directory of their own.
+      PQE_E2E_BROWSER: playwright
+      PQE_BENCH_SAMPLES: "100"
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL 17 binaries from PGDG and check Nginx
+        run: |
+          scripts/ci-install.sh postgres 17
+          nginx -v
+      - name: Install stock Chromium for the locked Playwright version
+        run: PLAYWRIGHT_BROWSERS_PATH=.cache/playwright scripts/ci-install.sh browsers chromium
+      - name: Start the project-owned loopback cluster
+        run: npm run db:up
+      - name: JSON, NDJSON and two requests in rotating order
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/delivery
+          PQE_CATALOG=postgres node scripts/dev.mjs > artifacts/delivery/dev.log 2>&1 &
+          server=$!
+          trap 'kill -TERM "$server" && wait "$server" || true' EXIT
+          timeout 30 bash -c 'until curl --fail --silent --output /dev/null http://127.0.0.1:9080/health; do sleep 0.5; done' ||
+            { cat artifacts/delivery/dev.log; exit 1; }
+          npm run benchmark
+      - name: Show the report
+        if: always() && hashFiles('artifacts/delivery/benchmark-stock/benchmark.md') != ''
+        run: cat artifacts/delivery/benchmark-stock/benchmark.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop the cluster
+        if: always() && hashFiles('.runtime/postgres/owner.json') != ''
+        run: npm run db:down
+      - name: Keep every observation and the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-${{ matrix.run }}
+          path: |
+            artifacts/delivery/benchmark-stock/
+            artifacts/delivery/dev.log
+            .runtime/postgres/server.log
+          include-hidden-files: true
+          if-no-files-found: ignore
