@@ -1,12 +1,9 @@
 import * as z from "zod";
-import type { SqlVariant } from "../../execution/infrastructure/postgres/source.ts";
-import { entityIdSchema } from "../domain/public-model.ts";
-import {
-  catalogRootRow,
-  catalogMembershipRows,
-  reviewsRows,
-  catalogCursorKey,
-} from "../domain/registered-model.ts";
+import type { SqlVariant } from "../../execution/application/sql-variant.ts";
+import { entityIdSchema, moneySchema } from "../domain/public-model.ts";
+import { catalogRootRow, catalogMembershipRows, reviewsRows } from "../application/source-rows.ts";
+/** The price or the creation instant of the last row; both are non-negative 64-bit integers. */
+const catalogCursorKey = moneySchema;
 /** The authorized tenant from the server-side identity; every business statement filters by it. */
 const tenantParameter = z.string().min(1).max(128);
 const pageParameters = z

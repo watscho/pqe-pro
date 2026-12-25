@@ -16,10 +16,8 @@ import type {
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";
-import {
-  PostgresSource,
-  type SqlVariant,
-} from "../../src/execution/infrastructure/postgres/source.ts";
+import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { HttpSource } from "../../src/execution/infrastructure/http/source.ts";
 import { OidcIdentityPort } from "../../src/execution/infrastructure/identity/oidc.ts";
 import { signedCursor } from "../../src/shared/infrastructure/signed-cursor.ts";

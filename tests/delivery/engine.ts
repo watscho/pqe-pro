@@ -18,7 +18,7 @@ import type {
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
 import { authorizationSchema } from "../../src/catalog/domain/authorization.ts";
-import { catalogDeliveryRows } from "../../src/catalog/domain/registered-model.ts";
+import { catalogDeliveryRows } from "../../src/catalog/application/source-rows.ts";
 import { deliveryContract } from "./protocol.ts";
 import {
   freezeAuthorization,

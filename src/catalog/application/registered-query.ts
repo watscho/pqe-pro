@@ -7,12 +7,14 @@ import {
   catalogIdentityContext,
   catalogAuthorization,
   catalogCursor,
+  type CatalogCursor,
+} from "../domain/registered-model.ts";
+import {
   catalogRootRows,
   catalogMembershipRows,
   reviewsRows,
   catalogDeliveryRows,
-  type CatalogCursor,
-} from "../domain/registered-model.ts";
+} from "./source-rows.ts";
 export { catalogContract } from "./public-contract.ts";
 import { catalogContract } from "./public-contract.ts";
 export function defineCatalogQuery(

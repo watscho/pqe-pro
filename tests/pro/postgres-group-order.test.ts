@@ -21,10 +21,8 @@ import {
 import { QueryRejection } from "../../src/execution/application/query-rejection.ts";
 import { referencePolicy } from "../../src/execution/domain/query-model.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";
-import {
-  PostgresSource,
-  type SqlVariant,
-} from "../../src/execution/infrastructure/postgres/source.ts";
+import { PostgresSource } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { QueryServer } from "../../src/execution/presentation/node/query-server.ts";
 import { ndjsonEncoder } from "../../src/execution/presentation/protocol/ndjson.ts";
 import { ProgressiveReducer } from "../../src/protocol/progressive.ts";

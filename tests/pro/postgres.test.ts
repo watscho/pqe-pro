@@ -8,8 +8,8 @@ import { z } from "zod";
 import {
   PostgresSource,
   type PostgresSourceConfig,
-  type SqlVariant,
 } from "../../src/execution/infrastructure/postgres/source.ts";
+import type { SqlVariant } from "../../src/execution/application/sql-variant.ts";
 import { PhysicalOperations } from "../../src/execution/application/physical-operations.ts";
 import type { OperationAuthority } from "../../src/execution/application/generic-contracts.ts";
 import { systemClock } from "../../src/execution/infrastructure/clock.ts";

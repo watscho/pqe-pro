@@ -1,7 +1,7 @@
 import { Pool, Query, type PoolClient, type PoolConfig } from "pg";
 import { TLSSocket } from "node:tls";
 import * as z from "zod";
-import { plainBytes, snapshot, type Schema } from "../../domain/query-model.ts";
+import { plainBytes, snapshot } from "../../domain/query-model.ts";
 import type {
   CallContext,
   SourceAdapter,
@@ -13,6 +13,7 @@ import type {
 import { PhysicalOperations, type PhysicalResult } from "../../application/physical-operations.ts";
 import { SourceFailure } from "../../application/source-failure.ts";
 import type { SourceOperationSettlement } from "../../application/source-operation-settlement.ts";
+import type { SqlVariant } from "../../application/sql-variant.ts";
 import { defaultPreparationCapacity, FairAdmission } from "../../application/admission.ts";
 import {
   sourcePolicyShape,
@@ -77,14 +78,6 @@ export type PostgresSourceOptions = WithDefaults<
   PostgresSourceConfig,
   "generation" | "port" | "servername" | "cleanupMs"
 >;
-export interface SqlVariant {
-  readonly id: string;
-  readonly text: string;
-  readonly parameters: Schema<readonly unknown[]>;
-  readonly row: Schema<unknown>;
-  readonly maxRows: number;
-  readonly maxBytes: number;
-}
 const requestSchema = z.strictObject({
   variant: z.string().min(1).max(128),
   parameters: z.array(z.unknown()).max(64),
