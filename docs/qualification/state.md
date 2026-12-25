@@ -6,10 +6,9 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 ## Now
 
-- **Published:** 0.8.1, all 15 `@pqe-pro` packages with `latest`, from commit `aeadae8`, tag `v0.8.1`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and imported on Node 24.13.0 with one copy of `zod`.
-- **`main`:** has one unreleased product change, the repair of the breaker, which missed some timeouts since 0.8.0 ([roadmap item 41](../roadmap.md#reliability-and-ci)). The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
-- **0.8.2:** the repair of the breaker is in `main`, and the owner approved the publication. If npm does not have it yet, the release was interrupted. The order is merge, dry run of the Release workflow on `main`, publication, verification, tag and GitHub Release ([procedure](../engineering/releasing.md#a-release)).
-- **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured, until 0.8.2 is published.
+- **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
+- **`main`:** has no unreleased product change.
+- **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
   - `a scarce source skips at once when it is busy` in [the REST tests](../../tests/rest-source.test.ts) failed once, in run 51673271020, because of the breaker defect above. With 1 to 3 ms between the two timers it failed in 7 of 20 runs before the repair and in none of 40 after it.
@@ -19,7 +18,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 ## Next
 
-The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 40](../roadmap.md#high-level-api) track it. Items 26 to 38 are done and released, 39 and 40 are done.
+The goal is easier integration through a facade with modes: [the proposal](../high-level-api.md) holds the direction, the use cases and the order of work, and [roadmap items 26 to 40](../roadmap.md#high-level-api) track it. Items 26 to 40 are done and released.
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the benchmark (7) are open.
 

@@ -1,18 +1,17 @@
 # Roadmap
 
-The current baseline is [0.8.1](../CHANGELOG.md#081). It contains items 26 to 38 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
+The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 4, [Resilience, Fleet, Coordinator recovery and the soak smoke](#reliability-and-ci), are done; the owner put items 6 and 7 off. Items 39 and 40 followed as documentation and CI work, item 41 as a repair. The owner has approved preparing 0.8.2 with these three; its publication and further items are not approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 4, [Resilience, Fleet, Coordinator recovery and the soak smoke](#reliability-and-ci), are done; the owner put items 6 and 7 off. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                                                 | Hours |
-| ------ | ----------------------------------------------------------------------------------------------------- | ----: |
-| **B**  | **Recommended.** Release 0.8.2 with the repair of the breaker (41), prepared on `codex/release-0.8.2` | **1** |
-| C      | Finish items 6–7, the full soak and benchmark, then release                                           |  5–10 |
-| D      | Finish items 6–13 including the architecture work, then release                                       | 12–25 |
-| E      | Start with MongoDB (17), with publication planned separately                                          |  8–16 |
-| F      | Start with GraphQL (18), with publication planned separately                                          |  5–10 |
+| Choice | Scope                                                                                                |   Hours |
+| ------ | ---------------------------------------------------------------------------------------------------- | ------: |
+| **C**  | **Recommended.** Finish items 6–7, the full soak and benchmark. A release only if they find a defect | **4–8** |
+| D      | Finish items 6–13 including the architecture work, then release                                      |   12–25 |
+| E      | Start with MongoDB (17), with publication planned separately                                         |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately                                         |    5–10 |
 
 ### Proposed releases
 
@@ -118,6 +117,8 @@ The host paths are in `scripts/qualification/m5-profile-seal.mjs`, `scripts/qual
 Keep task IDs stable when work moves between releases. Remove completed work from the open list and update the release estimates. Record results here or in the page they concern, the new position in [current state](qualification/state.md), decisions in [the owner log](qualification/decisions.md) and release changes in the [changelog](../CHANGELOG.md). Check [domain divergences](domains/README.md), [CI coverage](engineering/continuous-integration.md) and the [v9 plan](qualification/v9-plan.md) when revising scope. Follow [AGENTS.md](../AGENTS.md) for all approval boundaries.
 
 ## Published milestones
+
+[Version 0.8.2](../CHANGELOG.md#082) repairs the breaker, which missed some timeouts since 0.8.0, and describes the use from CommonJS.
 
 [Version 0.8.1](../CHANGELOG.md#081) repairs the installation of a single package with npm, shares one `zod` with the application and stops servers without waiting for open connections.
 
