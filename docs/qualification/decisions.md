@@ -636,3 +636,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/soak-smoke` into `main` and, on a new branch, repairing the breaker (roadmap item 41) and the PostgreSQL race test that checks the closed socket too early ("do it"). This does not cover merging the repair into `main` or a release.
 - The owner approved merging `codex/breaker-timeouts` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner approved preparing 0.8.2 on `codex/release-0.8.2` with the repair of the breaker and the CommonJS section of the package guide ("Подготовить 0.8.2"). This does not cover a push to `main`, the publication, the tag or the GitHub Release.
+- The owner approved merging `codex/release-0.8.2` into `main` and releasing 0.8.2 in full ("Выпустить 0.8.2"): all 15 packages on npm with `latest`, the tag `v0.8.2` and the GitHub Release, as for 0.8.1. This does not cover later versions.
