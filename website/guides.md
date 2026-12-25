@@ -681,6 +681,28 @@ From 0.8.1, closing a server no longer waits for connections that clients keep o
 
 From 0.8.2, a breaker counts every timeout. In 0.8.0 and 0.8.1 it missed some, so a source that does not answer in time can now be skipped with circuit_open earlier than before.
 
+## From 0.8 to 0.9
+
+```sh
+npm install --save-exact @pqe-pro/core@0.9.0 @pqe-pro/node@0.9.0 @pqe-pro/source-postgres@0.9.0 @pqe-pro/browser@0.9.0 @pqe-pro/react@0.9.0
+```
+
+Protocol v1 is unchanged, and your query definitions, contracts and source configurations stay valid. These changes apply without an edit of yours:
+
+| Change                                                                                                                              | Check                                                                                                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A request reserves about half as much memory.                                                                                       | The same memoryBytes admits about twice as many requests at once. Check that your databases and services can take them. To keep the admission of 0.8, pass limits: { materializationOverheadFactor: 4 }. |
+| The modes page, enrich and search run up to four groups of a request at once while their source is free. Before, it was always two. | Check that a service can take four calls of one request at the same moment. To keep two, pass policy: { extraGroups: 0 }. Queries without a mode, and those that set maxConcurrentGroups, do not change. |
+| A value that was checked and frozen is not checked again.                                                                           | Your schemas have to give the same answer for the same value. One that looks at a clock or a counter is asked less often. Put such rules into a loader.                                                  |
+| ProgressiveReducer.group returns the same cell objects each time instead of new copies.                                             | Only if your code relies on a new object for every call. The cells are frozen, as before.                                                                                                                |
+| A page or group may read 4096 object keys and 16384 values from a service, whatever its number of rows.                             | Before, few rows allowed less, so some answers that failed are now accepted.                                                                                                                             |
+| Too many keys in an answer of a REST or HTTP service are reported as JSON_KEY_LIMIT in error.cause. Before, it was INVALID_JSON.    | Only if you search your log or raise alarms by this text.                                                                                                                                                |
+| SourceAdapter.kind has the new value mongodb.                                                                                       | Add it to exhaustive switches.                                                                                                                                                                           |
+
+New are [MongodbSource](#mongodb) in the package @pqe-pro/source-mongodb and [GraphqlSource](#a-graphql-service) in @pqe-pro/source-http. Nothing has to move to them.
+
+Compare memory and load before and after the upgrade with pqe.explain() and with [the figures for each mode](#choosing-memorybytes).
+
 ## Verify both sides
 
 Run the Board smoke test, then your own identity, isolation, partial response, disconnect and shutdown tests. Compare browser hydration and endpoint behavior before routing production traffic. Retain the prior lockfile and deployment artifacts for rollback. Consult the [changelog](https://github.com/watscho/pqe-pro/blob/main/CHANGELOG.md) for patch-specific changes.

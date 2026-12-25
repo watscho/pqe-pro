@@ -7,9 +7,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 ## Now
 
 - **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
-- **`main`, not released:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers, and [items 17 and 18](../roadmap.md#source-adapters), `MongodbSource` in the 16th package `@pqe-pro/source-mongodb` ([ADR 016](../adr/016-mongodb-source.md)) and `GraphqlSource` ([ADR 015](../adr/015-graphql-source.md)). Item 16, the [performance analysis](../performance-analysis.md), changes no behaviour. Items 42 and 43 change defaults, so all belong to 0.9.0. [Items 8 to 13](../roadmap.md#architecture), the architecture work, change no public export and no behaviour; `npm run check:architecture` now covers shared code and the two consumer domains. Its section of the migration guide is written when the release is prepared.
-- **Also on `main`, not released:** [item 44](../adr/017-more-groups-while-the-source-is-free.md). `page`, `enrich` and `search` start a third and fourth group while their source is free. It changes a default and adds the policy value `extraGroups`, so it belongs to 0.9.0 as well.
-- **Also on `main`, not released:** [item 45](../performance-analysis.md#2-values-are-checked-many-times). A checked and frozen value keeps its result, so nothing walks through it again. Public exports, limits and error codes are the same.
+- **0.9.0:** prepared on `codex/release-0.9.0`: the version of all 16 packages and of Board, the changelog and the [migration guide](../../website/guides.md#from-08-to-09). It publishes [roadmap items](../roadmap.md) 8 to 13, 16 to 18 and 42 to 45: `MongodbSource` in the new package `@pqe-pro/source-mongodb`, `GraphqlSource`, up to four groups at once, one check for each value, half the memory charge and larger source answers. The owner approved the whole release. If npm does not have it yet, it was interrupted. The order is merge, entry and Trusted Publisher of the new package in npm, dry run of the Release workflow on `main`, publication, verification, tag and GitHub Release ([procedure](../engineering/releasing.md#a-release)).
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
@@ -24,7 +22,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Open owner decision: what to add next ([release options](../roadmap.md#release-options)), for example [item 46](../roadmap.md#performance-and-memory), the last bottleneck that item 16 found. The owner does not want a release for now. `@pqe-pro/source-mongodb` is not in npm yet; its entry and Trusted Publisher need the owner before 0.9.0.
+Open owner decision: what to add after 0.9.0 ([release options](../roadmap.md#release-options)), for example [item 46](../roadmap.md#performance-and-memory), the last bottleneck that item 16 found.
 
 ## Branches
 

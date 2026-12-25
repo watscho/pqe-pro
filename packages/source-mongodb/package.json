@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/source-mongodb",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "description": "Tenant-scoped, bounded MongoDB source for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,7 +43,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.8.2",
+    "@pqe-pro/core": "0.9.0",
     "bson": "7.4.0",
     "zod": "^4.4.0"
   },

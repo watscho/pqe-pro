@@ -1,6 +1,6 @@
 # ADR 017: more groups at once while their source is free
 
-Date: 25 December 2026. Status: **accepted**, implemented, not released. [Changes during the implementation](#changes-during-the-implementation) lists where the result differs from the approved text.
+Date: 25 December 2026. Status: **accepted**, implemented, part of 0.9.0. [Changes during the implementation](#changes-during-the-implementation) lists where the result differs from the approved text.
 
 ## Context
 
