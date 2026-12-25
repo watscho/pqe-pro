@@ -22,7 +22,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Open owner decision: the release of 0.9.0 ([release options](../roadmap.md#release-options)).
+Open owner decision: [ADR 015](../adr/015-graphql-source.md), a source for GraphQL services (roadmap item 18), proposed on `codex/graphql-source`. The owner postponed the release of 0.9.0 to add more first.
 
 ## Branches
 
