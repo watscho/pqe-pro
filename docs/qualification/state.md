@@ -27,7 +27,7 @@ Open owner decision: what to add after 0.9.0 ([release options](../roadmap.md#re
 
 ## Branches
 
-`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. `codex/mongodb-prototype` and `codex/ci-ports-probe` are throwaways: their workflows measured the facts in ADR 016 and the port conflict in CI. Deleting a branch needs the owner's word.
+`main` is the base for new work. On 25 December 2026 the owner had all merged and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 

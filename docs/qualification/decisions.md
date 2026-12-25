@@ -663,3 +663,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging the record of the publication of 0.9.0 into `main` ("Все, что нужно, влей в main, чтобы все было, будет релизнута последняя версия"). This does not cover item 46 or a later release.
 - The owner approved repairing the start of the test databases in CI on a separate branch ("Исправить"): reserve their ports on hosted runners, and show the reason of a failed Docker command, which changes `tests/pro/profiles.mjs`. This does not cover a merge into `main`.
 - The owner approved merging `codex/ci-ports` into `main` and pushing it ("Влить в main"). This does not cover deleting `codex/ci-ports-probe` or a release.
+- The owner approved deleting the 19 branches merged into `main` and the throwaways `codex/ci-ports-probe` and `codex/mongodb-prototype` on GitHub and on the Mac ("Удалить ветки"). `docs/pg17-cpu-integration-analysis` stays.
