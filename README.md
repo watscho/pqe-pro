@@ -195,7 +195,7 @@ The server packages need Node 22.12 or later. They are ES modules, and [CommonJS
 
 ## Versions
 
-The current version is 0.8.1. The [changelog](CHANGELOG.md) describes every release, and the [migration guide](https://watscho.github.io/pqe-pro/docs.html#migration-guide) says what to check when you upgrade. The public API may change between minor versions until 1.0. All packages are published from [this repository](https://github.com/watscho/pqe-pro/releases) with signed provenance.
+The current version is 0.8.2. The [changelog](CHANGELOG.md) describes every release, and the [migration guide](https://watscho.github.io/pqe-pro/docs.html#migration-guide) says what to check when you upgrade. The public API may change between minor versions until 1.0. All packages are published from [this repository](https://github.com/watscho/pqe-pro/releases) with signed provenance.
 
 ## Documentation
 

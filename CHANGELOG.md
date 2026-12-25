@@ -2,9 +2,11 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
-## Unreleased
+## 0.8.2
 
-- **Count every timeout for the breaker.** A call whose time ran out was sometimes not counted as a failure, so a source that never answered could be called longer than its `breaker` allows. It depended on which of two timers with the same deadline ran first, and happened more often on a busy server. Every source with a `breaker` or `profile: "scarce"` was affected, since 0.8.0.
+This version repairs the breaker of the sources. The public exports, protocol v1 and the defaults are unchanged.
+
+- **Count every timeout for the breaker.** A call whose time ran out was sometimes not counted as a failure, so a source that never answered could be called longer than its `breaker` allows. It depended on which of two timers with the same deadline ran first, and happened more often on a busy server. Every source with a `breaker` or `profile: "scarce"` was affected, in 0.8.0 and 0.8.1. A breaker can now open earlier than before, as its configuration says.
 - Describe [how CommonJS applications load the packages](packages/README.md#commonjs-and-typescript) and which TypeScript settings find the types. The packages did not change; CI now loads every entry with `require()` on Node 22.12, 22, 24 and 26 and runs the Board example with a CommonJS server.
 - CI: run the short form of the delivery soak on every push: a warmup, two cycles of 20 seconds and three checkpoints with native cancellations, memory and database sessions. It is a preflight of the thirty-minute soak and no soak result.
 

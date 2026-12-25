@@ -581,7 +581,7 @@ From 0.7.2, a generation transition with an unexpected update count returns CONT
 ## From 0.7 to 0.8
 
 ```sh
-npm install --save-exact @pqe-pro/core@0.8.1 @pqe-pro/node@0.8.1 @pqe-pro/source-postgres@0.8.1 @pqe-pro/browser@0.8.1 @pqe-pro/react@0.8.1
+npm install --save-exact @pqe-pro/core@0.8.2 @pqe-pro/node@0.8.2 @pqe-pro/source-postgres@0.8.2 @pqe-pro/browser@0.8.2 @pqe-pro/react@0.8.2
 ```
 
 Protocol v1 is unchanged, and complete query definitions and source configurations stay valid. These changes apply without an edit of yours:
@@ -600,6 +600,8 @@ Nothing has to move to the new, shorter API. To use it, start with [createPqe](#
 From 0.8.1, the packages use the zod of your application instead of their own copies. Keep yours at 4.4.0 or newer in the 4.x line; beside an older one, npm installs a second copy. In a contract that the browser loads, write `import * as z from "zod"`, so that bundlers can drop what you do not use. Your lockfile now decides the versions of the other dependencies too, so commit it.
 
 From 0.8.1, closing a server no longer waits for connections that clients keep open without a request. Running requests keep their time.
+
+From 0.8.2, a breaker counts every timeout. In 0.8.0 and 0.8.1 it missed some, so a source that does not answer in time can now be skipped with circuit_open earlier than before.
 
 ## Verify both sides
 
