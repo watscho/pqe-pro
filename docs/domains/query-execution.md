@@ -317,7 +317,7 @@ Smaller declared values admit more. For four groups:
 |             50 |          256 / 128 |   18,052,096 |              7 |      20,149,248 |                 6 |
 |             18 |          256 / 128 |    9,581,568 |             13 |      11,678,720 |                11 |
 
-These ceilings assume an idle engine with the reference settings and identical requests admitted one by one while earlier executions remain held. The last entrant needs enough room for its largest phase. For a single row with no groups, dividing 128 MiB by the stream charge gives 27, but the 26th entrant cannot reserve 10 MiB for authorization alongside 25 held executions. Bursts and mixed workloads can reject earlier. The [memory profile](../engineering/testing.md#npm-run-profilememory) measures process usage separately.
+These ceilings assume an idle engine with the reference settings and identical requests admitted one by one while earlier executions remain held. The last entrant needs enough room for its largest phase. For a single row with no groups, dividing 128 MiB by the stream charge gives 27, but the 26th entrant cannot reserve 10 MiB for authorization alongside 25 held executions. Bursts and mixed workloads can reject earlier. [The profiles of the modes](../memory-profiles.md) compare the reservation with what requests really keep: at most a fifth of it.
 
 ## How to change it
 

@@ -59,3 +59,7 @@ The queue also added states between preparation and execution. It can be reconsi
 - `tests/pro-engine.test.ts`: exact charges and ceilings for the sizes above, unchanged reference numbers, a charge that only grows with the declared bytes and never exceeds the full profile, and admission that holds exactly the planned number of requests.
 - `tests/pro-public-structure.test.ts`: 20,000 generated values and the densest hand-written ones stay within the two bounds.
 - `npm run profile:memory`: the table above.
+
+## Follow-up of 25 December 2026
+
+[The profiles of the modes](../memory-profiles.md) measured the open question of decision 3 over real HTTP. The heap growth in the table above is mostly garbage: after a forced collection a request keeps at most 19 % of its reservation. The factor is still 4. Halving it needs the owner's decision ([roadmap item 42](../roadmap.md#performance-and-memory)).

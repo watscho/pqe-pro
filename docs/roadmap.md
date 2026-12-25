@@ -2,24 +2,25 @@
 
 The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), are done. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), and items 14 and 15, the [memory measurement](#performance-and-memory), are done. No further item or release has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                                                                     |    Hours |
-| ------ | ------------------------------------------------------------------------------------------------------------------------- | -------: |
-| **C**  | **Recommended.** Items 14–15: measure the memory budget and describe workload profiles. A release only if a limit changes | **5–10** |
-| D      | Items 8–13, the architecture work, then release                                                                           |     8–17 |
-| E      | Start with MongoDB (17), with publication planned separately                                                              |     8–16 |
-| F      | Start with GraphQL (18), with publication planned separately                                                              |     5–10 |
+| Choice | Scope                                                                                                      |   Hours |
+| ------ | ---------------------------------------------------------------------------------------------------------- | ------: |
+| **C**  | **Recommended.** Items 42–43: halve the memory charge and accept larger source answers, then release 0.9.0 | **4–8** |
+| D      | Items 8–13, the architecture work, then release                                                            |    8–17 |
+| E      | Start with MongoDB (17), with publication planned separately                                               |    8–16 |
+| F      | Start with GraphQL (18), with publication planned separately                                               |    5–10 |
 
 ### Proposed releases
 
-| Candidate | Bundle                                                                                      | When to release                                                                                                                                          | Hours |
-| --------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----: |
-| 0.9.0     | [8–13](#architecture) and [MongoDB](#source-adapters) (17)                                  | Once the selected adapter passes its real-service and package checks.                                                                                    | 17–35 |
-| 0.10.0    | [14–16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when the workload guidance is reproducible and both adapters pass integration tests. | 21–43 |
-| 1.0.0     | Stable public contracts                                                                     | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.                                 |   TBD |
+| Candidate | Bundle                                                                                        | When to release                                                                                                          | Hours |
+| --------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----: |
+| 0.9.0     | [42–43](#performance-and-memory)                                                              | Once the owner has approved the two limits and the memory profiles pass with them.                                       |   4–8 |
+| 0.10.0    | [8–13](#architecture) and [MongoDB](#source-adapters) (17)                                    | Once the selected adapter passes its real-service and package checks.                                                    | 17–35 |
+| 0.11.0    | [Item 16](#performance-and-memory), GraphQL (18) and **one** of search (19) or analytics (20) | Choose the second adapter from a concrete application need. Publish when both adapters pass integration tests.           | 16–34 |
+| 1.0.0     | Stable public contracts                                                                       | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
 
 The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. Architecture changes can be reviewed and merged independently. **Ask first** before updating `main` or publishing.
 
@@ -56,13 +57,15 @@ Allow **7–15 hours**. Pair 8 with 9 and 12 with 13. Keep public imports workin
 
 ## Performance and memory
 
-Allow **7–15 hours** for measurement and analysis. Item 14 is the open memory decision in the [divergence review](qualification/divergences-v8.md). Items 15 and 16 are proposed follow-ups. Estimate any implementation changes after the measurements.
+Items 14 and 15 are done. Items 42 and 43 follow from them; both change a limit, so **ask first**. Item 16 is a proposed follow-up.
 
-|  ID | Work                                                        | Hours | Completion check                                                                                                                                                                                                                                     |
-| --: | ----------------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|  14 | [Memory budget](domains/query-execution.md#memory-planning) |   3–6 | Measure representative stream and aggregate workloads. Compare logical reservations, actual process memory, rejection counts and cleanup. The current 128 MiB admits three maximum streams or two aggregates. **Ask first** before changing a limit. |
-|  15 | Workload profiles                                           |   2–4 | Use 14 to document reproducible examples with payload sizes, concurrency and resource costs. State where each recommendation applies.                                                                                                                |
-|  16 | Performance analysis                                        |   2–5 | Use 6, 7 and 14 to separate scheduling, source, transport and rendering time. Rank measured bottlenecks and propose a verification case for each.                                                                                                    |
+|  ID | Work                                                                                  | Hours | Completion check                                                                                                                                                                                                                                     |
+| --: | ------------------------------------------------------------------------------------- | ----: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|  14 | [Memory budget](memory-profiles.md)                                                   |  Done | Measured on 25 December 2026 for every mode over real HTTP: requests keep at most 19 % of what is reserved for them, and nothing is left afterwards. No limit was changed.                                                                           |
+|  15 | [Workload profiles](../packages/README.md#choosing-memorybytes)                       |  Done | The package guide has a rule and an example load for each mode, checked with random arrivals. `npm run profile:modes` repeats the measurement.                                                                                                       |
+|  16 | Performance analysis                                                                  |   2–5 | Use 6, 7 and 14 to separate scheduling, source, transport and rendering time. Rank measured bottlenecks and propose a verification case for each.                                                                                                    |
+|  42 | [Halve the memory charge](memory-profiles.md#with-half-the-charge)                    |   2–4 | Lower the default `materializationOverheadFactor` from 4 to 2. The same `memoryBytes` then holds twice as many requests and twice as many checks of the user's rights. Repeat the profiles, and update the pinned numbers and tables. **Ask first.** |
+|  43 | [Larger source answers](memory-profiles.md#answers-that-are-refused-for-their-fields) |   2–4 | Count the fields of a source answer after the schema of the loader, or raise the bounds for small pages. Measure the memory and processor time of the largest answer. **Ask first.**                                                                 |
 
 ## High-level API
 
