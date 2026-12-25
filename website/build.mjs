@@ -3,7 +3,7 @@ import { resolve, basename } from "node:path";
 import ts from "typescript";
 import { typeExamples } from "./type-examples.mjs";
 import { meanings, risks, failures, examples, routes } from "./reference.mjs";
-import { describe, checkExamples } from "./compiler.mjs";
+import { describe, checkExamples, internalBases } from "./compiler.mjs";
 
 const read = (file) => readFileSync(file, "utf8");
 const root = JSON.parse(read("package.json"));
@@ -86,7 +86,10 @@ const emission = program.emit(undefined, (path, body, bom, error, sources) => {
         node.members.filter(
           (m) =>
             !m.name?.getText().startsWith("#") &&
-            !(ts.getCombinedModifierFlags(m) & ts.ModifierFlags.Private),
+            !(
+              ts.getCombinedModifierFlags(m) &
+              (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)
+            ),
         ),
       );
     }
@@ -107,7 +110,13 @@ for (const entry of entries) {
         symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
       const declaration = target.declarations[0];
       const file = declaration.getSourceFile();
-      const code = declarations.get(file.fileName)?.get(target.name);
+      const code = [declaration, ...internalBases(checker, declaration)]
+        .map((d) =>
+          declarations
+            .get(d.getSourceFile().fileName)
+            ?.get(d === declaration ? target.name : d.name.text),
+        )
+        .join("\n\n");
       if (!code) {
         throw Error("Missing declaration for " + symbol.name);
       }

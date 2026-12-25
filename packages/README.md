@@ -18,23 +18,23 @@ Version 0.8.2 repairs the breaker of the sources, which missed some timeouts in 
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.
 
-| Package                                                                              | Use it for                                                                                                                                                  |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@pqe-pro/core`](https://www.npmjs.com/package/@pqe-pro/core)                       | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`.                               |
-| [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | [`createPqe()`](#less-wiring-with-createpqe), the Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock. |
-| [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                                                           |
-| [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                                                           |
-| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | Two bounded HTTPS sources: [`RestSource`](#a-rest-service) for ordinary JSON services, `HttpSource` for one fixed endpoint.                                 |
-| [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                            |
-| [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                      |
-| [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                     |
-| [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.                                    |
-| [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                                                      |
-| [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                                                    |
-| [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                  |
-| [`@pqe-pro/next`](https://www.npmjs.com/package/@pqe-pro/next)                       | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                                                 |
-| [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                                                       |
-| [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                                                   |
+| Package                                                                              | Use it for                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@pqe-pro/core`](https://www.npmjs.com/package/@pqe-pro/core)                       | The engine, query and contract definitions, the ports a host implements; `@pqe-pro/core/protocol`; `@pqe-pro/core/telemetry`.                                              |
+| [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | [`createPqe()`](#less-wiring-with-createpqe), the Node HTTPS query server (NDJSON, JSON and enrichment routes), the NDJSON encoder and the monotonic clock.                |
+| [`@pqe-pro/oidc`](https://www.npmjs.com/package/@pqe-pro/oidc)                       | OIDC/JWT identity verification behind the engine's identity port.                                                                                                          |
+| [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | The PostgreSQL source adapter (PostgreSQL 17 or 18, `pg` driver).                                                                                                          |
+| [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | Bounded HTTPS sources: [`RestSource`](#a-rest-service) for ordinary JSON services, [`GraphqlSource`](#a-graphql-service) for GraphQL, `HttpSource` for one fixed endpoint. |
+| [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                                           |
+| [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                                     |
+| [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                                    |
+| [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.                                                   |
+| [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                                                                     |
+| [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                                                                   |
+| [`@pqe-pro/react`](https://www.npmjs.com/package/@pqe-pro/react)                     | React hooks over the browser store. React 18.3 or 19 is a peer dependency.                                                                                                 |
+| [`@pqe-pro/next`](https://www.npmjs.com/package/@pqe-pro/next)                       | [Next.js App Router](#nextjs-app-router) with Next.js 16.5.1 or later in the 16 line and React 19 as peers.                                                                |
+| [`@pqe-pro/vue`](https://www.npmjs.com/package/@pqe-pro/vue)                         | Vue 3 composables over the browser store. Vue 3.5.47 or later in the Vue 3 line is a peer dependency.                                                                      |
+| [`@pqe-pro/angular`](https://www.npmjs.com/package/@pqe-pro/angular)                 | Angular 22 signals and dependency injection over the browser query store.                                                                                                  |
 
 ```sh
 # A Node query server
@@ -394,13 +394,14 @@ A source needs its address, its credentials and what proves that the right serve
 | Source           | Required fields                                                                                             | Capacity |
 | ---------------- | ----------------------------------------------------------------------------------------------------------- | -------: |
 | `RestSource`     | `id`, `url`, `routes`                                                                                       |        8 |
+| `GraphqlSource`  | `id`, `url`, `operations`                                                                                   |        8 |
 | `HttpSource`     | `id`, `endpoint`, `ca`, `token`                                                                             |        8 |
 | `GrpcSource`     | `id`, `endpoint`, `ca`, and the methods                                                                     |        6 |
 | `RedisSource`    | `id`, `host`, `servername`, `ca`, `tenants`, and the lookups                                                |        6 |
 | `MysqlSource`    | `id`, `serverId`, `host`, `ca`, `tenants`, and the statements                                               |        6 |
 | `PostgresSource` | `id`, `serverId`, `host`, `database`, `user`, `password`, `ca`, `expectedMajor`, `rlsRelations`, statements |        6 |
 
-- **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms, and up to 20,000 ms in the three service sources if you set it. `pqe.explain()` shows the result, and every field you set wins.
+- **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms, and up to 20,000 ms in the four service sources if you set it. `pqe.explain()` shows the result, and every field you set wins.
 - **Capacity costs connections.** A full `PostgresSource` holds 7 connections per process and a `MysqlSource` opens up to 12. Multiply by the number of processes before you raise it.
 - The defaults are the values of the reference deployment. They were not measured in your application.
 
@@ -447,6 +448,67 @@ export async function loadDiscount({ ids }: { readonly ids: readonly string[] },
 - **A `token` function must not wait.** Renew the token in the background and return the current one.
 - **One call per group.** For a list, the service must accept several IDs in one request. A `card` has one row and works with `/products/{id}`.
 - **The token of the user is not available** in a loader. Send the verified user or tenant ID if the service trusts your server.
+
+### A GraphQL service
+
+`GraphqlSource` reads through queries that you register at startup. A loader names the query and supplies the variables. It needs 0.9.0 or later.
+
+```ts
+// catalog.ts
+import type { SourceHost, TaskContext } from "@pqe-pro/core";
+import { graphqlErrorAt, graphqlPartial, GraphqlSource } from "@pqe-pro/source-http";
+import * as z from "zod";
+
+declare function currentToken(): string;
+
+export const catalog = (host: SourceHost) =>
+  new GraphqlSource(
+    {
+      id: "catalog",
+      url: "https://shop.example.com/graphql",
+      token: () => currentToken(), // or a string, or headers: { "x-api-key": key }
+      operations: {
+        discount: `query Discount($id: ID!) { product(id: $id) { percent } }`,
+        prices: `query Prices($ids: [ID!]!) { nodes(ids: $ids) { ... on Product { amount } } }`,
+      },
+    },
+    host,
+  );
+
+type Rows = { readonly ids: readonly string[] };
+const missing = { status: "unavailable", reason: "not_found" } as const;
+const discount = z.object({ product: z.object({ percent: z.number() }).nullable() });
+
+export async function loadDiscount({ ids }: Rows, context: TaskContext<unknown>) {
+  const id = ids[0] ?? "";
+  const call = { operation: "discount", variables: { id } };
+  const { product } = await context.call("catalog", call, discount);
+  return [{ id, result: product ? { status: "ready" as const, value: product } : missing }];
+}
+
+const price = z.object({ amount: z.number() });
+const prices = graphqlPartial(z.object({ nodes: z.array(price.nullable()) }));
+
+export async function loadPrices({ ids }: Rows, context: TaskContext<unknown>) {
+  const call = { operation: "prices", variables: { ids }, partial: true };
+  const { data, errors } = await context.call("catalog", call, prices);
+  return ids.map((id, index) => {
+    if (graphqlErrorAt(errors, "nodes", index)) {
+      return { id, result: { status: "error" as const, code: "UPSTREAM_ERROR" as const } };
+    }
+    const value = data.nodes[index];
+    return { id, result: value ? { status: "ready" as const, value } : missing };
+  });
+}
+```
+
+- **An error fails the call.** GraphQL answers with status 200 even if a field could not be loaded, and puts `null` in its place. By default the loader gets `data` only without any error, so a failed price never looks like a product without one. The schema describes `data`, without the envelope.
+- **`partial: true` keeps the other rows.** The loader then gets `data` and the `path` and `code` of every error, and has to decide for each row, as `loadPrices` does. `graphqlErrorAt` finds an error at a place, inside it or around it. The call still fails if the service had an outage and nothing arrived.
+- **Queries only.** Each text holds one `query`; a mutation, a subscription or a second operation stops the start. Values travel as variables and never change the text. The service checks the query itself, so a wrong field name shows on the first call.
+- **The code of an error decides whose fault it is.** `INTERNAL_SERVER_ERROR`, `SERVICE_UNAVAILABLE`, `THROTTLED`, `RATE_LIMIT`, `RATE_LIMITED` and a failed field without a code count for the `breaker`, like HTTP 500. Every other code is [reported to you](#when-a-source-refuses-your-request) and does not count. GraphQL standardises no codes, so add those of your service: `serviceErrors: ["DOWNSTREAM_SERVICE_ERROR"]`.
+- **One call per group**, so a list needs a field that accepts several IDs, such as `nodes(ids:)`.
+- **Limits:** 16 KiB for a request, of which the query takes at most 12; answers as for [a REST service](#a-rest-service). Ask for few fields.
+- `ca`, `token`, `headers`, sizes and [`profile: "scarce"`](#a-slow-or-weak-service) work as for `RestSource`.
 
 ### A slow or weak service
 
@@ -543,7 +605,7 @@ export const ai = (host: SourceHost) =>
 ```
 
 - **Give every fast group its `timeoutMs`.** A group without one gets the whole rest, 19.2 seconds, and a source with the usual 1500 ms then stops the start with `SOURCE_PLAN_EXCEEDS_CAPABILITY`.
-- **Only `RestSource`, `HttpSource` and `GrpcSource`** accept up to 20,000 ms. Databases and Redis stay at 1500, because a longer call holds a connection. So does an `HttpSource` for a [provider](#an-https-provider) with proven settlement.
+- **Only `RestSource`, `GraphqlSource`, `HttpSource` and `GrpcSource`** accept up to 20,000 ms. Databases and Redis stay at 1500, because a longer call holds a connection. So does an `HttpSource` for a [provider](#an-https-provider) with proven settlement.
 - **Use `scarce`.** Its places limit how many requests wait and hold memory at once. The others are told `overloaded` immediately and still show the rest of the card.
 - **In the browser**, set `clientBudgetMs` to about 22,000. The maximum is 30,000.
 - **Serve it over HTTP/2.** Over HTTP/1.1 a browser opens six connections to one server for all its tabs, so six waiting cards block every other request. `pqe.listen()` speaks only HTTP/1.1; put a proxy with HTTP/2 in front. WebKit on Linux keeps the limit of six even then; Chromium and WebKit on macOS do not.
@@ -597,13 +659,14 @@ If the start fails with `POSTGRES_STARTUP_UNCONFIRMED`, read `error.cause`: it h
 
 The client sees `UPSTREAM_ERROR` in every case. [`onError`](#errors-in-your-code) tells you the reason if you can fix it:
 
-| Source     | Reported with a reason                                                                             | Example of `error.cause`                    |
-| ---------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| REST, HTTP | Status 3xx and 4xx except 408 and 429; a refused certificate                                       | `HTTP 400: GET /prices`                     |
-| MySQL      | An unknown column or table, wrong syntax, no access                                                | `ER_BAD_FIELD_ERROR: Unknown column …`      |
-| PostgreSQL | SQLSTATE class 42: an unknown column or table, wrong syntax, no access                             | `SQLSTATE 42703: column …`                  |
-| gRPC       | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`; a refused certificate | `gRPC PERMISSION_DENIED: /shop.Prices/List` |
-| Redis      | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`; a refused certificate                                | `Redis WRONGPASS`                           |
+| Source     | Reported with a reason                                                                             | Example of `error.cause`                                         |
+| ---------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| REST, HTTP | Status 3xx and 4xx except 408 and 429; a refused certificate                                       | `HTTP 400: GET /prices`                                          |
+| GraphQL    | A refused query, a field that failed with a code of the application, and the same as for REST      | `GRAPHQL_REQUEST_REFUSED: prices 1:47 GRAPHQL_VALIDATION_FAILED` |
+| MySQL      | An unknown column or table, wrong syntax, no access                                                | `ER_BAD_FIELD_ERROR: Unknown column …`                           |
+| PostgreSQL | SQLSTATE class 42: an unknown column or table, wrong syntax, no access                             | `SQLSTATE 42703: column …`                                       |
+| gRPC       | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`; a refused certificate | `gRPC PERMISSION_DENIED: /shop.Prices/List`                      |
+| Redis      | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`; a refused certificate                                | `Redis WRONGPASS`                                                |
 
 These failures do not count for the breaker, because the service works. A service that is down or overloaded counts and is not reported. Only `PostgresSource` checks its settings at the start; the others show a wrong password on the first request.
 

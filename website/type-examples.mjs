@@ -27,6 +27,11 @@ export const typeExamples = {
     'const call: RestCall = {route: "product", path: {id: "42"}, query: {fields: ["name", "price"]}};',
   RestSourceOptions:
     'const shop: RestSourceOptions = {\n  id: "shop", url: "https://shop.example.com/api", routes: {product: "GET /products/{id}"}\n};',
+  GraphqlCall:
+    'const call: GraphqlCall = {operation: "prices", variables: {ids: ["1", "2"]}, partial: true};',
+  GraphqlSourceOptions:
+    'const shop: GraphqlSourceOptions = {\n  id: "shop", url: "https://shop.example.com/graphql", operations: {shop: "{ shop { name } }"}\n};',
+  GraphqlError: 'function missing(error: GraphqlError) { return error.code === "NOT_FOUND"; }',
   HttpSourceOptions:
     'function weak(options: HttpSourceOptions): HttpSourceOptions {\n  return {...options, profile: "scarce"};\n}',
   PostgresSourceOptions:

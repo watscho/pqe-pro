@@ -1,6 +1,6 @@
 # ADR 015: a source for GraphQL services
 
-Date: 25 December 2026. Status: **proposed**. Nothing is implemented; the owner decides on [the points below](#what-needs-approval).
+Date: 25 December 2026. Status: **accepted**, implemented, not released. [Changes during the implementation](#changes-during-the-implementation) lists where the result differs from the approved text.
 
 ## Context
 
@@ -87,7 +87,7 @@ In the prototype, a page of 18 rows with one failed price had 0 prices without `
 
 **6. The limits stay:** 16 KiB per request, 64 KiB, 4,096 keys and 16,384 values per answer, 200 elements per list, one call per group, no retry, no redirect. A query text above 12 KiB stops the start, so that at least 4 KiB remain for variables.
 
-## What needs approval
+## What the owner approved
 
 1. **Failing by default**, with `partial: true` as the exception (points 2 and 3).
 2. **Queries only**, no mutations (point 1).
@@ -96,12 +96,22 @@ In the prototype, a page of 18 rows with one failed price had 0 prices without `
 
 The feature is additive. `RestSource`, `HttpSource`, protocol v1 and all defaults stay as they are.
 
+## Changes during the implementation
+
+- **`RATE_LIMIT` is a code of the service too.** Public reports of 2026 quote GitHub's answer to an exceeded limit with `"type": "RATE_LIMIT"`; its older answers have `RATE_LIMITED`.
+- **`partial` does not hide an outage.** If every root field is `null` and every error is the service's, the call fails and counts for the breaker. Otherwise a service that throttles with `{ "data": { "nodes": null } }` would never open it.
+- **Codes and paths are checked before they are passed on.** A code has at most 64 letters, digits, `_`, `.` or `-`, and a path only GraphQL names and positions. Anything else counts as missing, because a careless service could put a value there.
+
+## Results
+
+The tests run against `graphql-http`. Written answers remain only for what it never sends: throttling, status 294, GitHub's `type` and the answers of a proxy. On 25 December 2026 the source also met Apollo Server 6.0.1 and GraphQL Yoga 6.2.1 with `graphql` 17.1.0 over HTTPS on loopback, in a folder outside the repository. 13 calls to each covered complete answers, failed fields with and without a code, a failed root field, throttling, an unknown field, wrong syntax, and missing and wrong variables, four of them with `partial`. All 26 were classified as in point 4. Both servers used the GraphQL media type, status 200 after execution and 400 before it; neither sent 294.
+
 ## Risks
 
 - **The table of codes is a judgement.** GraphQL standardises no codes. An outage with an unknown code is reported to `onError` and does not open the breaker until the host adds the code to `serviceErrors`.
 - **Apollo gives `INTERNAL_SERVER_ERROR` to every error without a code**, so a service that throws "not found" carelessly can open the breaker. A REST service that answers 500 for it does the same today.
 - **Status 294 is a draft.** The source treats every 2xx alike and does not depend on it.
-- **The prototype met written answers, not real servers.** Points 3 and 4 of the approval close that gap, except for GitHub: that it puts its codes into `type` is known from its answers, not from the page cited above.
+- **GitHub, Shopify and Hasura were not called.** That GitHub puts its codes into `type` is known from quoted answers, not from the page cited above.
 
 ## Not covered
 

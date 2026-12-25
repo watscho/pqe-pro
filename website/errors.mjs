@@ -321,6 +321,23 @@ describe(
   "An exception, or a value that is no valid header, fails the call before anything is sent and is reported to onError. Return the current token at once and renew it elsewhere.",
 );
 describe(
+  "GraphqlSource",
+  "INVALID_GRAPHQL_URL, INVALID_GRAPHQL_HEADER, INVALID_GRAPHQL_OPERATION and GRAPHQL_OPERATION_TOO_LARGE name the setting that is wrong. A registered text holds exactly one query; the cause is EXPECTED_ONE_QUERY or UNBALANCED_BRACKETS.",
+);
+describe(
+  "GraphqlSource.start",
+  "UNREGISTERED_GRAPHQL_OPERATION, GRAPHQL_REQUEST_TOO_LARGE and GRAPHQL_VARIABLES_NOT_JSON refuse a call before anything is sent. GRAPHQL_REQUEST_REFUSED and GRAPHQL_FIELD_FAILED name the place and code of an error in the answer. All arrive as the cause of an error reported to onError. OVERLOADED covers a closing or full source.",
+);
+describe(
+  "GraphqlSource.close",
+  "GRAPHQL_OPERATIONS_STILL_OWNED means the source has pending calls. Close it after the engine owns no execution, as createPqe does.",
+);
+describe(
+  "graphqlPartial",
+  "An answer that does not match rejects the call with INVALID_RESULT, for example if the call did not ask for a partial answer.",
+);
+describe("graphqlErrorAt", "It returns undefined if no error affects the value and never throws.");
+describe(
   "HttpSource",
   "INVALID_HTTP_ENDPOINT_OR_RESERVE rejects an invalid endpoint or capacity reservation. Check the configured service and pool.",
 );

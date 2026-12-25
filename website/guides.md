@@ -539,17 +539,22 @@ Inspect source health, quarantined executions, cancellation debt and transport a
 
 The client only ever sees a fixed code. Pass onError to createPqe or to the engine: its error carries that code, and error.cause the reason. Without onError, createPqe writes both to console.error.
 
-| Reason                                         | What to do                                                                                                                                               |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PAGE_SIZE_EXCEEDED                             | The root loader returned more rows than the page asked for. Pass the requested size on to the source.                                                    |
-| INVALID_PAGE_INFO_OR_BYTE_LIMIT                | An empty page says that a next one exists, a cursor is longer than 2 KiB, or the page is larger than maxMaterializedBytes of the contract.               |
-| JSON_ARRAY_LIMIT                               | A REST or HTTP service answered with a list of more than 200 elements. Request smaller pages.                                                            |
-| JSON_KEY_LIMIT, DTO_KEY_LIMIT, DTO_NODE_LIMIT  | An answer holds more than 4096 object keys or 16384 values, counted before the schema of the loader drops any. Ask the service for fewer fields or rows. |
-| UNEXPECTED_CONTENT_TYPE_OR_ENCODING            | The service did not answer with JSON, or compressed it with something other than gzip. A login or error page in HTML looks like this.                    |
-| REST_TOKEN_NOT_A_HEADER_VALUE                  | The token function of a RestSource returned a promise, an empty text or a line break. It has to return the token itself.                                 |
-| UNREGISTERED_LOOKUP, INVALID_LOOKUP_IDS        | A Redis loader named a lookup that is not registered, passed no or repeated IDs, or more than one ID to a GET.                                           |
-| UNREGISTERED_GRPC_METHOD                       | A gRPC loader named a method that is not registered with its source.                                                                                     |
-| DUPLICATE_COLUMN_NAME, EXPECTED_ONE_RESULT_SET | A MySQL statement returned two columns with one name, or not exactly one result. Name the columns with AS.                                               |
+| Reason                                                          | What to do                                                                                                                                               |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PAGE_SIZE_EXCEEDED                                              | The root loader returned more rows than the page asked for. Pass the requested size on to the source.                                                    |
+| INVALID_PAGE_INFO_OR_BYTE_LIMIT                                 | An empty page says that a next one exists, a cursor is longer than 2 KiB, or the page is larger than maxMaterializedBytes of the contract.               |
+| JSON_ARRAY_LIMIT                                                | A REST or HTTP service answered with a list of more than 200 elements. Request smaller pages.                                                            |
+| JSON_KEY_LIMIT, DTO_KEY_LIMIT, DTO_NODE_LIMIT                   | An answer holds more than 4096 object keys or 16384 values, counted before the schema of the loader drops any. Ask the service for fewer fields or rows. |
+| UNEXPECTED_CONTENT_TYPE_OR_ENCODING                             | The service did not answer with JSON, or compressed it with something other than gzip. A login or error page in HTML looks like this.                    |
+| REST_TOKEN_NOT_A_HEADER_VALUE, GRAPHQL_TOKEN_NOT_A_HEADER_VALUE | The token function of the source returned a promise, an empty text or a line break. It has to return the token itself.                                   |
+| GRAPHQL_REQUEST_REFUSED                                         | The GraphQL service refused a registered query before it ran. The reason names the query, line, column and code. Correct its text or the variables.      |
+| GRAPHQL_FIELD_FAILED                                            | A field of a GraphQL answer failed. The reason names the query, the place and the code. If the code means an outage, add it to serviceErrors.            |
+| NOT_A_GRAPHQL_RESPONSE                                          | The service answered with JSON that has neither data nor errors. Check the address.                                                                      |
+| GRAPHQL_REQUEST_TOO_LARGE                                       | The query and its variables together are larger than 16 KiB. Pass fewer IDs or a shorter query.                                                          |
+| UNREGISTERED_GRAPHQL_OPERATION                                  | A loader named a query that is not registered with its GraphqlSource.                                                                                    |
+| UNREGISTERED_LOOKUP, INVALID_LOOKUP_IDS                         | A Redis loader named a lookup that is not registered, passed no or repeated IDs, or more than one ID to a GET.                                           |
+| UNREGISTERED_GRPC_METHOD                                        | A gRPC loader named a method that is not registered with its source.                                                                                     |
+| DUPLICATE_COLUMN_NAME, EXPECTED_ONE_RESULT_SET                  | A MySQL statement returned two columns with one name, or not exactly one result. Name the columns with AS.                                               |
 
 For refused requests, such as wrong SQL or HTTP 400, see [when a source refuses your request](#sources).
 
