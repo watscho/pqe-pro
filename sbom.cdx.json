@@ -32,6 +32,20 @@
     },
     {
       "type": "library",
+      "name": "bson",
+      "version": "7.4.0",
+      "bom-ref": "pkg:npm/bson@7.4.0",
+      "purl": "pkg:npm/bson@7.4.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "generate-function",
       "version": "2.3.1",
       "bom-ref": "pkg:npm/generate-function@2.3.1",
