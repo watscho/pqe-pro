@@ -637,3 +637,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/breaker-timeouts` into `main` and pushing it ("Влить в main"). This does not cover a release.
 - The owner approved preparing 0.8.2 on `codex/release-0.8.2` with the repair of the breaker and the CommonJS section of the package guide ("Подготовить 0.8.2"). This does not cover a push to `main`, the publication, the tag or the GitHub Release.
 - The owner approved merging `codex/release-0.8.2` into `main` and releasing 0.8.2 in full ("Выпустить 0.8.2"): all 15 packages on npm with `latest`, the tag `v0.8.2` and the GitHub Release, as for 0.8.1. This does not cover later versions.
+- The owner approved merging the record of the publication of 0.8.2 into `main` ("Влить в main"). This does not cover items 6 and 7 or a release.
