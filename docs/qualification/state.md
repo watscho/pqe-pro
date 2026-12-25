@@ -10,6 +10,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 - **`main`:** has no unreleased product change.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
+- **`codex/ci-ports`, not merged:** hosted CI [keeps the ports of its test databases free](../engineering/continuous-integration.md), and a failed Docker command of `tests/pro/profiles.mjs` names its reason. This repairs the start of the coordination job, which failed once in run 51797927877 before any test. The packages do not change.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
   - `a scarce source skips at once when it is busy` in [the REST tests](../../tests/rest-source.test.ts) failed once, in run 51673271020, because of the breaker defect above. With 1 to 3 ms between the two timers it failed in 7 of 20 runs before the repair and in none of 40 after it.
   - [Transport cutoff](../../tests/pro/destructive-cutoff.test.ts) failed once, in run 51648427618: the request had ended before the worker handled `SIGTERM`. The worker behaved correctly. The test now signals sooner and prints both times; what delayed the signal is not known.
@@ -26,7 +27,7 @@ Open owner decision: what to add after 0.9.0 ([release options](../roadmap.md#re
 
 ## Branches
 
-`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. `codex/mongodb-prototype` is a throwaway: its workflow measured the facts in ADR 016. Deleting a branch needs the owner's word.
+`main` is the base for new work. On 24 December 2026 the owner had all finished and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. `codex/mongodb-prototype` and `codex/ci-ports-probe` are throwaways: their workflows measured the facts in ADR 016 and the port conflict in CI. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 
