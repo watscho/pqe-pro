@@ -8,7 +8,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
 - **`main`:** has no unreleased product change.
-- **On `codex/memory-profiles`, not merged:** roadmap items 14 and 15, a measurement and guidance without a change to the packages' code.
+- **In progress on `codex/memory-charge`:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
@@ -26,7 +26,6 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 Open owner decisions:
 
 - the scope after 0.8.2: [release options](../roadmap.md#release-options);
-- the memory charge and the size of source answers: [the measurement](../memory-profiles.md) supports halving the copy factor (item 42) and accepting larger source answers (item 43), see [the roadmap](../roadmap.md#performance-and-memory).
 
 ## Branches
 
