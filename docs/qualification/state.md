@@ -6,8 +6,8 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 ## Now
 
-- **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
-- **0.9.0:** prepared on `codex/release-0.9.0`: the version of all 16 packages and of Board, the changelog and the [migration guide](../../website/guides.md#from-08-to-09). It publishes [roadmap items](../roadmap.md) 8 to 13, 16 to 18 and 42 to 45: `MongodbSource` in the new package `@pqe-pro/source-mongodb`, `GraphqlSource`, up to four groups at once, one check for each value, half the memory charge and larger source answers. The owner approved the whole release. If npm does not have it yet, it was interrupted. The order is merge, entry and Trusted Publisher of the new package in npm, dry run of the Release workflow on `main`, publication, verification, tag and GitHub Release ([procedure](../engineering/releasing.md#a-release)).
+- **Published:** 0.9.0, all 16 `@pqe-pro` packages with `latest`, from commit `322c922`, tag `v0.9.0`, with a GitHub Release. The contents and provenance of all 16 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`. `@pqe-pro/source-mongodb` is new there; its Trusted Publisher is the same as for the others.
+- **`main`:** has no unreleased product change.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
