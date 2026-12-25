@@ -130,6 +130,19 @@ export class FairAdmission {
   get draining() {
     return this.#draining;
   }
+  /** Places that optional work of a tenant could take now, without waiting or making others wait. */
+  optionalRoom(tenant: string): number {
+    if (this.#draining || this.#queue.some((entry) => this.#withinShare(entry))) {
+      return 0;
+    }
+    const bound = this.capacity - this.rootReserve;
+    const room = Math.min(this.capacity - this.#active, bound - this.#optional);
+    if (this.tenantCapacity === this.capacity) {
+      return room;
+    }
+    const { all, optional } = this.#tenants.get(tenant) ?? { all: 0, optional: 0 };
+    return Math.min(room, this.tenantCapacity - all, this.#scaled(bound) - optional);
+  }
   acquire(request: AdmissionRequest): Promise<Lease> {
     if (
       !request.tenant ||

@@ -718,7 +718,8 @@ export const meanings = {
   policy: "Scheduling and deadline policy enforced by the engine.",
   shape: "Rows and value sizes from which the byte budgets are calculated.",
   shutdown: "How long running requests may finish and when the rest is cut.",
-  streamedTogether: "Groups of the largest page that run at once. Null for a query without a root.",
+  streamedTogether:
+    "Groups of the largest page that can always run at once. Null for a query without a root.",
   requestsInMemory: "Requests for the largest page with all groups that fit in memory at once.",
   authorizationSources: "Names the authorization step may call.",
   authorizationMaxBusinessCalls: "Maximum admitted calls during authorization.",
@@ -1066,7 +1067,9 @@ Object.assign(meanings, {
   maxBatchSize: "Largest row batch supported by one call.",
   maxBufferedBytes: "Maximum bytes retained for pending output.",
   maxBusinessCalls: "Maximum admitted business calls for this task.",
-  maxConcurrentGroups: "Number of optional groups that may execute together.",
+  maxConcurrentGroups: "Number of optional groups that may always execute together.",
+  extraGroups:
+    "Groups beyond maxConcurrentGroups that may start while their source has a free place. Both together are at most 4.",
   maxConnections: "Total connection capacity of this physical server.",
   maxDepth: "Maximum nesting depth of the value.",
   maxEnvelopes: "Independent ceiling for request envelope preparation.",

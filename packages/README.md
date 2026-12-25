@@ -314,12 +314,13 @@ A mode describes a screen. It sets the number of rows, the size of the values an
 
 | Mode      | For                                                                    | Rows | One row / one group value | Groups at once | Page / whole answer |
 | --------- | ---------------------------------------------------------------------- | ---: | ------------------------: | -------------: | ------------------: |
-| `page`    | A list with slow details                                               |   18 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `page`    | A list with slow details                                               |   18 |             1 KiB / 768 B |         2 to 4 |    800 ms / 1500 ms |
 | `card`    | One entity with widgets from several systems                           |    1 |            8 KiB / 24 KiB |              4 |    800 ms / 1500 ms |
-| `enrich`  | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
-| `search`  | Suggestions or a filter that follows typing                            |   10 |             1 KiB / 768 B |              2 |    800 ms / 1500 ms |
+| `enrich`  | Details for IDs that the caller already has, authorized again per call |   50 |             1 KiB / 768 B |         2 to 4 |    800 ms / 1500 ms |
+| `search`  | Suggestions or a filter that follows typing                            |   10 |             1 KiB / 768 B |         2 to 4 |    800 ms / 1500 ms |
 | `patient` | A card with one part that takes seconds                                |    1 |            8 KiB / 24 KiB |              4 |       800 ms / 20 s |
 
+- **2 to 4 groups at once:** two always run, two more [while their source is free](#which-group-starts-first).
 - **`patient`** gives one slow part up to 20 seconds without delaying the rest. [Read what it needs](#a-part-that-takes-seconds) before you use it.
 - **Change single values** with `limits` in the contract and `policy` in `defineQuery`. They pass the same checks as the raw values.
 - **Fields you may leave out** of `defineQuery`: `policy`; the `timeoutMs` of the root (the time for the page) and of a group (the rest of the whole answer, 700 ms); `maxBatchSize` and `pageSize` (the rows of the contract); `maxBusinessCalls`; and the two authorization fields if authorization calls no source. `authorize` always has to be written.
@@ -332,7 +333,7 @@ The sizes come from the budgets, and the rest of `search` from a model of typing
 
 ### Knowing what you get
 
-`pqe.explain()` returns plain data that is safe to log: the limits, policy and timeouts of every query, how many groups really run at once (`streamedTogether`), how many of its largest requests fit in memory (`requestsInMemory`), and the sources. With 128 MiB, 17 full `page` requests with four groups run at the same time; the next one gets 503. A request whose rights are being checked needs more for that moment: [choosing `memoryBytes`](#choosing-memorybytes).
+`pqe.explain()` returns plain data that is safe to log: the limits, policy and timeouts of every query, how many groups can always run at once (`streamedTogether`), how many of its largest requests fit in memory (`requestsInMemory`), and the sources. With 128 MiB, 17 full `page` requests with four groups run at the same time; the next one gets 503. A request whose rights are being checked needs more for that moment: [choosing `memoryBytes`](#choosing-memorybytes).
 
 ### In an existing server
 
@@ -718,11 +719,12 @@ These failures do not count for the breaker, because the service works. A servic
 
 ## Which group starts first
 
-The policy value `maxConcurrentGroups` limits how many groups of one request run at once; `referencePolicy` allows two. The others wait, and waiting counts against their own `timeoutMs`. The server chooses the order: the group with the shortest timeout starts first, whatever order the client sends. Groups with equal timeouts keep the client's order.
+Two groups of a request always run at once, four in `card` and `patient`. In `page`, `enrich` and `search` a third and fourth start early **while their source is free**: it has a place left, nobody waits for it, and the tenant is below its share. The others wait, and waiting counts against their own `timeoutMs`. The server chooses the order: the group with the shortest timeout starts first, whatever order the client sends. Groups with equal timeouts keep the client's order.
 
 - Give a fast group a shorter `timeoutMs` than a slow one. It then never loses its time to a longer group.
 - If a usually fast group needs a long timeout for slow moments, add `groupOrder: ["price"]` next to `groups` in `defineQuery`. Listed groups start before all others, in the order of the list. Do the same for a long group that needs nearly its whole budget.
-- If each group has a source with free places, set `policy: { maxConcurrentGroups: 4 }`. Then the order hardly matters, and the answer is complete sooner. Do not set it when several groups share a source that is often full or uses the profile `scarce`: [fewer values arrive then](https://github.com/watscho/pqe-pro/blob/main/docs/adr/017-more-groups-while-the-source-is-free.md#evidence). In [our measurement](https://github.com/watscho/pqe-pro/blob/main/docs/performance-analysis.md#1-groups-wait-for-their-turn) a `page` with four groups took 415 instead of 617 ms, and the same memory served 38 instead of 25 of them a second.
+- **Two policy values** change this: `maxConcurrentGroups` groups always run, and `extraGroups` more while their source is free, together at most four. The three modes use 2 and 2. Set `policy: { extraGroups: 0 }` if one request must never hold more than two places of a service. If you set `maxConcurrentGroups` yourself, you get exactly that number.
+- **Do not set `maxConcurrentGroups: 4`** when several groups share a source that is often full or uses the profile `scarce`: [fewer values arrive then](https://github.com/watscho/pqe-pro/blob/main/docs/adr/017-more-groups-while-the-source-is-free.md#evidence). The default had no such loss in our measurement, and a `page` with four free sources took 416 instead of 617 ms.
 - Declare small values. Every running group reserves buffer space for its largest possible patch. With the default sizes at 50 rows only one group runs at a time; with `maxGroupValueBytes` of 128 all four fit.
 
 ## Planning memory
@@ -771,7 +773,7 @@ Take twice the average need, so that random peaks fit:
 
 | Mode      | Reservation | Example load                  | `memoryBytes` | Processor time per answer |
 | --------- | ----------: | ----------------------------- | ------------: | ------------------------: |
-| `page`    |     7.4 MiB | 20 a second, 0.6 s per answer |       192 MiB |                     10 ms |
+| `page`    |     7.4 MiB | 20 a second, 0.4 s per answer |       128 MiB |                      9 ms |
 | `card`    |     1.2 MiB | 100 a second, 0.4 s           |       128 MiB |                      4 ms |
 | `enrich`  |    12.4 MiB | 50 a second, 0.2 s            |       256 MiB |                      6 ms |
 | `search`  |     1.8 MiB | 100 a second, 0.14 s          |        96 MiB |                    2.5 ms |

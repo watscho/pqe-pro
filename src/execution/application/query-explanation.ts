@@ -10,7 +10,7 @@ export interface QueryExplanation {
   readonly policy: Readonly<ExecutionPolicy>;
   readonly root: NonNullable<RuntimeQuery["root"]> | null;
   readonly groups: RuntimeQuery["groups"];
-  /** How many groups of the largest page run at once; null for a query without a root. */
+  /** How many groups of the largest page can always run at once; null for a query without a root. */
   readonly streamedTogether: number | null;
   /** How many requests for the largest page with all groups fit in memory at once. */
   readonly requestsInMemory: number;

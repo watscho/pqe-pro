@@ -30,6 +30,7 @@ export class BoundedEventChannel<T> implements AsyncIterable<Encoded<T>, undefin
   #closed = false;
   #error: unknown;
   #wake: (() => void) | undefined;
+  #taken: (() => void) | undefined;
   #claimed = false;
   #limits: Readonly<QueryLimits>;
   #encoder: EventEncoder<T>;
@@ -77,6 +78,14 @@ export class BoundedEventChannel<T> implements AsyncIterable<Encoded<T>, undefin
     this.#reservations.add(lease);
     return lease;
   }
+  /** Whether `reserve` would grant these bytes at once. */
+  hasRoom(bytes: number): boolean {
+    return !this.#closed && !this.#waiting.length && this.#fits(bytes);
+  }
+  /** Calls the owner back whenever the consumer has taken an event, because more may fit then. */
+  onTaken(listener: () => void): void {
+    this.#taken = listener;
+  }
   reserve(bytes: number, deadline: number, signal: AbortSignal): Promise<EventReservation> {
     if (this.#closed) {
       return Promise.reject(new TaskFailure("CHANNEL_CLOSED"));
@@ -90,7 +99,7 @@ export class BoundedEventChannel<T> implements AsyncIterable<Encoded<T>, undefin
     if (this.#clock.now() >= deadline) {
       return Promise.reject(new TaskFailure("GROUP_TIMEOUT"));
     }
-    if (!this.#waiting.length && this.#fits(bytes)) {
+    if (this.hasRoom(bytes)) {
       return Promise.resolve(this.#lease(bytes));
     }
     if (this.#waiting.length >= 4) {
@@ -205,6 +214,7 @@ export class BoundedEventChannel<T> implements AsyncIterable<Encoded<T>, undefin
         if (value) {
           this.#bytes -= value.bytes.byteLength;
           this.#pump();
+          this.#taken?.();
           return { done: false, value };
         }
         if (this.#error) {

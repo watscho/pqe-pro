@@ -27,6 +27,7 @@ import type {
   CleanupReport,
 } from "./generic-engine.ts";
 import { AdmissionError, type MemoryReservation } from "./admission.ts";
+import { GroupScheduler } from "./group-scheduler.ts";
 import { executionMemoryAllowance, preparationMemoryAllowance } from "./memory-plan.ts";
 import { preparationStructure } from "../domain/json-structure.ts";
 import { BoundedEventChannel, type EventReservation } from "./bounded-event-channel.ts";
@@ -281,6 +282,27 @@ export class ExecutionOwner {
   #trackCall = (promise: Promise<unknown>): void => {
     void this.#track(promise);
   };
+  /** Also tells the scheduler that the group has asked its source for a place. */
+  #trackCallOf(called: () => void): (promise: Promise<unknown>) => void {
+    return (promise) => {
+      called();
+      this.#trackCall(promise);
+    };
+  }
+  /** Whether the source of a group has a place left after those that running groups will take. */
+  #sourceHasRoom(
+    query: RuntimeQuery,
+    tenantId: string,
+    name: string,
+    uncalled: ReadonlySet<string>,
+  ): boolean {
+    const source = query.groups[name]?.source;
+    if (source === undefined) {
+      return false;
+    }
+    const expected = [...uncalled].filter((other) => query.groups[other]?.source === source);
+    return this.engine.sources.optionalRoom(source, tenantId) > expected.length;
+  }
   #track<T>(promise: Promise<T>): Promise<T> {
     this.#work.push(
       promise.then(
@@ -760,7 +782,8 @@ export class ExecutionOwner {
             Math.min(totalDeadline, clock.now() + (query.groups[name]?.timeoutMs ?? 0)),
           ]),
         );
-        const runGroup = async (name: string) => {
+        const patchBytes = patchByteBudget(query.contract.limits, page.items.length);
+        const runGroup = async (name: string, called: () => void) => {
           const group = query.groups[name];
           if (!group) {
             throw new TaskFailure("INVALID_GROUPS");
@@ -775,17 +798,13 @@ export class ExecutionOwner {
             1,
             this.#observe,
             this.#trace,
-            this.#trackCall,
+            this.#trackCallOf(called),
           );
           let items: readonly { readonly id: string; readonly result: LoaderResult<unknown> }[];
           let reservation: EventReservation | undefined;
           try {
             context.throwIfExpired();
-            reservation = await this.#channel.reserve(
-              patchByteBudget(query.contract.limits, page.items.length),
-              deadline,
-              task.signal,
-            );
+            reservation = await this.#channel.reserve(patchBytes, deadline, task.signal);
             context.throwIfExpired();
             items = await this.#timed("loader", "group", () =>
               untilAborted(
@@ -855,19 +874,17 @@ export class ExecutionOwner {
           }
         };
         // Every deadline already runs, so the start order decides whether a short group gets its turn.
-        const order = query.startOrder(groups);
-        let next = 0;
-        const worker = async () => {
-          while (next < order.length && !execution.signal.aborted) {
-            const name = order[next++];
-            if (name !== undefined) {
-              await runGroup(name);
-            }
-          }
-        };
-        await Promise.all(
-          Array.from({ length: Math.min(groups.length, query.policy.maxConcurrentGroups) }, worker),
-        );
+        const scheduler = new GroupScheduler({
+          order: query.startOrder(groups),
+          policy: query.policy,
+          hasRoom: (name, uncalled) =>
+            this.#channel.hasRoom(patchBytes) &&
+            this.#sourceHasRoom(query, verified.tenantId, name, uncalled),
+          stopped: () => execution.signal.aborted,
+          run: runGroup,
+        });
+        this.#channel.onTaken(() => scheduler.check());
+        await scheduler.start();
         if (
           signal.aborted &&
           !(signal.reason instanceof TaskFailure && signal.reason.code === "SERVER_SHUTDOWN")
@@ -974,54 +991,55 @@ export class ExecutionOwner {
         ),
       ]),
     );
-    const order = query.startOrder(names);
-    let next = 0;
-    const worker = async () => {
-      while (next < order.length) {
-        const name = order[next++];
-        const group = name === undefined ? undefined : query.groups[name];
-        if (!name || !group) {
-          throw new TaskFailure("INVALID_GROUPS");
-        }
-        const deadline = deadlines.get(name) ?? clock.now();
-        const task = boundary(clock, deadline, signal, "GROUP_TIMEOUT");
-        const context = this.engine.sources.context(
-          this.#context("group", prepared.identity.tenantId, deadline, task.signal, name),
-          prepared.identity,
-          prepared.authorized,
-          [group.source],
-          1,
-          this.#observe,
-          this.#trace,
-          this.#trackCall,
-        );
-        try {
-          context.throwIfExpired();
-          const items = await this.#timed("loader", "group", () =>
-            untilAborted(
-              this.#track(
-                query.loadGroup(name, { mode: "enrichment", input: prepared.input, ids }, context),
-              ),
-              task.signal,
+    const { tenantId } = prepared.identity;
+    const runGroup = async (name: string, called: () => void) => {
+      const group = query.groups[name];
+      if (!group) {
+        throw new TaskFailure("INVALID_GROUPS");
+      }
+      const deadline = deadlines.get(name) ?? clock.now();
+      const task = boundary(clock, deadline, signal, "GROUP_TIMEOUT");
+      const context = this.engine.sources.context(
+        this.#context("group", tenantId, deadline, task.signal, name),
+        prepared.identity,
+        prepared.authorized,
+        [group.source],
+        1,
+        this.#observe,
+        this.#trace,
+        this.#trackCallOf(called),
+      );
+      try {
+        context.throwIfExpired();
+        const items = await this.#timed("loader", "group", () =>
+          untilAborted(
+            this.#track(
+              query.loadGroup(name, { mode: "enrichment", input: prepared.input, ids }, context),
             ),
-          );
-          context.throwIfExpired();
-          results.set(name, items);
-        } catch (error) {
-          results.set(
-            name,
-            ids.map((id) => ({ id, result: failureFor(error) })),
-          );
-          this.#report(error, "group", name);
-        } finally {
-          this.engine.sources.close(context);
-          task.dispose();
-        }
+            task.signal,
+          ),
+        );
+        context.throwIfExpired();
+        results.set(name, items);
+      } catch (error) {
+        results.set(
+          name,
+          ids.map((id) => ({ id, result: failureFor(error) })),
+        );
+        this.#report(error, "group", name);
+      } finally {
+        this.engine.sources.close(context);
+        task.dispose();
       }
     };
-    await Promise.all(
-      Array.from({ length: Math.min(names.length, query.policy.maxConcurrentGroups) }, worker),
-    );
+    await new GroupScheduler({
+      order: query.startOrder(names),
+      policy: query.policy,
+      hasRoom: (name, uncalled) => this.#sourceHasRoom(query, tenantId, name, uncalled),
+      // A cancelled request still resolves each of its groups.
+      stopped: () => false,
+      run: runGroup,
+    }).start();
     if (this.#controller.signal.aborted) {
       throw new TaskFailure("CANCELLED");
     }

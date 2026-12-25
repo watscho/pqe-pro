@@ -176,7 +176,7 @@ void test("a contract with a mode survives a second definition unchanged", () =>
 void test("defineQuery derives the repeated fields from the contract and the policy", () => {
   const query = define({ mode: "page", policy: { requiredDeadlineMs: 900 } });
 
-  assert.deepEqual(query.policy, { ...referencePolicy, requiredDeadlineMs: 900 });
+  assert.deepEqual(query.policy, { ...referencePolicy, extraGroups: 2, requiredDeadlineMs: 900 });
   assert.deepEqual(query.root, { source: "data", timeoutMs: 900 });
   assert.deepEqual(query.groups.a, { source: "data", timeoutMs: 600, maxBatchSize: 18 });
   assert.equal(define({ mode: "patient" }).groups.a?.timeoutMs, 19_200);

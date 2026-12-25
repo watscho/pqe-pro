@@ -557,6 +557,8 @@ Queue/pool waits, cache lookup, reconnection, and any future retry are included;
 
 All requested groups are enqueued together when the root is accepted, so a group that waits for its turn spends its own budget. Start them by timeoutMs, the shortest first; equal timeouts keep the request's order. A registered groupOrder names groups that start before all others, in its own order. The rule changes no deadline, no concurrency limit and nothing in the protocol: pendingGroups and enrichment results keep the request's order.
 
+maxConcurrentGroups groups may always run. The optional extraGroups allows more, together at most four, but only while the next group in the start order finds room at that moment: a free optional place at its source with no eligible waiter before it, a tenant below its share, a closed breaker and, in a stream, buffer space for its whole patch. Places that running groups have not requested yet count as taken. Without room the group waits; it is not refused, and no group starts later than it would without extraGroups. The modes page, enrich and search set 2.
+
 Preparation queue is absent by default; a deployment queue has a separate bounded admission timeout inside ingress budget. At Dprepare, reject the authorized result, start no root, supervise cleanup, and return pre-initial 504 PREPARATION_TIMEOUT when transport permits.
 
 ### 9.4. Boundary races
@@ -2050,6 +2052,8 @@ export interface ExecutionPolicy {
   readonly requiredDeadlineMs: number;
   readonly maxDurationMs: number;
   readonly maxConcurrentGroups: number;
+  /** Groups beyond maxConcurrentGroups that may start while their source has a free place. */
+  readonly extraGroups?: number;
   readonly writeIdleTimeoutMs: number;
   readonly terminalWriteGraceMs: number;
   readonly cleanupGraceMs: number;
