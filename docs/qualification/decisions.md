@@ -634,3 +634,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/readme-commonjs` into `main` ("Влить в main"). This does not cover a release.
 - The owner approved item 4, the soak smoke in routine CI, on a new branch ("Начать soak-тест"). This does not cover the full soak (6), the benchmark (7), a change of limits, a merge into `main` or a release.
 - The owner approved merging `codex/soak-smoke` into `main` and, on a new branch, repairing the breaker (roadmap item 41) and the PostgreSQL race test that checks the closed socket too early ("do it"). This does not cover merging the repair into `main` or a release.
+- The owner approved merging `codex/breaker-timeouts` into `main` and pushing it ("Влить в main"). This does not cover a release.
