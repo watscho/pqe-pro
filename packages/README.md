@@ -517,7 +517,7 @@ export async function loadPrices({ ids }: Rows, context: TaskContext<unknown>) {
 `MongodbSource` reads documents through queries that you register at startup. It needs 0.9.0 or later, MongoDB 7.0, 8.0, 8.3 or 9.0, and one database user per tenant with the role `read` on its own database.
 
 ```ts
-// prices.ts
+// documents.ts
 import { MongodbSource, param } from "@pqe-pro/source-mongodb";
 import * as z from "zod";
 
