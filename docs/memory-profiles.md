@@ -7,7 +7,7 @@ How much memory the requests of each mode really keep, next to what the engine r
 - **The reservation holds.** Live memory never passed 44 % of what was reserved at that moment, in 48 measurements with 36,862 requests. With the factor 4 of 0.8.2 it was 19 %, so half of the budget was wasted.
 - **Twice as many requests fit.** With 128 MiB, 17 pages or 105 cards run at once instead of 8 or 55, and 25 instead of 12 can have the user's rights checked.
 - **Cleanup is complete.** After every measurement no request, reservation or quarantined place was left.
-- **The processor is the next limit**, not memory. A typical page costs about 10 ms and a card 4 ms, so one process ends at about 100 pages or 250 cards a second on the machine below.
+- **The processor is the next limit**, not memory. A typical page costs about 10 ms and a card 4 ms when the process is half idle. Under a steady load they get cheaper: on the machine below one process answered 200 pages a second with 59 % of a core. The [performance analysis](performance-analysis.md) shows where that time goes.
 
 ## Every mode
 

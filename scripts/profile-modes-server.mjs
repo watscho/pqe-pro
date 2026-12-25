@@ -1,13 +1,19 @@
-// The process that scripts/profile-modes.mjs measures: one createPqe() with one query in a plain Node
-// server. The services it calls and the clients run in the parent, so the memory is that of PQE alone.
+// The process that scripts/profile-modes.mjs and scripts/profile-stages.mjs measure: one createPqe() with
+// one query in a plain Node server. The services it calls and the clients run in the parent, so the
+// memory and the processor time are those of PQE alone.
 import { createServer } from "node:http";
+import { Session } from "node:inspector/promises";
 import { performance } from "node:perf_hooks";
 import { RestSource } from "../dist/exports/http.js";
 import { createPqe } from "../dist/exports/node.js";
+import { now } from "./profile-harness.mjs";
 import { definition } from "./profile-modes-workloads.mjs";
+import { summarizeProfile } from "./profile-stages-classify.mjs";
 
-const { workload, values, memoryBytes, copies, url, ca } = JSON.parse(process.argv[2]);
-const { query, sources, plan, maxDurationMs } = definition(workload, values);
+const { workload, values, memoryBytes, copies, url, ca, policy, trace } = JSON.parse(
+  process.argv[2],
+);
+const { query, sources, plan, maxDurationMs } = definition(workload, values, policy);
 const errors = [];
 
 /** Several clients of one service behind one source, so that memory and not a source limits the load. */
@@ -27,7 +33,30 @@ function wideSource(id, host) {
   };
 }
 
+/** Between `trace` and `traced`, every step of a request with the moments of its start and end. */
+let steps;
+function step(name, { requestId, elapsedMs }) {
+  const end = now();
+  steps?.push({ requestId, name, start: end - elapsedMs, end });
+}
+const telemetry = {
+  emit: () => undefined,
+  span(event) {
+    if (event.phase === "logical") {
+      step(event.sourceId, event);
+    }
+  },
+  phase(event) {
+    if (["preparation", "publication", "writer_accepted"].includes(event.phase)) {
+      step(event.phase, event);
+    }
+  },
+};
+const profiler = new Session();
+profiler.connect();
+
 const pqe = await createPqe({
+  ...(trace ? { telemetry } : {}),
   memoryBytes,
   queries: [query],
   identity: () => ({
@@ -128,6 +157,37 @@ const actions = {
       logical: pqe.engine.memory.snapshot(),
       errors: errors.splice(0).slice(0, 5),
     };
+  },
+  trace() {
+    steps = [];
+    started = {
+      cpu: process.cpuUsage(),
+      thread: process.threadCpuUsage(),
+      at: performance.now(),
+    };
+  },
+  traced() {
+    const cpu = process.cpuUsage(started.cpu);
+    const thread = process.threadCpuUsage(started.thread);
+    const elapsedMs = performance.now() - started.at;
+    const taken = steps;
+    steps = undefined;
+    const threadMs = (thread.user + thread.system) / 1000;
+    return {
+      steps: taken,
+      threadShare: threadMs / elapsedMs,
+      processMs: (cpu.user + cpu.system) / 1000,
+      threadMs,
+    };
+  },
+  async profile() {
+    await profiler.post("Profiler.enable");
+    await profiler.post("Profiler.setSamplingInterval", { interval: 250 });
+    await profiler.post("Profiler.start");
+  },
+  async profiled() {
+    const { profile } = await profiler.post("Profiler.stop");
+    return { errors: errors.splice(0).slice(0, 5), processor: summarizeProfile(profile) };
   },
   async close() {
     server.close();

@@ -722,7 +722,7 @@ The policy value `maxConcurrentGroups` limits how many groups of one request run
 
 - Give a fast group a shorter `timeoutMs` than a slow one. It then never loses its time to a longer group.
 - If a usually fast group needs a long timeout for slow moments, add `groupOrder: ["price"]` next to `groups` in `defineQuery`. Listed groups start before all others, in the order of the list. Do the same for a long group that needs nearly its whole budget.
-- If the sources can take it, set `maxConcurrentGroups` to the number of groups, at most four. Then the order hardly matters.
+- If the sources can take it, set `policy: { maxConcurrentGroups: 4 }`. Then the order hardly matters, and the answer is complete sooner. In [our measurement](https://github.com/watscho/pqe-pro/blob/main/docs/performance-analysis.md#1-groups-wait-for-their-turn) a `page` with four groups took 415 instead of 617 ms, and the same memory served 38 instead of 25 of them a second.
 - Declare small values. Every running group reserves buffer space for its largest possible patch. With the default sizes at 50 rows only one group runs at a time; with `maxGroupValueBytes` of 128 all four fit.
 
 ## Planning memory
@@ -781,7 +781,7 @@ The table holds for the largest page with all groups (four, two for `enrich`, on
 
 - **`memoryBytes` limits reservations and allocates nothing.** Requests really kept less than half of it. With 512 MiB the whole process stayed below 440 MiB, so a container with 1 GiB is a good start.
 - **Keep the rights check short.** `identity` and `authorize` reserve 5 MiB per request while they run. With 128 MiB, 25 requests can be checked at the same time, and never more than 32. A burst above that gets 503.
-- **More memory does not help a busy processor.** At 10 ms per answer one process ends at about 100 pages a second. Start more processes then. Values made of many small objects can cost ten times as much, and every service answer of 64 KB full of small values about 5 ms.
+- **More memory does not help a busy processor.** A typical page costs 4 to 10 ms, so one process answers 100 to 200 pages a second. Start more processes then. Values made of many small objects can cost ten times as much, and every service answer of 64 KB full of small values about 5 ms.
 
 These are results of [one machine and synthetic data](https://github.com/watscho/pqe-pro/blob/main/docs/memory-profiles.md). Watch `transferRejections` and the 503 answers in your own service.
 

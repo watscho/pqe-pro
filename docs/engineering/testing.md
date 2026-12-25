@@ -88,6 +88,12 @@ Measures one `createPqe()` process per mode, kind of value and budget: live memo
 
 After `--`, `--workload`, `--values`, `--budget`, `--copies`, `--heap`, `--seconds` and `--parallel` narrow or change the load, and `--rate` replaces the fixed number of clients by random arrivals. The run fails when live memory exceeds the reservation, when anything is left after the last answer, or when a request ends other than in full or refused although the processor had room in every half second. Without `--copies` the engine uses its default factor. The [results and their limits](../memory-profiles.md) are a page of their own.
 
+### npm run profile:stages
+
+Splits the time of an answer in one `createPqe()` process into waiting for the services, waiting for a turn, calls, engine and transport, and its processor time into stages such as checking values and reading JSON. Then a React page in Chromium shows the same queries, at normal speed and slowed down four times. It builds the library first, uses the services and the process of `profile:modes`, needs `openssl` and the Chromium of `.cache/playwright`, and writes `artifacts/performance/stages.json`. Each half takes about a minute.
+
+After `--`, `--rate none` leaves out the server half and `--slowdown none` the browser half. `--workload`, `--values`, `--rate`, `--concurrent` (groups at once), `--seconds` and `--repeat` change the load. Run it alone: a second measurement or a build at the same time falsifies the slowest answers. The run fails when a request ends other than in full. The [results and the bottlenecks](../performance-analysis.md) are a page of their own.
+
 <a id="test-qualification"></a>
 
 ### npm run test:qualification
