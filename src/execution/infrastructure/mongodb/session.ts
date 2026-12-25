@@ -135,7 +135,14 @@ export class MongodbSession {
     label: string,
     maximumBytes = maximumAnswerBytes,
   ): Promise<Document> {
-    const sent = this.connection.send({ ...command, lsid: this.#id, $db: database }, maximumBytes);
+    // A secondary refuses to read without this, also when it is asked for its running commands.
+    const preference = this.login.role !== "primary" && {
+      $readPreference: { mode: "secondaryPreferred" },
+    };
+    const sent = this.connection.send(
+      { ...command, ...preference, lsid: this.#id, $db: database },
+      maximumBytes,
+    );
     // The caller may stop waiting; what the answer says about a cursor is noted all the same.
     const noted = sent.then((answer) => {
       const cursor: unknown = answer.cursor;

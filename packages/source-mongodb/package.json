@@ -23,6 +23,7 @@
     "url": "https://github.com/watscho/pqe-pro/issues"
   },
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=22.12.0"
   },

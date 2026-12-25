@@ -165,6 +165,11 @@ export class ScriptedMember {
       return;
     }
     this.commands.push(command);
+    const reads = "listCollections" in command || "aggregate" in command || "find" in command;
+    if (this.script.hello?.secondary === true && reads && !("$readPreference" in command)) {
+      answer(refusal(13435, "NotPrimaryNoSecondaryOk"));
+      return;
+    }
     if ("connectionStatus" in command) {
       const authenticatedUserPrivileges = this.script.grants ?? [grant("shop", "")];
       answer({ ok: 1, authInfo: { authenticatedUserPrivileges } });

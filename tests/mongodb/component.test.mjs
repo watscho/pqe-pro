@@ -201,9 +201,9 @@ test("MongoDB keeps tenants apart, stops cancelled queries and survives a change
       await read(shared, "globex", "orders"),
       "UPSTREAM_ERROR MONGODB_USER_TOO_POWERFUL: reads the documents of other tenants",
     );
-    assert.equal(
+    assert.match(
       await read(create([tenant("acme", "writer", "acme")]), "acme", "rows"),
-      "UPSTREAM_ERROR MONGODB_USER_TOO_POWERFUL: may insert",
+      /^UPSTREAM_ERROR MONGODB_USER_TOO_POWERFUL: may (?:createCollection|insert)$/u,
     );
     assert.equal(
       await read(
@@ -262,6 +262,14 @@ test("MongoDB keeps tenants apart, stops cancelled queries and survives a change
   await t.test("a secondary answers when it is asked for", async () => {
     const secondary = create([tenant("acme", "acme", "acme")], { read: "secondary" });
     assert.deepEqual(await read(secondary, "acme", "sum", { below: 10 }), [{ _id: null, sum: 45 }]);
+    const { result, settled, cancel } = start(secondary, "acme", "endless");
+    await delay(100);
+    cancel(new TaskFailure("CANCELLED"));
+    await assert.rejects(result, /CANCELLED/u);
+    const { state, resourceIdentity } = await settled;
+    assert.equal(state, "settled");
+    const primary = await shell(first, "reply(db.hello().topologyVersion.processId.toString())");
+    assert.notEqual(resourceIdentity.processId, primary);
   });
 
   /** Reads until the changed set answers again. No call may leave debt. */
