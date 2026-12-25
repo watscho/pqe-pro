@@ -96,7 +96,7 @@ Three changes in a throwaway copy removed only repetitions: the second of two eq
 
 ### 3. Large answers of services block the process
 
-**Measured.** An answer of 64 KB with many small values takes about 5 ms to read and check, and the process does nothing else in that time. With five of them in a `page`, reading JSON costs 6.3 ms and checking them 19 ms, although the loader drops most of it. The reader looks at every character with a regular expression. A simpler loop in the throwaway copy took 2.1 instead of 6.3 ms.
+**Measured.** An answer of 64 KB with many small values takes about 5 ms to read and check, and the process does nothing else in that time. With five of them in a `page`, reading JSON costs 6.3 ms and checking them 19 ms, although the loader drops most of it. The reader uses regular expressions between all tokens and for every number, and steps through strings one character at a time. A simpler loop in the throwaway copy took 2.1 instead of 6.3 ms.
 
 **Proposal, item 46.** Read with the simpler loop, and let the count of keys, values and depth that the reader makes anyway replace the first walk of the check.
 
