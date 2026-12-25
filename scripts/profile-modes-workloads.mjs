@@ -1,20 +1,13 @@
-// The queries of scripts/profile-modes.mjs: every mode with the largest page and all its groups.
+// The queries of scripts/profile-modes.mjs and scripts/profile-stages.mjs: every mode with the largest
+// page and all its groups.
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { defineContract, defineQuery } from "../dist/exports/server.js";
+import { defineQuery } from "../dist/exports/server.js";
+import { contractOf, workloads } from "./profile-modes-contracts.mjs";
 
-const names = ["one", "two", "three", "four"];
 /** How long the services take, in milliseconds. Every group ends within its default time. */
-const rootMs = 40;
+export const rootMs = 40;
 const slowMs = 15_000;
-export const workloads = {
-  page: { mode: "page", route: "ndjson", groupMs: [100, 200, 200, 350] },
-  "page as JSON": { mode: "page", route: "json", groupMs: [100, 200, 200, 350] },
-  search: { mode: "search", route: "ndjson", groupMs: [100] },
-  enrich: { mode: "enrich", route: "enrichment", groupMs: [100, 200] },
-  card: { mode: "card", route: "ndjson", groupMs: [100, 200, 200, 350] },
-  patient: { mode: "patient", route: "ndjson", groupMs: [100, 200, 200, 5000] },
-};
 
 /**
  * What the services return. `typical` fills three tenths of the declared size with an ordinary
@@ -24,14 +17,6 @@ export const workloads = {
  */
 export const valueKinds = ["typical", "full", "dense", "trimmed"];
 
-const ordinary = z.strictObject({
-  title: z.string(),
-  price: z.strictObject({ amount: z.number(), currency: z.string() }),
-  available: z.boolean(),
-  tags: z.array(z.string()),
-  text: z.string(),
-});
-const small = z.record(z.string(), z.array(z.strictObject({})));
 /** The largest answer that a source accepts, less a little. */
 const largestAnswer = 65_000;
 /** Close to the 4096 keys and 16384 values that the engine accepts, together with the rows. */
@@ -42,7 +27,7 @@ const ballast = {
   numbers: Array(55).fill(Array(200).fill(7)),
 };
 /** How long the check of the user's rights takes, as a query to a database would. */
-const authorizationMs = 20;
+export const authorizationMs = 20;
 const encodedBytes = (value) => Buffer.byteLength(JSON.stringify(value));
 
 function valueOf(kind, id, limit) {
@@ -71,23 +56,17 @@ function valueOf(kind, id, limit) {
   return { ...named, data };
 }
 
-export function definition(name, kind) {
-  const { mode, route, groupMs } = workloads[name];
-  const groups = names.slice(0, groupMs.length);
-  const value = z.strictObject({ data: kind === "dense" ? small : ordinary });
-  const base = value.extend({ id: z.string() });
-  const contract = defineContract({
-    id: "profile.v1",
-    mode,
-    input: z.null(),
-    base,
-    groups: Object.fromEntries(groups.map((group) => [group, value])),
-  });
+export function definition(name, kind, policy) {
+  const { route, groupMs } = workloads[name];
+  const contract = contractOf(name, kind);
+  const { base } = contract;
+  const groups = Object.keys(contract.groups);
   const { maxPageSize: rows, maxBaseItemBytes, maxGroupValueBytes } = contract.limits;
   const enrichment = route === "enrichment";
   const answer = (item) => z.object({ rows: z.array(item), ballast: z.unknown().optional() });
   const query = defineQuery({
     contract,
+    ...(policy ? { policy } : {}),
     identityContext: z.null(),
     authorizationOutput: z.null(),
     authorize: () => sleep(authorizationMs, null),
@@ -109,7 +88,11 @@ export function definition(name, kind) {
           source: group,
           timeoutMs: groupMs[index] > 1000 ? slowMs : 700,
           async load({ ids }, context) {
-            const { rows: values } = await context.call(group, { route: group }, answer(value));
+            const { rows: values } = await context.call(
+              group,
+              { route: group },
+              answer(contract.groups[group]),
+            );
             return ids.map((id, position) => ({
               id,
               result: { status: "ready", value: values[position] },

@@ -31,6 +31,7 @@ Where each kind of knowledge lives. Coding agents start with [AGENTS.md](../AGEN
 | [engineering/commands.md](engineering/commands.md)                             | What every npm script runs, needs, locks and writes.                                   |
 | [engineering/ui.md](engineering/ui.md)                                         | Browser comparison rules.                                                              |
 | [memory-profiles.md](memory-profiles.md)                                       | Memory and processor time of each mode, measured.                                      |
+| [performance-analysis.md](performance-analysis.md)                             | Where the time of a request goes, and the bottlenecks in order.                        |
 | [soak-plan.md](soak-plan.md)                                                   | Predeclared gates of the local thirty-minute soak.                                     |
 
 ## Qualification and operations
