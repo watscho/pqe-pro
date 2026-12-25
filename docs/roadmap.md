@@ -10,15 +10,15 @@ The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40
 | ------ | --------------------------------------------------------------------------------------------------------- | ----: |
 | D      | **Done.** The architecture work (8–13)                                                                    |     – |
 | E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                                              |     – |
-| F      | Release 0.9.0 with the finished items 8 to 13, 17, 18 and 42 to 44. The owner does not want a release yet |   1–2 |
-| G      | The two remaining bottlenecks inside PQE (45 and 46), each on its own if wanted                           |  5–10 |
+| F      | Release 0.9.0 with the finished items 8 to 13, 17, 18 and 42 to 45. The owner does not want a release yet |   1–2 |
+| G      | The last of the three bottlenecks inside PQE, the reader of source answers (46)                           |   2–4 |
 
 ### Proposed releases
 
 | Candidate | Bundle                                                                                                                                           | When to release                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----: |
-| 0.9.0     | [8–13](#architecture), [42–44](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done. The release waits for the owner. The new MongoDB package first needs its entry and Trusted Publisher in npm.   |   1–2 |
-| 0.10.0    | **One** of search (19) or analytics (20), and what the owner chooses of [items 45 and 46](#performance-and-memory), 5–10 hours more              | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       |  9–18 |
+| 0.9.0     | [8–13](#architecture), [42–45](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done. The release waits for the owner. The new MongoDB package first needs its entry and Trusted Publisher in npm.   |   1–2 |
+| 0.10.0    | **One** of search (19) or analytics (20), and [item 46](#performance-and-memory) if the owner wants it, 2–4 hours more                           | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       |  9–18 |
 | 1.0.0     | Stable public contracts                                                                                                                          | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
 
 The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. **Ask first** before updating `main` or publishing.
@@ -56,7 +56,7 @@ All items are done. The public exports did not change: every package has the sam
 
 ## Performance and memory
 
-Items 14 to 16 and 42 to 44 are done. Items 45 and 46 are proposals from the [performance analysis](performance-analysis.md); neither is approved.
+Items 14 to 16 and 42 to 45 are done. Item 46 is a proposal from the [performance analysis](performance-analysis.md) and not approved.
 
 |  ID | Work                                                                                                      | Hours | Completion check                                                                                                                                                                                                                                                                                                                 |
 | --: | --------------------------------------------------------------------------------------------------------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -66,7 +66,7 @@ Items 14 to 16 and 42 to 44 are done. Items 45 and 46 are proposals from the [pe
 |  42 | [Halve the memory charge](memory-profiles.md#before-and-after)                                            |  Done | The default `materializationOverheadFactor` is 2 instead of 4. The same `memoryBytes` holds twice as many requests and rights checks, and live memory stays below half of the reservation. Not released yet.                                                                                                                     |
 |  43 | [Larger source answers](memory-profiles.md#the-largest-answers-of-a-service)                              |  Done | 4096 keys and 16384 values for every page size, raw and parsed. Memory and processor time of the largest answers are measured. Not released yet.                                                                                                                                                                                 |
 |  44 | [More groups at once](adr/017-more-groups-while-the-source-is-free.md)                                    |  Done | `page`, `enrich` and `search` start a third and fourth group while their source has a free place. A `page` with four groups answers in 416 instead of 617 ms, and the same memory serves half as many again. A load test with one busy source rejected four at once as the plain default and passed this rule. Not released.     |
-|  45 | [Check each value once](performance-analysis.md#2-values-are-checked-many-times)                          |   3–6 | Proposed. Remove the repeated walks over the same value. A prototype needed 20 % less processor time for ordinary values and 35 % less for many small objects. The old and the new code must accept and refuse the same values with the same codes.                                                                              |
+|  45 | [Check each value once](performance-analysis.md#2-values-are-checked-many-times)                          |  Done | A checked and frozen value keeps its result, so the server walks through it 6 instead of 16 times. A `page` takes a third less of the main thread, and half as much with many small objects. The old and the new code accepted and refused the same values in 153,417 comparisons. Not released.                                 |
 |  46 | [Faster reading of source answers](performance-analysis.md#3-large-answers-of-services-block-the-process) |   2–4 | Proposed. A simpler loop read five answers of 64 KB in 2.1 instead of 6.3 ms. The old and the new reader must accept, refuse and name the same texts alike.                                                                                                                                                                      |
 
 ## High-level API

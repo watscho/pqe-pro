@@ -52,7 +52,7 @@ Name every `@pqe-pro` package, as above. Up to 0.8.0, npm does not install the p
 
 ## A query
 
-A query has a public contract, shared by server and client, and a server-side definition that owns authorization and data loading. Schemas are [Zod](https://zod.dev) schemas; every external value is validated before it is published.
+A query has a public contract, shared by server and client, and a server-side definition that owns authorization and data loading. Schemas are [Zod](https://zod.dev) schemas; every external value is validated before it is published. A schema has to give the same answer for the same value, because PQE does not ask it again about a value that it has already checked and frozen. Put rules that depend on the time or on other data into a loader.
 
 This section wires every part by hand and works with every version. [`createPqe()`](#less-wiring-with-createpqe) does the wiring for you.
 
@@ -773,17 +773,17 @@ Take twice the average need, so that random peaks fit:
 
 | Mode      | Reservation | Example load                  | `memoryBytes` | Processor time per answer |
 | --------- | ----------: | ----------------------------- | ------------: | ------------------------: |
-| `page`    |     7.4 MiB | 20 a second, 0.4 s per answer |       128 MiB |                      9 ms |
-| `card`    |     1.2 MiB | 100 a second, 0.4 s           |       128 MiB |                      4 ms |
-| `enrich`  |    12.4 MiB | 50 a second, 0.2 s            |       256 MiB |                      6 ms |
-| `search`  |     1.8 MiB | 100 a second, 0.14 s          |        96 MiB |                    2.5 ms |
-| `patient` |     1.2 MiB | 10 a second, 5 s              |       128 MiB |                      7 ms |
+| `page`    |     7.4 MiB | 20 a second, 0.4 s per answer |       128 MiB |                      5 ms |
+| `card`    |     1.2 MiB | 100 a second, 0.4 s           |       128 MiB |                    3.5 ms |
+| `enrich`  |    12.4 MiB | 50 a second, 0.2 s            |       256 MiB |                    3.5 ms |
+| `search`  |     1.8 MiB | 100 a second, 0.14 s          |        96 MiB |                    1.5 ms |
+| `patient` |     1.2 MiB | 10 a second, 5 s              |       128 MiB |                    4.5 ms |
 
 The table holds for the largest page with all groups (four, two for `enrich`, one for `search`) and a rights check of 20 ms. With random arrivals none of these loads was refused. Add up the queries of one process, and take `executionBytes` from the plan above for your own sizes.
 
-- **`memoryBytes` limits reservations and allocates nothing.** Requests really kept less than half of it. With 512 MiB the whole process stayed below 440 MiB, so a container with 1 GiB is a good start.
+- **`memoryBytes` limits reservations and allocates nothing.** Requests really kept less than half of it. With 512 MiB the whole process stayed below 490 MiB, so a container with 1 GiB is a good start.
 - **Keep the rights check short.** `identity` and `authorize` reserve 5 MiB per request while they run. With 128 MiB, 25 requests can be checked at the same time, and never more than 32. A burst above that gets 503.
-- **More memory does not help a busy processor.** A typical page costs 4 to 10 ms, so one process answers 100 to 200 pages a second. Start more processes then. Values made of many small objects can cost ten times as much, and every service answer of 64 KB full of small values about 5 ms.
+- **More memory does not help a busy processor.** A typical page costs 3 to 6 ms, so one process answers 150 to 280 pages a second. Start more processes then. Values made of many small objects can cost six times as much, and every service answer of 64 KB full of small values 4 to 5 ms.
 
 These are results of [one machine and synthetic data](https://github.com/watscho/pqe-pro/blob/main/docs/memory-profiles.md). Watch `transferRejections` and the 503 answers in your own service.
 
