@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createPostgresAcquisitionFailure } from "../src/execution/infrastructure/postgres/source.ts";
-import { workerPostgresStartupFailureSchema } from "../src/reference/startup-diagnostic.ts";
+import { workerPostgresStartupFailureSchema } from "../src/reference/infrastructure/startup-diagnostic.ts";
 import {
   workerStartupLogEvidence,
   workerControllerStartupDiagnosticSchema,

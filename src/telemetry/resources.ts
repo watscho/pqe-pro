@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { metricLine } from "./metrics.ts";
+import { metricLine } from "../shared/application/metric-line.ts";
 import { plainTelemetryTree } from "./validation.ts";
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);

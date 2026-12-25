@@ -1,4 +1,4 @@
-import { metricLine } from "../../telemetry/metrics.ts";
+import { metricLine } from "../application/metric-line.ts";
 import { performance } from "node:perf_hooks";
 
 function eventLoopUtilization() {

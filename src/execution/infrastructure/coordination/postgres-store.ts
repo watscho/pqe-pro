@@ -31,7 +31,7 @@ import {
   resourceIdentitySchema,
   type WorkerGrant,
 } from "../../domain/control-contracts.ts";
-import { DatabaseQueryObservation } from "../../../shared/infrastructure/database-query-observation.ts";
+import { DatabaseQueryObservation } from "../postgres/database-query-observation.ts";
 import { FencedPostgresPool, PostgresPoolOverloadedError } from "../postgres/fenced-pool.ts";
 import { BoundedPostgresClient } from "../postgres/bounded-client.ts";
 import { controlCommandLockQuery } from "./command-lock.ts";

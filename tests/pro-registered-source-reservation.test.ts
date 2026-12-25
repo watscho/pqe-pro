@@ -17,7 +17,7 @@ import type {
 } from "../src/execution/application/generic-contracts.ts";
 import type { SourceOperationSettlement } from "../src/execution/application/source-operation-settlement.ts";
 import { callContext, TaskFailure } from "../src/execution/application/task-boundary.ts";
-import { optionalSourcePolicy } from "../src/reference/optional-policy.ts";
+import { optionalSourcePolicy } from "../src/reference/application/optional-policy.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 
 const identity = Object.freeze({

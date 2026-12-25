@@ -1,4 +1,4 @@
-import type { CallContext, SourceAdapter } from "../execution/application/generic-contracts.ts";
+import type { CallContext, SourceAdapter } from "../../execution/application/generic-contracts.ts";
 
 /** Trusted host containment applies only to optional business grants; cleanup and required work remain eligible. */
 export function optionalSourcePolicy(

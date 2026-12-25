@@ -27,7 +27,7 @@ import { MongodbSource } from "../src/execution/infrastructure/mongodb/source.ts
 import { MysqlSource } from "../src/execution/infrastructure/mysql/source.ts";
 import { PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
 import { RedisSource } from "../src/execution/infrastructure/redis/source.ts";
-import { optionalSourcePolicy } from "../src/reference/optional-policy.ts";
+import { optionalSourcePolicy } from "../src/reference/application/optional-policy.ts";
 import { ndjsonEncoder } from "../src/execution/presentation/protocol/ndjson.ts";
 import { deferred, flush, ManualClock } from "./helpers.ts";
 

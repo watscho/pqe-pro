@@ -1,6 +1,6 @@
 import { types } from "node:util";
 import * as z from "zod";
-import { databaseDiagnosticNow } from "./database-diagnostic.ts";
+import { databaseDiagnosticNow } from "../../../shared/infrastructure/database-diagnostic.ts";
 
 const maximumBackendPid = 2147483647;
 const instant = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
