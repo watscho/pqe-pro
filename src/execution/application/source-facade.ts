@@ -26,7 +26,7 @@ import { resourceIdentitySchema } from "../domain/control-contracts.ts";
 import { sourceOperationSettlementSchema } from "./source-operation-settlement.ts";
 import {
   preparationStructure,
-  publicEnvelopeStructure,
+  sourceAnswerStructure,
   type JsonStructureLimits,
 } from "../domain/json-structure.ts";
 
@@ -297,7 +297,6 @@ export class SourceFacades {
     allowed: readonly string[],
     maxCalls: number,
     observe: (observation: SourceObservation) => void,
-    maxEntities = 50,
     executionTrace?: ExecutionTrace,
     trackCall?: (promise: Promise<unknown>) => void,
   ): TaskContext<A> {
@@ -311,7 +310,7 @@ export class SourceFacades {
       : undefined;
     const resultBudget: ResultBudget = preparing(context.kind)
       ? { bytes: 16384, structure: preparationStructure }
-      : { bytes: 65536, structure: publicEnvelopeStructure(maxEntities, 0, "event") };
+      : { bytes: 65536, structure: sourceAnswerStructure };
     const task = Object.freeze({
       ...context,
       identity,

@@ -58,7 +58,7 @@ export const referenceEngineLimits: Readonly<EngineLimits> = Object.freeze({
   executions: 128,
   executionQueue: 64,
   memoryBytes: 128 * 1024 * 1024,
-  materializationOverheadFactor: 4,
+  materializationOverheadFactor: 2,
   quarantine: 4,
 });
 export interface IdentityPort {

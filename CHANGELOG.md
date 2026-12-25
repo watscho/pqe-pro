@@ -4,8 +4,11 @@ All `@pqe-pro/*` packages are released together at one version. Versions follow 
 
 ## Unreleased
 
-- CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). Both passed on 0.8.2. The packages did not change.
-- Describe [how to choose `memoryBytes`](packages/README.md#choosing-memorybytes) for each mode, from [a measurement](docs/memory-profiles.md) that `npm run profile:modes` repeats, and how many fields a source answer may hold. No limit changed.
+- CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). Both passed on 0.8.2.
+- **Reserve half as much memory per request.** The default `materializationOverheadFactor` is 2 instead of 4, because requests [really kept](docs/memory-profiles.md) less than a fifth of their reservation. The same `memoryBytes` now admits about twice as many requests, and 25 instead of 12 can have their rights checked at once with 128 MiB. **Check when upgrading** that your databases and services can take more requests at a time, or keep the old admission with `limits: { materializationOverheadFactor: 4 }`. `engine.memoryPlan` and `pqe.explain()` report the new numbers.
+- **Accept larger answers from services for small pages.** An answer for a page or a group may hold 4096 object keys and 16384 values, whatever the number of rows. Before, the limits grew with the rows, so a `card` could not read a list of 33 orders with ten fields each. The other limits stay: 64 KiB, 200 elements per list, and smaller answers for `identity` and `authorize`.
+- An answer from a REST or HTTP service with too many keys is reported as `JSON_KEY_LIMIT` in the `cause` instead of `INVALID_JSON`.
+- Describe [how to choose `memoryBytes`](packages/README.md#choosing-memorybytes) for each mode, from [a measurement](docs/memory-profiles.md) that `npm run profile:modes` repeats.
 
 ## 0.8.2
 

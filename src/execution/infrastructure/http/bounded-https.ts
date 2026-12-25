@@ -4,6 +4,7 @@ import { TLSSocket } from "node:tls";
 import { createGunzip } from "node:zlib";
 import type { Readable } from "node:stream";
 import { parseBoundedJson } from "../../../shared/application/bounded-json.ts";
+import { sourceAnswerStructure } from "../../domain/json-structure.ts";
 import type { Clock } from "../../application/ports.ts";
 import { TaskFailure } from "../../application/task-boundary.ts";
 import { certificateFailure, SourceFailure } from "../../application/source-failure.ts";
@@ -38,6 +39,10 @@ export interface HttpsCall {
 }
 
 const plainJson = /^application\/json(?:;|$)/iu;
+// The engine counts the values of an answer itself; the parser would call too many of them invalid.
+const { maxDepth, maxKeys, maxArrayItems } = sourceAnswerStructure;
+const answerLimits = { maxDepth, maxKeys, maxArrayItems };
+const answerLimitCodes = ["JSON_ARRAY_LIMIT", "JSON_KEY_LIMIT"] as const;
 const structuredJson = /^application\/(?:[\w.-]+\+)?json(?:;|$)/iu;
 
 /** 408, 429 and 5xx speak about the service; every other status about the request of the host. */
@@ -254,18 +259,16 @@ export function boundedHttps(options: HttpsCall): Promise<unknown> {
         try {
           value = parseBoundedJson(
             new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks, bytes)),
-            {
-              maxDepth: 12,
-              maxKeys: 4096,
-              maxArrayItems: 200,
-            },
+            answerLimits,
           );
           ended = true;
         } catch (error) {
           // The parser's own message can quote the body, so only the fact goes on.
-          const limited = error instanceof Error && error.message === "JSON_ARRAY_LIMIT";
+          const limit = answerLimitCodes.find(
+            (code) => error instanceof Error && error.message === code,
+          );
           failure = new SourceFailure("invalid_response", "INVALID_RESULT", {
-            cause: new Error(limited ? "JSON_ARRAY_LIMIT" : "INVALID_JSON"),
+            cause: new Error(limit ?? "INVALID_JSON"),
           });
         }
         finalize();

@@ -8,7 +8,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.8.2, all 15 `@pqe-pro` packages with `latest`, from commit `47ada13`, tag `v0.8.2`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`.
 - **`main`:** has no unreleased product change.
-- **In progress on `codex/memory-charge`:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers.
+- **Finished on `codex/memory-charge`, not merged:** [roadmap items 42 and 43](../roadmap.md#performance-and-memory), half the memory charge and larger source answers. They change defaults, so they belong to 0.9.0. Its section of the migration guide is written when the release is prepared.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
@@ -23,9 +23,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Open owner decisions:
-
-- the scope after 0.8.2: [release options](../roadmap.md#release-options);
+Open owner decisions: merging `codex/memory-charge`, then the release of 0.9.0 ([release options](../roadmap.md#release-options)).
 
 ## Branches
 
