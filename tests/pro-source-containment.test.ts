@@ -23,6 +23,7 @@ import { referencePolicy } from "../src/execution/domain/query-model.ts";
 import { PhysicalOperations } from "../src/execution/application/physical-operations.ts";
 import { GrpcSource } from "../src/execution/infrastructure/grpc/source.ts";
 import { HttpSource } from "../src/execution/infrastructure/http/source.ts";
+import { MongodbSource } from "../src/execution/infrastructure/mongodb/source.ts";
 import { MysqlSource } from "../src/execution/infrastructure/mysql/source.ts";
 import { PostgresSource } from "../src/execution/infrastructure/postgres/source.ts";
 import { RedisSource } from "../src/execution/infrastructure/redis/source.ts";
@@ -579,6 +580,17 @@ void test("every packaged source and the host policy forward the failure scope",
           ...common,
           ...scope,
           serverId: randomUUID(),
+          cleanupMs: 1000,
+          tenants: [{ ...credentials, user: "reader", database: "data" }],
+        },
+        [],
+      ),
+    mongodb: (scope) =>
+      new MongodbSource(
+        {
+          ...endpoint,
+          ...scope,
+          hosts: ["db.example"],
           cleanupMs: 1000,
           tenants: [{ ...credentials, user: "reader", database: "data" }],
         },

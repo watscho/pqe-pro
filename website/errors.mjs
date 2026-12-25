@@ -362,6 +362,22 @@ describe(
   "SOURCE_DEBT or OVERLOADED blocks admission. Unknown tenants, variants and invalid parameters throw INVALID_RESULT. Check the tenant database and registered statement, then inspect cleanup.",
 );
 describe(
+  "MongodbSource",
+  "INVALID_MONGODB_VARIANT rejects a repeated ID or a limit out of range. MONGODB_QUERY_REFUSED names the query and what it may not contain. Nothing is asked from the server yet.",
+);
+describe(
+  "MongodbSource.start",
+  "SOURCE_DEBT or OVERLOADED blocks admission. Unknown tenants, queries and parameters throw INVALID_RESULT with a reason. A refusal by the server, a missing collection or too many privileges fail with UPSTREAM_ERROR and a reason in onError.",
+);
+describe(
+  "MongodbSource.close",
+  "Closes unused connections and refuses new calls. A running call closes its own connection when it ends.",
+);
+describe(
+  "param",
+  "INVALID_MONGODB_PARAMETER rejects a name that is not a plain identifier, or an unknown type.",
+);
+describe(
   "PostgresSource",
   "INVALID_SQL_VARIANT rejects a bad statement. POSTGRES_VERIFICATION_OWNERSHIP_REQUIRED means verification needs a physical owner. Supply it before startup.",
 );

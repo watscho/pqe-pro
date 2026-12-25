@@ -13,6 +13,7 @@ import {
   httpSourceConfigSchema,
   RestSource,
 } from "../src/exports/http.ts";
+import { MongodbSource } from "../src/exports/mongodb.ts";
 import { MysqlSource } from "../src/exports/mysql.ts";
 import { PostgresSource } from "../src/exports/postgres.ts";
 import { RedisSource } from "../src/exports/redis.ts";
@@ -85,6 +86,16 @@ const kinds = {
     capacity: 6,
     longestMs: 1500,
     create: (settings) => new MysqlSource(settings as never, []),
+  },
+  mongodb: {
+    needed: {
+      id,
+      hosts: ["db.example"],
+      tenants: [{ tenantId: "acme", user: "acme", database: "acme", password }],
+    },
+    capacity: 6,
+    longestMs: 1500,
+    create: (settings) => new MongodbSource(settings as never, []),
   },
   postgres: {
     needed: {

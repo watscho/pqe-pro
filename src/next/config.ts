@@ -12,6 +12,7 @@ export const serverPackages: readonly string[] = Object.freeze([
   "@pqe-pro/source-grpc",
   "@pqe-pro/source-redis",
   "@pqe-pro/source-mysql",
+  "@pqe-pro/source-mongodb",
   "@pqe-pro/coordination",
   "@pqe-pro/provider-http",
 ]);

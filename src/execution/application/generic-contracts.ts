@@ -65,7 +65,7 @@ export interface SourceReservation {
 }
 export interface SourceAdapter {
   readonly id: string;
-  readonly kind: "postgres" | "mysql" | "http" | "grpc" | "redis";
+  readonly kind: "postgres" | "mysql" | "mongodb" | "http" | "grpc" | "redis";
   readonly capacity: number;
   readonly rootReserve: number;
   readonly maxQueuedTasks: number;

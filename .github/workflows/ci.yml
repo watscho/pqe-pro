@@ -664,3 +664,27 @@ jobs:
         run: node --test tests/mysql/component.test.mjs
         env:
           PQE_MYSQL_COMPONENT_TEST: "1"
+
+  mongodb-component:
+    name: source adapter (MongoDB ${{ matrix.version }}, TLS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["7.0", "8.0", "8.3", "9.0"]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:library
+      - name: Test the MongoDB package on a disposable replica set
+        run: node --test tests/mongodb/component.test.mjs
+        env:
+          MONGODB_VERSION: ${{ matrix.version }}
+          PQE_MONGODB_COMPONENT_TEST: "1"

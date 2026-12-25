@@ -237,6 +237,16 @@ export const overview = {
     "Register fixed PostgreSQL text with positional parameters, row validation and hard row and byte caps.",
   MysqlVariant:
     "Register one read-only MySQL statement with prepared placeholders, typed parameters and bounded output.",
+  MongodbVariant:
+    "Register one find or aggregate over named collections. The text is fixed; param marks the places of values. Writing stages and server-side JavaScript stop the start. Since 0.9.0.",
+  MongodbDocument:
+    "Write a filter, a projection, a sort order or a stage as a plain object, with param where a value belongs. Since 0.9.0.",
+  MongodbParameter:
+    "The marked place of a value in a registered query. Create it with param. Since 0.9.0.",
+  MongodbParameterType:
+    "What a text becomes in the database: objectId, date, uuid, decimal or long. Without a type the value stays as it is. Since 0.9.0.",
+  param:
+    "Mark the place of one value, or of one list of values, in a registered MongoDB query. A value is only data there: an object is refused, and a text that begins with $ never names a field. Since 0.9.0.",
   GrpcMethod:
     "Pair a fixed unary RPC path with request and response schemas and Protobuf codecs. The adapter handles framing.",
   RedisLookup:
@@ -269,6 +279,8 @@ export const overview = {
     "Run one registered statement per call under tenant RLS in a read-only transaction. Verify every session before serving traffic.",
   MysqlSource:
     "Read through a tenant-specific MySQL 8.4 account. Allow a worker and a control connection per slot for active cancellation.",
+  MongodbSource:
+    "Read documents through one read-only MongoDB user per tenant. A slot is free again when the server has answered; cancellation stops the command on the server. Since 0.9.0.",
   GrpcSource:
     "Issue one unary RPC over verified TLS using the registered method ID. Validate the decoded response before publication.",
   RedisSource:
@@ -420,7 +432,7 @@ export const overview = {
     "Route settlement checks to a PostgreSQL probe or a configured cooperative HTTP provider.",
 };
 
-for (const source of ["Grpc", "Http", "Mysql", "Postgres", "Redis"]) {
+for (const source of ["Grpc", "Http", "Mongodb", "Mysql", "Postgres", "Redis"]) {
   const config = source + "SourceConfig";
   overview[config] = "Configure " + source + "Source on the server. " + overview[source + "Source"];
   overview[config[0].toLowerCase() + config.slice(1) + "Schema"] =
@@ -802,6 +814,10 @@ export const risks = {
     "INVALID_MYSQL_VARIANT indicates an invalid registration. For SOURCE_DEBT check worker and control session evidence before resuming.",
     "Allow two connections per active slot. Account grants and separate databases enforce tenant isolation.",
   ],
+  "source-mongodb": [
+    "INVALID_MONGODB_VARIANT and MONGODB_QUERY_REFUSED stop the start; the second names what is not allowed. MONGODB_COLLECTION_MISSING and MONGODB_USER_TOO_POWERFUL reach onError with the first call.",
+    "Allow two connections per active slot. SOURCE_DEBT means that a server died during a query or could not stop it in time. Grants separate the tenants.",
+  ],
   "source-grpc": [
     "INVALID_GRPC_METHOD can indicate a duplicate ID or invalid path. Check terminal status, Protobuf codecs and response size on failure.",
     "Closing HTTP/2 proves only local I/O closure. A missing terminal status leaves the remote outcome unknown.",
@@ -917,6 +933,8 @@ export const examples = {
     'const source = new RedisSource(config, [\n  {id: "stock", command: "HMGET", key: "stock"}\n]);',
   GrpcSource: "const source = new GrpcSource(config, [method]);",
   MysqlSource: "const source = new MysqlSource(config, [byBoard]);",
+  MongodbSource: "const source = new MongodbSource(config, [byBoard]);",
+  param: 'const filter = {_id: {$in: param("ids", "objectId")}};',
   startHttpProvider:
     "const provider = await startHttpProvider(config, handler);\nif (!provider.ready) await provider.close();",
   compilePhysicalBudget:
@@ -970,6 +988,7 @@ export const routes = {
   "source-http": "a-query",
   "source-postgres": "postgresql-to-react",
   "source-mysql": "mysql-and-grpc",
+  "source-mongodb": "mongodb",
   "source-grpc": "mysql-and-grpc",
   "source-redis": "redis-reads",
   coordination: "coordination-and-recovery",

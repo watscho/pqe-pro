@@ -210,11 +210,16 @@ export const typeExamples = {
   GrpcMethod: "function route(method: GrpcMethod) { return method.path; }",
   MysqlVariant:
     "function placeholders(variant: MysqlVariant, raw: unknown) { return variant.parameters.parse(raw); }",
+  MongodbVariant:
+    "function readable(variant: MongodbVariant) { return `${variant.id}: ${variant.collection}`; }",
+  MongodbDocument: "const newest: MongodbDocument = {updatedAt: -1};",
+  MongodbParameter: "function name(place: MongodbParameter) { return place.name; }",
+  MongodbParameterType: 'const money: MongodbParameterType = "decimal";',
   SqlVariant:
     "function decodeRow(variant: SqlVariant, raw: unknown) { return variant.row.parse(raw); }",
   RedisLookup: 'const stock: RedisLookup = {id: "stock", command: "HMGET", key: "stock"};',
 };
-for (const name of ["Http", "Postgres", "Grpc", "Redis", "Mysql"]) {
+for (const name of ["Http", "Postgres", "Grpc", "Redis", "Mysql", "Mongodb"]) {
   const config = name + "SourceConfig";
   typeExamples[config] =
     "function optionalSlots(config: " +
