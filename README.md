@@ -179,7 +179,7 @@ npm install @pqe-pro/core @pqe-pro/browser @pqe-pro/react zod
 | [`@pqe-pro/node`](https://www.npmjs.com/package/@pqe-pro/node)                       | [`createPqe()`](packages/README.md#less-wiring-with-createpqe), for Node, [Express and Fastify](packages/README.md#in-an-existing-server) |
 | [`@pqe-pro/source-postgres`](https://www.npmjs.com/package/@pqe-pro/source-postgres) | [PostgreSQL 17 or 18](packages/README.md#postgresql)                                                                                      |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | [MySQL 8.4](docs/domains/execution-adapters.md#mysql-84)                                                                                  |
-| `@pqe-pro/source-mongodb`                                                            | [MongoDB 7.0 to 9.0](docs/domains/execution-adapters.md#mongodb), from 0.9.0                                                              |
+| [`@pqe-pro/source-mongodb`](https://www.npmjs.com/package/@pqe-pro/source-mongodb)   | [MongoDB 7.0 to 9.0](packages/README.md#mongodb)                                                                                          |
 | [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis reads](packages/README.md#redis-reads)                                                                                             |
 | [`@pqe-pro/source-http`](https://www.npmjs.com/package/@pqe-pro/source-http)         | [JSON services over HTTPS](packages/README.md#a-rest-service)                                                                             |
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | [Unary gRPC calls](docs/domains/execution-adapters.md#grpc)                                                                               |
@@ -196,7 +196,7 @@ The server packages need Node 22.12 or later. They are ES modules, and [CommonJS
 
 ## Versions
 
-The current version is 0.8.2. The [changelog](CHANGELOG.md) describes every release, and the [migration guide](https://watscho.github.io/pqe-pro/docs.html#migration-guide) says what to check when you upgrade. The public API may change between minor versions until 1.0. All packages are published from [this repository](https://github.com/watscho/pqe-pro/releases) with signed provenance.
+The current version is 0.9.0. The [changelog](CHANGELOG.md) describes every release, and the [migration guide](https://watscho.github.io/pqe-pro/docs.html#migration-guide) says what to check when you upgrade. The public API may change between minor versions until 1.0. All packages are published from [this repository](https://github.com/watscho/pqe-pro/releases) with signed provenance.
 
 ## Documentation
 

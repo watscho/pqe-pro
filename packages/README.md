@@ -14,6 +14,8 @@ Version 0.8.1 repairs the installation of a single package with npm, shares one 
 
 Version 0.8.2 repairs the breaker of the sources, which missed some timeouts in 0.8.0 and 0.8.1.
 
+Version 0.9.0 adds [`MongodbSource`](#mongodb) and [`GraphqlSource`](#a-graphql-service), runs up to four groups of a request at once while their sources are free, and reserves about half as much memory per request. Read [what to check](https://watscho.github.io/pqe-pro/docs.html#migration-guide) before upgrading from 0.8.
+
 ## Packages
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.
@@ -28,7 +30,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                                           |
 | [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                                     |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                                    |
-| `@pqe-pro/source-mongodb`                                                            | [MongoDB](#mongodb) 7.0, 8.0, 8.3 and 9.0 with one reader per tenant and active cancellation. From 0.9.0.                                                                  |
+| [`@pqe-pro/source-mongodb`](https://www.npmjs.com/package/@pqe-pro/source-mongodb)   | [MongoDB](#mongodb) 7.0, 8.0, 8.3 and 9.0 with one reader per tenant and active cancellation. From 0.9.0.                                                                  |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.                                                   |
 | [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                                                                     |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                                                                   |

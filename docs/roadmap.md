@@ -2,24 +2,24 @@
 
 The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40 of the [high-level API work](#high-level-api) and [CI work](#reliability-and-ci).
 
-**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 8 to 13, the [architecture work](#architecture), items 14 to 16 and 42 to 44, the [memory and performance work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. No further item and no release after 0.8.2 has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
+**Release scope.** Choose a scope below. Items 1 to 7, the [reliability and CI work](#reliability-and-ci), items 8 to 13, the [architecture work](#architecture), items 14 to 16 and 42 to 45, the [memory and performance work](#performance-and-memory), and items 17 and 18, [MongoDB and GraphQL](#source-adapters), are done. The owner has approved the release of 0.9.0 with them. No further item has been approved. Estimates are in hours for one person, including implementation, verification and documentation. They exclude waiting for approval, runner queues and unexpected repairs.
 
 ## Release options
 
-| Choice | Scope                                                                                                     | Hours |
-| ------ | --------------------------------------------------------------------------------------------------------- | ----: |
-| D      | **Done.** The architecture work (8–13)                                                                    |     – |
-| E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                                              |     – |
-| F      | Release 0.9.0 with the finished items 8 to 13, 17, 18 and 42 to 45. The owner does not want a release yet |   1–2 |
-| G      | The last of the three bottlenecks inside PQE, the reader of source answers (46)                           |   2–4 |
+| Choice | Scope                                                                               | Hours |
+| ------ | ----------------------------------------------------------------------------------- | ----: |
+| D      | **Done.** The architecture work (8–13)                                              |     – |
+| E      | **Done.** MongoDB (17), [ADR 016](adr/016-mongodb-source.md)                        |     – |
+| **F**  | **In progress.** Release 0.9.0 with the finished items 8 to 13, 17, 18 and 42 to 45 |   1–2 |
+| G      | The last of the three bottlenecks inside PQE, the reader of source answers (46)     |   2–4 |
 
 ### Proposed releases
 
-| Candidate | Bundle                                                                                                                                           | When to release                                                                                                          | Hours |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----: |
-| 0.9.0     | [8–13](#architecture), [42–45](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done. The release waits for the owner. The new MongoDB package first needs its entry and Trusted Publisher in npm.   |   1–2 |
-| 0.10.0    | **One** of search (19) or analytics (20), and [item 46](#performance-and-memory) if the owner wants it, 2–4 hours more                           | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       |  9–18 |
-| 1.0.0     | Stable public contracts                                                                                                                          | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
+| Candidate | Bundle                                                                                                                                           | When to release                                                                                                                       | Hours |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | ----: |
+| 0.9.0     | [8–13](#architecture), [42–45](#performance-and-memory), [GraphQL](adr/015-graphql-source.md) (18) and [MongoDB](adr/016-mongodb-source.md) (17) | All done and approved, prepared on `codex/release-0.9.0`. The new MongoDB package first needs its entry and Trusted Publisher in npm. |   1–2 |
+| 0.10.0    | **One** of search (19) or analytics (20), and [item 46](#performance-and-memory) if the owner wants it, 2–4 hours more                           | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                                    |  9–18 |
+| 1.0.0     | Stable public contracts                                                                                                                          | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review.              |   TBD |
 
 The versions are proposals. Each estimate includes 1–2 hours for a joint release. Recalculate the remaining work if items move earlier. **Ask first** before updating `main` or publishing.
 
@@ -96,14 +96,14 @@ Existing [adapters](domains/execution-adapters.md) cover PostgreSQL, HTTP, Graph
 
 Each estimate includes types, documentation, package tests and CI against a real service. Validate tenant isolation, response limits, deadlines, cancellation and [physical settlement](engineering/resource-ownership.md). Document which work remains outstanding after a local abort and how it is accounted for.
 
-|  ID | Candidate                                                    | Hours | Distinct application case to prove                                                          |
-| --: | ------------------------------------------------------------ | ----: | ------------------------------------------------------------------------------------------- |
-|  17 | [MongoDB](adr/016-mongodb-source.md), **done**, not released |     – | Read tenant-scoped documents and bound cursor and pool use during cancellation.             |
-|  18 | [GraphQL](adr/015-graphql-source.md), **done**, not released |     – | Execute registered operations and validate responses containing both data and field errors. |
-|  19 | Elasticsearch or OpenSearch                                  |  8–16 | Pick one service first. Verify scoped search, pagination and partial shard failures.        |
-|  20 | ClickHouse                                                   |  8–16 | Bound analytic result streams and account for long-running queries after disconnect.        |
-|  21 | SQLite                                                       |   4–8 | Verify local reads, lock contention and interruption with a real database file.             |
-|  22 | Microsoft SQL Server                                         | 10–20 | Exercise parameterized reads, cancellation and safe reuse of pooled sessions.               |
+|  ID | Candidate                                                | Hours | Distinct application case to prove                                                          |
+| --: | -------------------------------------------------------- | ----: | ------------------------------------------------------------------------------------------- |
+|  17 | [MongoDB](adr/016-mongodb-source.md), **done**, in 0.9.0 |     – | Read tenant-scoped documents and bound cursor and pool use during cancellation.             |
+|  18 | [GraphQL](adr/015-graphql-source.md), **done**, in 0.9.0 |     – | Execute registered operations and validate responses containing both data and field errors. |
+|  19 | Elasticsearch or OpenSearch                              |  8–16 | Pick one service first. Verify scoped search, pagination and partial shard failures.        |
+|  20 | ClickHouse                                               |  8–16 | Bound analytic result streams and account for long-running queries after disconnect.        |
+|  21 | SQLite                                                   |   4–8 | Verify local reads, lock contention and interruption with a real database file.             |
+|  22 | Microsoft SQL Server                                     | 10–20 | Exercise parameterized reads, cancellation and safe reuse of pooled sessions.               |
 
 ## Parked qualification
 
