@@ -22,7 +22,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 [Resilience, Fleet, Coordinator recovery and the soak smoke](../roadmap.md#reliability-and-ci) (roadmap items 1 to 4) run on every push. The full soak (6) and the browser benchmark (7) run on request in [a workflow of their own](../engineering/continuous-integration.md#measurements); both passed on 25 December 2026.
 
-Open owner decision: what to add next ([release options](../roadmap.md#release-options)), for example [items 44 to 46](../roadmap.md#performance-and-memory), the bottlenecks that item 16 found. The owner does not want a release for now. `@pqe-pro/source-mongodb` is not in npm yet; its entry and Trusted Publisher need the owner before 0.9.0.
+Open owner decision: what to add next ([release options](../roadmap.md#release-options)), for example [items 44 to 46](../roadmap.md#performance-and-memory), the bottlenecks that item 16 found. Item 44 waits for a decision on [ADR 017](../adr/017-more-groups-while-the-source-is-free.md), written on `codex/groups-at-once`: four groups at once as the default failed its load test, and the ADR proposes a variant that passed. The owner does not want a release for now. `@pqe-pro/source-mongodb` is not in npm yet; its entry and Trusted Publisher need the owner before 0.9.0.
 
 ## Branches
 

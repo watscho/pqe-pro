@@ -75,9 +75,9 @@ On the slower device all six events of a `page` together occupy the main thread 
 
 The processor time of an answer stays the same. The wait depends on the services: it is the time of the groups that run before the last one. It also counts against the timeout of the waiting group.
 
-**Proposal, item 44.** Let these modes run all their groups at once, up to four, as `card` does. This changes a default: one request can then hold four places of a source instead of two at the same moment. [ADR 007](adr/007-server-chosen-group-order.md#alternatives) left it to the host for that reason. Until then the setting is available to every host.
+**Proposal, item 44.** The first idea, four at once as the default, failed its check: a full source then returns fewer values, 54 instead of 60 % at 10 requests a second, and one with the profile `scarce` never returns the third and fourth group. [ADR 017](adr/017-more-groups-while-the-source-is-free.md) proposes to start them only while their source has a free place. A prototype answered in 417 ms and lost nothing on a full source. Until then the setting is available to every host whose sources have room.
 
-**How to verify.** `npm run profile:stages -- --workload page --slowdown none` shows a turn below 2 ms. A second load sends all groups to one source with 8 places at 5, 10 and 15 requests a second; the share of ready values must not fall below that of two at once. A `page` with 50 rows, whose groups do not fit side by side, must still start.
+**How to verify.** `npm run profile:stages -- --workload page --slowdown none` shows a turn below 3 ms. A second load sends all groups to one source at 5, 10 and 15 requests a second, and to a `scarce` one; the share of ready values must not fall below that of two at once. A `page` with 50 rows, whose groups do not fit side by side, must still start.
 
 ### 2. Values are checked many times
 

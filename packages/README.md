@@ -722,7 +722,7 @@ The policy value `maxConcurrentGroups` limits how many groups of one request run
 
 - Give a fast group a shorter `timeoutMs` than a slow one. It then never loses its time to a longer group.
 - If a usually fast group needs a long timeout for slow moments, add `groupOrder: ["price"]` next to `groups` in `defineQuery`. Listed groups start before all others, in the order of the list. Do the same for a long group that needs nearly its whole budget.
-- If the sources can take it, set `policy: { maxConcurrentGroups: 4 }`. Then the order hardly matters, and the answer is complete sooner. In [our measurement](https://github.com/watscho/pqe-pro/blob/main/docs/performance-analysis.md#1-groups-wait-for-their-turn) a `page` with four groups took 415 instead of 617 ms, and the same memory served 38 instead of 25 of them a second.
+- If each group has a source with free places, set `policy: { maxConcurrentGroups: 4 }`. Then the order hardly matters, and the answer is complete sooner. Do not set it when several groups share a source that is often full or uses the profile `scarce`: [fewer values arrive then](https://github.com/watscho/pqe-pro/blob/main/docs/adr/017-more-groups-while-the-source-is-free.md#evidence). In [our measurement](https://github.com/watscho/pqe-pro/blob/main/docs/performance-analysis.md#1-groups-wait-for-their-turn) a `page` with four groups took 415 instead of 617 ms, and the same memory served 38 instead of 25 of them a second.
 - Declare small values. Every running group reserves buffer space for its largest possible patch. With the default sizes at 50 rows only one group runs at a time; with `maxGroupValueBytes` of 128 all four fit.
 
 ## Planning memory
