@@ -2,6 +2,10 @@
 
 All `@pqe-pro/*` packages are released together at one version. Versions follow [semantic versioning](https://semver.org); before 1.0 a minor version may change the public API.
 
+## Unreleased
+
+- CI: run the thirty-minute delivery soak and the browser benchmark on request, in [a workflow of their own](docs/engineering/continuous-integration.md#measurements). The packages did not change.
+
 ## 0.8.2
 
 This version repairs the breaker of the sources. The public exports, protocol v1 and the defaults are unchanged.
