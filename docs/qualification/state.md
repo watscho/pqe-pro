@@ -8,7 +8,7 @@ Last rewritten: 25 December 2026 (Asia/Tbilisi).
 
 - **Published:** 0.8.1, all 15 `@pqe-pro` packages with `latest`, from commit `aeadae8`, tag `v0.8.1`, with a GitHub Release. The contents and provenance of all 15 were verified against the release workflow, and each package was installed alone from npm and imported on Node 24.13.0 with one copy of `zod`.
 - **`main`:** has one unreleased product change, the repair of the breaker, which missed some timeouts since 0.8.0 ([roadmap item 41](../roadmap.md#reliability-and-ci)). The page of the packages on npm shows [CommonJS and TypeScript settings](../../packages/README.md#commonjs-and-typescript) only after the next release.
-- **0.8.2:** prepared on `codex/release-0.8.2` with the repair of the breaker, not merged and not published. The order is merge, dry run of the Release workflow on `main`, publication, verification, tag and GitHub Release ([procedure](../engineering/releasing.md#a-release)).
+- **0.8.2:** the repair of the breaker is in `main`, and the owner approved the publication. If npm does not have it yet, the release was interrupted. The order is merge, dry run of the Release workflow on `main`, publication, verification, tag and GitHub Release ([procedure](../engineering/releasing.md#a-release)).
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured, until 0.8.2 is published.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
 - **Known unstable CI tests:** one is watched, two are repaired on `main`.
@@ -25,7 +25,7 @@ The goal is easier integration through a facade with modes: [the proposal](../hi
 
 Open owner decisions:
 
-- the merge and publication of 0.8.2, then the scope after it: [release options](../roadmap.md#release-options);
+- the scope after 0.8.2: [release options](../roadmap.md#release-options);
 - the reference memory budget: [roadmap item 14](../roadmap.md#performance-and-memory).
 
 ## Branches
