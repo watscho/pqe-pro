@@ -1,13 +1,13 @@
 # Memory and load of each mode
 
-How much memory the requests of each mode really keep, next to what the engine reserves for them. Measured on 25 December 2026 for [roadmap items 14, 15, 42 and 43](roadmap.md#performance-and-memory), with the copy factor of 2 that follows 0.8.2. The rows of `page` were measured again after [item 44](adr/017-more-groups-while-the-source-is-free.md), which lets up to four of its groups run at once. The advice that follows from it is in the package guide under [Choosing memoryBytes](../packages/README.md#choosing-memorybytes).
+How much memory the requests of each mode really keep, next to what the engine reserves for them. Measured on 25 December 2026 for [roadmap items 14, 15, 42 and 43](roadmap.md#performance-and-memory), with the copy factor of 2 that follows 0.8.2. The first two tables were measured again after [items 44](adr/017-more-groups-while-the-source-is-free.md) and [45](performance-analysis.md#2-values-are-checked-many-times): up to four groups of a `page` run at once, and each value is checked once. The advice that follows from it is in the package guide under [Choosing memoryBytes](../packages/README.md#choosing-memorybytes).
 
 ## Result
 
-- **The reservation holds.** Live memory never passed 44 % of what was reserved at that moment, in 48 measurements with 36,862 requests. With the factor 4 of 0.8.2 it was 19 %, so half of the budget was wasted.
+- **The reservation holds.** Live memory never passed 48 % of what was reserved at that moment, in 48 measurements with 47,738 requests. With the factor 4 of 0.8.2 it was 19 %, so half of the budget was wasted.
 - **Twice as many requests fit.** With 128 MiB, 17 pages or 105 cards run at once instead of 8 or 55, and 25 instead of 12 can have the user's rights checked.
 - **Cleanup is complete.** After every measurement no request, reservation or quarantined place was left.
-- **The processor is the next limit**, not memory. A typical page costs about 9 ms and a card 4 ms when the process is half idle. Under a steady load they get cheaper: on the machine below one process answered 200 pages a second with 59 % of a core. The [performance analysis](performance-analysis.md) shows where that time goes.
+- **The processor is the next limit**, not memory. A typical page costs about 5 ms and a card 3.5 ms when the process is half idle. Under a steady load they get cheaper: on the machine below one process answered 200 pages a second with 57 % of a core, and 288 with 85 %. The [performance analysis](performance-analysis.md) shows where that time goes.
 
 ## Every mode
 
@@ -15,25 +15,25 @@ The largest page with all its groups. "Live" is what a forced garbage collection
 
 | Mode           | Rows × groups | Reserved |   Live, typical / largest | Largest share of the reservation | Answer, typical | Processor time per answer |
 | -------------- | ------------- | -------: | ------------------------: | -------------------------------: | --------------: | ------------------------: |
-| `page`         | 18 × 4        |  7.4 MiB | 0.27 / 1.92 MiB (`dense`) |                             26 % |           26 KB |                      9 ms |
-| `page` as JSON | 18 × 4        |  7.6 MiB | 0.31 / 2.18 MiB (`dense`) |                             29 % |           26 KB |                     12 ms |
-| `search`       | 10 × 1        |  1.8 MiB | 0.12 / 0.47 MiB (`dense`) |                             26 % |            6 KB |                    2.5 ms |
-| `enrich`       | 50 × 2        | 12.4 MiB |  0.27 / 0.73 MiB (`full`) |                              6 % |           28 KB |                      6 ms |
-| `card`         | 1 × 4         |  1.2 MiB |  0.33 / 0.52 MiB (`full`) |                             44 % |           32 KB |                      4 ms |
-| `patient`      | 1 × 4         |  1.2 MiB |  0.12 / 0.26 MiB (`full`) |                             22 % |           32 KB |                      7 ms |
+| `page`         | 18 × 4        |  7.4 MiB | 0.19 / 0.82 MiB (`dense`) |                             11 % |           26 KB |                      5 ms |
+| `page` as JSON | 18 × 4        |  7.6 MiB | 0.22 / 0.98 MiB (`dense`) |                             13 % |           26 KB |                      6 ms |
+| `search`       | 10 × 1        |  1.8 MiB |  0.10 / 0.22 MiB (`full`) |                              9 % |            6 KB |                    1.5 ms |
+| `enrich`       | 50 × 2        | 12.4 MiB | 0.31 / 0.76 MiB (`dense`) |                              6 % |           28 KB |                    3.5 ms |
+| `card`         | 1 × 4         |  1.2 MiB |  0.19 / 0.57 MiB (`full`) |                             48 % |           32 KB |                    3.5 ms |
+| `patient`      | 1 × 4         |  1.2 MiB |  0.10 / 0.21 MiB (`full`) |                             17 % |           32 KB |                    4.5 ms |
 
 As many clients as requests fit, at most 128, each asking again after its answer, with typical values:
 
 | Mode           | Time of an answer | 128 MiB: clients, answers per second | 512 MiB: clients, answers per second | Largest process (RSS) at 128 / 512 MiB |
 | -------------- | ----------------: | -----------------------------------: | -----------------------------------: | -------------------------------------: |
-| `page`         |             0.4 s |                             17, 38.5 |                              69, 130 |                          359 / 420 MiB |
-| `page` as JSON |             0.4 s |                             16, 36.1 |                              67, 109 |                          310 / 369 MiB |
-| `search`       |             0.2 s |                              68, 256 |                             128, 311 |                          315 / 333 MiB |
-| `enrich`       |             0.2 s |                             10, 42.7 |                              41, 158 |                          291 / 382 MiB |
-| `card`         |             0.4 s |                             105, 165 |                             128, 181 |                          405 / 437 MiB |
-| `patient`      |               5 s |                            105, 14.7 |                            128, 18.3 |                          359 / 364 MiB |
+| `page`         |             0.4 s |                             17, 38.6 |                              69, 140 |                          436 / 486 MiB |
+| `page` as JSON |             0.4 s |                             16, 36.3 |                              67, 136 |                          388 / 461 MiB |
+| `search`       |             0.2 s |                              68, 268 |                             128, 525 |                          402 / 378 MiB |
+| `enrich`       |             0.2 s |                             10, 43.2 |                              41, 165 |                          433 / 474 MiB |
+| `card`         |             0.4 s |                             105, 168 |                             128, 228 |                          407 / 452 MiB |
+| `patient`      |               5 s |                            105, 14.7 |                            128, 18.3 |                          382 / 412 MiB |
 
-The size of the process is that of the most demanding values. Much of it is garbage that V8 has not collected yet: with a budget of 512 MiB and a heap limited to 256 MiB, `page` and `card` with `full` values kept running, and the process stayed at 373 MiB or less. The processor was at its limit then, so 5 % of the card answers were partial.
+The size of the process is that of the most demanding values. Much of it is garbage that V8 has not collected yet: with a budget of 512 MiB and a heap limited to 256 MiB, `page` and `card` with `full` values kept running, and the process stayed at 397 MiB or less. The processor was at its limit then: 8 % of the cards were refused and 3 of 624 ran out of time. `dense` values need a larger heap: with 256 MiB most of the 69 pages at once were partial or late.
 
 ## Sizing with random arrivals
 
@@ -49,7 +49,7 @@ Twelve seconds of independent users with typical values.
 
 ## Before and after
 
-The same load at 128 MiB with the factor 4 of 0.8.2 and with 2, both with two groups at once:
+The same load at 128 MiB with the factor 4 of 0.8.2 and with 2, both with two groups at once and before item 45:
 
 | Mode           | Reserved, before and after | Clients that fit | Typical answers per second |
 | -------------- | -------------------------: | ---------------: | -------------------------: |
@@ -69,7 +69,7 @@ The engine counts the fields of a source answer before the schema of the loader 
 The `trimmed` values fill these limits almost completely in every call:
 
 - **Memory:** at most 0.5 MiB per request stayed alive, because the loader drops the rest at once.
-- **Processor:** reading and checking one such answer takes about 5 ms, during which the process does nothing else. 200 orders with ten fields, 29 KB, take 0.8 ms. An answer to the client that needs five of the largest ones costs 20 to 45 ms.
+- **Processor:** reading and checking one such answer takes 4 to 5 ms, during which the process does nothing else. 200 orders with ten fields, 29 KB, take 0.8 ms. An answer to the client that needs five of the largest ones costs 20 to 30 ms.
 
 ## How it was measured
 
@@ -79,4 +79,4 @@ The `trimmed` values fill these limits almost completely in every call:
 - Four kinds of values. `typical`: ordinary objects that fill 30 % of the declared size. `full`: all of it, mostly text. `dense`: as many small objects and keys as a value may hold. `trimmed`: typical values in the largest answers that a source accepts.
 - Heap and process size were sampled every 10 ms without forced collections; live memory every 100 ms after one, in a phase of its own.
 
-**Limits.** One machine, one query per process, fast clients on loopback and no TLS towards them. A server core is often slower, so take the processor times as a ratio between the modes. `dense` and `trimmed` values cost up to ten times the processor time of typical ones; with many of them requests ran out of time before memory did.
+**Limits.** One machine, one query per process, fast clients on loopback and no TLS towards them. A server core is often slower, so take the processor times as a ratio between the modes. `dense` and `trimmed` values cost up to eight times the processor time of typical ones; with many of them requests ran out of time before memory did.

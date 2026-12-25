@@ -138,102 +138,208 @@ export const groupIdentifier = z
   .regex(/^[a-z][a-zA-Z0-9_]{0,31}$/u)
   .refine((value) => !["constructor", "prototype", "__proto__"].includes(value));
 
+/** What a walk through a plain value found. */
+interface Shape {
+  /** How far the deepest node lies below the value itself. */
+  readonly depth: number;
+  readonly nodes: number;
+  readonly keys: number;
+  readonly longestArray: number;
+}
+/**
+ * `super(value)` makes the given object the instance, so a subclass adds its private fields to it.
+ * TypeScript has no type for a function used as a constructor, hence the cast.
+ */
+const Existing = function (value: object) {
+  return value;
+} as unknown as new (value: object) => object;
+/**
+ * The mark of a value that was walked and then frozen through and through. It cannot change any
+ * more, so whoever meets the same object again uses what the first walk found instead of repeating
+ * it. The mark is a private field of the object itself: no other code can see, copy or forge it, and
+ * it needs no table that would outlive a request.
+ */
+class CheckedValue extends Existing {
+  readonly #shape: Shape;
+  /** Of the compact JSON text, once somebody asked for it. */
+  #bytes: number | undefined;
+  /** This schema has read exactly this JSON text and returned it unchanged. */
+  readonly #schema: Schema<unknown> | undefined;
+  private constructor(value: object, shape: Shape, bytes?: number, schema?: Schema<unknown>) {
+    super(value);
+    this.#shape = shape;
+    this.#bytes = bytes;
+    this.#schema = schema;
+  }
+  /** Only for a value whose children are frozen; it freezes the value itself. */
+  static freeze(value: object, shape: Shape, bytes?: number, schema?: Schema<unknown>): void {
+    // A value that is frozen already takes no private field. It is only walked again later.
+    if (Object.isExtensible(value)) {
+      new CheckedValue(value, shape, bytes, schema);
+    }
+    Object.freeze(value);
+  }
+  static shape(value: unknown): Shape | undefined {
+    return isObject(value) && #shape in value ? value.#shape : undefined;
+  }
+  static bytes(value: unknown): number | undefined {
+    return isObject(value) && #shape in value ? (value.#bytes ??= jsonBytes(value)) : undefined;
+  }
+  static returnedBy<T>(schema: Schema<T>, value: unknown): value is T {
+    return isObject(value) && #shape in value && value.#schema === schema;
+  }
+}
+/** The mark of a cell whose value one group schema returned unchanged, within one byte limit. */
+class CheckedCell extends Existing {
+  readonly #schema: Schema<unknown>;
+  readonly #maximum: number;
+  constructor(cell: object, schema: Schema<unknown>, maximum: number) {
+    super(cell);
+    this.#schema = schema;
+    this.#maximum = maximum;
+  }
+  static is<V>(schema: Schema<V>, raw: unknown, maximum: number): raw is LoaderResult<V> {
+    return isObject(raw) && #schema in raw && raw.#schema === schema && raw.#maximum === maximum;
+  }
+}
+
+const fits = (shape: Shape, limits: Readonly<JsonStructureLimits>) =>
+  shape.depth <= limits.maxDepth &&
+  shape.nodes <= limits.maxNodes &&
+  shape.keys <= limits.maxKeys &&
+  shape.longestArray <= limits.maxArrayItems;
+const isObject = (value: unknown): value is object => typeof value === "object" && value !== null;
+const textBytes = (text: string) => new TextEncoder().encode(text).byteLength;
+const jsonBytes = (value: unknown) => textBytes(JSON.stringify(value));
+
 export function plainBytes(value: unknown, limits = internalDtoStructure): number {
   assertPlain(value, limits);
-  return new TextEncoder().encode(JSON.stringify(value)).byteLength;
+  return bytesOf(value);
+}
+/** Of a value that is known to be plain. */
+function bytesOf(value: unknown): number {
+  return CheckedValue.bytes(value) ?? jsonBytes(value);
 }
 export function assertPlain(value: unknown, limits = internalDtoStructure): void {
+  measurePlain(value, limits);
+}
+function measurePlain(value: unknown, limits: Readonly<JsonStructureLimits>): Shape {
   let keys = 0;
   let nodes = 0;
-  const seen = new Set<object>();
+  let deepest = 0;
+  let longestArray = 0;
+  const ancestors: object[] = [];
   const visit = (value: unknown, depth: number): void => {
+    const shape = CheckedValue.shape(value);
+    if (shape) {
+      const total = {
+        depth: Math.max(deepest, depth + shape.depth),
+        nodes: nodes + shape.nodes,
+        keys: keys + shape.keys,
+        longestArray: Math.max(longestArray, shape.longestArray),
+      };
+      // One that does not fit is walked again, because that finds the limit it exceeds first.
+      if (fits(total, limits)) {
+        ({ depth: deepest, nodes, keys, longestArray } = total);
+        return;
+      }
+    }
     if (depth > limits.maxDepth) {
       throw new Error("DTO_DEPTH_LIMIT");
     }
     if (++nodes > limits.maxNodes) {
       throw new Error("DTO_NODE_LIMIT");
     }
+    deepest = Math.max(deepest, depth);
     if (value === null || typeof value === "string" || typeof value === "boolean") {
       return;
     }
     if (typeof value === "number" && Number.isFinite(value)) {
       return;
     }
-    if (typeof value !== "object" || seen.has(value)) {
+    if (typeof value !== "object" || ancestors.includes(value)) {
       throw new Error("INVALID_PLAIN_DTO");
     }
     if (Object.getOwnPropertySymbols(value).length) {
       throw new Error("INVALID_DTO_PROPERTY");
     }
-    seen.add(value);
-    try {
-      if (Array.isArray(value)) {
-        if (value.length > limits.maxArrayItems) {
-          throw new Error("DTO_ARRAY_LIMIT");
+    ancestors.push(value);
+    if (Array.isArray(value)) {
+      if (value.length > limits.maxArrayItems) {
+        throw new Error("DTO_ARRAY_LIMIT");
+      }
+      longestArray = Math.max(longestArray, value.length);
+      if (
+        Object.getPrototypeOf(value) !== Array.prototype ||
+        Object.getOwnPropertyNames(value).length !== value.length + 1
+      ) {
+        throw new Error("INVALID_DTO_ARRAY");
+      }
+      for (let index = 0; index < value.length; index++) {
+        const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+        if (!descriptor || descriptor.get || descriptor.set || !descriptor.enumerable) {
+          throw new Error("INVALID_DTO_PROPERTY");
         }
-        if (
-          Object.getPrototypeOf(value) !== Array.prototype ||
-          Object.getOwnPropertyNames(value).length !== value.length + 1
-        ) {
-          throw new Error("INVALID_DTO_ARRAY");
-        }
-        for (let index = 0; index < value.length; index++) {
-          const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-          if (!descriptor || descriptor.get || descriptor.set || !descriptor.enumerable) {
-            throw new Error("INVALID_DTO_PROPERTY");
-          }
-          const child: unknown = descriptor.value;
-          visit(child, depth + 1);
-        }
-      } else {
-        const prototype: unknown = Object.getPrototypeOf(value);
-        if (prototype !== null && prototype !== Object.prototype) {
-          throw new Error("INVALID_DTO_PROTOTYPE");
-        }
-        const propertyNames = Object.getOwnPropertyNames(value);
-        if (propertyNames.length > 4096) {
+        const child: unknown = descriptor.value;
+        visit(child, depth + 1);
+      }
+    } else {
+      const prototype: unknown = Object.getPrototypeOf(value);
+      if (prototype !== null && prototype !== Object.prototype) {
+        throw new Error("INVALID_DTO_PROTOTYPE");
+      }
+      const propertyNames = Object.getOwnPropertyNames(value);
+      if (propertyNames.length > 4096) {
+        throw new Error("DTO_KEY_LIMIT");
+      }
+
+      // Inspect descriptors directly without allocating a map and an entry pair per property.
+      for (const key of propertyNames) {
+        if (++keys > limits.maxKeys) {
           throw new Error("DTO_KEY_LIMIT");
         }
 
-        // Inspect descriptors directly without allocating a map and an entry pair per property.
-        for (const key of propertyNames) {
-          if (++keys > limits.maxKeys) {
-            throw new Error("DTO_KEY_LIMIT");
-          }
-
-          const descriptor = Object.getOwnPropertyDescriptor(value, key);
-          if (
-            !descriptor ||
-            key === "__proto__" ||
-            key === "prototype" ||
-            key === "constructor" ||
-            descriptor.get ||
-            descriptor.set ||
-            !descriptor.enumerable
-          ) {
-            throw new Error("INVALID_DTO_PROPERTY");
-          }
-          const child: unknown = descriptor.value;
-          visit(child, depth + 1);
+        const descriptor = Object.getOwnPropertyDescriptor(value, key);
+        if (
+          !descriptor ||
+          key === "__proto__" ||
+          key === "prototype" ||
+          key === "constructor" ||
+          descriptor.get ||
+          descriptor.set ||
+          !descriptor.enumerable
+        ) {
+          throw new Error("INVALID_DTO_PROPERTY");
         }
+        const child: unknown = descriptor.value;
+        visit(child, depth + 1);
       }
-    } finally {
-      seen.delete(value);
     }
+    ancestors.pop();
   };
   visit(value, 0);
+  return { depth: deepest, nodes, keys, longestArray };
+}
+function freezeDeep(value: unknown): void {
+  if (isObject(value) && !CheckedValue.shape(value)) {
+    Object.values(value).forEach(freezeDeep);
+    Object.freeze(value);
+  }
+}
+/** Freezes a value that `measurePlain` has just accepted, and marks it. */
+function freezeMeasured(
+  value: unknown,
+  shape: Shape,
+  bytes?: number,
+  schema?: Schema<unknown>,
+): void {
+  if (isObject(value) && !CheckedValue.shape(value)) {
+    Object.values(value).forEach(freezeDeep);
+    CheckedValue.freeze(value, shape, bytes, schema);
+  }
 }
 export function freezePlain(value: unknown): void {
-  assertPlain(value);
-  const freeze = (value: unknown): void => {
-    if (value !== null && typeof value === "object") {
-      for (const child of Object.values(value)) {
-        freeze(child);
-      }
-      Object.freeze(value);
-    }
-  };
-  freeze(value);
+  freezeMeasured(value, measurePlain(value, internalDtoStructure));
 }
 export function snapshot<T>(
   schema: Schema<T>,
@@ -241,20 +347,43 @@ export function snapshot<T>(
   maximum: number,
   structure: Readonly<JsonStructureLimits> = internalDtoStructure,
 ): T {
-  if (plainBytes(value, structure) > maximum) {
+  return checkedCopy(schema, value, maximum, structure).value;
+}
+/**
+ * `unchanged` says that the schema returned the JSON text of the copy as it read it. Reading that
+ * text once more, here or at a client, then gives the same value. `around` is what a walk through
+ * something that contains the value has just found: where all of it fits, the value fits as well.
+ */
+function checkedCopy<T>(
+  schema: Schema<T>,
+  value: unknown,
+  maximum: number,
+  structure: Readonly<JsonStructureLimits>,
+  around?: Shape,
+): { readonly value: T; readonly unchanged: boolean } {
+  const walked = around !== undefined && fits(around, structure);
+  if ((walked ? bytesOf(value) : plainBytes(value, structure)) > maximum) {
     throw new Error("DTO_BYTE_LIMIT");
   }
-  const parsed = schema.parse(value);
-  if (plainBytes(parsed, structure) > maximum) {
-    throw new Error("DTO_BYTE_LIMIT");
+  if (CheckedValue.returnedBy(schema, value)) {
+    return { value, unchanged: true };
   }
-  const copy: unknown = JSON.parse(JSON.stringify(parsed));
+  const measure = (result: unknown) => {
+    const shape = measurePlain(result, structure);
+    const text = JSON.stringify(result);
+    const bytes = textBytes(text);
+    if (bytes > maximum) {
+      throw new Error("DTO_BYTE_LIMIT");
+    }
+    return { shape, text, bytes };
+  };
+  const parsed = measure(schema.parse(value));
+  const copy: unknown = JSON.parse(parsed.text);
   const result = schema.parse(copy);
-  if (plainBytes(result, structure) > maximum) {
-    throw new Error("DTO_BYTE_LIMIT");
-  }
-  freezePlain(result);
-  return result;
+  const { shape, text, bytes } = measure(result);
+  const unchanged = text === parsed.text;
+  freezeMeasured(result, shape, bytes, unchanged ? schema : undefined);
+  return { value: result, unchanged };
 }
 export const failureSchema = z.discriminatedUnion("status", [
   z.strictObject({
@@ -293,14 +422,28 @@ export type LoaderResult<V> =
   | { readonly status: "unavailable"; readonly reason: "not_found" | "not_applicable" }
   | Failure;
 export function parseCell<V>(schema: Schema<V>, raw: unknown, maximum: number): LoaderResult<V> {
-  assertPlain(raw);
+  if (CheckedCell.is(schema, raw, maximum)) {
+    return raw;
+  }
+  const shape = measurePlain(raw, internalDtoStructure);
   const result = resultEnvelope.parse(raw);
   if (result.status === "ready") {
-    return Object.freeze({
+    const { value, unchanged } = checkedCopy(
+      schema,
+      result.value,
+      maximum,
+      publicValueStructure,
+      shape,
+    );
+    const cell: LoaderResult<V> = {
       status: "ready",
-      value: snapshot(schema, result.value, maximum, publicValueStructure),
+      value,
       ...(result.observedAt === undefined ? {} : { observedAt: result.observedAt }),
-    });
+    };
+    if (unchanged) {
+      new CheckedCell(cell, schema, maximum);
+    }
+    return Object.freeze(cell);
   }
   return Object.freeze(result);
 }

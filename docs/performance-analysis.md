@@ -1,12 +1,12 @@
 # Where the time of a request goes
 
-A split of the time of an answer into waiting for services, scheduling, PQE itself, transport and rendering, with the bottlenecks in order. Measured on 25 December 2026 for [roadmap item 16](roadmap.md#performance-and-memory), after 0.8.2. It changed nothing itself. [Item 44](#1-groups-wait-for-their-turn) has removed the first bottleneck since; items 45 and 46 are proposals. The tables show the state before.
+A split of the time of an answer into waiting for services, scheduling, PQE itself, transport and rendering, with the bottlenecks in order. Measured on 25 December 2026 for [roadmap item 16](roadmap.md#performance-and-memory), after 0.8.2. It changed nothing itself. [Item 44](#1-groups-wait-for-their-turn) has removed the first bottleneck since, and [item 45](#2-values-are-checked-many-times) most of the second; item 46 is a proposal. The tables show the state before.
 
 ## Result
 
 - **PQE adds 3.5 to 5.5 ms to an answer** at 60 requests a second, and 7 to 10 ms or more to the slowest 5 %. The rest is the time of the services and, in `page`, a wait that is gone now.
 - **A third of the time of a `page` is groups waiting for their turn.** Two groups ran at once, so with four groups 203 of 617 ms passed before the last one started. Now up to four run while their sources are free: the answer takes 416 ms, and the same memory serves 38 instead of 26 pages a second.
-- **Checking values, most of them again and again, is the largest part of the processor time:** 47 to 71 % of the JavaScript in the four modes, and 90 % for values of many small objects.
+- **Checking values, most of them again and again, was the largest part of the processor time:** 47 to 71 % of the JavaScript in the four modes, and 90 % for values of many small objects. Without the repetitions a `page` takes 2.7 instead of 4.0 ms of the main thread, and 29 instead of 68 ms with many small objects.
 - **Transport and rendering are not a bottleneck.** On a device four times slower, a group is on the screen 8 ms after the server has published it.
 
 ## Elapsed time
@@ -81,22 +81,31 @@ The processor time of an answer stays the same. The wait depends on the services
 
 ### 2. Values are checked many times
 
-**Measured.** A value from a service is walked from top to bottom about 16 times before it leaves the server: four times as the answer of the source, five as the result of the loader, seven as part of the event. A row of the page is also copied and checked again for each group. Two thirds of the JavaScript time of a `page` is spent there, most of it in `assertPlain` and `plainBytes` in [query-model.ts](../src/execution/domain/query-model.ts); `zod` itself is cheap.
+**Measured.** A value from a service was walked from top to bottom about 16 times before it left the server: four times as the answer of the source, five as the result of the loader, seven as part of the event. A row of the page was also copied and checked again for each group. Two thirds of the JavaScript time of a `page` was spent there, most of it in `assertPlain` and `plainBytes` in [query-model.ts](../src/execution/domain/query-model.ts); `zod` itself is cheap.
 
-Three changes in a throwaway copy removed only repetitions: the second of two equal walks at the end of `snapshot`, the copy of the frozen rows for each group, and the check of an event whose values were checked and frozen just before.
+**Done, item 45.** Six walks are left: three for the answer of the source and three for the result of the loader. A checked value is frozen, so it carries what the first walk found, in a private field that no other code can see or copy. Whoever meets the same object again uses that: the event, the loaders of the other groups, server rendering and `ProgressiveReducer.group`. Three walks stay for everything that comes from outside: over the value as it came, over what the schema made of it, and over what the schema reads from the JSON text that a client will get.
 
-| `page`, before and after      | Checking values |  Main thread | Own time, slowest 5 % |
-| ----------------------------- | --------------: | -----------: | --------------------: |
-| Ordinary values, 150 a second |    2.6 → 1.7 ms | 4.2 → 3.4 ms |          7.6 → 5.7 ms |
-| `dense` values, 10 a second   |      55 → 30 ms |   67 → 44 ms |           112 → 30 ms |
+| Old and new code in turn              | Runs | Checking values |  Main thread | Own time, slowest 5 % |
+| ------------------------------------- | ---: | --------------: | -----------: | --------------------: |
+| `page`, ordinary values, 150 a second |    7 |    2.9 → 1.4 ms | 4.0 → 2.7 ms |          9.9 → 5.5 ms |
+| `page`, `dense` values, 10 a second   |    4 |      58 → 23 ms |   68 → 29 ms |           236 → 32 ms |
+| `page`, `trimmed` values, 10 a second |    3 |      21 → 16 ms |   32 → 25 ms |            35 → 20 ms |
+| `enrich`, 60 a second                 |    3 |    2.4 → 1.3 ms | 4.5 → 3.4 ms |          8.5 → 6.6 ms |
+| `search`, 60 a second                 |    3 |    1.0 → 0.6 ms | 3.4 → 2.2 ms |          8.0 → 6.1 ms |
 
-**Proposal, item 45.** Remove these three repetitions, and others that prove nothing new. What comes from outside is still checked, and so is the result of every schema. The browser keeps its full check.
+Each number is the median of the runs. A `card` has one row, and in six runs the difference was smaller than the noise. In the browser, reading and checking an event took 1.4 instead of 1.9 ms on the slower device, in one run each. [Memory](memory-profiles.md) falls as well, because loaders and events share the same objects.
 
-**How to verify.** The old and the new code get the same set of values, with getters, symbols, cycles, sparse arrays, foreign prototypes, transforming schemas and every limit at its edge. Both must accept the same and refuse with the same code. Then `npm run profile:stages -- --workload page --values typical,dense --rate 10,150 --slowdown none`: checking takes at most two thirds of the time in this page.
+**What does not change.** 153,417 outcomes of the old and the new code were compared: 72 kinds of hostile and extreme values and thousands of random ones, 31 schemas, every limit at its edge, and whole answers through loaders, events, enrichment and snapshots. Both accepted the same values and refused the others with the same error. The [tests](../tests/pro-checked-values.test.ts) compare a checked value with an equal new one at every limit; 26 faults planted in the new code were all noticed.
+
+**One condition.** A schema has to answer the same for the same value. One that also looks at a clock or a counter is asked less often than before. A schema that changes its own result when it reads it again, such as one that adds 1, is noticed, and its values are checked in full each time.
+
+**A table did not work.** The first version kept what it knew in a `WeakMap`. V8 cleans such a table only in a full collection, so the values of finished requests stayed: 242 instead of 38 MB of heap, and the slowest answer took 27 instead of 6 ms to check. A field of the value itself disappears with it.
+
+**How to verify.** `npm run profile:stages -- --workload page --values typical,dense --rate 10,150 --slowdown none`: on the machine below, checking takes less than 2 ms at 150 a second and less than 30 ms for `dense` values at 10 a second.
 
 ### 3. Large answers of services block the process
 
-**Measured.** An answer of 64 KB with many small values takes about 5 ms to read and check, and the process does nothing else in that time. With five of them in a `page`, reading JSON costs 6.3 ms and checking them 19 ms, although the loader drops most of it. The reader uses regular expressions between all tokens and for every number, and steps through strings one character at a time. A simpler loop in the throwaway copy took 2.1 instead of 6.3 ms.
+**Measured.** An answer of 64 KB with many small values takes about 5 ms to read and check, and the process does nothing else in that time. With five of them in a `page`, reading JSON costs 6.3 ms and checking them 19 ms, 16 after item 45, although the loader drops most of it. The reader uses regular expressions between all tokens and for every number, and steps through strings one character at a time. A simpler loop in the throwaway copy took 2.1 instead of 6.3 ms.
 
 **Proposal, item 46.** Read with the simpler loop, and let the count of keys, values and depth that the reader makes anyway replace the first walk of the check.
 
@@ -106,9 +115,11 @@ Three changes in a throwaway copy removed only repetitions: the second of two eq
 
 **Measured.** With `dense` values at 30 requests a second the main thread was busy for 86 % of the time. The engine refused nothing, because memory was free, and 173 of 180 answers were partial: their groups ran out of time. The median answer took 1.45 s.
 
-**Proposal.** None yet. Item 45 moves this point by a third. Ordinary values are far from it: the ceiling of 128 requests at once comes first. If it matters afterwards, admission needs a measure of the processor, with a design of its own.
+**Moved by item 45.** The same load now takes 72 % of the main thread, and 176 of 177 answers were full; with the old code it was 56 of 203 on the same day. The point itself remains at a higher rate, and some answers then end with 502, before and after: the process is too late for its own connections, and they time out or are reset. Ordinary values are far from it: the ceiling of 128 requests at once comes first.
 
-**How to verify.** `--values dense --rate 30`: requests beyond the capacity get 503, and at least 95 % of the admitted ones are full.
+**Proposal.** None yet. If it matters, admission needs a measure of the processor, with a design of its own.
+
+**How to verify.** `--values dense --rate 60`: requests beyond the capacity get 503, and at least 95 % of the admitted ones are full.
 
 ### 5. A new connection after a pause
 

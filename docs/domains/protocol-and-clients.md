@@ -121,6 +121,8 @@ The contract supplies the item and group value schemas (any object with a `parse
 
 `snapshot` checks the byte size before parsing, after parsing and after a JSON round trip, so a schema transformation cannot hide or create an oversized value.
 
+**One check for each value.** `snapshot`, `parseCell` and `freezePlain` freeze what they accept and mark the object itself, in a private field, with its size and the schema that returned it unchanged. Meeting the same object again, they compare that size with the limits of the caller and leave out the walk and the schema. So the reducer in the server does not repeat the checks of the loaders, and `ProgressiveReducer.group` returns the same cells each time. Copies, parts of a value and everything read from JSON carry no mark: a client checks each event in full. A schema that changes its own result on the next reading gets no mark either. The condition for all this is that a schema gives the same answer for the same value.
+
 ## Invariants
 
 | #   | Statement                                                                                                                                                                        | Enforced in (thrown code)                                                                                          | Covered by                                                                                                        |
