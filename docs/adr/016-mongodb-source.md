@@ -1,6 +1,6 @@
 # ADR 016: a source for MongoDB
 
-Date: 25 December 2026. Status: **proposed**. Nothing is implemented. [What needs approval](#what-needs-approval) lists the points for the owner.
+Date: 25 December 2026. Status: **accepted**, implemented, not released. [Changes during the implementation](#changes-during-the-implementation) lists where the result differs from the approved text.
 
 ## Context
 
@@ -94,7 +94,7 @@ The message of the server is never passed on, because it quotes the query with i
 
 **11. The limits are those of `MysqlSource`:** capacity 1 to 6, 50 rows, 64 KiB per answer, 16 KiB for parameters, 1,500 ms per call, 1,000 ms for the cleanup, 128 tenants.
 
-## What needs approval
+## What was approved
 
 1. **The own client with `bson` 7.4.0** instead of the official driver (point 1). It is a new runtime dependency, but only of the new package.
 2. **A new package**, `@pqe-pro/source-mongodb`, the 16th. Its entry in npm and its Trusted Publisher are set up with the release and need a separate approval then.
@@ -102,6 +102,40 @@ The message of the server is never passed on, because it quotes the query with i
 4. **A CI job on every push** with the official Docker images of these four versions on the runners of GitHub, one after another in a matrix of short jobs.
 
 The change is additive. Existing sources, protocol v1 and all defaults stay as they are. `SourceAdapter.kind` gets the new value `mongodb`.
+
+## The weight of the dependency
+
+Measured with Node 24.13.0 in an empty folder with `npm install` and one `import`:
+
+| Package                              | Packages | On disk | Loading | Memory after loading |
+| ------------------------------------ | -------: | ------: | ------: | -------------------: |
+| `bson` 7.4.0                         |        1 |  2.3 MB |    8 ms |               0.8 MB |
+| The official driver `mongodb` 7.10.1 |       12 |  8.0 MB |   50 ms |               7.7 MB |
+| For comparison: `mysql2` 3.26.1      |       11 |  5.3 MB |   30 ms |               3.4 MB |
+
+`bson` is the encoder inside the official driver, from the same company. Of its 2.3 MB one file of 185 KB is loaded; the rest are other builds and source maps. Only applications that install `@pqe-pro/source-mongodb` receive it.
+
+## Changes during the implementation
+
+- **The list of stages is closed** instead of a list of forbidden ones. A stage that a future version adds is refused until it was checked. `$changeStream`, `$currentOp` and the like are therefore refused too.
+- **Values in expressions are wrapped in `$literal`.** Point 2 kept objects out, but a text such as `$salary` would have been read as the name of a field.
+- **Collections are checked before the first query** of a tenant, not after an empty answer. This also finds a misspelled name in `$lookup` and `$unionWith`, where the answer is not empty. It costs one short command per tenant and query.
+- **A parameter that the query does not use fails the call**, because it usually is a misspelled filter.
+- **A failure before the query leaves no debt.** If connecting or signing in fails, no query exists that could still run. Otherwise every election would close the engine. `MysqlSource` is stricter here.
+- **An open cursor counts as work.** MongoDB may end an answer early when documents are large. The source ends the cursor with `killSessions`, and without a confirmation it reports debt.
+- **More settings:** `authDatabase` (default `admin`), `read`, `views` and `cleanupMs`.
+- **Every command to a secondary carries a read preference.** The first run in CI showed that a secondary otherwise refuses the list of collections and of running commands, so a cancellation there would have left debt.
+
+## Results
+
+The same test ran against replica sets of 7.0.50, 8.0.40, 8.3.18 and 9.0.9 in CI run 51756650241, on 25 December 2026. It passed with all four:
+
+- A cancelled query was free after 7 to 18 ms, including the search for the command. Six at once left nothing on the server.
+- After a step-down the first call succeeded within 60 to 64 ms after the command had returned. No call left debt.
+- During a planned stop of the primary, 51 to 54 calls in a row ended with an answer of the server and without debt.
+- A member killed during a query left one debt, and the source refused further calls.
+
+One long expression on 7.0, which cannot be interrupted, is known from the prototype and not repeated in this test.
 
 ## Risks
 
