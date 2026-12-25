@@ -67,18 +67,18 @@ With the repository Playwright browsers installed, run `PLAYWRIGHT_BROWSERS_PATH
 
 The code under `src` is divided by bounded context, and inside a context by layer (`domain`, `application`, `infrastructure`, `presentation`). Dependencies point inward. The [context map](domains/README.md) explains the rules and walks through one request.
 
-| Directory                                                                           | Contents                                                                            | Page                                                    |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `src/execution/domain`, `src/execution/application`                                 | The engine: query model, publication, admission and deadlines.                      | [Query execution](domains/query-execution.md)           |
-| `src/execution/infrastructure`, `src/execution/presentation`                        | PostgreSQL, MySQL, Redis, HTTP and gRPC sources, identity, and the Node server.     | [Execution adapters](domains/execution-adapters.md)     |
-| `src/execution/infrastructure/coordination`                                         | Coordination of capacity and authority between processes.                           | [Coordination](domains/coordination.md)                 |
-| `src/catalog`                                                                       | The Catalog reference domain.                                                       | [Catalog](domains/catalog.md)                           |
-| `src/work-items`                                                                    | The Work Items reference domain.                                                    | [Work items](domains/work-items.md)                     |
-| `src/reference-provider`                                                            | The cooperative delivery provider.                                                  | [Delivery provider](domains/delivery-provider.md)       |
-| `src/reference`, `src/reference-control`                                            | The reference worker and controller runtimes.                                       | [Reference runtime](domains/reference-runtime.md)       |
-| `src/protocol`, `src/browser`, `src/react`, `src/vue`, `src/angular`, `src/exports` | The wire protocol, the browser client, framework bindings and package entry points. | [Protocol and clients](domains/protocol-and-clients.md) |
-| `src/shared`, `src/telemetry`                                                       | Shared runtime helpers and telemetry.                                               | [Shared and telemetry](domains/shared-and-telemetry.md) |
-| `tests/delivery`, `tests/postgres`, `tests/fleet`                                   | Loopback comparison and integration fixtures                                        | [Delivery comparison](domains/delivery-comparison.md)   |
+| Directory                                                                           | Contents                                                                                 | Page                                                    |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `src/execution/domain`, `src/execution/application`                                 | The engine: query model, publication, admission and deadlines.                           | [Query execution](domains/query-execution.md)           |
+| `src/execution/infrastructure`, `src/execution/presentation`                        | PostgreSQL, MySQL, MongoDB, Redis, HTTP and gRPC sources, identity, and the Node server. | [Execution adapters](domains/execution-adapters.md)     |
+| `src/execution/infrastructure/coordination`                                         | Coordination of capacity and authority between processes.                                | [Coordination](domains/coordination.md)                 |
+| `src/catalog`                                                                       | The Catalog reference domain.                                                            | [Catalog](domains/catalog.md)                           |
+| `src/work-items`                                                                    | The Work Items reference domain.                                                         | [Work items](domains/work-items.md)                     |
+| `src/reference-provider`                                                            | The cooperative delivery provider.                                                       | [Delivery provider](domains/delivery-provider.md)       |
+| `src/reference`, `src/reference-control`                                            | The reference worker and controller runtimes.                                            | [Reference runtime](domains/reference-runtime.md)       |
+| `src/protocol`, `src/browser`, `src/react`, `src/vue`, `src/angular`, `src/exports` | The wire protocol, the browser client, framework bindings and package entry points.      | [Protocol and clients](domains/protocol-and-clients.md) |
+| `src/shared`, `src/telemetry`                                                       | Shared runtime helpers and telemetry.                                                    | [Shared and telemetry](domains/shared-and-telemetry.md) |
+| `tests/delivery`, `tests/postgres`, `tests/fleet`                                   | Loopback comparison and integration fixtures                                             | [Delivery comparison](domains/delivery-comparison.md)   |
 
 Outside `src`: `packages` holds the package manifests (their `dist/` is generated), `tests` holds the suites, `scripts` the build, check and qualification tooling, `infra` the Nginx template, a database schema and static browser assets, and `ops` the container, CI, dashboard and alert-rule assets.
 
@@ -93,4 +93,4 @@ Verification has four levels. A pass at one level never certifies the next.
 
 A fixture never stands in for a real database, browser or provider.
 
-The formal PRO qualification is parked; [continuous integration](engineering/testing.md#continuous-integration) is the verification path. It runs static checks, fast tests, browser and SSR checks, and integration tests against PostgreSQL, MySQL, Redis and gRPC on every push.
+The formal PRO qualification is parked; [continuous integration](engineering/testing.md#continuous-integration) is the verification path. It runs static checks, fast tests, browser and SSR checks, and integration tests against PostgreSQL, MySQL, MongoDB, Redis and gRPC on every push.

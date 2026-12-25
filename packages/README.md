@@ -28,6 +28,7 @@ Install only what a host needs. Sibling packages depend on each other with exact
 | [`@pqe-pro/source-grpc`](https://www.npmjs.com/package/@pqe-pro/source-grpc)         | Bounded unary gRPC calls to Protobuf services over verified TLS.                                                                                                           |
 | [`@pqe-pro/source-redis`](https://www.npmjs.com/package/@pqe-pro/source-redis)       | [Redis GET and HMGET](#redis-reads) over verified TLS.                                                                                                                     |
 | [`@pqe-pro/source-mysql`](https://www.npmjs.com/package/@pqe-pro/source-mysql)       | MySQL 8.4 source with tenant-specific readers, bounded results and active cancellation.                                                                                    |
+| `@pqe-pro/source-mongodb`                                                            | [MongoDB](#mongodb) 7.0, 8.0, 8.3 and 9.0 with one reader per tenant and active cancellation. From 0.9.0.                                                                  |
 | [`@pqe-pro/coordination`](https://www.npmjs.com/package/@pqe-pro/coordination)       | Coordination of capacity and authority between processes, with a PostgreSQL store, its ledger DDL and settlement probes.                                                   |
 | [`@pqe-pro/provider-http`](https://www.npmjs.com/package/@pqe-pro/provider-http)     | [HTTPS provider](#an-https-provider) with a durable PostgreSQL ledger.                                                                                                     |
 | [`@pqe-pro/browser`](https://www.npmjs.com/package/@pqe-pro/browser)                 | The browser query store and its fetch transport. No Node or server code.                                                                                                   |
@@ -399,10 +400,11 @@ A source needs its address, its credentials and what proves that the right serve
 | `GrpcSource`     | `id`, `endpoint`, `ca`, and the methods                                                                     |        6 |
 | `RedisSource`    | `id`, `host`, `servername`, `ca`, `tenants`, and the lookups                                                |        6 |
 | `MysqlSource`    | `id`, `serverId`, `host`, `ca`, `tenants`, and the statements                                               |        6 |
+| `MongodbSource`  | `id`, `hosts`, `tenants`, and the queries; `ca` for a private authority                                     |        6 |
 | `PostgresSource` | `id`, `serverId`, `host`, `database`, `user`, `password`, `ca`, `expectedMajor`, `rlsRelations`, statements |        6 |
 
 - **Other defaults:** a quarter of the capacity, at least one slot, is kept for the page; 32 calls may wait; a call may take 1500 ms, and up to 20,000 ms in the four service sources if you set it. `pqe.explain()` shows the result, and every field you set wins.
-- **Capacity costs connections.** A full `PostgresSource` holds 7 connections per process and a `MysqlSource` opens up to 12. Multiply by the number of processes before you raise it.
+- **Capacity costs connections.** A full `PostgresSource` holds 7 connections per process and a `MysqlSource` or `MongodbSource` opens up to 12. Multiply by the number of processes before you raise it.
 - The defaults are the values of the reference deployment. They were not measured in your application.
 
 ### A REST service
@@ -509,6 +511,49 @@ export async function loadPrices({ ids }: Rows, context: TaskContext<unknown>) {
 - **One call per group**, so a list needs a field that accepts several IDs, such as `nodes(ids:)`.
 - **Limits:** 16 KiB for a request, of which the query takes at most 12; answers as for [a REST service](#a-rest-service). Ask for few fields.
 - `ca`, `token`, `headers`, sizes and [`profile: "scarce"`](#a-slow-or-weak-service) work as for `RestSource`.
+
+### MongoDB
+
+`MongodbSource` reads documents through queries that you register at startup. It needs 0.9.0 or later, MongoDB 7.0, 8.0, 8.3 or 9.0, and one database user per tenant with the role `read` on its own database.
+
+```ts
+// prices.ts
+import { MongodbSource, param } from "@pqe-pro/source-mongodb";
+import * as z from "zod";
+
+declare function secret(name: string): string;
+
+export const catalog = new MongodbSource(
+  {
+    id: "catalog",
+    hosts: ["m1.example.com:27017", "m2.example.com:27017", "m3.example.com:27017"],
+    replicaSet: "rs0",
+    tenants: [{ tenantId: "acme", user: "pqe_acme", password: secret("acme"), database: "acme" }],
+  },
+  [
+    {
+      id: "prices",
+      collection: "prices",
+      find: { productId: { $in: param("ids", "objectId") } },
+      project: { _id: 0, productId: 1, amount: 1, currency: 1 },
+      parameters: z.strictObject({ ids: z.array(z.string()).max(50) }),
+      row: z.strictObject({ productId: z.string(), amount: z.string(), currency: z.string() }),
+      maxRows: 50,
+      maxBytes: 16384,
+    },
+  ],
+);
+```
+
+A loader calls `context.call("catalog", { variant: "prices", parameters: { ids } }, schema)`.
+
+- **`param` marks the place of a value.** The value is one text, number or boolean, or a list of them, and stays data: `{ "$ne": null }` from a browser is refused. The types `objectId`, `date`, `uuid`, `decimal` and `long` turn a text into the stored type. Without the right type MongoDB finds nothing.
+- **Documents arrive as JSON.** `ObjectId`, UUID, `Decimal128` and 64-bit integers become text, and dates become ISO text. Other binary data fails the call; leave it out with `project`.
+- **`aggregate` instead of `find`** takes a list of stages, for example `$match`, `$group` and `$lookup`. Stages that write, JavaScript on the server and unknown stages stop the start.
+- **A misspelled collection is an error.** MongoDB would answer with an empty list. The source checks every name once and reports `MONGODB_COLLECTION_MISSING`, so create your collections before their first document.
+- **Tenants can share a collection** through one view per tenant and `views: { prices: "prices_acme" }`. The [guide](https://watscho.github.io/pqe-pro/) shows the role that this needs.
+- **Cancelling stops the query on the server.** During an election calls fail and are not repeated. A server that dies during a query leaves debt; with `failureScope: "source"` this closes only the source.
+- **Not supported:** sharded clusters, Atlas Free and Flex, `mongodb+srv` addresses and databases that imitate MongoDB. Atlas from M10 has not been tested.
 
 ### A slow or weak service
 
@@ -664,6 +709,7 @@ The client sees `UPSTREAM_ERROR` in every case. [`onError`](#errors-in-your-code
 | REST, HTTP | Status 3xx and 4xx except 408 and 429; a refused certificate                                       | `HTTP 400: GET /prices`                                          |
 | GraphQL    | A refused query, a field that failed with a code of the application, and the same as for REST      | `GRAPHQL_REQUEST_REFUSED: prices 1:47 GRAPHQL_VALIDATION_FAILED` |
 | MySQL      | An unknown column or table, wrong syntax, no access                                                | `ER_BAD_FIELD_ERROR: Unknown column …`                           |
+| MongoDB    | A wrong query, no access, a missing collection, a user that may do too much; a refused certificate | `MONGODB_REFUSED: prices 13 Unauthorized`                        |
 | PostgreSQL | SQLSTATE class 42: an unknown column or table, wrong syntax, no access                             | `SQLSTATE 42703: column …`                                       |
 | gRPC       | `INVALID_ARGUMENT`, `PERMISSION_DENIED`, `UNIMPLEMENTED`, `UNAUTHENTICATED`; a refused certificate | `gRPC PERMISSION_DENIED: /shop.Prices/List`                      |
 | Redis      | `NOAUTH`, `WRONGPASS`, `NOPERM`, `WRONGTYPE`; a refused certificate                                | `Redis WRONGPASS`                                                |
