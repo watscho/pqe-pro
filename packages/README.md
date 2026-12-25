@@ -12,6 +12,8 @@ Version 0.8.0 adds [`createPqe()`](#less-wiring-with-createpqe) with ready-made 
 
 Version 0.8.1 repairs the installation of a single package with npm, shares one copy of `zod` with your application and stops servers without waiting for open connections.
 
+Version 0.8.2 repairs the breaker of the sources, which missed some timeouts in 0.8.0 and 0.8.1.
+
 ## Packages
 
 Install only what a host needs. Sibling packages depend on each other with exact versions, so keep all `@pqe-pro/*` packages of one application on the same version.

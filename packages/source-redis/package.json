@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/source-redis",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Read-only Redis GET and HMGET source for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,7 +43,7 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/core": "0.8.1",
+    "@pqe-pro/core": "0.8.2",
     "zod": "^4.4.0"
   },
   "publishConfig": {

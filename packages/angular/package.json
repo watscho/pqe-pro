@@ -1,6 +1,6 @@
 {
   "name": "@pqe-pro/angular",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Angular signals, providers and query ownership for the Progressive Query Engine.",
   "license": "MIT",
   "keywords": [
@@ -43,8 +43,8 @@
     "sbom.cdx.json"
   ],
   "dependencies": {
-    "@pqe-pro/browser": "0.8.1",
-    "@pqe-pro/core": "0.8.1"
+    "@pqe-pro/browser": "0.8.2",
+    "@pqe-pro/core": "0.8.2"
   },
   "peerDependencies": {
     "@angular/core": ">=22.3.2 <23"
