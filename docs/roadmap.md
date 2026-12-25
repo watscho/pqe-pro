@@ -16,7 +16,7 @@ The current baseline is [0.8.2](../CHANGELOG.md#082). It contains items 26 to 40
 
 | Candidate | Bundle                                                                          | When to release                                                                                                          | Hours |
 | --------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----: |
-| 0.9.0     | [42–43](#performance-and-memory) and [GraphQL](adr/015-graphql-source.md) (18)  | All three are done. The release needs the owner's word.                                                                  |  6–12 |
+| 0.9.0     | [42–43](#performance-and-memory) and [GraphQL](adr/015-graphql-source.md) (18)  | All three are done. The release needs the owner's word.                                                                  |   1–2 |
 | 0.10.0    | [8–13](#architecture) and [MongoDB](#source-adapters) (17)                      | Once the selected adapter passes its real-service and package checks.                                                    | 17–35 |
 | 0.11.0    | [Item 16](#performance-and-memory) and **one** of search (19) or analytics (20) | Choose the adapter from a concrete application need. Publish when it passes its integration tests.                       | 11–23 |
 | 1.0.0     | Stable public contracts                                                         | Review compatibility, migration paths, support commitments and real application results. Decide scope after that review. |   TBD |
