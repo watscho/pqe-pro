@@ -27,7 +27,7 @@ Open owner decision: what to add after 0.9.0 ([release options](../roadmap.md#re
 
 ## Branches
 
-`main` is the base for new work. On 25 December 2026 the owner had all merged and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word. On 27 December 2026 the commits and tags were rewritten with the same trees and new hashes: a clone made before that must be cloned again, not merged.
+`main` is the only branch and the base for new work. On 27 December 2026 the owner had the last other branch deleted; its analysis of the PG17 comparison is now on `main`. On the same day the commits and tags were rewritten with the same trees and new hashes: a clone made before that must be cloned again, not merged. Deleting a branch needs the owner's word.
 
 ## Parked: PRO qualification
 
