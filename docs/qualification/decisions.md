@@ -74,7 +74,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 - Question: a business statement that ends with SQLSTATE 57014 while the adapter sent no CancelRequest: report it with the task's deadline outcome instead of `UPSTREAM_ERROR`?
 - Answer: "Да, дедлайн".
-- Effect: the v9 implementation in `src/execution/infrastructure/postgres/source.ts` (commit `514c7f5` on `rc12-v9`) stands as written. A native PostgreSQL case for it runs in the agreed v9 testing stage.
+- Effect: the v9 implementation in `src/execution/infrastructure/postgres/source.ts` (commit `86987ae` on `rc12-v9`) stands as written. A native PostgreSQL case for it runs in the agreed v9 testing stage.
 
 ### 5 December 2026 — change of direction: a reusable package, not a formal qualification
 
@@ -114,7 +114,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 5 December 2026 — first publication, 0.1.0
 
 - Question: publish the first release locally now or through GitHub Actions? Answer: "Локально, сейчас".
-- Effect: the owner logged in to npm and ran `node scripts/publish.mjs --execute`; all eight `@pqe-pro/*` packages at 0.1.0 are public on npm, verified against the local tarballs. The release commit `7d36429` is tagged `v0.1.0` and the tag is pushed.
+- Effect: the owner logged in to npm and ran `node scripts/publish.mjs --execute`; all eight `@pqe-pro/*` packages at 0.1.0 are public on npm, verified against the local tarballs. The release commit `2d1e468` is tagged `v0.1.0` and the tag is pushed.
 - Used up: this answer covered the 0.1.0 publication only. The next version needs the owner's word again.
 
 ### 5 December 2026 — merge into `main`
@@ -131,7 +131,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 5 December 2026 — merge `package-polish` and publish 0.1.1
 
 - Question: merge `package-polish` into `main` (fast-forward) and publish 0.1.1? Answer: "Да, мержить и публиковать".
-- Effect: `main` fast-forwarded to `30d9ade`; the owner published 0.1.1 locally; all eight packages verified against the local pack; tag `v0.1.1` pushed. Used up with this release.
+- Effect: `main` fast-forwarded to `b7843df`; the owner published 0.1.1 locally; all eight packages verified against the local pack; tag `v0.1.1` pushed. Used up with this release.
 
 ### 5 December 2026 — merge `ci-adapters`
 
@@ -180,7 +180,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 5 December 2026 — merge `v0.2.0-fixes` and publish 0.2.0
 
 - Question: merge `v0.2.0-fixes` into `main` and publish 0.2.0? Answer: "Мержить и публиковать".
-- Effect: `main` is fast-forwarded to `v0.2.0-fixes` (CI run `47550910947` passed all nine jobs on `4706745`; later commits change only status documents) and pushed; the owner publishes 0.2.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.2.0` is pushed. Used up with this release.
+- Effect: `main` is fast-forwarded to `v0.2.0-fixes` (CI run `47550910947` passed all nine jobs on `9b50c4e`; later commits change only status documents) and pushed; the owner publishes 0.2.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.2.0` is pushed. Used up with this release.
 
 ### 5 December 2026 — merge the 0.2.0 publication record
 
@@ -196,7 +196,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — merge `coordination-ledger-and-docs`
 
 - Question: merge `coordination-ledger-and-docs` into `main`? Answer: "Да, мержить".
-- Effect: `main` is fast-forwarded to `coordination-ledger-and-docs` (CI run `47565925512` passed all nine jobs on `2260d8d`; the later commit changes only the state) and pushed. Used up with this merge; publishing is not included.
+- Effect: `main` is fast-forwarded to `coordination-ledger-and-docs` (CI run `47565925512` passed all nine jobs on `77b9f12`; the later commit changes only the state) and pushed. Used up with this merge; publishing is not included.
 
 ### 6 December 2026 — OpenTelemetry metrics export and its development dependencies
 
@@ -213,7 +213,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — merge `small-decisions` and publish 0.3.0
 
 - Question: merge `small-decisions` (the OpenTelemetry exporter, the 0.3.0 version change and the four small decisions) into `main` and publish 0.3.0? Answer: "Мержить и публиковать".
-- Effect: the changelog's Unreleased entry moves into 0.3.0; `main` is fast-forwarded to `small-decisions` (CI run `47611395777` passed all nine jobs on `444c37c`; later commits change only the changelog and status documents) and pushed; the owner publishes 0.3.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.0` is pushed. Used up with this release.
+- Effect: the changelog's Unreleased entry moves into 0.3.0; `main` is fast-forwarded to `small-decisions` (CI run `47611395777` passed all nine jobs on `292655b`; later commits change only the changelog and status documents) and pushed; the owner publishes 0.3.0 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.0` is pushed. Used up with this release.
 
 ### 6 December 2026 — a document of future work
 
@@ -228,13 +228,13 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 ### 6 December 2026 — merge `ci-adapter-diagnostics` and prepare 0.3.1
 
-- Question: merge `ci-adapter-diagnostics` into `main`? Answer: "Да, мержить". Effect: `main` is fast-forwarded to `6858872` and pushed; CI run `47619913551` passed all nine jobs. Used up with this merge.
+- Question: merge `ci-adapter-diagnostics` into `main`? Answer: "Да, мержить". Effect: `main` is fast-forwarded to `bf7b917` and pushed; CI run `47619913551` passed all nine jobs. Used up with this merge.
 - Question: release the adapter fix as 0.3.1? Answer: "Да, готовить 0.3.1". Effect: branch `v0.3.1` raises the version and names the changelog section. Does not permit by itself: merging into `main` or publishing; each is asked by name.
 
 ### 6 December 2026 — merge `v0.3.1` and publish 0.3.1
 
 - Question: merge `v0.3.1` into `main` and publish 0.3.1? Answer: "Мержить и публиковать".
-- Effect: `main` is fast-forwarded to `bc95220` (CI run `47622238111` passed all nine jobs) and pushed; the owner publishes 0.3.1 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.1` is pushed. Used up with this release.
+- Effect: `main` is fast-forwarded to `43f4b99` (CI run `47622238111` passed all nine jobs) and pushed; the owner publishes 0.3.1 locally from a pack of that commit, then the published tarballs are compared with the local pack and tag `v0.3.1` is pushed. Used up with this release.
 
 ### 6 December 2026 — investigate native PostgreSQL test teardown
 
@@ -244,7 +244,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 ### 6 December 2026 — merge the native PostgreSQL test cleanup
 
 - Request: "Да, мержить `codex/postgres-test-cleanup` в `main` и проверить CI после мержа."
-- Effect: fast-forward `main` to include `948c9f4`, push it to `origin`, and verify CI for the pushed commit.
+- Effect: fast-forward `main` to include `6206f0d`, push it to `origin`, and verify CI for the pushed commit.
 
 ### 6 December 2026 — investigate the packed React hydration check
 
@@ -357,7 +357,7 @@ Decisions before 4 December 2026 are recorded verbatim in [the archived AGENTS.m
 
 ### 6 December 2026 — tag 0.4.0 and publish the GitHub Release
 
-- The owner approved pushing the `v0.4.0` tag on npm release commit `c20b1a3` and publishing a GitHub Release with the 0.4.0 changelog notes. Verify CI on `main` after the documentation update.
+- The owner approved pushing the `v0.4.0` tag on npm release commit `6b9a7df` and publishing a GitHub Release with the 0.4.0 changelog notes. Verify CI on `main` after the documentation update.
 
 ### 6 December 2026 — merge the 0.4.0 release record and clean up merged branches
 
@@ -665,3 +665,4 @@ The owner approved pushing the documentation, examples and homepage changes to m
 - The owner approved merging `codex/ci-ports` into `main` and pushing it ("Влить в main"). This does not cover deleting `codex/ci-ports-probe` or a release.
 - The owner approved deleting the 19 branches merged into `main` and the throwaways `codex/ci-ports-probe` and `codex/mongodb-prototype` on GitHub and on the Mac ("Удалить ветки"). `docs/pg17-cpu-integration-analysis` stays.
 - The owner approved merging `codex/record-branches` into `main`, pushing it and deleting that branch ("Влить в main"). This does not cover item 46 or a release.
+- The owner approved rewriting the author, committer and tagger address of all commits and tags to the GitHub noreply address, force-pushing `main`, `docs/pg17-cpu-integration-analysis` and the 19 release tags, and deleting the old GitHub Actions runs ("Да, чистим всё"). Trees, dates and messages stay the same. The commit hashes on the current pages are updated; the pages under `docs/archive/` and the npm provenance of released versions keep the old ones. This replaces the decision of 6 December 2026 to keep the release tags where they were.

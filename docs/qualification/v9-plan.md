@@ -5,7 +5,7 @@ The working plan for the successor freeze v9. It is rewritten in place as work p
 ## Order
 
 1. The complete qualification of freeze v8 runs first (owner decision of 5 December 2026). v9 work never touches the v8 tree.
-2. v9 work happens in a separate git worktree on branch `rc12-v9` (created from `rc12-v8` at `74c4321`; on the reference host at `/Users/Vacho_Aivazov/Documents/pqe-v9`). Work there stops during measured stages of the v8 run.
+2. v9 work happens in a separate git worktree on branch `rc12-v9` (created from `rc12-v8` at `f73aa15`; on the reference host at `/Users/Vacho_Aivazov/Documents/pqe-v9`). Work there stops during measured stages of the v8 run.
 3. After the v8 run: finish v9, static checks, the agreed tests, freeze v9, one review, rehearsal and one complete start, each with the owner's word.
 
 ## Batch 1: implemented, Long suites pending
@@ -23,7 +23,7 @@ Items where the specification is right and no owner decision is needed ([diverge
 | G2-05        | Delivery without `deliveryContextId` is 400 with no authorizer call                        | done   |
 | G2-09, G2-17 | Inconsistent `has_next` becomes `INVALID_ROOT_RESULT`                                      | done   |
 
-Commit `11de493` on `rc12-v9`, pushed. Static checks pass (Prettier, ESLint, all four type programs, architecture check) and 110 of 110 fast tests in the changed and affected files. `test:qualification` in the worktree: 1,046 pass, 8 fail only because git-ignored evidence files exist in the main checkout and not in the worktree. New tests: `tests/pro-registered-queries.test.ts`, `tests/pro-request-body.test.ts`, three cases in `tests/pro-preparation-deadline-code.test.ts`, the rewritten interruption cases in `tests/pro-browser-store.test.ts`; database cases added to `tests/pro/domains.test.ts` and `tests/pro/catalog-pagination.ts` are written but not run.
+Commit `32a65d9` on `rc12-v9`, pushed. Static checks pass (Prettier, ESLint, all four type programs, architecture check) and 110 of 110 fast tests in the changed and affected files. `test:qualification` in the worktree: 1,046 pass, 8 fail only because git-ignored evidence files exist in the main checkout and not in the worktree. New tests: `tests/pro-registered-queries.test.ts`, `tests/pro-request-body.test.ts`, three cases in `tests/pro-preparation-deadline-code.test.ts`, the rewritten interruption cases in `tests/pro-browser-store.test.ts`; database cases added to `tests/pro/domains.test.ts` and `tests/pro/catalog-pagination.ts` are written but not run.
 
 Notes from the implementation:
 
@@ -42,7 +42,7 @@ Notes from the implementation:
 | G1-19, G3-04, G4-30             | Add `X-PQE-Protocol-Version: 1`, `charset=utf-8`, `Cache-Control: private, no-store, no-transform`; rename `X-Request-Id` to `x-pqe-request-id` in the specification | SDK unchanged: `fetchTransport` does not require the version header (not decided) |
 | Lab legacy (section 4, item 21) | Fence the lab code off from the library build and remove the hard-coded host path now; delete it later                                                               | Rename clashing types and identifiers                                             |
 
-Commit `514c7f5` on `rc12-v9`, pushed. Static checks, `check:spec` and all 1,208 fast tests pass; `test:qualification` in the worktree has only the 8 known evidence-file failures. Choices made in the implementation:
+Commit `86987ae` on `rc12-v9`, pushed. Static checks, `check:spec` and all 1,208 fast tests pass; `test:qualification` in the worktree has only the 8 known evidence-file failures. Choices made in the implementation:
 
 - G1-05: `preparationCapacity` defaults to capacity minus root reserve (4 of 6 on the reference PostgreSQL source); no pool, capacity, queue or deadline changed.
 - G1-14: a separate `cleanupReserveMs` (default 50 ms, 1 to 200) instead of `cleanupMs`, which at 1,000 ms would refuse every query against the 700 ms root budget.
@@ -54,7 +54,7 @@ Hard-coded host paths remain outside this batch: `scripts/qualification/m5-profi
 
 ## Batch 3: implemented, Long suites pending
 
-Commit `7fccbb7` on `rc12-v9`, pushed. Of the 37 section 3 items left after batches 1 and 2, 29 are done, 2 partly and 6 skipped; the section 5 specification corrections are done except G1-09 and G4-04, which hang on open owner decisions. `npm run check`, `check:spec` and all 1,251 fast tests pass; `test:qualification` has only the 8 known worktree evidence failures.
+Commit `9beae9b` on `rc12-v9`, pushed. Of the 37 section 3 items left after batches 1 and 2, 29 are done, 2 partly and 6 skipped; the section 5 specification corrections are done except G1-09 and G4-04, which hang on open owner decisions. `npm run check`, `check:spec` and all 1,251 fast tests pass; `test:qualification` has only the 8 known worktree evidence failures.
 
 Choices to confirm or revisit:
 

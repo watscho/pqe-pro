@@ -45,7 +45,7 @@ Run `2026-10-26T02-18-17.628Z-soak` passed the unchanged predeclared runtime/pro
 
 ### Run in CI on 25 December 2026
 
-Run `2026-12-25T05-07-40.449Z-soak` of commit `6a976b0` passed the same gates on a GitHub-hosted runner with four processors, Node 24.13.0 and PostgreSQL 17.12, in [workflow run 51729332389](https://github.com/watscho/pqe-pro/actions/runs/51729332389). GitHub keeps its artifact with every request for 90 days.
+Run `2026-12-25T05-07-40.449Z-soak` of commit `4083c71` passed the same gates on a GitHub-hosted runner with four processors, Node 24.13.0 and PostgreSQL 17.12, in [workflow run 51729332389](https://github.com/watscho/pqe-pro/actions/runs/51729332389). GitHub keeps its artifact with every request for 90 days.
 
 | Gate or count                   | Observed                                                                   | Limit                  |
 | ------------------------------- | -------------------------------------------------------------------------- | ---------------------- |

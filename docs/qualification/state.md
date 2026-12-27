@@ -2,11 +2,11 @@
 
 What is true now and what comes next. Every session reads this page, so it stays under 6,000 bytes; `tests/documentation.test.ts` checks that. Replace statements that are no longer true instead of adding below them. Results belong in the [changelog](../../CHANGELOG.md), the [roadmap](../roadmap.md), the page of the suite or module they concern, and the commit message. Owner decisions belong in [decisions.md](decisions.md).
 
-Last rewritten: 25 December 2026 (Asia/Tbilisi).
+Last rewritten: 27 December 2026 (Asia/Tbilisi).
 
 ## Now
 
-- **Published:** 0.9.0, all 16 `@pqe-pro` packages with `latest`, from commit `322c922`, tag `v0.9.0`, with a GitHub Release. The contents and provenance of all 16 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`. `@pqe-pro/source-mongodb` is new there; its Trusted Publisher is the same as for the others.
+- **Published:** 0.9.0, all 16 `@pqe-pro` packages with `latest`, from commit `4767b4d`, tag `v0.9.0`, with a GitHub Release. The contents and provenance of all 16 were verified against the release workflow, and each package was installed alone from npm and loaded with `import` and `require()` on Node 24.13.0 with one copy of `zod`. `@pqe-pro/source-mongodb` is new there; its Trusted Publisher is the same as for the others.
 - **`main`:** has no unreleased product change.
 - **Known defect of 0.8.0 and 0.8.1:** the breaker can call a hanging source longer than configured. 0.8.2 repairs it.
 - **Known defect of 0.8.0 and earlier:** with npm, one `@pqe-pro` package leaves its siblings out. 0.8.1 repairs it.
@@ -27,7 +27,7 @@ Open owner decision: what to add after 0.9.0 ([release options](../roadmap.md#re
 
 ## Branches
 
-`main` is the base for new work. On 25 December 2026 the owner had all merged and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word.
+`main` is the base for new work. On 25 December 2026 the owner had all merged and throwaway branches deleted. `docs/pg17-cpu-integration-analysis` stays on GitHub, because it holds an analysis that `main` does not have. Deleting a branch needs the owner's word. On 27 December 2026 the commits and tags were rewritten with the same trees and new hashes: a clone made before that must be cloned again, not merged.
 
 ## Parked: PRO qualification
 
